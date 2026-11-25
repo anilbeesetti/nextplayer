@@ -5,6 +5,7 @@ import android.content.ContentResolver
 import android.content.Intent
 import android.media.audiofx.LoudnessEnhancer
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.annotation.OptIn
@@ -28,6 +29,7 @@ import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.mediacodec.MediaCodecAdapter
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.session.CommandButton
 import androidx.media3.session.CommandButton.ICON_UNDEFINED
@@ -79,6 +81,7 @@ import dev.anilbeesetti.nextplayer.feature.player.extensions.videoZoom
 import dev.anilbeesetti.nextplayer.feature.player.extensions.withExternalAudio
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderTrackType
+import dev.anilbeesetti.nextplayer.feature.player.model.VideoDynamicRange
 import dev.anilbeesetti.nextplayer.feature.player.model.playerMode
 import dev.anilbeesetti.nextplayer.feature.player.model.videoDynamicRange
 import dev.anilbeesetti.nextplayer.feature.player.utils.hasApiPosition
@@ -142,6 +145,7 @@ class PlayerService : MediaSessionService() {
     private lateinit var decoderManager: DecoderManager
     private lateinit var trackSelector: DefaultTrackSelector
     private val decoderRecoveryManager = DecoderRecoveryManager()
+    private val hdrToneMapping = HdrToneMapping(::publishDecoderState)
     private var videoDecoderSelectionTimeMs: Long? = null
     private var ffmpegReaderFailed = false
 
@@ -763,6 +767,26 @@ class PlayerService : MediaSessionService() {
                     )
                 }
 
+                CustomCommands.SET_HDR_ENABLED -> {
+                    val player = mediaSession?.player as? ExoPlayer
+                        ?: return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
+                    val format = player.videoFormat
+                    if (Build.VERSION.SDK_INT < 31 || format == null ||
+                        format.videoDynamicRange(decoderManager.activeVideoMode?.playerMode()) ==
+                        VideoDynamicRange.SDR || !args.containsKey(CustomCommands.HDR_ENABLED_KEY)
+                    ) {
+                        return@future SessionResult(SessionResult.RESULT_ERROR_BAD_VALUE)
+                    }
+                    val enabled = args.getBoolean(CustomCommands.HDR_ENABLED_KEY)
+                    if (hdrToneMapping.hdrEnabled != enabled) {
+                        hdrToneMapping.setHdrEnabled(enabled)
+                        player.stop()
+                        player.prepare()
+                        publishDecoderState()
+                    }
+                    return@future SessionResult(SessionResult.RESULT_SUCCESS)
+                }
+
                 CustomCommands.SET_VIDEO_DECODER_MODE -> {
                     val mode = args.decoderMode(CustomCommands.VIDEO_DECODER_MODE_KEY)
                         ?: return@future SessionResult(SessionResult.RESULT_ERROR_BAD_VALUE)
@@ -971,9 +995,10 @@ class PlayerService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         decoderManager = DecoderManager()
-        val renderersFactory = NextRenderersFactory(
-            context = applicationContext,
-        ).setDecoderManager(decoderManager = decoderManager)
+        val renderersFactory = object : NextRenderersFactory(applicationContext) {
+            override fun getCodecAdapterFactory(): MediaCodecAdapter.Factory =
+                hdrToneMapping.codecFactory(super.getCodecAdapterFactory())
+        }.setDecoderManager(decoderManager = decoderManager)
 
         trackSelector = DefaultTrackSelector(applicationContext).apply {
             setParameters(
@@ -1222,13 +1247,27 @@ class PlayerService : MediaSessionService() {
         val session = mediaSession ?: return
         val recoveryState = decoderRecoveryManager.state
         val player = session.player as? ExoPlayer
-        val videoDynamicRange = player?.videoFormat
+        val videoFormat = player?.videoFormat
             ?.takeIf {
                 player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO) &&
                     player.playerError == null
             }
-            ?.videoDynamicRange(decoderManager.activeVideoMode?.playerMode())
+        val videoDynamicRange = videoFormat?.videoDynamicRange(
+            decoderManager.activeVideoMode?.playerMode(),
+        )
+        val isSdrOutput = hdrToneMapping.isSdrOutput
+        val canToggleHdr = Build.VERSION.SDK_INT >= 31 && videoDynamicRange != null &&
+            videoDynamicRange != VideoDynamicRange.SDR &&
+            (hdrToneMapping.hdrEnabled || isSdrOutput == true)
         session.sessionExtras = Bundle(session.sessionExtras).apply {
+            putBoolean(
+                CustomCommands.CAN_TOGGLE_HDR_KEY,
+                canToggleHdr,
+            )
+            putBoolean(
+                CustomCommands.HDR_TONE_MAPPED_KEY,
+                isSdrOutput == true,
+            )
             putString(
                 CustomCommands.VIDEO_DYNAMIC_RANGE_KEY,
                 videoDynamicRange?.name,

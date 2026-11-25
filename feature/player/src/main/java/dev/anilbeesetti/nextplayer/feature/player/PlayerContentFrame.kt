@@ -19,7 +19,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.SURFACE_TYPE_SURFACE_VIEW
-import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import androidx.media3.ui.compose.modifiers.resizeWithContentScale
 import androidx.media3.ui.compose.state.rememberPresentationState
 import dev.anilbeesetti.nextplayer.feature.player.extensions.toContentScale
@@ -43,7 +42,6 @@ fun PlayerContentFrame(
     subtitlePositionState: SubtitlePositionState,
     videoVisible: Boolean = true,
     displayAspectRatio: Float? = null,
-    limitHdrToSdr: Boolean = false,
 ) {
     val presentationState = rememberPresentationState(player = player)
     val videoModifier = Modifier
@@ -84,12 +82,7 @@ fun PlayerContentFrame(
             PlayerSurface(
                 player = player,
                 modifier = surfaceModifier,
-                // Android tone maps HDR video to SDR when composing it through a TextureView.
-                surfaceType = if (limitHdrToSdr) {
-                    SURFACE_TYPE_TEXTURE_VIEW
-                } else {
-                    SURFACE_TYPE_SURFACE_VIEW
-                },
+                surfaceType = SURFACE_TYPE_SURFACE_VIEW,
             )
         }
 

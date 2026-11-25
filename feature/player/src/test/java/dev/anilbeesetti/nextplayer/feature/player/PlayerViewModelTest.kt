@@ -56,6 +56,7 @@ class PlayerViewModelTest {
                 playInBackground = {},
                 setVideoDecoderMode = {},
                 setAudioDecoderMode = {},
+                setHdrEnabled = {},
                 tryDecoderFallback = {},
             ),
         )
