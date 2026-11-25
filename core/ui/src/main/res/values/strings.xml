@@ -566,4 +566,7 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
+    <string name="hdr">HDR</string>
+    <string name="sdr">SDR</string>
+    <string name="hdr_playback">HDR playback</string>
 </resources>

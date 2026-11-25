@@ -80,6 +80,7 @@ import dev.anilbeesetti.nextplayer.feature.player.extensions.withExternalAudio
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderTrackType
 import dev.anilbeesetti.nextplayer.feature.player.model.playerMode
+import dev.anilbeesetti.nextplayer.feature.player.model.videoDynamicRange
 import dev.anilbeesetti.nextplayer.feature.player.utils.hasApiPosition
 import dev.anilbeesetti.nextplayer.feature.player.utils.isExplicitPlaylistItem
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderManager
@@ -1220,7 +1221,18 @@ class PlayerService : MediaSessionService() {
     private fun publishDecoderState() {
         val session = mediaSession ?: return
         val recoveryState = decoderRecoveryManager.state
+        val player = session.player as? ExoPlayer
+        val videoDynamicRange = player?.videoFormat
+            ?.takeIf {
+                player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO) &&
+                    player.playerError == null
+            }
+            ?.videoDynamicRange(decoderManager.activeVideoMode?.playerMode())
         session.sessionExtras = Bundle(session.sessionExtras).apply {
+            putString(
+                CustomCommands.VIDEO_DYNAMIC_RANGE_KEY,
+                videoDynamicRange?.name,
+            )
             putString(
                 CustomCommands.VIDEO_DECODER_MODE_KEY,
                 decoderManager.activeVideoMode?.playerMode()?.let {

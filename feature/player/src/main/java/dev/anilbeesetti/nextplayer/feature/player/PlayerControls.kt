@@ -51,6 +51,7 @@ fun PlayerControls(
     onPictureInPictureClick: () -> Unit,
     modifier: Modifier = Modifier,
     middleControlsModifier: Modifier = Modifier,
+    isHdrPlayback: Boolean? = null,
 ) {
     Box(
         modifier = modifier.fillMaxSize(),
@@ -64,6 +65,7 @@ fun PlayerControls(
             ) {
                 ControlsTopView(
                     title = title,
+                    isHdrPlayback = isHdrPlayback,
                     videoDecoderMode = videoDecoderMode,
                     onDecoderClick = { onShowOverlay(OverlayView.DECODER_SELECTOR) },
                     onAudioClick = { onShowOverlay(OverlayView.AUDIO_SELECTOR) },

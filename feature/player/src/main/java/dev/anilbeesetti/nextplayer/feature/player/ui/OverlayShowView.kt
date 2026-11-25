@@ -29,6 +29,8 @@ fun BoxScope.OverlayShowView(
     onSelectAudioClick: () -> Unit = {},
     onSubtitleOptionEvent: (SubtitleOptionsEvent) -> Unit = {},
     onVideoContentScaleChanged: (VideoContentScale) -> Unit = {},
+    hdrEnabled: Boolean = false,
+    onHdrEnabledChange: ((Boolean) -> Unit)? = null,
 ) {
     Box(
         modifier = Modifier
@@ -55,6 +57,8 @@ fun BoxScope.OverlayShowView(
         audioMode = audioDecoderMode,
         onVideoModeSelected = onVideoDecoderModeSelected,
         onAudioModeSelected = onAudioDecoderModeSelected,
+        hdrEnabled = hdrEnabled,
+        onHdrEnabledChange = onHdrEnabledChange,
     )
 
     SubtitleSelectorView(

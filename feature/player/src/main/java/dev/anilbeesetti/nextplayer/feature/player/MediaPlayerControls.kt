@@ -59,6 +59,8 @@ internal fun MediaPlayerControls(
     onPictureInPictureClick: () -> Unit,
     modifier: Modifier = Modifier,
     dpadUpDown: Int? = null,
+    isHdrPlayback: Boolean? = null,
+    onHdrEnabledChange: ((Boolean) -> Unit)? = null,
 ) {
     val playerPreferences = state.playerPreferences
     val metadataState = rememberMetadataState(player = player)
@@ -161,6 +163,7 @@ internal fun MediaPlayerControls(
                 PlayerControls(
                     player = player,
                     title = metadataState.title.orEmpty(),
+                    isHdrPlayback = isHdrPlayback,
                     playerPreferences = playerPreferences,
                     videoDecoderMode = state.decoderServiceState.videoMode,
                     controlsVisibilityState = controlsVisibilityState,
@@ -195,6 +198,8 @@ internal fun MediaPlayerControls(
                 },
                 videoDecoderMode = state.decoderServiceState.videoMode,
                 audioDecoderMode = state.decoderServiceState.audioMode,
+                hdrEnabled = isHdrPlayback == true,
+                onHdrEnabledChange = onHdrEnabledChange,
                 videoContentScale = videoZoomAndContentScaleState.videoContentScale,
                 onDismiss = { overlayView = null },
                 onVideoDecoderModeSelected = {

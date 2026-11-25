@@ -1,6 +1,8 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
 import android.graphics.Rect
+import android.os.Build
+import android.view.SurfaceView
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -9,12 +11,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.PlayerSurface
@@ -42,6 +50,7 @@ fun PlayerContentFrame(
     subtitlePositionState: SubtitlePositionState,
     videoVisible: Boolean = true,
     displayAspectRatio: Float? = null,
+    limitHdrToSdr: Boolean = false,
 ) {
     val presentationState = rememberPresentationState(player = player)
     val videoModifier = Modifier
@@ -69,21 +78,48 @@ fun PlayerContentFrame(
         }
     Box(modifier.fillMaxSize()) {
         if (videoVisible) {
-            PlayerSurface(
-                player = player,
-                surfaceType = SURFACE_TYPE_SURFACE_VIEW,
-                modifier = videoModifier
-                    .onGloballyPositioned {
-                        val bounds = it.boundsInWindow()
-                        val rect = Rect(
-                            bounds.left.toInt(),
-                            bounds.top.toInt(),
-                            bounds.right.toInt(),
-                            bounds.bottom.toInt(),
-                        )
-                        pictureInPictureState.setVideoViewRect(rect)
+            val surfaceModifier = videoModifier.onGloballyPositioned {
+                val bounds = it.boundsInWindow()
+                val rect = Rect(
+                    bounds.left.toInt(),
+                    bounds.top.toInt(),
+                    bounds.right.toInt(),
+                    bounds.bottom.toInt(),
+                )
+                pictureInPictureState.setVideoViewRect(rect)
+            }
+            if (Build.VERSION.SDK_INT >= 35) {
+                var surfaceView by remember { mutableStateOf<SurfaceView?>(null) }
+                AndroidView(
+                    modifier = surfaceModifier,
+                    factory = ::SurfaceView,
+                    update = { view ->
+                        view.setDesiredHdrHeadroom(if (limitHdrToSdr) 1f else 0f)
+                        surfaceView = view
                     },
-            )
+                )
+                surfaceView?.let { view ->
+                    DisposableEffect(
+                        player,
+                        view,
+                    ) {
+                        if (player.isCommandAvailable(Player.COMMAND_SET_VIDEO_SURFACE)) {
+                            player.setVideoSurfaceView(view)
+                        }
+                        onDispose {
+                            if (player.isCommandAvailable(Player.COMMAND_SET_VIDEO_SURFACE)) {
+                                player.clearVideoSurfaceView(view)
+                            }
+                        }
+                    }
+                }
+            } else {
+                PlayerSurface(
+                    player = player,
+                    surfaceType = SURFACE_TYPE_SURFACE_VIEW,
+                    modifier = surfaceModifier,
+                )
+            }
         }
 
         AnimatedVisibility(

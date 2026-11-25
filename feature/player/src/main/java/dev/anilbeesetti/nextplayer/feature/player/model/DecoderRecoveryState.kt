@@ -25,4 +25,5 @@ data class DecoderServiceState(
     val videoMode: DecoderMode? = null,
     val audioMode: DecoderMode? = null,
     val recoveryState: DecoderRecoveryState = DecoderRecoveryState(),
+    val videoDynamicRange: VideoDynamicRange? = null,
 )
