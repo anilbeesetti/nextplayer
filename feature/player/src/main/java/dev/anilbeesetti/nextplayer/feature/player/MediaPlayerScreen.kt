@@ -198,7 +198,7 @@ internal fun MediaPlayerContent(
                 pictureInPictureState = pictureInPictureState,
                 videoZoomAndContentScaleState = videoZoomAndContentScaleState,
                 videoVisible = api?.videoVisible ?: true,
-                limitHdrToSdr = !hdrEnabled,
+                limitHdrToSdr = canToggleHdr && !hdrEnabled,
                 displayAspectRatio = api?.displayAspectRatio,
                 cuesState = cuesState,
                 subtitlePositionState = subtitlePositionState,

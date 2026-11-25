@@ -1,8 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
 import android.graphics.Rect
-import android.os.Build
-import android.view.SurfaceView
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -11,22 +9,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.SURFACE_TYPE_SURFACE_VIEW
+import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import androidx.media3.ui.compose.modifiers.resizeWithContentScale
 import androidx.media3.ui.compose.state.rememberPresentationState
 import dev.anilbeesetti.nextplayer.feature.player.extensions.toContentScale
@@ -88,38 +81,16 @@ fun PlayerContentFrame(
                 )
                 pictureInPictureState.setVideoViewRect(rect)
             }
-            if (Build.VERSION.SDK_INT >= 35) {
-                var surfaceView by remember { mutableStateOf<SurfaceView?>(null) }
-                AndroidView(
-                    modifier = surfaceModifier,
-                    factory = ::SurfaceView,
-                    update = { view ->
-                        view.setDesiredHdrHeadroom(if (limitHdrToSdr) 1f else 0f)
-                        surfaceView = view
-                    },
-                )
-                surfaceView?.let { view ->
-                    DisposableEffect(
-                        player,
-                        view,
-                    ) {
-                        if (player.isCommandAvailable(Player.COMMAND_SET_VIDEO_SURFACE)) {
-                            player.setVideoSurfaceView(view)
-                        }
-                        onDispose {
-                            if (player.isCommandAvailable(Player.COMMAND_SET_VIDEO_SURFACE)) {
-                                player.clearVideoSurfaceView(view)
-                            }
-                        }
-                    }
-                }
-            } else {
-                PlayerSurface(
-                    player = player,
-                    surfaceType = SURFACE_TYPE_SURFACE_VIEW,
-                    modifier = surfaceModifier,
-                )
-            }
+            PlayerSurface(
+                player = player,
+                modifier = surfaceModifier,
+                // Android tone maps HDR video to SDR when composing it through a TextureView.
+                surfaceType = if (limitHdrToSdr) {
+                    SURFACE_TYPE_TEXTURE_VIEW
+                } else {
+                    SURFACE_TYPE_SURFACE_VIEW
+                },
+            )
         }
 
         AnimatedVisibility(
