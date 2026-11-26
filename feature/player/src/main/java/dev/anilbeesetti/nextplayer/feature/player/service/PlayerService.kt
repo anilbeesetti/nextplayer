@@ -777,11 +777,13 @@ class PlayerService : MediaSessionService() {
                     ) {
                         return@future SessionResult(SessionResult.RESULT_ERROR_BAD_VALUE)
                     }
+                    if (C.TRACK_TYPE_VIDEO in player.trackSelectionParameters.disabledTrackTypes) {
+                        return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
+                    }
                     val enabled = args.getBoolean(CustomCommands.HDR_ENABLED_KEY)
                     if (hdrToneMapping.hdrEnabled != enabled) {
                         hdrToneMapping.setHdrEnabled(enabled)
-                        player.stop()
-                        player.prepare()
+                        restartVideoForHdrSwitch(player)
                         publishDecoderState()
                     }
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
@@ -1241,6 +1243,35 @@ class PlayerService : MediaSessionService() {
                 }.build().withExternalAudio(uris = externalAudio)
             }
         }.awaitAll()
+    }
+
+    private fun restartVideoForHdrSwitch(player: ExoPlayer) {
+        if (player.playbackState != Player.STATE_READY ||
+            !player.isCurrentMediaItemSeekable ||
+            !player.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO)
+        ) {
+            player.stop()
+            player.prepare()
+            return
+        }
+
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(
+                C.TRACK_TYPE_VIDEO,
+                true,
+            )
+            .build()
+        // The playback-thread message runs after deselection has reset the video decoder.
+        player.createMessage { _, _ ->
+            if (mediaSession?.player === player) {
+                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                    .setTrackTypeDisabled(
+                        C.TRACK_TYPE_VIDEO,
+                        false,
+                    )
+                    .build()
+            }
+        }.setLooper(player.applicationLooper).send()
     }
 
     private fun publishDecoderState() {
