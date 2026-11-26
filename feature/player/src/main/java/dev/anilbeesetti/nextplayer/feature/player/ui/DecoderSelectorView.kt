@@ -47,6 +47,7 @@ fun BoxScope.DecoderSelectorView(
     onVideoModeSelected: (DecoderMode) -> Unit,
     onAudioModeSelected: (DecoderMode) -> Unit,
     hdrEnabled: Boolean = false,
+    hdrSwitchInProgress: Boolean = false,
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
 ) {
     var selectedTrackType by rememberSaveable { mutableStateOf(DecoderTrackType.VIDEO) }
@@ -74,6 +75,7 @@ fun BoxScope.DecoderSelectorView(
                         .clip(RoundedCornerShape(4.dp))
                         .toggleable(
                             value = hdrEnabled,
+                            enabled = !hdrSwitchInProgress,
                             role = Role.Switch,
                             onValueChange = onHdrEnabledChange,
                         )
@@ -85,6 +87,7 @@ fun BoxScope.DecoderSelectorView(
                     Text(text = stringResource(R.string.hdr_playback))
                     Switch(
                         checked = hdrEnabled,
+                        enabled = !hdrSwitchInProgress,
                         onCheckedChange = null,
                     )
                 }

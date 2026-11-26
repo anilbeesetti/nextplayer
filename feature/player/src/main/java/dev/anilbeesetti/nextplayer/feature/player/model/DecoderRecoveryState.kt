@@ -28,4 +28,5 @@ data class DecoderServiceState(
     val videoDynamicRange: VideoDynamicRange? = null,
     val canToggleHdr: Boolean = false,
     val isHdrToneMapped: Boolean = false,
+    val pendingHdrEnabled: Boolean? = null,
 )

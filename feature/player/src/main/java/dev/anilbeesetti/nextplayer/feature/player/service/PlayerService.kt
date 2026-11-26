@@ -146,6 +146,15 @@ class PlayerService : MediaSessionService() {
     private lateinit var trackSelector: DefaultTrackSelector
     private val decoderRecoveryManager = DecoderRecoveryManager()
     private val hdrToneMapping = HdrToneMapping(::publishDecoderState)
+    private var pendingHdrSwitch: PendingHdrSwitch? = null
+
+    private class PendingHdrSwitch(
+        val sourceRange: VideoDynamicRange,
+        val wasToneMapped: Boolean,
+        val startedAtMs: Long = SystemClock.elapsedRealtime(),
+        var decoderInitializedAtMs: Long? = null,
+        var renderedFrame: Boolean = false,
+    )
     private var videoDecoderSelectionTimeMs: Long? = null
     private var ffmpegReaderFailed = false
 
@@ -165,6 +174,11 @@ class PlayerService : MediaSessionService() {
                 message = "Video decoder initialized with requested=${decoderManager.videoMode} " +
                     "as ${decoderManager.activeVideoMode}: $decoderName",
             )
+            pendingHdrSwitch?.let { pending ->
+                if (initializedTimestampMs >= pending.startedAtMs) {
+                    pending.decoderInitializedAtMs = initializedTimestampMs
+                }
+            }
         }
 
         override fun onAudioDecoderInitialized(
@@ -205,6 +219,14 @@ class PlayerService : MediaSessionService() {
                 message = "Rendered first frame with video=${decoderManager.activeVideoMode}",
             )
             val player = mediaSession?.player ?: return
+            pendingHdrSwitch?.let { pending ->
+                val initializedAtMs = pending.decoderInitializedAtMs
+                if (initializedAtMs != null && renderTimeMs >= initializedAtMs &&
+                    eventTime.windowIndex == player.currentMediaItemIndex
+                ) {
+                    pending.renderedFrame = true
+                }
+            }
             val mode = player.currentMediaItem?.videoDecoderBackend ?: return
             val activeMode = decoderManager.activeVideoMode?.playerMode()
             if (eventTime.timeline == player.currentTimeline &&
@@ -244,6 +266,7 @@ class PlayerService : MediaSessionService() {
                 reason,
             )
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
+            pendingHdrSwitch = null
             val sourceReload =
                 mediaItem?.mediaId == pendingSourceReloadId && pendingSourceReloadId != null
             if (sourceReload) {
@@ -416,11 +439,13 @@ class PlayerService : MediaSessionService() {
                 decoderRecoveryManager.onDecoderInitialized(DecoderTrackType.VIDEO)
             }
             if (shouldResetTrackSelectionParameters) {
+                pendingHdrSwitch = null
                 mediaSession?.player?.trackSelectionParameters = TrackSelectionParameters.DEFAULT
             }
         }
 
         override fun onPlayerError(error: PlaybackException) {
+            pendingHdrSwitch = null
             val item = mediaSession?.player?.currentMediaItem
             val primaryParserError = item != null &&
                 item.copy(videoDecoderMode = DecoderMode.HW_PLUS).usesFfmpegExtractor &&
@@ -770,18 +795,26 @@ class PlayerService : MediaSessionService() {
                 CustomCommands.SET_HDR_ENABLED -> {
                     val player = mediaSession?.player as? ExoPlayer
                         ?: return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
-                    val format = player.videoFormat
-                    if (Build.VERSION.SDK_INT < 31 || format == null ||
-                        format.videoDynamicRange(decoderManager.activeVideoMode?.playerMode()) ==
-                        VideoDynamicRange.SDR || !args.containsKey(CustomCommands.HDR_ENABLED_KEY)
+                    val sourceRange = player.videoFormat?.videoDynamicRange(
+                        decoderManager.activeVideoMode?.playerMode(),
+                    )
+                    if (Build.VERSION.SDK_INT < 31 || sourceRange == null ||
+                        sourceRange == VideoDynamicRange.SDR ||
+                        !args.containsKey(CustomCommands.HDR_ENABLED_KEY)
                     ) {
                         return@future SessionResult(SessionResult.RESULT_ERROR_BAD_VALUE)
                     }
-                    if (C.TRACK_TYPE_VIDEO in player.trackSelectionParameters.disabledTrackTypes) {
+                    if (pendingHdrSwitch != null ||
+                        C.TRACK_TYPE_VIDEO in player.trackSelectionParameters.disabledTrackTypes
+                    ) {
                         return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
                     }
                     val enabled = args.getBoolean(CustomCommands.HDR_ENABLED_KEY)
                     if (hdrToneMapping.hdrEnabled != enabled) {
+                        pendingHdrSwitch = PendingHdrSwitch(
+                            sourceRange = sourceRange,
+                            wasToneMapped = hdrToneMapping.isSdrOutput == true,
+                        )
                         hdrToneMapping.setHdrEnabled(enabled)
                         restartVideoForHdrSwitch(player)
                         publishDecoderState()
@@ -794,6 +827,7 @@ class PlayerService : MediaSessionService() {
                         ?: return@future SessionResult(SessionResult.RESULT_ERROR_BAD_VALUE)
                     val player = mediaSession?.player as? ExoPlayer
                         ?: return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
+                    pendingHdrSwitch = null
                     decoderRecoveryManager.onUserSelection(
                         DecoderTrackType.VIDEO,
                         mode = mode,
@@ -1287,21 +1321,33 @@ class PlayerService : MediaSessionService() {
             decoderManager.activeVideoMode?.playerMode(),
         )
         val isSdrOutput = hdrToneMapping.isSdrOutput
+        if (pendingHdrSwitch?.renderedFrame == true && videoDynamicRange != null) {
+            pendingHdrSwitch = null
+        }
+        val pending = pendingHdrSwitch
         val canToggleHdr = Build.VERSION.SDK_INT >= 31 && videoDynamicRange != null &&
             videoDynamicRange != VideoDynamicRange.SDR &&
             (hdrToneMapping.hdrEnabled || isSdrOutput == true)
         session.sessionExtras = Bundle(session.sessionExtras).apply {
             putBoolean(
                 CustomCommands.CAN_TOGGLE_HDR_KEY,
-                canToggleHdr,
+                pending != null || canToggleHdr,
             )
+            if (pending != null) {
+                putBoolean(
+                    CustomCommands.PENDING_HDR_ENABLED_KEY,
+                    hdrToneMapping.hdrEnabled,
+                )
+            } else {
+                remove(CustomCommands.PENDING_HDR_ENABLED_KEY)
+            }
             putBoolean(
                 CustomCommands.HDR_TONE_MAPPED_KEY,
-                isSdrOutput == true,
+                pending?.wasToneMapped ?: (isSdrOutput == true),
             )
             putString(
                 CustomCommands.VIDEO_DYNAMIC_RANGE_KEY,
-                videoDynamicRange?.name,
+                (pending?.sourceRange ?: videoDynamicRange)?.name,
             )
             putString(
                 CustomCommands.VIDEO_DECODER_MODE_KEY,
