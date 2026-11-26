@@ -34,6 +34,23 @@ class HdrToneMappingTest {
     )
 
     @Test
+    fun reportsSdrOutputEvenWhenHdrIsEnabled() {
+        val adapter = hdrToneMapping.codecFactory {
+            adapterWithTransfer(MediaFormat.COLOR_TRANSFER_SDR_VIDEO)
+        }
+
+        adapter.createAdapter(configuration).outputFormat
+
+        ShadowLooper.idleMainLooper()
+        assertTrue(hdrToneMapping.hdrEnabled)
+        assertFalse(configuration.mediaFormat.containsKey(MediaFormat.KEY_COLOR_TRANSFER_REQUEST))
+        assertEquals(
+            true,
+            hdrToneMapping.isSdrOutput,
+        )
+    }
+
+    @Test
     fun requestsSdrAndReportsConfirmedOutput() {
         val adapter = hdrToneMapping.codecFactory {
             adapterWithTransfer(MediaFormat.COLOR_TRANSFER_SDR_VIDEO)

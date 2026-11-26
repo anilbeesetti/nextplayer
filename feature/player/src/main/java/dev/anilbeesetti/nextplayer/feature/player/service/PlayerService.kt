@@ -1333,14 +1333,14 @@ class PlayerService : MediaSessionService() {
                 CustomCommands.CAN_TOGGLE_HDR_KEY,
                 pending != null || canToggleHdr,
             )
-            if (pending != null) {
-                putBoolean(
-                    CustomCommands.PENDING_HDR_ENABLED_KEY,
-                    hdrToneMapping.hdrEnabled,
-                )
-            } else {
-                remove(CustomCommands.PENDING_HDR_ENABLED_KEY)
-            }
+            putBoolean(
+                CustomCommands.HDR_ENABLED_KEY,
+                hdrToneMapping.hdrEnabled,
+            )
+            putBoolean(
+                CustomCommands.HDR_SWITCH_IN_PROGRESS_KEY,
+                pending != null,
+            )
             putBoolean(
                 CustomCommands.HDR_TONE_MAPPED_KEY,
                 pending?.wasToneMapped ?: (isSdrOutput == true),

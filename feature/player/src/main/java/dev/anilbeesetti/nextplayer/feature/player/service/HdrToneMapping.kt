@@ -14,42 +14,47 @@ internal class HdrToneMapping(private val onOutputChanged: () -> Unit) {
     private val applicationHandler = Handler(Looper.getMainLooper())
 
     @Volatile
-    private var request: Request? = null
+    private var request = Request(hdrEnabled = true)
 
     val hdrEnabled: Boolean
-        get() = request == null
+        get() = request.hdrEnabled
 
     fun setHdrEnabled(enabled: Boolean) {
-        request = if (enabled) null else Request()
+        request = Request(hdrEnabled = enabled)
     }
 
     val isSdrOutput: Boolean?
-        get() = request?.output?.isSdr
+        get() = request.output?.isSdr
 
     fun codecFactory(delegate: MediaCodecAdapter.Factory): MediaCodecAdapter.Factory =
         MediaCodecAdapter.Factory { configuration ->
             val currentRequest = request
-            val format = configuration.format
-            if (currentRequest == null || Build.VERSION.SDK_INT < 31 ||
-                format.videoDynamicRange(null) == VideoDynamicRange.SDR
-            ) {
+            if (configuration.format.videoDynamicRange(null) == VideoDynamicRange.SDR) {
                 return@Factory delegate.createAdapter(configuration)
             }
 
-            val mediaFormat = configuration.mediaFormat
-            mediaFormat.setInteger(
-                MediaFormat.KEY_COLOR_TRANSFER_REQUEST,
-                MediaFormat.COLOR_TRANSFER_SDR_VIDEO,
-            )
-            val adapter = try {
+            val adapter = if (currentRequest.hdrEnabled || Build.VERSION.SDK_INT < 31) {
                 delegate.createAdapter(configuration)
-            } catch (requestError: Exception) {
-                mediaFormat.removeKey(MediaFormat.KEY_COLOR_TRANSFER_REQUEST)
+            } else {
+                val mediaFormat = configuration.mediaFormat
+                mediaFormat.setInteger(
+                    MediaFormat.KEY_COLOR_TRANSFER_REQUEST,
+                    MediaFormat.COLOR_TRANSFER_SDR_VIDEO,
+                )
                 try {
                     delegate.createAdapter(configuration)
-                } catch (fallbackError: Exception) {
-                    if (fallbackError !== requestError) fallbackError.addSuppressed(requestError)
-                    throw fallbackError
+                } catch (requestError: Exception) {
+                    mediaFormat.removeKey(MediaFormat.KEY_COLOR_TRANSFER_REQUEST)
+                    try {
+                        delegate.createAdapter(configuration)
+                    } catch (fallbackError: Exception) {
+                        if (fallbackError !==
+                            requestError
+                        ) {
+                            fallbackError.addSuppressed(requestError)
+                        }
+                        throw fallbackError
+                    }
                 }
             }
 
@@ -58,11 +63,9 @@ internal class HdrToneMapping(private val onOutputChanged: () -> Unit) {
 
                 override fun getOutputFormat(): MediaFormat {
                     val outputFormat = adapter.outputFormat
-                    val transfer = outputFormat.getInteger(
-                        MediaFormat.KEY_COLOR_TRANSFER,
-                        0,
-                    )
-                    val isSdr = transfer == MediaFormat.COLOR_TRANSFER_SDR_VIDEO
+                    val isSdr = outputFormat.containsKey(MediaFormat.KEY_COLOR_TRANSFER) &&
+                        outputFormat.getInteger(MediaFormat.KEY_COLOR_TRANSFER) ==
+                        MediaFormat.COLOR_TRANSFER_SDR_VIDEO
                     if (lastOutput?.isSdr != isSdr) {
                         val output = Output(isSdr)
                         lastOutput = output
@@ -89,7 +92,7 @@ internal class HdrToneMapping(private val onOutputChanged: () -> Unit) {
             }
         }
 
-    private class Request(var output: Output? = null)
+    private class Request(val hdrEnabled: Boolean, var output: Output? = null)
 
     private class Output(val isSdr: Boolean)
 }
