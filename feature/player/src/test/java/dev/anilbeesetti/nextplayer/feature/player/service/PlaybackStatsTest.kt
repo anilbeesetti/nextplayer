@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.feature.player.service
 
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.Player
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,7 +34,7 @@ class PlaybackStatsTest {
     }
 
     @Test
-    fun zeroDroppedFramesIsDistinctFromAnUnavailableCounter() {
+    fun preservesFrameTimingAndBufferStateIncludingZeroCounters() {
         val stats = PlaybackStats(
             video = Format.Builder()
                 .setSampleMimeType(MimeTypes.VIDEO_H264)
@@ -45,7 +46,15 @@ class PlaybackStatsTest {
             videoDecoder = "c2.android.avc.decoder",
             audioDecoder = null,
             droppedFrames = 0,
-            bufferedMs = 0,
+            bufferedMs = 1_500,
+            renderedFrames = 64,
+            skippedFrames = 0,
+            maxConsecutiveDroppedFrames = 0,
+            meanFrameOffsetMs = -2.75,
+            positionMs = 2_000,
+            bufferedPositionMs = 3_500,
+            isLoading = true,
+            playbackState = Player.STATE_BUFFERING,
         )
 
         assertEquals(
