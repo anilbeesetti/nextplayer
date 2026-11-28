@@ -555,4 +555,6 @@
     <string name="decoder_mode_hardware_plus">HW+</string>
     <string name="decoder_system_description">Αποκωδικοποιητές συστήματος Android (υλικό ή λογισμικό)</string>
     <string name="decoder_hardware_plus_description">Αναγνώστης κοντέινερ FFmpeg με αποκωδικοποιητές συστήματος Android</string>
+    <string name="error_sharing_video">Αδυναμία κοινοποίησης βίντεο</string>
+    <string name="error_renaming_video">Αδυναμία μετονομασίας του βίντεο</string>
 </resources>
