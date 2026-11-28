@@ -59,6 +59,7 @@ internal fun MediaPlayerControls(
     onPictureInPictureClick: () -> Unit,
     modifier: Modifier = Modifier,
     dpadUpDown: Int? = null,
+    isInPictureInPicture: Boolean = false,
 ) {
     val playerPreferences = state.playerPreferences
     val metadataState = rememberMetadataState(player = player)
@@ -77,6 +78,10 @@ internal fun MediaPlayerControls(
     var overlayView by remember { mutableStateOf<OverlayView?>(value = null) }
     LaunchedEffect(metadataState.mediaId) {
         if (overlayView == OverlayView.CHAPTERS) overlayView = null
+    }
+
+    LaunchedEffect(isInPictureInPicture) {
+        if (isInPictureInPicture && overlayView == OverlayView.PLAYBACK_STATS) overlayView = null
     }
 
     fun showOverlay(overlay: OverlayView) {

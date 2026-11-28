@@ -82,6 +82,13 @@ fun BoxScope.OverlayShowView(
         player = player,
     )
 
+    if (overlayView == OverlayView.PLAYBACK_STATS) {
+        PlaybackStatsView(
+            player = player,
+            onDismiss = onDismiss,
+        )
+    }
+
     ChaptersView(
         show = overlayView == OverlayView.CHAPTERS,
         chapters = chapters,
@@ -101,4 +108,5 @@ enum class OverlayView {
     VIDEO_CONTENT_SCALE,
     PLAYLIST,
     CHAPTERS,
+    PLAYBACK_STATS,
 }

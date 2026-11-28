@@ -6,6 +6,7 @@ import android.content.Intent
 import android.media.audiofx.LoudnessEnhancer
 import android.net.Uri
 import android.os.Bundle
+import android.os.Process
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
@@ -144,6 +145,8 @@ class PlayerService : MediaSessionService() {
     private lateinit var decoderManager: DecoderManager
     private lateinit var trackSelector: DefaultTrackSelector
     private val decoderRecoveryManager = DecoderRecoveryManager()
+    private var videoDecoderName: String? = null
+    private var audioDecoderName: String? = null
     private var activeAudioMode: DecoderMode? = null
     private var videoDecoderSelectionTimeMs: Long? = null
     private var ffmpegReaderFailed = false
@@ -159,6 +162,7 @@ class PlayerService : MediaSessionService() {
             initializedTimestampMs: Long,
             initializationDurationMs: Long,
         ) {
+            videoDecoderName = decoderName
             Logger.logInfo(
                 tag = DECODER_LOG_TAG,
                 message = "Video decoder initialized with requested=${decoderManager.videoMode} " +
@@ -172,6 +176,7 @@ class PlayerService : MediaSessionService() {
             initializedTimestampMs: Long,
             initializationDurationMs: Long,
         ) {
+            audioDecoderName = decoderName
             activeAudioMode = decoderName.audioDecoderMode()
             Logger.logInfo(
                 tag = DECODER_LOG_TAG,
@@ -191,6 +196,20 @@ class PlayerService : MediaSessionService() {
             ) {
                 activeAudioMode = decoderReuseEvaluation.decoderName.audioDecoderMode()
             }
+        }
+
+        override fun onVideoDecoderReleased(
+            eventTime: AnalyticsListener.EventTime,
+            decoderName: String,
+        ) {
+            videoDecoderName = null
+        }
+
+        override fun onAudioDecoderReleased(
+            eventTime: AnalyticsListener.EventTime,
+            decoderName: String,
+        ) {
+            audioDecoderName = null
         }
 
         override fun onAudioDisabled(
@@ -632,6 +651,21 @@ class PlayerService : MediaSessionService() {
                 ?: return@future SessionResult(SessionError.ERROR_BAD_VALUE)
 
             when (command) {
+                CustomCommands.GET_PLAYBACK_STATS -> {
+                    if (controller.uid != Process.myUid()) {
+                        return@future SessionResult(SessionError.ERROR_PERMISSION_DENIED)
+                    }
+                    val player = session.player as? ExoPlayer
+                        ?: return@future SessionResult(SessionError.ERROR_INVALID_STATE)
+                    return@future SessionResult(
+                        SessionResult.RESULT_SUCCESS,
+                        player.playbackStats(
+                            videoDecoderName,
+                            audioDecoderName,
+                        ),
+                    )
+                }
+
                 CustomCommands.ADD_SUBTITLE_TRACK -> {
                     val subtitleUri = args.getString(CustomCommands.SUBTITLE_TRACK_URI_KEY)?.toUri()
                         ?: return@future SessionResult(SessionError.ERROR_BAD_VALUE)
