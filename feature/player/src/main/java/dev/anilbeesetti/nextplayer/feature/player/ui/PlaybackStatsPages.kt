@@ -9,8 +9,6 @@ import androidx.media3.common.Format
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.common.Utils
-import dev.anilbeesetti.nextplayer.core.model.DoubleTapGesture
-import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackStats
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberTracksState
@@ -83,84 +81,6 @@ internal fun BufferStats(stats: PlaybackStats?) {
             stats.bufferedMs / 1_000.0,
         ),
     )
-}
-
-@Composable
-internal fun ControlStats(preferences: PlayerPreferences, isTv: Boolean, dpadUpDown: Int?) {
-    if (isTv || dpadUpDown != null) {
-        StatsHeading(stringResource(R.string.playback_stats_remote))
-        if (isTv) {
-            StatsRow(
-                R.string.playback_stats_media_play_pause,
-                stringResource(R.string.play_pause),
-            )
-            StatsRow(
-                R.string.playback_stats_dpad_center,
-                stringResource(R.string.playback_stats_dpad_center_action),
-            )
-            StatsRow(
-                R.string.playback_stats_dpad_horizontal,
-                stringResource(
-                    R.string.playback_stats_seek_step,
-                    preferences.seekIncrement,
-                ),
-            )
-        }
-        StatsRow(
-            R.string.playback_stats_dpad_vertical,
-            stringResource(
-                when (dpadUpDown) {
-                    0 -> R.string.playback_stats_adjust_volume
-                    1 -> R.string.playback_stats_switch_item
-                    else -> R.string.playback_stats_show_controls
-                },
-            ),
-        )
-    }
-    if (!isTv) {
-        StatsHeading(stringResource(R.string.playback_stats_touch))
-        StatsRow(
-            R.string.playback_stats_tap,
-            stringResource(R.string.playback_stats_toggle_controls),
-        )
-        val doubleTapAction = when (preferences.doubleTapGesture) {
-            DoubleTapGesture.PLAY_PAUSE -> R.string.play_pause
-            DoubleTapGesture.FAST_FORWARD_AND_REWIND -> R.string.ff_rewind
-            DoubleTapGesture.BOTH -> R.string.play_pause_ff_rewind
-            DoubleTapGesture.NONE -> R.string.off
-        }
-        StatsRow(
-            R.string.double_tap,
-            stringResource(doubleTapAction),
-        )
-        if (preferences.useSeekControls) {
-            StatsRow(
-                R.string.playback_stats_horizontal_swipe,
-                stringResource(R.string.playback_stats_seek),
-            )
-        }
-        if (preferences.enableBrightnessSwipeGesture) {
-            StatsRow(
-                R.string.playback_stats_left_swipe,
-                stringResource(R.string.playback_stats_adjust_brightness),
-            )
-        }
-        if (preferences.enableVolumeSwipeGesture) {
-            StatsRow(
-                R.string.playback_stats_right_swipe,
-                stringResource(R.string.playback_stats_adjust_volume),
-            )
-        }
-        if (preferences.useLongPressControls) {
-            StatsRow(
-                R.string.long_press_gesture,
-                stringResource(
-                    R.string.long_press_gesture_desc,
-                    preferences.longPressControlsSpeed,
-                ),
-            )
-        }
-    }
 }
 
 @OptIn(UnstableApi::class)

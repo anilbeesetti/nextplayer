@@ -189,9 +189,6 @@ internal fun MediaPlayerControls(
             OverlayShowView(
                 player = player,
                 overlayView = overlayView,
-                playerPreferences = playerPreferences,
-                isTv = isTv,
-                dpadUpDown = dpadUpDown,
                 chapters = chaptersState.chapters,
                 currentChapterIndex = chaptersState.currentChapterIndex,
                 onChapterSelected = { chapter ->

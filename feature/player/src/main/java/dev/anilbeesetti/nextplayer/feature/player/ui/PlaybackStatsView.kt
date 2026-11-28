@@ -33,7 +33,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.common.Utils
-import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackStats
 import dev.anilbeesetti.nextplayer.feature.player.service.getPlaybackStats
@@ -41,22 +40,14 @@ import kotlinx.coroutines.delay
 
 @OptIn(UnstableApi::class)
 @Composable
-internal fun BoxScope.PlaybackStatsView(
-    player: Player,
-    preferences: PlayerPreferences,
-    isTv: Boolean,
-    dpadUpDown: Int?,
-) {
+internal fun BoxScope.PlaybackStatsView(player: Player) {
     var page by remember { mutableStateOf(StatsPage.OVERVIEW) }
-    val showLiveStats = page != StatsPage.CONTROLS
     var stats by remember(player) { mutableStateOf<PlaybackStats?>(null) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(
         player,
         lifecycle,
-        showLiveStats,
     ) {
-        if (!showLiveStats) return@LaunchedEffect
         val controller = player as? MediaController ?: return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (controller.isConnected) {
@@ -69,7 +60,7 @@ internal fun BoxScope.PlaybackStatsView(
 
     OverlayView(
         show = true,
-        title = stringResource(R.string.stats_for_nerds),
+        title = stringResource(R.string.info),
     ) {
         Column(Modifier.navigationBarsPadding()) {
             SecondaryScrollableTabRow(
@@ -105,12 +96,6 @@ internal fun BoxScope.PlaybackStatsView(
 
                         StatsPage.BUFFER -> BufferStats(stats)
 
-                        StatsPage.CONTROLS -> ControlStats(
-                            preferences,
-                            isTv,
-                            dpadUpDown,
-                        )
-
                         StatsPage.TRACKS -> TrackStats(
                             player,
                             stats,
@@ -126,7 +111,6 @@ private enum class StatsPage(val title: Int) {
     OVERVIEW(R.string.playback_stats_overview),
     FRAMES(R.string.playback_stats_frames),
     BUFFER(R.string.playback_stats_buffer_tab),
-    CONTROLS(R.string.playback_stats_controls),
     TRACKS(R.string.playback_stats_tracks),
 }
 

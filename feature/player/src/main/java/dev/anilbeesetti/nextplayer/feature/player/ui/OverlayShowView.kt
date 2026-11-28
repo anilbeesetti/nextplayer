@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.media3.common.Player
 import androidx.media3.extractor.metadata.Chapter
-import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.feature.player.extensions.noRippleClickable
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
@@ -17,9 +16,6 @@ import dev.anilbeesetti.nextplayer.feature.player.state.SubtitleOptionsEvent
 internal fun BoxScope.OverlayShowView(
     player: Player,
     overlayView: OverlayView?,
-    playerPreferences: PlayerPreferences,
-    isTv: Boolean,
-    dpadUpDown: Int?,
     videoDecoderMode: DecoderMode?,
     audioDecoderMode: DecoderMode?,
     videoContentScale: VideoContentScale,
@@ -87,12 +83,7 @@ internal fun BoxScope.OverlayShowView(
     )
 
     if (overlayView == OverlayView.PLAYBACK_STATS) {
-        PlaybackStatsView(
-            player = player,
-            preferences = playerPreferences,
-            isTv = isTv,
-            dpadUpDown = dpadUpDown,
-        )
+        PlaybackStatsView(player = player)
     }
 
     ChaptersView(

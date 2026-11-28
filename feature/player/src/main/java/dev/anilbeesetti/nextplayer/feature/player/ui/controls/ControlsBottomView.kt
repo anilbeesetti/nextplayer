@@ -275,7 +275,7 @@ fun ControlsBottomView(
                     PlayerButton(onClick = onStatsClick) {
                         Icon(
                             imageVector = NextIcons.Info,
-                            contentDescription = stringResource(R.string.stats_for_nerds),
+                            contentDescription = stringResource(R.string.info),
                         )
                     }
                 }
