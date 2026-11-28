@@ -14,7 +14,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,7 +21,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -48,7 +46,6 @@ internal fun BoxScope.PlaybackStatsView(
     preferences: PlayerPreferences,
     isTv: Boolean,
     dpadUpDown: Int?,
-    onDismiss: () -> Unit,
 ) {
     var page by remember { mutableStateOf(StatsPage.OVERVIEW) }
     val showLiveStats = page != StatsPage.CONTROLS
@@ -120,12 +117,6 @@ internal fun BoxScope.PlaybackStatsView(
                         )
                     }
                 }
-            }
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.align(Alignment.End).padding(horizontal = 16.dp),
-            ) {
-                Text(stringResource(R.string.done))
             }
         }
     }

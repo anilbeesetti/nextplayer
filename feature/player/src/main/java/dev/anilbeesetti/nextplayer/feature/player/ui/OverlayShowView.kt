@@ -92,7 +92,6 @@ internal fun BoxScope.OverlayShowView(
             preferences = playerPreferences,
             isTv = isTv,
             dpadUpDown = dpadUpDown,
-            onDismiss = onDismiss,
         )
     }
 
