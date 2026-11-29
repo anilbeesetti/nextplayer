@@ -575,4 +575,6 @@
     <string name="decoder_mode_hardware_plus">HW+</string>
     <string name="decoder_system_description">Dekodery systemu Android (sprzętowe lub programowe)</string>
     <string name="decoder_hardware_plus_description">Moduł odczytu kontenerów FFmpeg z dekoderami systemu Android</string>
+    <string name="error_sharing_video">Nie można udostępnić tego wideo</string>
+    <string name="error_renaming_video">Nie można zmienić nazwy temu wideo</string>
 </resources>
