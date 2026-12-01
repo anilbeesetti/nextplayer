@@ -39,6 +39,7 @@ import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonBlackAlpha
 import dev.anilbeesetti.nextplayer.feature.player.extensions.toTypeface
 import dev.anilbeesetti.nextplayer.feature.player.state.CuesState
 import dev.anilbeesetti.nextplayer.feature.player.state.SubtitlePositionState
+import java.nio.ByteBuffer
 
 @OptIn(
     UnstableApi::class,
@@ -54,7 +55,6 @@ fun SubtitleView(
     configuration: SubtitleConfiguration,
 ) {
     val canReposition = cuesState.canReposition
-    val currentCanReposition by rememberUpdatedState(canReposition)
     val highlighted = canReposition && positionState.isHighlighted
     // Playback keeps going while the subtitle is moved; the text on screen stays put until release.
     var frozenCues by remember { mutableStateOf<List<Cue>?>(null) }
@@ -63,6 +63,9 @@ fun SubtitleView(
     }
     val displayedCues = frozenCues.takeIf { highlighted }
         ?: cuesState.currentCues?.cues
+    val shouldMeasureBounds by rememberUpdatedState(
+        canReposition && !isInPictureInPictureMode && !displayedCues.isNullOrEmpty(),
+    )
     DisposableEffect(positionState) {
         onDispose { positionState.textBounds = null }
     }
@@ -128,7 +131,7 @@ fun SubtitleView(
                 setApplyEmbeddedStyles(configuration.applyEmbeddedStyles)
                 addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
                     positionState.textBounds =
-                        if (currentCanReposition) measureDrawnBounds(view) else null
+                        if (shouldMeasureBounds) measureDrawnBounds(view) else null
                 }
             }
         },
@@ -152,18 +155,18 @@ fun SubtitleView(
             }
             subtitleView.doOnPreDraw {
                 positionState.textBounds =
-                    if (currentCanReposition) measureDrawnBounds(it) else null
+                    if (shouldMeasureBounds) measureDrawnBounds(it) else null
             }
         },
     )
 }
 
 // The subtitle view draws nothing but text, so whatever it paints is where the text is. Media3 does
-// not expose the text bounds, so paint into a reduced bitmap and find the painted pixels.
+// not expose the text bounds, so paint into a reduced alpha mask and find the painted pixels.
 private const val BOUNDS_SCALE = 3
 private const val BOUNDS_MIN_ALPHA = 16
 
-private fun measureDrawnBounds(view: View): Rect? {
+internal fun measureDrawnBounds(view: View): Rect? {
     val width = view.width / BOUNDS_SCALE
     val height = view.height / BOUNDS_SCALE
     if (width == 0 || height == 0) return null
@@ -171,7 +174,7 @@ private fun measureDrawnBounds(view: View): Rect? {
     val bitmap = Bitmap.createBitmap(
         width,
         height,
-        Bitmap.Config.ARGB_8888,
+        Bitmap.Config.ALPHA_8,
     )
     val canvas = Canvas(bitmap)
     canvas.scale(
@@ -179,25 +182,20 @@ private fun measureDrawnBounds(view: View): Rect? {
         1f / BOUNDS_SCALE,
     )
     view.draw(canvas)
-    val pixels = IntArray(width * height)
-    bitmap.getPixels(
-        pixels,
-        0,
-        width,
-        0,
-        0,
-        width,
-        height,
-    )
+    val rowBytes = bitmap.rowBytes
+    val buffer = ByteBuffer.allocate(bitmap.byteCount)
+    bitmap.copyPixelsToBuffer(buffer)
     bitmap.recycle()
+    val pixels = buffer.array()
 
     var left = width
     var top = height
     var right = -1
     var bottom = -1
     for (y in 0 until height) {
+        val rowStart = y * rowBytes
         for (x in 0 until width) {
-            if ((pixels[y * width + x] ushr 24) < BOUNDS_MIN_ALPHA) continue
+            if ((pixels[rowStart + x].toInt() and 0xff) < BOUNDS_MIN_ALPHA) continue
             if (x < left) left = x
             if (x > right) right = x
             if (y < top) top = y
