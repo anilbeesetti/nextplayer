@@ -47,7 +47,6 @@ import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.buttons.LoopButton
@@ -83,7 +82,6 @@ fun ControlsBottomView(
     onPictureInPictureClick: () -> Unit,
     onPlaybackSpeedClick: () -> Unit,
     onPlayInBackgroundClick: () -> Unit,
-    onStatsClick: (() -> Unit)? = null,
     onSeek: (Long) -> Unit,
     onSeekEnd: () -> Unit,
 ) {
@@ -271,14 +269,6 @@ fun ControlsBottomView(
                         useBottomRowStyle = true,
                     )
                     RotateButton(useBottomRowStyle = true)
-                }
-                if (onStatsClick != null) {
-                    PlayerButton(onClick = onStatsClick) {
-                        Icon(
-                            imageVector = NextIcons.Info,
-                            contentDescription = stringResource(R.string.info),
-                        )
-                    }
                 }
             }
         }

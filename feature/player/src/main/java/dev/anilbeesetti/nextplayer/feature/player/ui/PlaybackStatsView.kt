@@ -2,7 +2,6 @@ package dev.anilbeesetti.nextplayer.feature.player.ui
 
 import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,7 +39,7 @@ import kotlinx.coroutines.delay
 
 @OptIn(UnstableApi::class)
 @Composable
-internal fun BoxScope.PlaybackStatsView(player: Player) {
+internal fun PlaybackStatsView(player: Player) {
     var page by remember { mutableStateOf(StatsPage.OVERVIEW) }
     var stats by remember(player) { mutableStateOf<PlaybackStats?>(null) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -58,49 +57,44 @@ internal fun BoxScope.PlaybackStatsView(player: Player) {
         }
     }
 
-    OverlayView(
-        show = true,
-        title = stringResource(R.string.info),
-    ) {
-        Column(Modifier.navigationBarsPadding()) {
-            SecondaryScrollableTabRow(
-                selectedTabIndex = page.ordinal,
-                edgePadding = 12.dp,
-            ) {
-                StatsPage.entries.forEach { tab ->
-                    Tab(
-                        selected = page == tab,
-                        onClick = { page = tab },
-                        text = { Text(stringResource(tab.title)) },
-                    )
-                }
+    Column(Modifier.navigationBarsPadding()) {
+        SecondaryScrollableTabRow(
+            selectedTabIndex = page.ordinal,
+            edgePadding = 12.dp,
+        ) {
+            StatsPage.entries.forEach { tab ->
+                Tab(
+                    selected = page == tab,
+                    onClick = { page = tab },
+                    text = { Text(stringResource(tab.title)) },
+                )
             }
-            key(page) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(
-                            horizontal = 24.dp,
-                            vertical = 8.dp,
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    when (page) {
-                        StatsPage.OVERVIEW -> OverviewStats(
-                            player,
-                            stats,
-                        )
+        }
+        key(page) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        horizontal = 24.dp,
+                        vertical = 8.dp,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                when (page) {
+                    StatsPage.OVERVIEW -> OverviewStats(
+                        player,
+                        stats,
+                    )
 
-                        StatsPage.FRAMES -> FrameStats(stats)
+                    StatsPage.FRAMES -> FrameStats(stats)
 
-                        StatsPage.BUFFER -> BufferStats(stats)
+                    StatsPage.BUFFER -> BufferStats(stats)
 
-                        StatsPage.TRACKS -> TrackStats(
-                            player,
-                            stats,
-                        )
-                    }
+                    StatsPage.TRACKS -> TrackStats(
+                        player,
+                        stats,
+                    )
                 }
             }
         }
