@@ -376,12 +376,12 @@
         <item quantity="other">تعذّر نقل %1$d فيديو</item>
     </plurals>
     <plurals name="moved_videos_originals_remain">
-        <item quantity="zero">نُقل %1$d الفيديوهات، لكن تعذّر إزالة النُسخة الأصلية</item>
-        <item quantity="one">نُقل فيديو واحد، لكن تعذّر إزالة النُسخة الأصلية</item>
-        <item quantity="two">نُقل فيديوهَين، لكن تعذّر إزالة النُسختين الأصليتين</item>
-        <item quantity="few">نُقل %1$d فيديوهات، لكن تعذّر إزالة النُسخ الأصلية</item>
-        <item quantity="many">نُقل %1$d فيديو، لكن تعذّر إزالة النُسخ الأصلية</item>
-        <item quantity="other">نُقل %1$d فيديو، لكن تعذّر إزالة النُسخ الأصلية</item>
+        <item quantity="zero">نُسخ %1$d فيديو، لكن تعذّر إزالة النُسخة الأصلية</item>
+        <item quantity="one">نُسخ فيديو واحد، لكن تعذّر إزالة النُسخة الأصلية</item>
+        <item quantity="two">نُسخ فيديوهَين، لكن تعذّر إزالة النُسختين الأصليتين</item>
+        <item quantity="few">نُسخت %1$d فيديوهات، لكن تعذّر إزالة النُسخ الأصلية</item>
+        <item quantity="many">نُسخت %1$d فيديو، لكن تعذّر إزالة النُسخ الأصلية</item>
+        <item quantity="other">نُسخت %1$d فيديو، لكن تعذّر إزالة النُسخ الأصلية</item>
     </plurals>
     <string name="cannot_move_to_same_folder">لا يمكن النقل إلى نفس المجلد</string>
     <string name="folder_duration">مدة المجلد</string>
@@ -574,4 +574,27 @@
     <string name="network_watch_history_desc">أدرج مقاطع الفيديو التي تُشغَّل عبر الشبكة في سجل المشاهدة.</string>
     <string name="add_to_home_screen">إضافة إلى الشاشة الرئيسية</string>
     <string name="playlist_shortcut_failed">تعذّرت إضافة اختصار قائمة التشغيل. حاول مرة أخرى.</string>
+    <string name="settings_export">تصدير الإعدادات</string>
+    <string name="settings_export_description">حفظ الإعدادات في ملف JSON</string>
+    <string name="settings_import">استيراد الإعدادات</string>
+    <string name="settings_import_description">استعادة الإعدادات من ملف JSON</string>
+    <string name="settings_export_confirmation">تصدير إعدادات التطبيق والمشغل في ملف JSON.</string>
+    <string name="settings_export_include_credentials">تضمين اتصالات الشبكة وبيانات الاعتماد</string>
+    <string name="settings_export_credentials_warning">ملف JSON غير مشفر. قد يحتوي على كلمات مرور ومفاتيح SSH خاصة. احفظه في مكان آمن.</string>
+    <string name="settings_import_confirmation">ستستبدل الإعدادات الموجودة في هذا الملف إعداداتك الحالية. ستُتجاهل العناصر المفقودة أو المهملة أو غير المعروفة أو غير الصالحة. وستُستورد أيضًا اتصالات الشبكة وبيانات الاعتماد إذا ضُمِّنت.</string>
+    <string name="export_action">تصدير</string>
+    <string name="import_action">استيراد</string>
+    <string name="settings_export_success">الإعدادات صُدِّرت</string>
+    <string name="settings_export_failed">فشل تصدير الإعدادات</string>
+    <string name="settings_import_success">الإعدادات استوردت</string>
+    <string name="settings_import_failed">فشل استيراد الإعدادات. أعد المحاولة.</string>
+    <string name="settings_import_invalid">فشل قراءة هذا الملف، أو قد يحتوي على إعدادات JSON غير مدعومة</string>
+    <string name="reset_subtitle_position">إعادة ضبط موقع الترجمة</string>
+    <string name="reset_subtitle_position_desc">سحب الترجمات إلى الأعلى أو الأسفل وقت التشغيل لتحريكها</string>
+    <string name="decoder_mode_hardware_plus">HW+</string>
+    <string name="decoder_system_description">فاكات الترميز لنظام أندرويد (عتادي أو برمجي)</string>
+    <string name="decoder_hardware_plus_description">قارئ حاوية FFmpeg مع وحدات فك الترميز لنظام أندرويد</string>
+    <string name="error_sharing_video">فشل مشاركة هذا الفيديو</string>
+    <string name="error_renaming_video">فشل إعادة تسمية هذا الفيديو</string>
+    <string name="github_sponsors">رعاة جيت هب</string>
 </resources>
