@@ -558,4 +558,6 @@
     <string name="decoder_mode_hardware_plus">Matériel+</string>
     <string name="decoder_system_description">Décodeurs du système Android (matériel ou logiciel)</string>
     <string name="decoder_hardware_plus_description">Lecteur de conteneurs FFmpeg avec les décodeurs système Android</string>
+    <string name="error_sharing_video">Impossible de partager cette vidéo</string>
+    <string name="error_renaming_video">Impossible de renommer cette vidéo</string>
 </resources>
