@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.feature.player.state
 
 import android.app.AppOpsManager
 import android.app.PendingIntent
+import android.app.PictureInPictureParams
 import android.app.RemoteAction
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -140,10 +141,12 @@ class PictureInPictureState(
     }
 
     fun enterPictureInPictureMode(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
         if (pictureInPicture == null || isInPictureInPictureMode) return false
         return runCatching {
-            activity.enterPictureInPictureMode(params = buildPictureInPictureParams())
-        }.isSuccess
+            // The platform keeps the applied params without requiring auto-enter to be enabled.
+            activity.enterPictureInPictureMode(PictureInPictureParams.Builder().build())
+        }.getOrDefault(false)
     }
 
     fun openPictureInPictureSettings() {
