@@ -79,6 +79,17 @@ class PictureInPictureStateTest {
     }
 
     @Test
+    fun manualEntryWorksWhilePlaybackIsPaused() = withObservedState {
+        player.pause()
+        runCurrent()
+
+        state.enterPictureInPictureMode()
+
+        assertTrue(activity.isInPictureInPictureMode)
+        assertFalse(player.playWhenReady)
+    }
+
+    @Test
     fun layoutChangesWaitForPipEntryBeforeUpdatingParameters() {
         val fullscreenRect = Rect(
             240,
