@@ -64,9 +64,6 @@ internal fun BoxScope.OverlayShowView(
         audioMode = audioDecoderMode,
         onVideoModeSelected = onVideoDecoderModeSelected,
         onAudioModeSelected = onAudioDecoderModeSelected,
-        hdrEnabled = hdrEnabled,
-        hdrSwitchInProgress = hdrSwitchInProgress,
-        onHdrEnabledChange = onHdrEnabledChange,
     )
 
     SubtitleSelectorView(
@@ -109,6 +106,9 @@ internal fun BoxScope.OverlayShowView(
             null
         },
         onDismissInfo = { onShowOverlay(OverlayView.MORE_OPTIONS) },
+        hdrEnabled = hdrEnabled,
+        hdrSwitchInProgress = hdrSwitchInProgress,
+        onHdrEnabledChange = onHdrEnabledChange,
     )
 
     ChaptersView(

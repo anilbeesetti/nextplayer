@@ -5,12 +5,10 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -18,7 +16,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,9 +43,6 @@ fun BoxScope.DecoderSelectorView(
     audioMode: DecoderMode?,
     onVideoModeSelected: (DecoderMode) -> Unit,
     onAudioModeSelected: (DecoderMode) -> Unit,
-    hdrEnabled: Boolean = false,
-    hdrSwitchInProgress: Boolean = false,
-    onHdrEnabledChange: ((Boolean) -> Unit)? = null,
 ) {
     var selectedTrackType by rememberSaveable { mutableStateOf(DecoderTrackType.VIDEO) }
 
@@ -68,30 +62,6 @@ fun BoxScope.DecoderSelectorView(
                 selectedTrackType = selectedTrackType,
                 onTrackTypeSelected = { selectedTrackType = it },
             )
-            if (selectedTrackType == DecoderTrackType.VIDEO && onHdrEnabledChange != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(4.dp))
-                        .toggleable(
-                            value = hdrEnabled,
-                            enabled = !hdrSwitchInProgress,
-                            role = Role.Switch,
-                            onValueChange = onHdrEnabledChange,
-                        )
-                        .heightIn(min = 48.dp)
-                        .padding(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(text = stringResource(R.string.hdr_playback))
-                    Switch(
-                        checked = hdrEnabled,
-                        enabled = !hdrSwitchInProgress,
-                        onCheckedChange = null,
-                    )
-                }
-            }
             DecoderModeGroup(
                 selectedMode = when (selectedTrackType) {
                     DecoderTrackType.VIDEO -> videoMode
