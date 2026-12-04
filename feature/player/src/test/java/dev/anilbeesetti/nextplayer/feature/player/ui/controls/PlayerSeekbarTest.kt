@@ -10,8 +10,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performTouchInput
 import androidx.media3.extractor.metadata.Chapter
@@ -29,6 +31,64 @@ import org.robolectric.annotation.Config
 class PlayerSeekbarTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun bothStylesFollowPlaybackPositionAndDurationChanges() {
+        var position by mutableFloatStateOf(0f)
+        var duration by mutableFloatStateOf(0f)
+        var materialControls by mutableStateOf(false)
+        composeRule.setContent {
+            NextPlayerTheme {
+                CompositionLocalProvider(LocalUseMaterialYouControls provides materialControls) {
+                    PlayerSeekbar(
+                        position = position,
+                        duration = duration,
+                        chapters = emptyList(),
+                        onSeek = {},
+                        onSeekFinished = {},
+                    )
+                }
+            }
+        }
+
+        val slider = composeRule.onNode(
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
+        )
+        for (material in listOf(
+            false,
+            true,
+        )) {
+            composeRule.runOnIdle {
+                materialControls = material
+                position = 0f
+                duration = 0f
+            }
+            slider.assertExists()
+            composeRule.runOnIdle {
+                duration = 1_000f
+                position = 400f
+            }
+            slider.assert(
+                SemanticsMatcher.expectValue(
+                    SemanticsProperties.ProgressBarRangeInfo,
+                    ProgressBarRangeInfo(
+                        current = 400f,
+                        range = 0f..1_000f,
+                    ),
+                ),
+            )
+            composeRule.runOnIdle { position = 700f }
+            slider.assert(
+                SemanticsMatcher.expectValue(
+                    SemanticsProperties.ProgressBarRangeInfo,
+                    ProgressBarRangeInfo(
+                        current = 700f,
+                        range = 0f..1_000f,
+                    ),
+                ),
+            )
+        }
+    }
 
     @Test
     fun bothStylesTickOnlyWhenScrubbingAcrossChapters() {

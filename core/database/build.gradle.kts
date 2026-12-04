@@ -9,6 +9,7 @@ plugins {
 android {
     namespace = "dev.anilbeesetti.nextplayer.core.database"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.android.compileSdkMinor.get().toInt()
 
     sourceSets {
         getByName("androidTest").assets.srcDir("$projectDir/schemas")
