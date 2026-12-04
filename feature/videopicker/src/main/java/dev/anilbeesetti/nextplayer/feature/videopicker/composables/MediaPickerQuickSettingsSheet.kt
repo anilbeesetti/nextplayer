@@ -29,8 +29,8 @@ import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.MediaViewMode
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.ConnectedSingleChoiceButtonGroup
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaLayoutAndSortSettings
-import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsButtonGroup
 import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSheet
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.videopicker.extensions.name
@@ -52,7 +52,7 @@ fun MediaPickerQuickSettingsSheet(
         },
     ) {
         SectionTitle(text = stringResource(R.string.media_view_mode))
-        QuickSettingsButtonGroup(
+        ConnectedSingleChoiceButtonGroup(
             options = MediaViewMode.entries,
             selectedOption = preferences.mediaViewMode,
             onSelect = { preferences = preferences.copy(mediaViewMode = it) },

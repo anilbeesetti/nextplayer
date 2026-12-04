@@ -145,7 +145,7 @@ fun MediaLayoutAndSortSettings(
     dateLabel: Int = R.string.date,
 ) {
     SectionTitle(text = stringResource(R.string.media_layout))
-    QuickSettingsButtonGroup(
+    ConnectedSingleChoiceButtonGroup(
         options = MediaLayoutMode.entries,
         selectedOption = layoutMode,
         onSelect = onLayoutModeChange,
@@ -182,7 +182,7 @@ fun MediaLayoutAndSortSettings(
         }
     }
     Spacer(modifier = Modifier.height(8.dp))
-    QuickSettingsButtonGroup(
+    ConnectedSingleChoiceButtonGroup(
         options = Sort.Order.entries,
         selectedOption = sort.order,
         onSelect = { onSortChange(sort.copy(order = it)) },

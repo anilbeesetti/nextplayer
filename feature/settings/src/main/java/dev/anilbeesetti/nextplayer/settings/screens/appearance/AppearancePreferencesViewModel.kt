@@ -41,34 +41,12 @@ class AppearancePreferencesViewModel(
         when (action) {
             is AppearancePreferencesEvent.NavigateUp -> output.navigateUp()
 
-            is AppearancePreferencesEvent.ShowDialog -> showDialog(action.value)
-
-            is AppearancePreferencesEvent.ToggleDarkTheme -> toggleDarkTheme()
-
             is AppearancePreferencesEvent.UpdateThemeConfig -> updateThemeConfig(action.themeConfig)
 
             is AppearancePreferencesEvent.ToggleUseDynamicColors -> toggleUseDynamicColors()
 
             is AppearancePreferencesEvent.ToggleUseHighContrastDarkTheme ->
                 toggleUseHighContrastDarkTheme()
-        }
-    }
-
-    private fun showDialog(value: AppearancePreferenceDialog?) {
-        stateInternal.update { it.copy(showDialog = value) }
-    }
-
-    private fun toggleDarkTheme() {
-        viewModelScope.launch {
-            preferencesRepository.updateApplicationPreferences {
-                it.copy(
-                    themeConfig = if (it.themeConfig == ThemeConfig.ON) {
-                        ThemeConfig.OFF
-                    } else {
-                        ThemeConfig.ON
-                    },
-                )
-            }
         }
     }
 
@@ -99,20 +77,13 @@ class AppearancePreferencesViewModel(
 
 @Stable
 data class AppearancePreferencesUiState(
-    val showDialog: AppearancePreferenceDialog? = null,
     val preferences: ApplicationPreferences = ApplicationPreferences(),
 )
 
 sealed interface AppearancePreferencesEvent {
     data object NavigateUp : AppearancePreferencesEvent
 
-    data class ShowDialog(val value: AppearancePreferenceDialog?) : AppearancePreferencesEvent
-    data object ToggleDarkTheme : AppearancePreferencesEvent
     data class UpdateThemeConfig(val themeConfig: ThemeConfig) : AppearancePreferencesEvent
     data object ToggleUseDynamicColors : AppearancePreferencesEvent
     data object ToggleUseHighContrastDarkTheme : AppearancePreferencesEvent
-}
-
-sealed interface AppearancePreferenceDialog {
-    data object Theme : AppearancePreferenceDialog
 }

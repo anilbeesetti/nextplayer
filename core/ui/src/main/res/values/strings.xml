@@ -85,6 +85,7 @@
     <string name="smallest">Smallest</string>
     <string name="largest">Largest</string>
     <string name="dark_theme">Dark theme</string>
+    <string name="dark_theme_description">Choose when Next Player uses dark colors. System follows your device’s theme.</string>
     <string name="video_zoom">Video zoom</string>
     <string name="dynamic_theme">Dynamic color theme</string>
     <string name="dynamic_theme_description">Apply colors from system wallpaper to the application theme</string>
@@ -98,6 +99,7 @@
     <string name="preferred_subtitle_lang">Preferred subtitle language</string>
     <string name="preferred_subtitle_lang_description">Language of the subtitle track you want to use by default</string>
     <string name="system_default">System Default</string>
+    <string name="system">System</string>
     <string name="off">Off</string>
     <string name="on">On</string>
     <string name="play_pause">Play/Pause</string>

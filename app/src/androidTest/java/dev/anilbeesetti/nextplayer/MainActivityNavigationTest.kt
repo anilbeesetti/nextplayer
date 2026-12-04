@@ -1,6 +1,8 @@
 package dev.anilbeesetti.nextplayer
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -31,6 +33,38 @@ class MainActivityNavigationTest {
         composeRule.onNodeWithContentDescription(label = settings).performClick()
 
         composeRule.onNodeWithText(text = settings).assertIsDisplayed()
+    }
+
+    @Test
+    fun darkThemeCanBeChangedFromAppearance() {
+        val activity = composeRule.activity
+        val settings = activity.getString(R.string.settings)
+        val appearance = activity.getString(R.string.appearance_name)
+        val description = activity.getString(R.string.dark_theme_description)
+        val choices = listOf(
+            R.string.on,
+            R.string.off,
+            R.string.system,
+        ).map { activity.getString(it) }
+        composeRule.onNodeWithContentDescription(label = settings).performClick()
+        composeRule.onNodeWithText(text = appearance).performClick()
+        composeRule.onNodeWithText(text = description).assertIsDisplayed()
+
+        fun isThemeSelected(choice: String): Boolean = composeRule
+            .onAllNodes(hasText(choice) and isSelected())
+            .fetchSemanticsNodes().size == 1
+
+        fun selectTheme(choice: String) {
+            composeRule.onNodeWithText(text = choice).performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000) { isThemeSelected(choice) }
+        }
+
+        val originalChoice = choices.single(::isThemeSelected)
+        try {
+            choices.forEach(::selectTheme)
+        } finally {
+            selectTheme(originalChoice)
+        }
     }
 
     @Test
