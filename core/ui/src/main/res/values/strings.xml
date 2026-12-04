@@ -358,6 +358,7 @@
     <string name="search_videos_and_folders">Search videos and folders</string>
     <string name="recent_searches">Recent searches</string>
     <string name="popular_folders">Popular folders</string>
+    <string name="remove_from_history">Remove from history</string>
     <string name="clear_history">Clear history</string>
     <string name="turn_off_watch_history">Turn off watch history</string>
     <string name="turn_on_watch_history">Turn on watch history</string>
