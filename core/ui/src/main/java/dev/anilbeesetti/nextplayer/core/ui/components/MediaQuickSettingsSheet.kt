@@ -1,5 +1,7 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -12,13 +14,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,9 +33,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Sort
@@ -160,11 +175,20 @@ fun MediaLayoutAndSortSettings(
     )
     HorizontalDivider(modifier = Modifier.padding(top = 16.dp))
     SectionTitle(text = stringResource(R.string.sort))
-    ConnectedSingleChoiceButtonGroup(
-        options = sortOptions,
-        selectedOption = sort.by,
-        onSelect = { onSortChange(sort.copy(by = it)) },
-        label = { by ->
+    val scrollState = rememberScrollState()
+    val sortShapes = ToggleButtonDefaults.shapesFor(ToggleButtonDefaults.size)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .fadingScrollEdges(
+                scrollState = scrollState,
+                edgeColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+            )
+            .horizontalScroll(scrollState)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        sortOptions.forEach { by ->
             val label = when (by) {
                 Sort.By.TITLE -> R.string.title
                 Sort.By.LENGTH -> R.string.duration
@@ -172,19 +196,42 @@ fun MediaLayoutAndSortSettings(
                 Sort.By.SIZE -> R.string.size
                 Sort.By.PATH -> R.string.location
             }
-            stringResource(id = label)
-        },
-        icon = { by ->
-            when (by) {
+            val icon = when (by) {
                 Sort.By.TITLE -> NextIcons.Title
                 Sort.By.LENGTH -> NextIcons.Length
                 Sort.By.DATE -> NextIcons.Calendar
                 Sort.By.SIZE -> NextIcons.Size
                 Sort.By.PATH -> NextIcons.Location
             }
-        },
-        scrollState = rememberScrollState(),
-    )
+            val isSelected = sort.by == by
+            val focusShape = if (isSelected) sortShapes.checkedShape else sortShapes.shape
+            ToggleButton(
+                checked = isSelected,
+                onCheckedChange = { if (it) onSortChange(sort.copy(by = by)) },
+                modifier = Modifier
+                    .tvFocusRing(shape = focusShape)
+                    .semantics {
+                        role = Role.RadioButton
+                        selected = isSelected
+                    },
+                shapes = sortShapes,
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                    )
+                    Text(
+                        text = stringResource(label),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+            }
+        }
+    }
     Spacer(modifier = Modifier.height(8.dp))
     ConnectedSingleChoiceButtonGroup(
         options = Sort.Order.entries,
@@ -217,3 +264,55 @@ private fun SectionTitle(text: String) {
         ),
     )
 }
+
+private fun Modifier.fadingScrollEdges(scrollState: ScrollState, edgeColor: Color): Modifier =
+    drawWithCache {
+        val fadeWidth = minOf(
+            20.dp.toPx(),
+            size.width / 2,
+        )
+        val fadeSize = Size(
+            width = fadeWidth,
+            height = size.height,
+        )
+        val rightEdge = size.width - fadeWidth
+        val leftFade = Brush.horizontalGradient(
+            colors = listOf(
+                edgeColor,
+                edgeColor.copy(alpha = 0f),
+            ),
+            endX = fadeWidth,
+        )
+        val rightFade = Brush.horizontalGradient(
+            colors = listOf(
+                edgeColor.copy(alpha = 0f),
+                edgeColor,
+            ),
+            startX = rightEdge,
+            endX = size.width,
+        )
+        val isLtr = layoutDirection == LayoutDirection.Ltr
+        onDrawWithContent {
+            drawContent()
+            val backward = scrollState.canScrollBackward
+            val forward = scrollState.canScrollForward
+            val canScrollLeft = if (isLtr) backward else forward
+            val canScrollRight = if (isLtr) forward else backward
+            if (canScrollLeft) {
+                drawRect(
+                    brush = leftFade,
+                    size = fadeSize,
+                )
+            }
+            if (canScrollRight) {
+                drawRect(
+                    brush = rightFade,
+                    topLeft = Offset(
+                        x = rightEdge,
+                        y = 0f,
+                    ),
+                    size = fadeSize,
+                )
+            }
+        }
+    }
