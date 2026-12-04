@@ -26,6 +26,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.model.playbackDynamicRangeLabel
 import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.PlayerOrientationEffect
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberBrightnessState
@@ -93,9 +94,10 @@ internal fun MediaPlayerContent(
         .takeIf { api?.videoVisible != false }
     val supportsCurrentHdr = videoDynamicRange?.isSupportedHdr(displayHdrTypes) == true
     val canToggleHdr = supportsCurrentHdr && state.decoderServiceState.canToggleHdr
-    val isHdrPlayback = videoDynamicRange?.let {
-        supportsCurrentHdr && !state.decoderServiceState.isHdrToneMapped
-    }
+    val dynamicRangeLabelRes = videoDynamicRange?.playbackDynamicRangeLabel(
+        outputRange = state.decoderServiceState.outputDynamicRange,
+        displayHdrTypes = displayHdrTypes,
+    )
 
     val controlsVisibilityState = rememberControlsVisibilityState(
         player = player,
@@ -233,7 +235,7 @@ internal fun MediaPlayerContent(
             seekGestureState = seekGestureState,
             videoZoomAndContentScaleState = videoZoomAndContentScaleState,
             dpadUpDown = api?.dpadUpDown,
-            isHdrPlayback = isHdrPlayback,
+            dynamicRangeLabelRes = dynamicRangeLabelRes,
             onHdrEnabledChange = if (canToggleHdr) {
                 { enabled -> onAction(PlayerAction.SetHdrEnabled(enabled)) }
             } else {

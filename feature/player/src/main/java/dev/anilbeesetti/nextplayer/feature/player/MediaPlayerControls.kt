@@ -71,7 +71,7 @@ internal fun MediaPlayerControls(
     modifier: Modifier = Modifier,
     dpadUpDown: Int? = null,
     isInPictureInPicture: Boolean = false,
-    isHdrPlayback: Boolean? = null,
+    dynamicRangeLabelRes: Int? = null,
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
 ) {
     val playerPreferences = state.playerPreferences
@@ -218,7 +218,7 @@ internal fun MediaPlayerControls(
                 PlayerControls(
                     player = player,
                     title = state.renamedVideoTitles[videoUri] ?: metadataState.title.orEmpty(),
-                    isHdrPlayback = isHdrPlayback,
+                    dynamicRangeLabelRes = dynamicRangeLabelRes,
                     playerPreferences = playerPreferences,
                     videoDecoderMode = state.decoderServiceState.videoMode,
                     inlineActionCount = inlineActionCount,

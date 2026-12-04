@@ -62,7 +62,7 @@ fun ControlsTopView(
     onSubtitleClick: () -> Unit = {},
     onPlaylistClick: () -> Unit = {},
     onMoreClick: () -> Unit = {},
-    isHdrPlayback: Boolean? = null,
+    dynamicRangeLabelRes: Int? = null,
 ) {
     val firstControlFocusRequester = remember { FocusRequester() }
     val systemBarsPadding = topControlsInsets.asPaddingValues()
@@ -103,9 +103,9 @@ fun ControlsTopView(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { text = AnnotatedString(title) },
             )
-            if (isHdrPlayback != null) {
+            if (dynamicRangeLabelRes != null) {
                 Text(
-                    text = stringResource(if (isHdrPlayback) R.string.hdr else R.string.sdr),
+                    text = stringResource(dynamicRangeLabelRes),
                     style = MaterialTheme.typography.labelMedium,
                     color = Color.White,
                 )

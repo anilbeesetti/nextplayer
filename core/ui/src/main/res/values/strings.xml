@@ -599,6 +599,10 @@
         <item quantity="other">%1$d days</item>
     </plurals>
     <string name="hdr">HDR</string>
+    <string name="hdr10" translatable="false">HDR10</string>
+    <string name="hdr10_plus" translatable="false">HDR10+</string>
+    <string name="dolby_vision" translatable="false">Dolby Vision</string>
+    <string name="hlg" translatable="false">HLG</string>
     <string name="sdr">SDR</string>
     <string name="hdr_playback">HDR playback</string>
 </resources>
