@@ -1219,12 +1219,17 @@ class PlayerService : MediaSessionService() {
 
                 val existingSubConfigurations =
                     mediaItem.localConfiguration?.subtitleConfigurations ?: emptyList()
-                val subConfigurations = (localSubs + externalSubs).map { subtitleUri ->
-                    uriToSubtitleConfiguration(
-                        uri = subtitleUri,
-                        subtitleEncoding = playerPreferences.subtitleTextEncoding,
-                    )
-                }
+                val subConfigurations = (localSubs + externalSubs)
+                    .filterNot { uri ->
+                        // The configuration ID keeps the original URI if encoding conversion changed it.
+                        existingSubConfigurations.any { it.uri == uri || it.id == uri.toString() }
+                    }
+                    .map { subtitleUri ->
+                        uriToSubtitleConfiguration(
+                            uri = subtitleUri,
+                            subtitleEncoding = playerPreferences.subtitleTextEncoding,
+                        )
+                    }
 
                 // Local items get a placeholder now and their real artwork in the background;
                 // network items have no thumbnail to extract, so keep any supplied artwork.
