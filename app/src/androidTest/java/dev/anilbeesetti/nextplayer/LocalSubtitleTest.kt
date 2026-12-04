@@ -14,27 +14,168 @@ import androidx.media3.session.SessionToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.util.concurrent.ListenableFuture
+import dev.anilbeesetti.nextplayer.core.data.repository.MediaRepository
+import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.feature.player.extensions.audioDecoderMode
+import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudio
 import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudioIndex
+import dev.anilbeesetti.nextplayer.feature.player.extensions.ffmpegExtraction
 import dev.anilbeesetti.nextplayer.feature.player.extensions.switchTrack
 import dev.anilbeesetti.nextplayer.feature.player.extensions.videoDecoderMode
+import dev.anilbeesetti.nextplayer.feature.player.extensions.videoZoom
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
 import dev.anilbeesetti.nextplayer.feature.player.service.PlayerService
+import dev.anilbeesetti.nextplayer.feature.player.state.VideoZoomAndContentScaleState
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
 
 @RunWith(AndroidJUnit4::class)
 class LocalSubtitleTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    @Test
+    fun changingZoomModeKeepsHwPlusVideoWithSavedSubtitleLoaded() {
+        val context = instrumentation.targetContext
+        val directory = File(
+            context.cacheDir,
+            "zoom-subtitle-${System.nanoTime()}",
+        ).apply {
+            mkdirs()
+        }
+        val video = File(
+            directory,
+            "compatibility-opus.mkv",
+        )
+        instrumentation.context.assets.open(video.name).use { input ->
+            video.outputStream().use { input.copyTo(it) }
+        }
+        val subtitle = File(
+            directory,
+            "saved.srt",
+        ).apply {
+            writeText("1\n00:00:00,000 --> 00:00:03,500\nTest subtitle\n\n")
+        }
+        val uri = Uri.fromFile(video)
+        runBlocking {
+            GlobalContext.get().get<MediaRepository>()
+                .addExternalSubtitleToMedium(
+                    uri.toString(),
+                    Uri.fromFile(subtitle),
+                )
+        }
+        val service = ComponentName(
+            context,
+            PlayerService::class.java,
+        )
+        val token = SessionToken(
+            context,
+            service,
+        )
+        lateinit var playerFuture: ListenableFuture<MediaController>
+        lateinit var observerFuture: ListenableFuture<MediaController>
+        onMain {
+            playerFuture = MediaController.Builder(
+                context,
+                token,
+            ).buildAsync()
+            observerFuture = MediaController.Builder(
+                context,
+                token,
+            ).buildAsync()
+        }
+        val player = playerFuture.get(
+            10,
+            TimeUnit.SECONDS,
+        )
+        val observer = observerFuture.get(
+            10,
+            TimeUnit.SECONDS,
+        )
+        val scope = CoroutineScope(Dispatchers.Main)
+        try {
+            onMain {
+                player.setMediaItem(
+                    MediaItem.Builder().setMediaId(uri.toString()).setUri(uri).build()
+                        .copy(
+                            videoDecoderMode = DecoderMode.HW_PLUS,
+                            videoZoom = 1.25f,
+                        ),
+                )
+                player.prepare()
+            }
+            await("HW+ ready with one saved subtitle") {
+                observer.playbackState == Player.STATE_READY &&
+                    observer.currentMediaItem?.mediaMetadata?.ffmpegExtraction == true &&
+                    observer.currentMediaItem?.localConfiguration?.subtitleConfigurations?.size == 1
+            }
+            onMain { player.seekTo(1_000) }
+            await("video paused at 1 second") {
+                observer.playbackState == Player.STATE_READY && observer.currentPosition == 1_000L
+            }
+            var reloaded = false
+            onMain {
+                observer.addListener(object : Player.Listener {
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        if (playbackState == Player.STATE_BUFFERING) reloaded = true
+                    }
+                })
+                VideoZoomAndContentScaleState(
+                    player = player,
+                    initialContentScale = VideoContentScale.BEST_FIT,
+                    onEvent = {},
+                    coroutineScope = scope,
+                ).switchToNextVideoContentScale()
+            }
+            await("zoom reset reaches the playback service") {
+                observer.currentMediaItem?.mediaMetadata?.videoZoom == 1f &&
+                    observer.playbackState == Player.STATE_READY
+            }
+            onMain {
+                assertFalse(
+                    "Changing zoom mode must keep playback ready",
+                    reloaded,
+                )
+                assertEquals(
+                    1_000L,
+                    observer.currentPosition,
+                )
+                assertEquals(
+                    1,
+                    observer.currentMediaItem?.localConfiguration?.subtitleConfigurations?.size,
+                )
+            }
+        } finally {
+            scope.cancel()
+            onMain {
+                player.stop()
+                player.clearMediaItems()
+                player.release()
+                observer.release()
+            }
+            context.stopService(
+                Intent(
+                    context,
+                    PlayerService::class.java,
+                ),
+            )
+            directory.deleteRecursively()
+        }
+    }
 
     @Test
     fun localTracksAndDecoderChoicesSurviveReloadsAndPlaylistNavigation() {
