@@ -35,6 +35,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -99,6 +101,7 @@ fun PlaylistDetailScreen(viewModel: PlaylistDetailViewModel) {
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PlaylistDetailScreenContent(
     state: PlaylistDetailUiState,
@@ -335,10 +338,19 @@ internal fun PlaylistDetailScreenContent(
                     if (playlist.type == PlaylistType.LOCAL) {
                         content(containerModifier)
                     } else {
+                        val pullToRefreshState = rememberPullToRefreshState()
                         PullToRefreshBox(
                             isRefreshing = state.isRefreshing,
                             onRefresh = { onAction(PlaylistDetailUiAction.Refresh) },
                             modifier = containerModifier,
+                            state = pullToRefreshState,
+                            indicator = {
+                                PullToRefreshDefaults.LoadingIndicator(
+                                    state = pullToRefreshState,
+                                    isRefreshing = state.isRefreshing,
+                                    modifier = Modifier.align(Alignment.TopCenter),
+                                )
+                            },
                         ) { content(Modifier.fillMaxSize()) }
                     }
                 }

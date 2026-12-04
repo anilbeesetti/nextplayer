@@ -50,6 +50,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -476,9 +478,18 @@ internal fun MediaPickerScreenContent(
                     if (isTv) {
                         successContent()
                     } else {
+                        val pullToRefreshState = rememberPullToRefreshState()
                         PullToRefreshBox(
                             isRefreshing = state.refreshing,
                             onRefresh = { onAction(MediaPickerAction.Refresh) },
+                            state = pullToRefreshState,
+                            indicator = {
+                                PullToRefreshDefaults.LoadingIndicator(
+                                    state = pullToRefreshState,
+                                    isRefreshing = state.refreshing,
+                                    modifier = Modifier.align(Alignment.TopCenter),
+                                )
+                            },
                         ) { successContent() }
                     }
                 }
