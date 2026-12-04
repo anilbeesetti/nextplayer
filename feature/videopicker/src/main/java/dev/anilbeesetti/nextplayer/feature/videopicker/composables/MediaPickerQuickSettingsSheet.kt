@@ -7,15 +7,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,14 +30,12 @@ import dev.anilbeesetti.nextplayer.core.model.MediaViewMode
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaLayoutAndSortSettings
+import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsButtonGroup
 import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSheet
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.videopicker.extensions.name
 
-@OptIn(
-    ExperimentalLayoutApi::class,
-    ExperimentalMaterial3Api::class,
-)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MediaPickerQuickSettingsSheet(
     applicationPreferences: ApplicationPreferences,
@@ -58,24 +52,12 @@ fun MediaPickerQuickSettingsSheet(
         },
     ) {
         SectionTitle(text = stringResource(R.string.media_view_mode))
-        SingleChoiceSegmentedButtonRow(
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            MediaViewMode.entries.forEachIndexed { index, viewMode ->
-                SegmentedButton(
-                    selected = preferences.mediaViewMode == viewMode,
-                    onClick = { preferences = preferences.copy(mediaViewMode = viewMode) },
-                    shape = SegmentedButtonDefaults.itemShape(
-                        index = index,
-                        count = MediaViewMode.entries.size,
-                    ),
-                    colors = SegmentedButtonDefaults.colors(
-                        activeContentColor = MaterialTheme.colorScheme.primary,
-                        activeBorderColor = MaterialTheme.colorScheme.primary,
-                    ),
-                ) { Text(text = viewMode.name()) }
-            }
-        }
+        QuickSettingsButtonGroup(
+            options = MediaViewMode.entries,
+            selectedOption = preferences.mediaViewMode,
+            onSelect = { preferences = preferences.copy(mediaViewMode = it) },
+            label = { it.name() },
+        )
         MediaLayoutAndSortSettings(
             layoutMode = preferences.mediaLayoutMode,
             sort = Sort(

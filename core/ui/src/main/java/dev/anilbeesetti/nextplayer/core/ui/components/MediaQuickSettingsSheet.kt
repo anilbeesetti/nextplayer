@@ -16,13 +16,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -132,7 +128,6 @@ fun QuickSettingsSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MediaLayoutAndSortSettings(
     layoutMode: MediaLayoutMode,
@@ -150,32 +145,20 @@ fun MediaLayoutAndSortSettings(
     dateLabel: Int = R.string.date,
 ) {
     SectionTitle(text = stringResource(R.string.media_layout))
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        MediaLayoutMode.entries.forEachIndexed { index, mode ->
-            SegmentedButton(
-                selected = layoutMode == mode,
-                onClick = { onLayoutModeChange(mode) },
-                shape = SegmentedButtonDefaults.itemShape(
-                    index = index,
-                    MediaLayoutMode.entries.size,
-                ),
-                colors = SegmentedButtonDefaults.colors(
-                    activeContentColor = MaterialTheme.colorScheme.primary,
-                    activeBorderColor = MaterialTheme.colorScheme.primary,
-                ),
-            ) {
-                Text(
-                    text = stringResource(
-                        id = if (mode == MediaLayoutMode.LIST) {
-                            R.string.list
-                        } else {
-                            R.string.grid
-                        },
-                    ),
-                )
-            }
-        }
-    }
+    QuickSettingsButtonGroup(
+        options = MediaLayoutMode.entries,
+        selectedOption = layoutMode,
+        onSelect = onLayoutModeChange,
+        label = { mode ->
+            stringResource(
+                id = if (mode == MediaLayoutMode.LIST) {
+                    R.string.list
+                } else {
+                    R.string.grid
+                },
+            )
+        },
+    )
     HorizontalDivider(modifier = Modifier.padding(top = 16.dp))
     SectionTitle(text = stringResource(R.string.sort))
     Row(
@@ -199,41 +182,24 @@ fun MediaLayoutAndSortSettings(
         }
     }
     Spacer(modifier = Modifier.height(8.dp))
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        Sort.Order.entries.forEachIndexed { index, order ->
-            SegmentedButton(
-                selected = sort.order == order,
-                onClick = { onSortChange(sort.copy(order = order)) },
-                shape = SegmentedButtonDefaults.itemShape(
-                    index = index,
-                    Sort.Order.entries.size,
-                ),
-                colors = SegmentedButtonDefaults.colors(
-                    activeContentColor = MaterialTheme.colorScheme.primary,
-                    activeBorderColor = MaterialTheme.colorScheme.primary,
-                ),
-                icon = {
-                    Icon(
-                        imageVector = if (order == Sort.Order.ASCENDING) {
-                            NextIcons.ArrowUpward
-                        } else {
-                            NextIcons.ArrowDownward
-                        },
-                        contentDescription = null,
-                    )
-                },
-            ) {
-                val ascending = order == Sort.Order.ASCENDING
-                val label = when (sort.by) {
-                    Sort.By.TITLE, Sort.By.PATH -> if (ascending) R.string.a_z else R.string.z_a
-                    Sort.By.LENGTH -> if (ascending) R.string.shortest else R.string.longest
-                    Sort.By.SIZE -> if (ascending) R.string.smallest else R.string.largest
-                    Sort.By.DATE -> if (ascending) R.string.oldest else R.string.newest
-                }
-                Text(text = stringResource(id = label))
+    QuickSettingsButtonGroup(
+        options = Sort.Order.entries,
+        selectedOption = sort.order,
+        onSelect = { onSortChange(sort.copy(order = it)) },
+        label = { order ->
+            val ascending = order == Sort.Order.ASCENDING
+            val label = when (sort.by) {
+                Sort.By.TITLE, Sort.By.PATH -> if (ascending) R.string.a_z else R.string.z_a
+                Sort.By.LENGTH -> if (ascending) R.string.shortest else R.string.longest
+                Sort.By.SIZE -> if (ascending) R.string.smallest else R.string.largest
+                Sort.By.DATE -> if (ascending) R.string.oldest else R.string.newest
             }
-        }
-    }
+            stringResource(id = label)
+        },
+        icon = { order ->
+            if (order == Sort.Order.ASCENDING) NextIcons.ArrowUpward else NextIcons.ArrowDownward
+        },
+    )
 }
 
 @Composable

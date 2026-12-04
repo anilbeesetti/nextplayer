@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -33,7 +34,10 @@ class VaultScreenTest {
         val actions = showScreen()
         composeRule.onNodeWithContentDescription(label = "Quick Settings").performClick()
         composeRule.onNodeWithText(text = "Location").assertDoesNotExist()
-        composeRule.onNodeWithText(text = "Grid").performClick()
+        val grid = composeRule.onNodeWithText(text = "Grid")
+        grid.performClick().assertIsSelected()
+        composeRule.onNodeWithText(text = "List").assertIsNotSelected()
+        grid.performClick().assertIsSelected()
         composeRule.onNodeWithContentDescription(label = "Date hidden").performClick()
         composeRule.onNodeWithText(
             text = "Newest",
