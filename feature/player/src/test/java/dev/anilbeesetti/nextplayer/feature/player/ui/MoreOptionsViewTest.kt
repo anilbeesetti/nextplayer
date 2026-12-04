@@ -18,10 +18,9 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import dev.anilbeesetti.nextplayer.core.model.MediaInfo
-import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -37,7 +36,7 @@ class MoreOptionsViewTest {
 
     @Test
     fun infoReplacesTheButtonsAndBackReturnsToThem() {
-        var mediaInfo by mutableStateOf<MediaInfo?>(null)
+        var showingInfo by mutableStateOf(false)
         var inlineActionCount by mutableIntStateOf(0)
         composeRule.setContent {
             NextPlayerTheme {
@@ -47,12 +46,13 @@ class MoreOptionsViewTest {
                     MoreOptionsView(
                         show = true,
                         inlineActionCount = inlineActionCount,
-                        mediaInfo = mediaInfo,
+                        player = rememberPreviewPlayer(),
+                        showingInfo = showingInfo,
                         onOptionClick = {},
                         onShare = {},
                         onRename = null,
-                        onInfo = { mediaInfo = MediaInfo(video = Video.sample) },
-                        onDismissInfo = { mediaInfo = null },
+                        onInfo = { showingInfo = true },
+                        onDismissInfo = { showingInfo = false },
                     )
                 }
             }
@@ -61,7 +61,9 @@ class MoreOptionsViewTest {
         val info = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.info),
         )
-        val fileName = composeRule.onNodeWithText(Video.sample.nameWithExtension)
+        val overview = composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.playback_stats_overview),
+        )
         val menuTitle = composeRule.onNodeWithText(composeRule.activity.getString(R.string.more))
         val startX = menuTitle.fetchSemanticsNode().positionInRoot.x
 
@@ -71,15 +73,15 @@ class MoreOptionsViewTest {
         assertTrue(menuTitle.fetchSemanticsNode().positionInRoot.x < startX)
         composeRule.mainClock.autoAdvance = true
 
-        fileName.assertExists()
+        overview.assertExists()
         info.assertDoesNotExist()
         composeRule.onAllNodes(isDialog()).assertCountEquals(0)
 
         composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.navigate_up),
-        ).performClick()
+        ).assertIsFocused().performClick()
         info.assertExists()
-        fileName.assertDoesNotExist()
+        overview.assertDoesNotExist()
         composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.now_playing),
         ).assertIsFocused()

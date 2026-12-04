@@ -29,6 +29,7 @@ enum class CustomCommands(val customAction: String) {
     GET_LOUDNESS_GAIN(customAction = "GET_LOUDNESS_GAIN"),
     SET_VIDEO_DECODER_MODE(customAction = "SET_VIDEO_DECODER_MODE"),
     SET_AUDIO_DECODER_MODE(customAction = "SET_AUDIO_DECODER_MODE"),
+    GET_PLAYBACK_STATS(customAction = "GET_PLAYBACK_STATS"),
     TRY_DECODER_FALLBACK(customAction = "TRY_DECODER_FALLBACK"),
     ;
 

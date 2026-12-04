@@ -50,7 +50,6 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerGestureIndicators
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.inlineTopActionCount
 import dev.anilbeesetti.nextplayer.feature.player.utils.createVideoShareIntent
 import dev.anilbeesetti.nextplayer.feature.player.utils.isMediaStoreVideo
-import dev.anilbeesetti.nextplayer.feature.player.utils.mediaInfoSnapshot
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -71,6 +70,7 @@ internal fun MediaPlayerControls(
     onPictureInPictureClick: () -> Unit,
     modifier: Modifier = Modifier,
     dpadUpDown: Int? = null,
+    isInPictureInPicture: Boolean = false,
 ) {
     val playerPreferences = state.playerPreferences
     val metadataState = rememberMetadataState(player = player)
@@ -92,19 +92,20 @@ internal fun MediaPlayerControls(
         seekIncrementMs = playerPreferences.seekIncrement.seconds.inWholeMilliseconds,
         dpadUpDown = dpadUpDown,
     )
-    val mediaInfo = state.mediaInfo.takeIf { overlayView == OverlayView.MORE_OPTIONS }
     LaunchedEffect(metadataState.mediaId) {
         if (overlayView == OverlayView.CHAPTERS) overlayView = null
     }
 
+    LaunchedEffect(isInPictureInPicture) {
+        if (isInPictureInPicture && overlayView == OverlayView.PLAYBACK_STATS) overlayView = null
+    }
+
     fun showOverlay(overlay: OverlayView) {
-        if (state.mediaInfo != null) onAction(PlayerAction.DismissMediaInfo)
         controlsVisibilityState.hideControls()
         overlayView = overlay
     }
 
     fun dismissOverlay() {
-        if (state.mediaInfo != null) onAction(PlayerAction.DismissMediaInfo)
         overlayView = null
     }
 
@@ -253,7 +254,6 @@ internal fun MediaPlayerControls(
                 videoContentScale = videoZoomAndContentScaleState.videoContentScale,
                 renamedVideoTitles = state.renamedVideoTitles,
                 inlineActionCount = inlineActionCount,
-                mediaInfo = mediaInfo,
                 onDismiss = ::dismissOverlay,
                 onShowOverlay = ::showOverlay,
                 onShare = (::shareCurrentVideo).takeIf { currentShareUri() != null },
@@ -265,20 +265,6 @@ internal fun MediaPlayerControls(
                 } else {
                     null
                 },
-                onInfo = if (player.currentMediaItem != null) {
-                    {
-                        val currentUri = player.currentMediaItem?.localConfiguration?.uri
-                        player.mediaInfoSnapshot(
-                            fallbackName = context.getString(R.string.unknown),
-                            renamedName = state.renamedVideoTitles[currentUri],
-                        )?.let { info ->
-                            onAction(PlayerAction.ShowMediaInfo(info))
-                        }
-                    }
-                } else {
-                    null
-                },
-                onDismissInfo = { onAction(PlayerAction.DismissMediaInfo) },
                 onVideoDecoderModeSelected = {
                     onAction(PlayerAction.SetVideoDecoderMode(mode = it))
                 },
@@ -298,7 +284,7 @@ internal fun MediaPlayerControls(
 
     BackHandler {
         when {
-            mediaInfo != null -> onAction(PlayerAction.DismissMediaInfo)
+            overlayView == OverlayView.PLAYBACK_STATS -> showOverlay(OverlayView.MORE_OPTIONS)
 
             overlayView != null -> dismissOverlay()
 

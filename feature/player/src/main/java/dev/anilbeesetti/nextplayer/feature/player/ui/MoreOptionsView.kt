@@ -40,9 +40,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import dev.anilbeesetti.nextplayer.core.model.MediaInfo
+import androidx.media3.common.Player
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.MediaInfoContent
 import dev.anilbeesetti.nextplayer.core.ui.components.requestFocusUntilLanded
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -52,7 +51,8 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerTopAction
 fun BoxScope.MoreOptionsView(
     show: Boolean,
     inlineActionCount: Int,
-    mediaInfo: MediaInfo?,
+    player: Player,
+    showingInfo: Boolean,
     onOptionClick: (OverlayView) -> Unit,
     onShare: (() -> Unit)?,
     onRename: (() -> Unit)?,
@@ -60,15 +60,16 @@ fun BoxScope.MoreOptionsView(
     onDismissInfo: () -> Unit,
 ) {
     val buttonsFocusRequester = remember { FocusRequester() }
+    val infoFocusRequester = remember { FocusRequester() }
     val inputModeManager = LocalInputModeManager.current
-    val showingInfo = mediaInfo != null
     LaunchedEffect(
         show,
         showingInfo,
         inlineActionCount,
     ) {
-        if (show && !showingInfo && inputModeManager.inputMode == InputMode.Keyboard) {
-            buttonsFocusRequester.requestFocusUntilLanded()
+        if (show && inputModeManager.inputMode == InputMode.Keyboard) {
+            val requester = if (showingInfo) infoFocusRequester else buttonsFocusRequester
+            requester.requestFocusUntilLanded()
         }
     }
     OverlayView(
@@ -76,11 +77,10 @@ fun BoxScope.MoreOptionsView(
         title = null,
     ) {
         AnimatedContent(
-            targetState = mediaInfo,
-            contentKey = { it != null },
+            targetState = showingInfo,
             modifier = Modifier.fillMaxSize().clipToBounds(),
             transitionSpec = {
-                val direction = if (targetState != null) {
+                val direction = if (targetState) {
                     SlideDirection.Start
                 } else {
                     SlideDirection.End
@@ -98,17 +98,19 @@ fun BoxScope.MoreOptionsView(
                 )
             },
             label = "More options",
-        ) { info ->
-            Column(modifier = Modifier.fillMaxSize()) {
-                if (info != null) {
+        ) { infoVisible ->
+            val focusModifier = if (infoVisible) {
+                Modifier.focusRequester(infoFocusRequester).focusGroup()
+            } else {
+                Modifier
+            }
+            Column(modifier = Modifier.fillMaxSize().then(focusModifier)) {
+                if (infoVisible) {
                     OverlayTitle(
-                        title = info.video.displayName,
+                        title = stringResource(R.string.info),
                         onBack = onDismissInfo,
                     )
-                    MediaInfoContent(
-                        mediaInfo = info,
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
-                    )
+                    PlaybackStatsView(player = player)
                 } else {
                     OverlayTitle(title = stringResource(R.string.more))
                     MoreOptionsButtons(

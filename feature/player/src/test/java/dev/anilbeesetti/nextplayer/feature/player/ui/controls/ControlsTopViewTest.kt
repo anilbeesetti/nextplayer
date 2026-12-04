@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.ui.MoreOptionsView
+import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -133,7 +134,8 @@ class ControlsTopViewTest {
                     MoreOptionsView(
                         show = showMore,
                         inlineActionCount = inlineActionCount,
-                        mediaInfo = null,
+                        player = rememberPreviewPlayer(),
+                        showingInfo = false,
                         onOptionClick = {},
                         onShare = {},
                         onRename = {},
