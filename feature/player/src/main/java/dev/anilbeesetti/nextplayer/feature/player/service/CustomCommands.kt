@@ -31,6 +31,7 @@ enum class CustomCommands(val customAction: String) {
     SET_VIDEO_DECODER_MODE(customAction = "SET_VIDEO_DECODER_MODE"),
     SET_HDR_ENABLED(customAction = "SET_HDR_ENABLED"),
     SET_AUDIO_DECODER_MODE(customAction = "SET_AUDIO_DECODER_MODE"),
+    GET_PLAYBACK_STATS(customAction = "GET_PLAYBACK_STATS"),
     TRY_DECODER_FALLBACK(customAction = "TRY_DECODER_FALLBACK"),
     ;
 

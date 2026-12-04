@@ -1,9 +1,11 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
+import android.content.ContentResolver
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
@@ -13,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,8 +29,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
+import dev.anilbeesetti.nextplayer.core.common.extensions.getMediaContentUri
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
+import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.requestFocusUntilLanded
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
@@ -38,11 +42,18 @@ import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberMediaPresentationState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberMetadataState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlayerKeyInputState
+import dev.anilbeesetti.nextplayer.feature.player.state.rememberVisiblePlaybackProgress
 import dev.anilbeesetti.nextplayer.feature.player.ui.DpadSeekIndicator
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayShowView
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerGestureIndicators
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.inlineTopActionCount
+import dev.anilbeesetti.nextplayer.feature.player.utils.createVideoShareIntent
+import dev.anilbeesetti.nextplayer.feature.player.utils.isMediaStoreVideo
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Controls and overlays shared by live playback and the previewable content. */
 @OptIn(UnstableApi::class)
@@ -59,13 +70,20 @@ internal fun MediaPlayerControls(
     onPictureInPictureClick: () -> Unit,
     modifier: Modifier = Modifier,
     dpadUpDown: Int? = null,
+    isInPictureInPicture: Boolean = false,
     isHdrPlayback: Boolean? = null,
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
 ) {
     val playerPreferences = state.playerPreferences
     val metadataState = rememberMetadataState(player = player)
     val mediaPresentationState = rememberMediaPresentationState(player = player)
-    val progressState = rememberProgressStateWithTickInterval(player = player)
+    var overlayView by remember { mutableStateOf<OverlayView?>(value = null) }
+    val progressState = rememberVisiblePlaybackProgress(
+        player = player,
+        visible =
+            (controlsVisibilityState.controlsVisible && !controlsVisibilityState.controlsLocked) ||
+                overlayView == OverlayView.CHAPTERS,
+    )
     val chaptersState = rememberChaptersState(
         player = player,
         progressState = progressState,
@@ -76,9 +94,12 @@ internal fun MediaPlayerControls(
         seekIncrementMs = playerPreferences.seekIncrement.seconds.inWholeMilliseconds,
         dpadUpDown = dpadUpDown,
     )
-    var overlayView by remember { mutableStateOf<OverlayView?>(value = null) }
     LaunchedEffect(metadataState.mediaId) {
         if (overlayView == OverlayView.CHAPTERS) overlayView = null
+    }
+
+    LaunchedEffect(isInPictureInPicture) {
+        if (isInPictureInPicture && overlayView == OverlayView.PLAYBACK_STATS) overlayView = null
     }
 
     fun showOverlay(overlay: OverlayView) {
@@ -86,7 +107,40 @@ internal fun MediaPlayerControls(
         overlayView = overlay
     }
 
+    fun dismissOverlay() {
+        overlayView = null
+    }
+
     val context = LocalContext.current
+    val videoUri = player.currentMediaItem?.localConfiguration?.uri
+    val scope = rememberCoroutineScope()
+    fun currentShareUri() = player.currentMediaItem?.localConfiguration?.uri?.takeIf {
+        it.scheme == ContentResolver.SCHEME_CONTENT || it.scheme == ContentResolver.SCHEME_FILE
+    }
+
+    fun shareCurrentVideo() {
+        val uri = currentShareUri() ?: return
+        scope.launch {
+            val contentUri = if (uri.scheme == ContentResolver.SCHEME_FILE) {
+                // shortcut: file URIs need a MediaStore entry until unindexed videos have an export path.
+                withContext(Dispatchers.IO) { context.getMediaContentUri(uri) }
+            } else {
+                uri
+            }
+            val shared = contentUri?.let {
+                runCatching { context.startActivity(createVideoShareIntent(it)) }.isSuccess
+            } ?: false
+            if (shared) {
+                dismissOverlay()
+            } else {
+                Toast.makeText(
+                    context,
+                    R.string.error_sharing_video,
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+    }
     val isTv = remember { context.isTelevision }
     val handleDpadKeys = isTv || dpadUpDown != null
     val rootFocusRequester = remember { FocusRequester() }
@@ -117,7 +171,7 @@ internal fun MediaPlayerControls(
         LocalControlsVisibilityState provides controlsVisibilityState,
         LocalUseMaterialYouControls provides playerPreferences.useMaterialYouControls,
     ) {
-        Box(
+        BoxWithConstraints(
             modifier = modifier
                 .fillMaxSize()
                 .thenIf(condition = handleDpadKeys) {
@@ -137,7 +191,8 @@ internal fun MediaPlayerControls(
                         }
                 },
         ) {
-            if (mediaPresentationState.isBuffering) {
+            val inlineActionCount = inlineTopActionCount(maxWidth)
+            if (mediaPresentationState.showBufferingIndicator) {
                 CircularProgressIndicator(
                     Modifier
                         .align(Alignment.Center)
@@ -162,10 +217,11 @@ internal fun MediaPlayerControls(
             } else {
                 PlayerControls(
                     player = player,
-                    title = metadataState.title.orEmpty(),
+                    title = state.renamedVideoTitles[videoUri] ?: metadataState.title.orEmpty(),
                     isHdrPlayback = isHdrPlayback,
                     playerPreferences = playerPreferences,
                     videoDecoderMode = state.decoderServiceState.videoMode,
+                    inlineActionCount = inlineActionCount,
                     controlsVisibilityState = controlsVisibilityState,
                     seekGestureState = seekGestureState,
                     videoZoomAndContentScaleState = videoZoomAndContentScaleState,
@@ -202,7 +258,19 @@ internal fun MediaPlayerControls(
                 hdrSwitchInProgress = state.decoderServiceState.hdrSwitchInProgress,
                 onHdrEnabledChange = onHdrEnabledChange,
                 videoContentScale = videoZoomAndContentScaleState.videoContentScale,
-                onDismiss = { overlayView = null },
+                renamedVideoTitles = state.renamedVideoTitles,
+                inlineActionCount = inlineActionCount,
+                onDismiss = ::dismissOverlay,
+                onShowOverlay = ::showOverlay,
+                onShare = (::shareCurrentVideo).takeIf { currentShareUri() != null },
+                onRename = if (videoUri?.isMediaStoreVideo() == true) {
+                    {
+                        dismissOverlay()
+                        onAction(PlayerAction.RequestRename)
+                    }
+                } else {
+                    null
+                },
                 onVideoDecoderModeSelected = {
                     onAction(PlayerAction.SetVideoDecoderMode(mode = it))
                 },
@@ -222,7 +290,9 @@ internal fun MediaPlayerControls(
 
     BackHandler {
         when {
-            overlayView != null -> overlayView = null
+            overlayView == OverlayView.PLAYBACK_STATS -> showOverlay(OverlayView.MORE_OPTIONS)
+
+            overlayView != null -> dismissOverlay()
 
             isTv && controlsVisibilityState.controlsVisible ->
                 controlsVisibilityState.hideControls()

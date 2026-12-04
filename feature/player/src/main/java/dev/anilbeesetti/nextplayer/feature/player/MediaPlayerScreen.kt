@@ -239,6 +239,7 @@ internal fun MediaPlayerContent(
             } else {
                 null
             },
+            isInPictureInPicture = pictureInPictureState?.isInPictureInPictureMode == true,
             isPipSupported = pictureInPictureState?.isPipSupported == true,
             onPictureInPictureClick = {
                 pictureInPictureState?.let {
