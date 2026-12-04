@@ -6,9 +6,11 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.Video
@@ -144,6 +146,70 @@ class HistoryScreenTest {
         composeRule.runOnIdle {
             assertEquals(
                 listOf(element = HistoryAction.ClearHistory),
+                actions,
+            )
+        }
+    }
+
+    @Test
+    fun longPressSelectsVideosAndRemovesOnlyTheSelection() {
+        val first = Video.sample.copy(
+            uriString = "content://first",
+            nameWithExtension = "First.mp4",
+        )
+        val second = Video.sample.copy(
+            uriString = "content://second",
+            nameWithExtension = "Second.mp4",
+        )
+        val third = Video.sample.copy(
+            uriString = "content://third",
+            nameWithExtension = "Third.mp4",
+        )
+        val videos = mutableStateOf(
+            value = listOf(
+                first,
+                second,
+                third,
+            ),
+        )
+        val actions = mutableListOf<HistoryAction>()
+        composeRule.setContent {
+            NextPlayerTheme {
+                HistoryScreenContent(
+                    state = HistoryUiState(history = DataState.Success(value = videos.value)),
+                ) { action ->
+                    actions += action
+                    if (action is HistoryAction.RemoveFromHistory) {
+                        videos.value = videos.value.filterNot { it.uriString in action.uris }
+                    }
+                }
+            }
+        }
+
+        composeRule.onNodeWithText(first.displayName).performTouchInput { longClick() }
+        composeRule.onNodeWithText(text = "1 / 3 Selected").assertExists()
+        composeRule.onNodeWithContentDescription(label = "Cancel").performClick()
+        composeRule.onNodeWithText(text = "Remove from history").assertDoesNotExist()
+
+        composeRule.onNodeWithText(first.displayName).performTouchInput { longClick() }
+        composeRule.onNodeWithText(second.displayName).performClick()
+        composeRule.onNodeWithText(text = "2 / 3 Selected").assertExists()
+        composeRule.onNodeWithText(text = "Remove from history").performClick()
+
+        composeRule.onNodeWithText(first.displayName).assertDoesNotExist()
+        composeRule.onNodeWithText(second.displayName).assertDoesNotExist()
+        composeRule.onNodeWithText(third.displayName).assertExists()
+        composeRule.onNodeWithText(text = "History").assertExists()
+        composeRule.runOnIdle {
+            assertEquals(
+                listOf(
+                    HistoryAction.RemoveFromHistory(
+                        uris = listOf(
+                            first.uriString,
+                            second.uriString,
+                        ),
+                    ),
+                ),
                 actions,
             )
         }
