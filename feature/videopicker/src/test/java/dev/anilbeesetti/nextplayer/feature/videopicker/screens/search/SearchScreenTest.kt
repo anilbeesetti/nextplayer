@@ -1,0 +1,156 @@
+package dev.anilbeesetti.nextplayer.feature.videopicker.screens.search
+
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.anilbeesetti.nextplayer.core.domain.SearchResults
+import dev.anilbeesetti.nextplayer.core.model.Video
+import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaPickerAction
+import dev.anilbeesetti.nextplayer.feature.videopicker.state.toSelectedVideo
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36])
+class SearchScreenTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun selectAllAndPlaySearchResults() {
+        val videos = listOf(
+            video(1),
+            video(2),
+        )
+        val actions = mutableListOf<MediaPickerAction>()
+        composeRule.setContent {
+            NextPlayerTheme {
+                SearchScreenContent(
+                    state = SearchUiState(
+                        query = "Movie",
+                        searchResults = SearchResults(videos = videos),
+                    ),
+                    onAction = {},
+                    onSelectionAction = actions::add,
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(videos.first().displayName).performTouchInput { longClick() }
+        composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.select_all),
+        )
+            .performClick()
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(
+                R.string.m_n_selected,
+                2,
+                2,
+            ),
+        )
+            .assertIsDisplayed()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.play)).performClick()
+
+        assertEquals(
+            listOf(MediaPickerAction.PlaySelectedItems(videos.map(Video::toSelectedVideo).toSet())),
+            actions,
+        )
+    }
+
+    @Test
+    fun selectionDropsRemovedResultsAndBackExitsSelection() {
+        val first = video(1)
+        val second = video(2)
+        var results by mutableStateOf(
+            SearchResults(
+                videos = listOf(
+                    first,
+                    second,
+                ),
+            ),
+        )
+        composeRule.setContent {
+            NextPlayerTheme {
+                SearchScreenContent(
+                    state = SearchUiState(
+                        query = "Movie",
+                        searchResults = results,
+                    ),
+                    onAction = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(first.displayName).performTouchInput { longClick() }
+        composeRule.onNodeWithText(second.displayName).performClick()
+        composeRule.runOnIdle { results = SearchResults(videos = listOf(second)) }
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(
+                R.string.m_n_selected,
+                1,
+                1,
+            ),
+        )
+            .assertIsDisplayed()
+
+        composeRule.runOnIdle { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(
+                R.string.m_n_selected,
+                1,
+                1,
+            ),
+        )
+            .assertDoesNotExist()
+        composeRule.onNodeWithText(second.displayName).assertIsDisplayed()
+    }
+
+    @Test
+    fun changingQueryClearsSelectionForAnOverlappingResult() {
+        val video = video(1)
+        var query by mutableStateOf("Movie")
+        composeRule.setContent {
+            NextPlayerTheme {
+                SearchScreenContent(
+                    state = SearchUiState(
+                        query = query,
+                        searchResults = SearchResults(videos = listOf(video)),
+                    ),
+                    onAction = {},
+                )
+            }
+        }
+
+        val result = composeRule.onNodeWithText(video.displayName)
+        result.performTouchInput { longClick() }
+        result.assertIsSelected()
+
+        composeRule.runOnIdle { query = "ovie 1" }
+        result.assertIsNotSelected()
+        result.performTouchInput { longClick() }
+        result.assertIsSelected()
+    }
+
+    private fun video(id: Long) = Video.sample.copy(
+        id = id,
+        uriString = "content://media/external/video/media/$id",
+        nameWithExtension = "Movie $id.mp4",
+    )
+}
