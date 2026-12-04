@@ -38,7 +38,10 @@ class VaultScreenTest {
         grid.performClick().assertIsSelected()
         composeRule.onNodeWithText(text = "List").assertIsNotSelected()
         grid.performClick().assertIsSelected()
-        composeRule.onNodeWithContentDescription(label = "Date hidden").performClick()
+        composeRule.onNodeWithText(text = "Date hidden")
+            .performScrollTo()
+            .performClick()
+            .assertIsSelected()
         composeRule.onNodeWithText(
             text = "Newest",
         ).performScrollTo().assertIsDisplayed().performClick().assertIsSelected()
@@ -63,7 +66,10 @@ class VaultScreenTest {
         val actions = showScreen()
         composeRule.onNodeWithContentDescription(label = "Quick Settings").performClick()
         composeRule.onNodeWithText(text = "Grid").performClick()
-        composeRule.onNodeWithContentDescription(label = "Duration").performClick()
+        composeRule.onNodeWithText(text = "Duration")
+            .performScrollTo()
+            .performClick()
+            .assertIsSelected()
         composeRule.onNodeWithText(text = "Cancel").performClick()
         assertTrue(actions.isEmpty())
         composeRule.onNodeWithContentDescription(label = "Quick Settings").performClick()

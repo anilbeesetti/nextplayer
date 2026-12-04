@@ -36,7 +36,10 @@ class NetworkBrowseScreenTest {
         composeRule.onNodeWithText(text = "Duration").assertDoesNotExist()
         composeRule.onNodeWithText(text = "Location").assertDoesNotExist()
         composeRule.onNodeWithText(text = "Grid").performClick()
-        composeRule.onNodeWithContentDescription(label = "Size").performClick()
+        composeRule.onNodeWithText(text = "Size")
+            .performScrollTo()
+            .performClick()
+            .assertIsSelected()
         composeRule.onNodeWithText(
             text = "Largest",
         ).performScrollTo().assertIsDisplayed().performClick().assertIsSelected()
@@ -61,7 +64,10 @@ class NetworkBrowseScreenTest {
         val actions = showScreen()
         composeRule.onNodeWithContentDescription(label = "Quick Settings").performClick()
         composeRule.onNodeWithText(text = "Grid").performClick()
-        composeRule.onNodeWithContentDescription(label = "Date").performClick()
+        composeRule.onNodeWithText(text = "Date")
+            .performScrollTo()
+            .performClick()
+            .assertIsSelected()
         composeRule.onNodeWithText(text = "Cancel").performClick()
         assertTrue(actions.isEmpty())
         composeRule.onNodeWithContentDescription(label = "Quick Settings").performClick()

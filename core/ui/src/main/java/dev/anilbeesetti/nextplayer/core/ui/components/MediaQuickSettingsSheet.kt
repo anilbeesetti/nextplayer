@@ -1,6 +1,5 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -161,26 +160,31 @@ fun MediaLayoutAndSortSettings(
     )
     HorizontalDivider(modifier = Modifier.padding(top = 16.dp))
     SectionTitle(text = stringResource(R.string.sort))
-    Row(
-        horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier.fillMaxWidth().horizontalScroll(state = rememberScrollState()),
-    ) {
-        sortOptions.forEach { by ->
-            val (label, icon) = when (by) {
-                Sort.By.TITLE -> R.string.title to NextIcons.Title
-                Sort.By.LENGTH -> R.string.duration to NextIcons.Length
-                Sort.By.DATE -> dateLabel to NextIcons.Calendar
-                Sort.By.SIZE -> R.string.size to NextIcons.Size
-                Sort.By.PATH -> R.string.location to NextIcons.Location
+    ConnectedSingleChoiceButtonGroup(
+        options = sortOptions,
+        selectedOption = sort.by,
+        onSelect = { onSortChange(sort.copy(by = it)) },
+        label = { by ->
+            val label = when (by) {
+                Sort.By.TITLE -> R.string.title
+                Sort.By.LENGTH -> R.string.duration
+                Sort.By.DATE -> dateLabel
+                Sort.By.SIZE -> R.string.size
+                Sort.By.PATH -> R.string.location
             }
-            TextIconToggleButton(
-                text = stringResource(id = label),
-                icon = icon,
-                isSelected = sort.by == by,
-                onClick = { onSortChange(sort.copy(by = by)) },
-            )
-        }
-    }
+            stringResource(id = label)
+        },
+        icon = { by ->
+            when (by) {
+                Sort.By.TITLE -> NextIcons.Title
+                Sort.By.LENGTH -> NextIcons.Length
+                Sort.By.DATE -> NextIcons.Calendar
+                Sort.By.SIZE -> NextIcons.Size
+                Sort.By.PATH -> NextIcons.Location
+            }
+        },
+        scrollState = rememberScrollState(),
+    )
     Spacer(modifier = Modifier.height(8.dp))
     ConnectedSingleChoiceButtonGroup(
         options = Sort.Order.entries,
