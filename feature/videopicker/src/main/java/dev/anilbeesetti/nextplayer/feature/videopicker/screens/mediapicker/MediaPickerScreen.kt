@@ -121,9 +121,9 @@ import dev.anilbeesetti.nextplayer.core.ui.preview.DayNightPreview
 import dev.anilbeesetti.nextplayer.core.ui.preview.VideoPickerPreviewParameterProvider
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.CenterCircularProgressBar
+import dev.anilbeesetti.nextplayer.feature.videopicker.composables.MediaPickerQuickSettingsSheet
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.MediaView
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.NoVideosFound
-import dev.anilbeesetti.nextplayer.feature.videopicker.composables.QuickSettingsDialog
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.SelectionAction
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.PinDotsIndicator
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.PinKeypad
@@ -188,7 +188,7 @@ internal fun MediaPickerScreenContent(
         onResult = { uri -> uri?.let { onAction(MediaPickerAction.OnPlayVideo(uri = it)) } },
     )
 
-    var showQuickSettingsDialog by rememberSaveable { mutableStateOf(value = false) }
+    var showQuickSettings by rememberSaveable { mutableStateOf(value = false) }
     var showRenameActionFor: Video? by rememberSaveable { mutableStateOf(value = null) }
     var showDeleteVideosConfirmation by rememberSaveable { mutableStateOf(value = false) }
 
@@ -322,7 +322,7 @@ internal fun MediaPickerScreenContent(
                             )
                         }
                         IconButton(
-                            onClick = { showQuickSettingsDialog = true },
+                            onClick = { showQuickSettings = true },
                             modifier = topBarDownModifier.tvFocusRing(isTv = isTv),
                         ) {
                             Icon(
@@ -501,10 +501,10 @@ internal fun MediaPickerScreenContent(
         selectionManager.exitSelectionMode()
     }
 
-    if (showQuickSettingsDialog) {
-        QuickSettingsDialog(
+    if (showQuickSettings) {
+        MediaPickerQuickSettingsSheet(
             applicationPreferences = state.preferences,
-            onDismiss = { showQuickSettingsDialog = false },
+            onDismiss = { showQuickSettings = false },
             updatePreferences = { onAction(MediaPickerAction.UpdateMenu(preferences = it)) },
         )
     }

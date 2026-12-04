@@ -63,7 +63,7 @@ import dev.anilbeesetti.nextplayer.core.model.NetworkFile
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
-import dev.anilbeesetti.nextplayer.core.ui.components.MediaQuickSettingsDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.MediaQuickSettingsSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
@@ -335,7 +335,7 @@ internal fun NetworkBrowseScreenContent(
         }
     }
     if (showQuickSettings) {
-        MediaQuickSettingsDialog(
+        MediaQuickSettingsSheet(
             layoutMode = state.preferences.networkMediaLayoutMode,
             sort = Sort(
                 state.preferences.networkSortBy,

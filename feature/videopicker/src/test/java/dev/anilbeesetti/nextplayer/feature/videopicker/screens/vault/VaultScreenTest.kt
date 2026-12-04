@@ -1,6 +1,8 @@
 package dev.anilbeesetti.nextplayer.feature.videopicker.screens.vault
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -8,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
@@ -86,6 +89,20 @@ class VaultScreenTest {
             }
         }
         composeRule.onNodeWithContentDescription(label = "Quick Settings").assertDoesNotExist()
+    }
+
+    @Test
+    fun `dismissing quick settings sheet discards staged changes`() {
+        val actions = showScreen()
+        composeRule.onNodeWithContentDescription(label = "Quick Settings").performClick()
+        composeRule.onNodeWithText(text = "Grid").performClick()
+        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
+            .performSemanticsAction(SemanticsActions.Dismiss)
+        composeRule.onNodeWithText(text = "Done").assertDoesNotExist()
+        assertTrue(actions.isEmpty())
+
+        composeRule.onNodeWithContentDescription(label = "Quick Settings").performClick()
+        composeRule.onNodeWithText(text = "List").assertIsSelected()
     }
 
     private fun showScreen(): MutableList<VaultAction> {

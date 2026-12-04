@@ -77,7 +77,7 @@ import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.CancelButton
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaInfoDialog
-import dev.anilbeesetti.nextplayer.core.ui.components.MediaQuickSettingsDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.MediaQuickSettingsSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
@@ -621,7 +621,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
     }
 
     if (showQuickSettings) {
-        MediaQuickSettingsDialog(
+        MediaQuickSettingsSheet(
             layoutMode = state.preferences.mediaLayoutMode,
             sort = state.sort,
             sortOptions = listOf(
