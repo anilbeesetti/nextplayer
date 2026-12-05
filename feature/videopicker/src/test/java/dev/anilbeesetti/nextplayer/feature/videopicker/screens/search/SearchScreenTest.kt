@@ -41,10 +41,7 @@ class SearchScreenTest {
 
     @Test
     fun selectAllAndPlaySearchResults() {
-        val videos = listOf(
-            video(1),
-            video(2),
-        )
+        val videos = (1L..12L).map(::video)
         val actions = mutableListOf<MediaPickerAction>()
         composeRule.setContent {
             NextPlayerTheme {
@@ -60,6 +57,7 @@ class SearchScreenTest {
         }
 
         composeRule.onNodeWithText(videos.first().displayName).performTouchInput { longClick() }
+        composeRule.onNodeWithText("01 / 12").assertIsDisplayed()
         composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.selection_all),
         )
@@ -67,8 +65,8 @@ class SearchScreenTest {
         composeRule.onNodeWithText(
             composeRule.activity.getString(
                 R.string.selection_count,
-                2,
-                2,
+                "12",
+                12,
             ),
         )
             .assertIsDisplayed()
@@ -81,6 +79,33 @@ class SearchScreenTest {
         assertEquals(
             listOf(MediaPickerAction.PlaySelectedItems(videos.map(Video::toSelectedVideo).toSet())),
             actions,
+        )
+    }
+
+    @Test
+    fun selectionCountKeepsItsWidthWithAThreeDigitTotal() {
+        val videos = (1L..120L).map(::video)
+        composeRule.setContent {
+            NextPlayerTheme {
+                SearchScreenContent(
+                    state = SearchUiState(
+                        query = "Movie",
+                        searchResults = SearchResults(videos = videos),
+                    ),
+                    onAction = {},
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(videos.first().displayName).performTouchInput { longClick() }
+        val firstCount = composeRule.onNodeWithText("001 / 120")
+        val firstWidth = firstCount.fetchSemanticsNode().boundsInRoot.width
+
+        composeRule.onNodeWithText(videos[1].displayName).performScrollTo().performClick()
+        val secondCount = composeRule.onNodeWithText("002 / 120")
+        assertEquals(
+            firstWidth,
+            secondCount.fetchSemanticsNode().boundsInRoot.width,
         )
     }
 
@@ -153,7 +178,7 @@ class SearchScreenTest {
         composeRule.onNodeWithText(
             composeRule.activity.getString(
                 R.string.selection_count,
-                1,
+                "1",
                 1,
             ),
         )
@@ -163,7 +188,7 @@ class SearchScreenTest {
         composeRule.onNodeWithText(
             composeRule.activity.getString(
                 R.string.selection_count,
-                1,
+                "1",
                 1,
             ),
         )

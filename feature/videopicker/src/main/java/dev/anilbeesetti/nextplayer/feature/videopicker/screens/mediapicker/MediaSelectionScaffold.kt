@@ -54,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -140,11 +141,19 @@ internal fun MediaSelectionScaffold(
                                             modifier = Modifier.size(18.dp),
                                         )
                                         Spacer(Modifier.size(6.dp))
+                                        val paddedCount = String.format(
+                                            LocalConfiguration.current.locales[0],
+                                            "%0${totalItemsSize.toString().length}d",
+                                            selectedItemsSize,
+                                        )
                                         Text(
                                             text = stringResource(
                                                 R.string.selection_count,
-                                                selectedItemsSize,
+                                                paddedCount,
                                                 totalItemsSize,
+                                            ),
+                                            style = MaterialTheme.typography.labelLarge.copy(
+                                                fontFeatureSettings = "tnum",
                                             ),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
