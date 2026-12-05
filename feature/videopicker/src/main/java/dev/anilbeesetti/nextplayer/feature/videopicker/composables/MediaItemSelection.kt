@@ -1,9 +1,14 @@
 package dev.anilbeesetti.nextplayer.feature.videopicker.composables
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -12,50 +17,83 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import dev.anilbeesetti.nextplayer.core.ui.R
 
-private const val SELECTION_FADE_MILLIS = 250
-
 @Composable
 internal fun BoxScope.MediaSelectionOverlay(selectionNumber: Int?) {
+    val scrimColor by animateColorAsState(
+        targetValue = Color.Black.copy(alpha = if (selectionNumber != null) 0.56f else 0f),
+        animationSpec = tween(
+            durationMillis = if (selectionNumber != null) 200 else 150,
+            easing = LinearOutSlowInEasing,
+        ),
+        label = "Selection scrim",
+    )
+
     AnimatedContent(
         targetState = selectionNumber,
-        modifier = Modifier.matchParentSize(),
-        contentKey = { it != null },
+        modifier = Modifier
+            .matchParentSize()
+            .background(
+                scrimColor,
+                MaterialTheme.shapes.small,
+            ),
         transitionSpec = {
-            fadeIn(tween(SELECTION_FADE_MILLIS)) togetherWith fadeOut(tween(SELECTION_FADE_MILLIS))
+            when {
+                initialState == null -> {
+                    val reveal = tween<Float>(
+                        durationMillis = 200,
+                        easing = LinearOutSlowInEasing,
+                    )
+                    val enter = fadeIn(reveal) + scaleIn(
+                        animationSpec = reveal,
+                        initialScale = 0.92f,
+                    )
+                    enter togetherWith ExitTransition.None
+                }
+
+                targetState == null -> EnterTransition.None togetherWith fadeOut(tween(150))
+
+                else -> fadeIn(
+                    tween(
+                        durationMillis = 100,
+                        delayMillis = 60,
+                    ),
+                ) togetherWith
+                    fadeOut(tween(60))
+            }
         },
-        label = "Media selection number",
+        label = "Selection number",
     ) { number ->
         if (number != null) {
+            val description = stringResource(
+                R.string.selection_position,
+                number,
+            )
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                        shape = MaterialTheme.shapes.small,
-                    ),
+                modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
-                val description = stringResource(
-                    R.string.selection_position,
-                    number,
-                )
                 Text(
                     text = stringResource(
                         R.string.selection_number,
                         number,
                     ),
-                    modifier = Modifier.clearAndSetSemantics { contentDescription = description },
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.clearAndSetSemantics {
+                        if (number == selectionNumber) contentDescription = description
+                    },
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                     fontWeight = FontWeight.Bold,
+                    maxLines = 1,
                 )
             }
         }
