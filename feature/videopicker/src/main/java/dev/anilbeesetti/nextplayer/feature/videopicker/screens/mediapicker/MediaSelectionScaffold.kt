@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -38,6 +37,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.SplitButtonDefaults
+import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -119,92 +120,82 @@ internal fun MediaSelectionScaffold(
                 NextTopAppBar(
                     title = {},
                     actions = {
-                        val leadingShapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        val trailingShapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        Row(
+                        val allSelected = selectedItemsSize == totalItemsSize
+                        Box(
                             // Align with the visible edge of the back button inside its touch target.
                             modifier = Modifier.weight(1f).padding(start = 24.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(
-                                ButtonGroupDefaults.ConnectedSpaceBetween,
-                            ),
                         ) {
-                            FilledTonalButton(
-                                onClick = selectionManager::exitSelectionMode,
-                                modifier = Modifier.weight(
-                                    1f,
-                                    fill = false,
-                                ).then(topBarDownModifier),
-                                shapes = ButtonDefaults.shapes(
-                                    shape = leadingShapes.shape,
-                                    pressedShape = leadingShapes.pressedShape,
-                                ),
-                                contentPadding = PaddingValues(horizontal = 14.dp),
-                            ) {
-                                Icon(
-                                    imageVector = NextIcons.Close,
-                                    contentDescription = stringResource(R.string.navigate_up),
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(Modifier.size(6.dp))
-                                Text(
-                                    text = stringResource(
-                                        R.string.selection_count,
-                                        selectedItemsSize,
-                                        totalItemsSize,
-                                    ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            val allSelected = selectedItemsSize == totalItemsSize
-                            FilledTonalButton(
-                                onClick = {
-                                    if (allSelected) {
-                                        selectionManager.clearSelection()
-                                    } else {
-                                        mediaHolder?.folders?.forEach(
-                                            selectionManager::selectFolder,
+                            SplitButtonLayout(
+                                leadingButton = {
+                                    SplitButtonDefaults.TonalLeadingButton(
+                                        onClick = selectionManager::exitSelectionMode,
+                                        modifier = topBarDownModifier,
+                                        contentPadding = PaddingValues(horizontal = 14.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = NextIcons.Close,
+                                            contentDescription = stringResource(
+                                                R.string.navigate_up,
+                                            ),
+                                            modifier = Modifier.size(18.dp),
                                         )
-                                        mediaHolder?.videos?.forEach(selectionManager::selectVideo)
+                                        Spacer(Modifier.size(6.dp))
+                                        Text(
+                                            text = stringResource(
+                                                R.string.selection_count,
+                                                selectedItemsSize,
+                                                totalItemsSize,
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
                                     }
                                 },
-                                modifier = Modifier.weight(
-                                    1f,
-                                    fill = false,
-                                ).then(topBarDownModifier),
-                                shapes = ButtonDefaults.shapes(
-                                    shape = trailingShapes.shape,
-                                    pressedShape = trailingShapes.pressedShape,
-                                ),
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.secondary,
-                                    contentColor = MaterialTheme.colorScheme.onSecondary,
-                                ),
-                                contentPadding = PaddingValues(horizontal = 14.dp),
-                            ) {
-                                Icon(
-                                    imageVector = if (allSelected) {
-                                        NextIcons.DeselectAll
-                                    } else {
-                                        NextIcons.SelectAll
-                                    },
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(Modifier.size(6.dp))
-                                Text(
-                                    text = stringResource(
-                                        if (allSelected) {
-                                            R.string.deselect_all
-                                        } else {
-                                            R.string.selection_all
+                                trailingButton = {
+                                    SplitButtonDefaults.TrailingButton(
+                                        onClick = {
+                                            if (allSelected) {
+                                                selectionManager.clearSelection()
+                                            } else {
+                                                mediaHolder?.folders?.forEach(
+                                                    selectionManager::selectFolder,
+                                                )
+                                                mediaHolder?.videos?.forEach(
+                                                    selectionManager::selectVideo,
+                                                )
+                                            }
                                         },
-                                    ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
+                                        modifier = topBarDownModifier,
+                                        colors = ButtonDefaults.filledTonalButtonColors(
+                                            containerColor = MaterialTheme.colorScheme.secondary,
+                                            contentColor = MaterialTheme.colorScheme.onSecondary,
+                                        ),
+                                        contentPadding = PaddingValues(horizontal = 14.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = if (allSelected) {
+                                                NextIcons.DeselectAll
+                                            } else {
+                                                NextIcons.SelectAll
+                                            },
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                        Spacer(Modifier.size(6.dp))
+                                        Text(
+                                            text = stringResource(
+                                                if (allSelected) {
+                                                    R.string.deselect_all
+                                                } else {
+                                                    R.string.selection_all
+                                                },
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                },
+                            )
                         }
                         FilledTonalIconButton(
                             onClick = { showSelectionActions = true },
