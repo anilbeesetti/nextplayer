@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -56,7 +57,10 @@ import dev.anilbeesetti.nextplayer.feature.videopicker.composables.SelectionBarA
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+)
 @Composable
 internal fun SelectionActionsSheet(
     selectedCount: String,
@@ -148,7 +152,16 @@ internal fun SelectionActionsSheet(
     }
 
     val colors = MaterialTheme.colorScheme
-    val primaryShape = RoundedCornerShape(26.dp)
+    val playHeight = 80.dp
+    val shareSize = 72.dp
+    val actionHeight = 64.dp
+    val playShapes = ButtonDefaults.shapesFor(playHeight).copy(shape = RoundedCornerShape(26.dp))
+    val shareShapes = IconButtonDefaults.shapes(
+        shape = CircleShape,
+        pressedShape = IconButtonDefaults.largePressedShape,
+    )
+    val renameShapes = IconButtonDefaults.shapes()
+    val actionShapes = ButtonDefaults.shapesFor(actionHeight)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = Modifier.statusBarsPadding(),
@@ -185,7 +198,8 @@ internal fun SelectionActionsSheet(
                     FilledTonalIconButton(
                         onClick = { runAction(onRenameAction) },
                         enabled = !applyingAction,
-                        modifier = Modifier.tvFocusRing(),
+                        modifier = Modifier.tvFocusRing(shape = renameShapes.shape),
+                        shapes = renameShapes,
                     ) {
                         Icon(
                             imageVector = NextIcons.Edit,
@@ -204,9 +218,9 @@ internal fun SelectionActionsSheet(
                     enabled = !applyingAction,
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 80.dp)
-                        .tvFocusRing(shape = primaryShape),
-                    shape = primaryShape,
+                        .heightIn(min = playHeight)
+                        .tvFocusRing(shape = playShapes.shape),
+                    shapes = playShapes,
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = colors.primaryContainer,
                         contentColor = colors.onPrimaryContainer,
@@ -226,8 +240,8 @@ internal fun SelectionActionsSheet(
                 FilledTonalIconButton(
                     onClick = { runAction(onShareAction) },
                     enabled = !applyingAction,
-                    modifier = Modifier.size(72.dp).tvFocusRing(shape = CircleShape),
-                    shape = CircleShape,
+                    modifier = Modifier.size(shareSize).tvFocusRing(shape = shareShapes.shape),
+                    shapes = shareShapes,
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
                         containerColor = colors.secondary,
                         contentColor = colors.onSecondary,
@@ -249,7 +263,11 @@ internal fun SelectionActionsSheet(
                     FilledTonalButton(
                         onClick = { runAction(action.onClick) },
                         enabled = !applyingAction,
-                        modifier = Modifier.weight(1f).heightIn(min = 64.dp).tvFocusRing(),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = actionHeight)
+                            .tvFocusRing(shape = actionShapes.shape),
+                        shapes = actionShapes,
                         contentPadding = PaddingValues(
                             horizontal = 12.dp,
                             vertical = 8.dp,
