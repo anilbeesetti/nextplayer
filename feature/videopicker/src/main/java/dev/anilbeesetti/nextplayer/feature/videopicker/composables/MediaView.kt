@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
@@ -43,7 +41,10 @@ import dev.anilbeesetti.nextplayer.core.ui.components.restorableFocusItem
 import dev.anilbeesetti.nextplayer.core.ui.extensions.plus
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionManager
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.rememberSelectionManager
-import kotlin.math.abs
+
+private const val FOLDER_HEADER = "folder-header"
+private const val FOLDER_GAP = "folder-gap"
+private const val VIDEO_HEADER = "video-header"
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -74,33 +75,53 @@ fun MediaView(
     val videoMinWidth = if (isTv) 240.dp else 130.dp
 
     BoxWithConstraints {
-        val contentHorizontalPadding = when (preferences.mediaLayoutMode) {
-            MediaLayoutMode.LIST -> 8.dp
-            MediaLayoutMode.GRID -> 8.dp
+        val contentHorizontalPadding = 8.dp
+        val itemSpacing = 2.dp
+        val availableWidth = maxWidth - (contentHorizontalPadding * 2) - itemSpacing
+        val gridMode = preferences.mediaLayoutMode == MediaLayoutMode.GRID
+        val folderColumns = if (gridMode) {
+            (availableWidth / folderMinWidth).toInt().coerceAtLeast(1)
+        } else {
+            1
         }
-        val itemSpacing = when (preferences.mediaLayoutMode) {
-            MediaLayoutMode.LIST -> 2.dp
-            MediaLayoutMode.GRID -> 2.dp
+        val videoColumns = if (gridMode) {
+            (availableWidth / videoMinWidth).toInt().coerceAtLeast(1)
+        } else {
+            1
         }
-        val maxWidth = this.maxWidth - (contentHorizontalPadding * 2) - itemSpacing
-        val maxFolders = (maxWidth / folderMinWidth).toInt().coerceAtLeast(minimumValue = 1)
-        val maxVideos = (maxWidth / videoMinWidth).toInt().coerceAtLeast(minimumValue = 1)
-        val spans = when (preferences.mediaLayoutMode) {
-            MediaLayoutMode.LIST -> 1
-
-            MediaLayoutMode.GRID -> lcm(
-                a = maxFolders,
-                b = maxVideos,
+        val showFolderHeader = showHeaders && mediaHolder.folders.isNotEmpty()
+        val showVideoHeader = showHeaders && mediaHolder.videos.isNotEmpty()
+        val showFolderGap = preferences.mediaViewMode == MediaViewMode.FOLDER_TREE &&
+            mediaHolder.folders.isNotEmpty()
+        PreserveMediaGridAnchor(
+            state = lazyGridState,
+            folderColumns = folderColumns,
+            videoColumns = videoColumns,
+        ) { key ->
+            val folderStart = if (showFolderHeader) 1 else 0
+            val folderGap = folderStart + mediaRowCount(
+                mediaHolder.folders.size,
+                folderColumns,
             )
-        }
+            val videoHeader = folderGap + if (showFolderGap) 1 else 0
+            when (key) {
+                FOLDER_HEADER -> 0.takeIf { showFolderHeader }
 
-        val singleFolderSpan = when (preferences.mediaLayoutMode) {
-            MediaLayoutMode.LIST -> 1
-            MediaLayoutMode.GRID -> spans / maxFolders
-        }
-        val singleVideoSpan = when (preferences.mediaLayoutMode) {
-            MediaLayoutMode.LIST -> 1
-            MediaLayoutMode.GRID -> spans / maxVideos
+                FOLDER_GAP -> folderGap.takeIf { showFolderGap }
+
+                VIDEO_HEADER -> videoHeader.takeIf { showVideoHeader }
+
+                else -> {
+                    val folderIndex = mediaHolder.folders.indexOfFirst { it.path == key }
+                    if (folderIndex >= 0) {
+                        folderStart + folderIndex / folderColumns
+                    } else {
+                        val videoIndex = mediaHolder.videos.indexOfFirst { it.uriString == key }
+                        val videoStart = videoHeader + if (showVideoHeader) 1 else 0
+                        videoIndex.takeIf { it >= 0 }?.let { videoStart + it / videoColumns }
+                    }
+                }
+            }
         }
 
         LazyVerticalGrid(
@@ -111,7 +132,7 @@ fun MediaView(
                         (mediaHolder.folders.isNotEmpty() || mediaHolder.videos.isNotEmpty()),
             ),
             state = lazyGridState,
-            columns = GridCells.Fixed(count = spans),
+            columns = GridCells.Fixed(count = 1),
             contentPadding =
                 contentPadding +
                     PaddingValues(
@@ -119,10 +140,9 @@ fun MediaView(
                         vertical = 8.dp,
                     ),
             verticalArrangement = Arrangement.spacedBy(space = itemSpacing),
-            horizontalArrangement = Arrangement.spacedBy(space = itemSpacing),
         ) {
-            if (showHeaders && mediaHolder.folders.isNotEmpty()) {
-                item(span = { GridItemSpan(currentLineSpan = maxLineSpan) }) {
+            if (showFolderHeader) {
+                item(key = FOLDER_HEADER) {
                     ListSectionTitle(
                         text =
                             stringResource(
@@ -131,11 +151,12 @@ fun MediaView(
                     )
                 }
             }
-            itemsIndexed(
+            mediaGridItems(
                 items = mediaHolder.folders,
-                key = { _, folder -> folder.path },
-                span = { _, _ -> GridItemSpan(currentLineSpan = singleFolderSpan) },
-            ) { index, folder ->
+                columns = folderColumns,
+                spacing = itemSpacing,
+                itemKey = { it.path },
+            ) { index, folder, cellModifier ->
                 val selectionNumber by remember(selectionManager) {
                     derivedStateOf { selectionManager.selectionNumber(folder.path) }
                 }
@@ -143,7 +164,7 @@ fun MediaView(
                     folder = folder,
                     isRecentlyPlayedFolder = folder.path == recentlyPlayedFolder?.path,
                     preferences = preferences,
-                    modifier = Modifier.restorableFocusItem(
+                    modifier = cellModifier.restorableFocusItem(
                         state = focusState,
                         folder.path,
                     ),
@@ -165,16 +186,14 @@ fun MediaView(
                 )
             }
 
-            if (preferences.mediaViewMode == MediaViewMode.FOLDER_TREE &&
-                mediaHolder.folders.isNotEmpty()
-            ) {
-                item(span = { GridItemSpan(currentLineSpan = maxLineSpan) }) {
+            if (showFolderGap) {
+                item(key = FOLDER_GAP) {
                     Spacer(modifier = Modifier.size(8.dp))
                 }
             }
 
-            if (showHeaders && mediaHolder.videos.isNotEmpty()) {
-                item(span = { GridItemSpan(currentLineSpan = maxLineSpan) }) {
+            if (showVideoHeader) {
+                item(key = VIDEO_HEADER) {
                     ListSectionTitle(
                         text =
                             stringResource(id = R.string.videos) + " (${mediaHolder.videos.size})",
@@ -182,11 +201,12 @@ fun MediaView(
                 }
             }
 
-            itemsIndexed(
+            mediaGridItems(
                 items = mediaHolder.videos,
-                key = { _, video -> video.uriString },
-                span = { _, _ -> GridItemSpan(currentLineSpan = singleVideoSpan) },
-            ) { index, video ->
+                columns = videoColumns,
+                spacing = itemSpacing,
+                itemKey = { it.uriString },
+            ) { index, video, cellModifier ->
                 val selectionNumber by remember(selectionManager) {
                     derivedStateOf { selectionManager.selectionNumber(video.uriString) }
                 }
@@ -194,7 +214,7 @@ fun MediaView(
                     video = video,
                     preferences = preferences,
                     isRecentlyPlayedVideo = video.path == recentlyPlayedVideo?.path,
-                    modifier = Modifier.restorableFocusItem(
+                    modifier = cellModifier.restorableFocusItem(
                         state = focusState,
                         video.uriString,
                     ),
@@ -217,18 +237,4 @@ fun MediaView(
             }
         }
     }
-}
-
-fun lcm(a: Int, b: Int): Int = abs(n = a * b) / gcd(
-    a = a,
-    b = b,
-)
-
-fun gcd(a: Int, b: Int): Int = if (b == 0) {
-    a
-} else {
-    gcd(
-        a = b,
-        b = a % b,
-    )
 }

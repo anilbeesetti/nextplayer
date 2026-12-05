@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,7 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -76,9 +77,11 @@ import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.CenterCircularProgressBar
+import dev.anilbeesetti.nextplayer.feature.videopicker.composables.PreserveMediaGridAnchor
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.SelectionActionsBar
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.SelectionBarAction
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.VideoItem
+import dev.anilbeesetti.nextplayer.feature.videopicker.composables.mediaGridItems
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.PinDotsIndicator
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.PinKeypad
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultBiometricButton
@@ -556,46 +559,68 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                 }
 
                 else -> {
-                    LazyVerticalGrid(
-                        modifier = Modifier.fillMaxSize().restorableFocusGroup(state = focusState),
-                        columns = if (state.preferences.mediaLayoutMode == MediaLayoutMode.GRID) {
-                            GridCells.Adaptive(minSize = 130.dp)
+                    BoxWithConstraints {
+                        val columns = if (state.preferences.mediaLayoutMode ==
+                            MediaLayoutMode.GRID
+                        ) {
+                            ((maxWidth - 16.dp) / 130.dp).toInt().coerceAtLeast(1)
                         } else {
-                            GridCells.Fixed(count = 1)
-                        },
-                        contentPadding = PaddingValues(
-                            start = 8.dp,
-                            end = 8.dp,
-                            top = updatedPadding.calculateTopPadding() + 8.dp,
-                            bottom = updatedPadding.calculateBottomPadding() + 8.dp,
-                        ),
-                    ) {
-                        itemsIndexed(
-                            items = state.hiddenVideos,
-                            key = { _, video -> video.uriString },
-                        ) { _, video ->
-                            VideoItem(
-                                modifier = Modifier
-                                    .padding(2.dp)
-                                    .restorableFocusItem(
-                                        state = focusState,
+                            1
+                        }
+                        val gridState = rememberLazyGridState()
+                        PreserveMediaGridAnchor(
+                            state = gridState,
+                            folderColumns = 1,
+                            videoColumns = columns,
+                        ) { key ->
+                            state.hiddenVideos.indexOfFirst { it.uriString == key }
+                                .takeIf { it >= 0 }
+                                ?.div(columns)
+                        }
+                        LazyVerticalGrid(
+                            modifier = Modifier.fillMaxSize().restorableFocusGroup(
+                                state = focusState,
+                            ),
+                            columns = GridCells.Fixed(1),
+                            state = gridState,
+                            contentPadding = PaddingValues(
+                                start = 8.dp,
+                                end = 8.dp,
+                                top = updatedPadding.calculateTopPadding() + 8.dp,
+                                bottom = updatedPadding.calculateBottomPadding() + 8.dp,
+                            ),
+                        ) {
+                            mediaGridItems(
+                                items = state.hiddenVideos,
+                                columns = columns,
+                                spacing = 0.dp,
+                                itemKey = { it.uriString },
+                            ) { _, video, cellModifier ->
+                                VideoItem(
+                                    modifier = cellModifier
+                                        .padding(2.dp)
+                                        .restorableFocusItem(
+                                            state = focusState,
+                                            video.uriString,
+                                        ),
+                                    video = video,
+                                    isRecentlyPlayedVideo = false,
+                                    preferences = state.preferences,
+                                    selectionNumber = selectionManager.selectionNumber(
                                         video.uriString,
                                     ),
-                                video = video,
-                                isRecentlyPlayedVideo = false,
-                                preferences = state.preferences,
-                                selectionNumber = selectionManager.selectionNumber(video.uriString),
-                                onClick = {
-                                    if (selectionManager.isInSelectionMode) {
+                                    onClick = {
+                                        if (selectionManager.isInSelectionMode) {
+                                            selectionManager.toggleVideoSelection(video = video)
+                                        } else {
+                                            onAction(VaultAction.PlayVideo(video = video))
+                                        }
+                                    },
+                                    onLongClick = {
                                         selectionManager.toggleVideoSelection(video = video)
-                                    } else {
-                                        onAction(VaultAction.PlayVideo(video = video))
-                                    }
-                                },
-                                onLongClick = {
-                                    selectionManager.toggleVideoSelection(video = video)
-                                },
-                            )
+                                    },
+                                )
+                            }
                         }
                     }
                 }

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
@@ -19,16 +20,21 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.anilbeesetti.nextplayer.core.domain.SearchResults
+import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
+import dev.anilbeesetti.nextplayer.core.model.Folder
+import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaPickerAction
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.toSelectedVideo
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -109,6 +115,89 @@ class SearchScreenTest {
             firstWidth,
             secondCount.fetchSemanticsNode().boundsInRoot.width,
         )
+    }
+
+    @Test
+    fun gridCardsMatchTheTallestCardInTheirOwnRow() {
+        val names = listOf(
+            "Short",
+            "Folder title\nSecond line",
+            "Other",
+            "Tiny",
+        )
+        val folders = names.map { name ->
+            Folder.sample.copy(
+                path = "/$name",
+                name = name,
+            )
+        }
+        composeRule.setContent {
+            NextPlayerTheme {
+                Box(modifier = Modifier.width(360.dp)) {
+                    SearchScreenContent(
+                        state = SearchUiState(
+                            query = "Folder",
+                            searchResults = SearchResults(folders = folders),
+                            preferences = ApplicationPreferences(
+                                mediaLayoutMode = MediaLayoutMode.GRID,
+                            ),
+                        ),
+                        onAction = {},
+                    )
+                }
+            }
+        }
+
+        val bounds = names.map { name ->
+            composeRule.onNodeWithText(name).fetchSemanticsNode().boundsInRoot
+        }
+        val heights = bounds.map { it.height }
+        assertEquals(
+            listOf(
+                heights[0],
+                heights[0],
+                heights[0],
+            ),
+            heights.take(3),
+        )
+        assertTrue(
+            "Expected the last row to keep its shorter height, got $bounds",
+            heights[3] > 0f && heights[3] < heights[0],
+        )
+    }
+
+    @Test
+    fun switchingToGridKeepsTheVisibleFolderInView() {
+        var preferences by mutableStateOf(ApplicationPreferences())
+        val folders = (1..40).map { index ->
+            Folder.sample.copy(
+                path = "/folder-$index",
+                name = "Folder $index",
+            )
+        }
+        composeRule.setContent {
+            NextPlayerTheme {
+                Box(modifier = Modifier.width(360.dp)) {
+                    SearchScreenContent(
+                        state = SearchUiState(
+                            query = "Folder",
+                            searchResults = SearchResults(folders = folders),
+                            preferences = preferences,
+                        ),
+                        onAction = {},
+                    )
+                }
+            }
+        }
+
+        composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(20)
+        val anchor = composeRule.onNodeWithText("Folder 20")
+        anchor.assertIsDisplayed()
+
+        composeRule.runOnIdle {
+            preferences = preferences.copy(mediaLayoutMode = MediaLayoutMode.GRID)
+        }
+        anchor.assertIsDisplayed()
     }
 
     @Test

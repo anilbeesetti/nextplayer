@@ -220,6 +220,7 @@ fun VideoGridItem(
 ) {
     NextSegmentedListItem(
         modifier = modifier.width(IntrinsicSize.Min),
+        verticalAlignment = Alignment.Top,
         selected = selectionNumber != null,
         animateSelection = true,
         contentPadding = PaddingValues(8.dp),

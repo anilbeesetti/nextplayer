@@ -55,6 +55,7 @@ fun NextSegmentedListItem(
     onLongClick: (() -> Unit)? = null,
     interactionSource: MutableInteractionSource? = null,
     animateSelection: Boolean = false,
+    verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
 ) {
     val overrideShape = MaterialTheme.shapes.large
 
@@ -146,7 +147,7 @@ fun NextSegmentedListItem(
         onClick = onClick,
         onLongClick = onLongClick,
         enabled = enabled,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = verticalAlignment,
         shapes = if (animateSelection) {
             // Keep the animated outline on the same contour as the item.
             itemShapes.copy(

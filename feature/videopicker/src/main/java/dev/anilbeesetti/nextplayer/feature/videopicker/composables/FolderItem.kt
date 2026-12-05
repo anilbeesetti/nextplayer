@@ -247,6 +247,7 @@ private fun FolderGridItem(
 ) {
     NextSegmentedListItem(
         modifier = modifier.width(IntrinsicSize.Min),
+        verticalAlignment = Alignment.Top,
         selected = selectionNumber != null,
         animateSelection = true,
         contentPadding = PaddingValues(8.dp),
@@ -273,7 +274,7 @@ private fun FolderGridItem(
         onLongClick = onLongClick,
         content = {
             Column(
-                modifier = modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
