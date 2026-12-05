@@ -73,7 +73,8 @@ fun MediaInfoSheet(mediaInfo: MediaInfo, onDismiss: () -> Unit) {
         ) {
             Text(
                 text = stringResource(R.string.info),
-                style = MaterialTheme.typography.headlineMediumEmphasized,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier.semantics { heading() },
             )
             Text(
