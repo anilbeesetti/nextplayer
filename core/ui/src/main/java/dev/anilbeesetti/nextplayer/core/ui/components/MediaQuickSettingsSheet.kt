@@ -388,7 +388,7 @@ fun <T> QuickSettingsChoiceList(
 fun QuickSettingsSectionTitle(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.headlineSmall,
+        style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier
             .padding(
