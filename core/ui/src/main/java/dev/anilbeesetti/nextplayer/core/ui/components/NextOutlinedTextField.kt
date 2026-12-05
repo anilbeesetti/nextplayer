@@ -5,10 +5,15 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.TextFieldColors
+import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,9 +34,9 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
+import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 
 /** On TV, focus selects the field; a remote click starts editing. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NextOutlinedTextField(
     value: String,
@@ -52,6 +57,61 @@ fun NextOutlinedTextField(
     shape: Shape = OutlinedTextFieldDefaults.shape,
     colors: TextFieldColors = OutlinedTextFieldDefaults.colors(),
 ) {
+    val (inputModifier, readOnly) = tvTextFieldInput(enabled)
+
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.then(other = inputModifier),
+        enabled = enabled,
+        // Value-based Compose fields ignore KeyboardOptions.showKeyboardOnFocus. Keep the
+        // field selectable without starting an input session until the user activates it.
+        readOnly = readOnly,
+        textStyle = textStyle,
+        label = label,
+        placeholder = placeholder,
+        trailingIcon = trailingIcon,
+        suffix = suffix,
+        supportingText = supportingText,
+        isError = isError,
+        visualTransformation = visualTransformation,
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        singleLine = singleLine,
+        shape = shape,
+        colors = colors,
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun NextSearchTextField(
+    state: TextFieldState,
+    label: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val (inputModifier, readOnly) = tvTextFieldInput(enabled = true)
+    OutlinedTextField(
+        state = state,
+        modifier = modifier.then(other = inputModifier),
+        readOnly = readOnly,
+        label = { label() },
+        labelPosition = TextFieldLabelPosition.Inside(),
+        leadingIcon = {
+            Icon(
+                imageVector = NextIcons.Search,
+                contentDescription = null,
+            )
+        },
+        lineLimits = TextFieldLineLimits.SingleLine,
+        shape = OutlinedTextFieldDefaults.roundedShape,
+        colors = OutlinedTextFieldDefaults.tonalColors(),
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun tvTextFieldInput(enabled: Boolean): Pair<Modifier, Boolean> {
     val isTv = LocalContext.current.isTelevision
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -96,26 +156,5 @@ fun NextOutlinedTextField(
         Modifier
     }
 
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier.then(other = inputModifier),
-        enabled = enabled,
-        // Value-based Compose fields ignore KeyboardOptions.showKeyboardOnFocus. Keep the
-        // field selectable without starting an input session until the user activates it.
-        readOnly = isTv && !isEditing,
-        textStyle = textStyle,
-        label = label,
-        placeholder = placeholder,
-        trailingIcon = trailingIcon,
-        suffix = suffix,
-        supportingText = supportingText,
-        isError = isError,
-        visualTransformation = visualTransformation,
-        keyboardOptions = keyboardOptions,
-        keyboardActions = keyboardActions,
-        singleLine = singleLine,
-        shape = shape,
-        colors = colors,
-    )
+    return inputModifier to (isTv && !isEditing)
 }
