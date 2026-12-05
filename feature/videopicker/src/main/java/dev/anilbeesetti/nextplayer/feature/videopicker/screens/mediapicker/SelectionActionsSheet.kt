@@ -1,0 +1,338 @@
+package dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker
+
+import android.content.ContentResolver
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import coil3.compose.AsyncImage
+import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
+import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.feature.videopicker.composables.SelectionBarAction
+import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SelectionActionsSheet(
+    selectedCount: String,
+    selection: Set<SelectionItem>,
+    showThumbnails: Boolean,
+    onDismiss: () -> Unit,
+    showRenameAction: Boolean,
+    showInfoAction: Boolean,
+    showHideAction: Boolean,
+    onPlayAction: () -> Unit,
+    onAddToPlaylistAction: () -> Unit,
+    onRenameAction: () -> Unit,
+    onShareAction: () -> Unit,
+    onCopyAction: () -> Unit,
+    onMoveAction: () -> Unit,
+    onInfoAction: () -> Unit,
+    onHideAction: () -> Unit,
+    onDeleteAction: () -> Unit,
+) {
+    val actions = buildList {
+        add(
+            SelectionBarAction(
+                label = R.string.add_to_playlist,
+                icon = NextIcons.PlaylistAdd,
+                onClick = onAddToPlaylistAction,
+            ),
+        )
+        if (showInfoAction) {
+            add(
+                SelectionBarAction(
+                    label = R.string.info,
+                    icon = NextIcons.Info,
+                    onClick = onInfoAction,
+                ),
+            )
+        }
+        add(
+            SelectionBarAction(
+                label = R.string.copy,
+                icon = NextIcons.Copy,
+                onClick = onCopyAction,
+            ),
+        )
+        add(
+            SelectionBarAction(
+                label = R.string.move,
+                icon = NextIcons.Move,
+                onClick = onMoveAction,
+            ),
+        )
+        if (showHideAction) {
+            add(
+                SelectionBarAction(
+                    label = R.string.hide,
+                    icon = NextIcons.HideSource,
+                    onClick = onHideAction,
+                ),
+            )
+        }
+        add(
+            SelectionBarAction(
+                label = R.string.delete,
+                icon = NextIcons.Delete,
+                onClick = onDeleteAction,
+            ),
+        )
+    }
+    val scope = rememberCoroutineScope()
+    var applyingAction by remember { mutableStateOf(false) }
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.Expanded,
+        ),
+    )
+    fun runAction(action: () -> Unit) {
+        if (applyingAction) return
+        applyingAction = true
+        scope.launch {
+            try {
+                sheetState.hide()
+                onDismiss()
+                action()
+            } finally {
+                applyingAction = false
+            }
+        }
+    }
+
+    val colors = MaterialTheme.colorScheme
+    val primaryShape = RoundedCornerShape(26.dp)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.statusBarsPadding(),
+        sheetState = sheetState,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    bottom = 16.dp,
+                ),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SelectedMediaPreview(
+                    items = selection.take(3),
+                    showThumbnails = showThumbnails,
+                )
+                Text(
+                    text = selectedCount,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                if (showRenameAction) {
+                    FilledTonalIconButton(
+                        onClick = { runAction(onRenameAction) },
+                        enabled = !applyingAction,
+                        modifier = Modifier.tvFocusRing(),
+                    ) {
+                        Icon(
+                            imageVector = NextIcons.Edit,
+                            contentDescription = stringResource(R.string.rename),
+                        )
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FilledTonalButton(
+                    onClick = { runAction(onPlayAction) },
+                    enabled = !applyingAction,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 80.dp)
+                        .tvFocusRing(shape = primaryShape),
+                    shape = primaryShape,
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = colors.primaryContainer,
+                        contentColor = colors.onPrimaryContainer,
+                    ),
+                ) {
+                    Icon(
+                        imageVector = NextIcons.Play,
+                        contentDescription = null,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.play),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                FilledTonalIconButton(
+                    onClick = { runAction(onShareAction) },
+                    enabled = !applyingAction,
+                    modifier = Modifier.size(72.dp).tvFocusRing(shape = CircleShape),
+                    shape = CircleShape,
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = colors.secondary,
+                        contentColor = colors.onSecondary,
+                    ),
+                ) {
+                    Icon(
+                        imageVector = NextIcons.Share,
+                        contentDescription = stringResource(R.string.share),
+                    )
+                }
+            }
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                maxItemsInEachRow = 2,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                actions.forEach { action ->
+                    FilledTonalButton(
+                        onClick = { runAction(action.onClick) },
+                        enabled = !applyingAction,
+                        modifier = Modifier.weight(1f).heightIn(min = 64.dp).tvFocusRing(),
+                        contentPadding = PaddingValues(
+                            horizontal = 12.dp,
+                            vertical = 8.dp,
+                        ),
+                        colors = when (action.label) {
+                            R.string.delete -> ButtonDefaults.filledTonalButtonColors(
+                                containerColor = colors.errorContainer,
+                                contentColor = colors.onErrorContainer,
+                            )
+
+                            R.string.copy, R.string.move -> ButtonDefaults.filledTonalButtonColors(
+                                containerColor = colors.tertiaryContainer,
+                                contentColor = colors.onTertiaryContainer,
+                            )
+
+                            else -> ButtonDefaults.filledTonalButtonColors()
+                        },
+                    ) {
+                        Icon(
+                            imageVector = action.icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(text = stringResource(action.label))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelectedMediaPreview(items: List<SelectionItem>, showThumbnails: Boolean) {
+    val tileSize = 50.dp
+    val step = 24.dp
+    val shape = MaterialTheme.shapes.medium
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier.size(
+            width = tileSize + step * items.lastIndex,
+            height = tileSize,
+        ),
+    ) {
+        for (index in items.indices.reversed()) {
+            val item = items[index]
+            Box(
+                modifier = Modifier
+                    .offset(x = step * index)
+                    .size(tileSize)
+                    .clip(shape)
+                    .background(colors.surfaceContainerHighest)
+                    .border(
+                        width = 2.dp,
+                        color = colors.surfaceContainerLow,
+                        shape = shape,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = when (item) {
+                        is SelectionItem.Folder -> NextIcons.Folder
+                        is SelectionItem.Video -> NextIcons.Video
+                    },
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant,
+                )
+                if (showThumbnails && item is SelectionItem.Video) {
+                    val uri = item.uriString.toUri().normalizeScheme()
+                    if (uri.scheme == ContentResolver.SCHEME_CONTENT ||
+                        uri.scheme == ContentResolver.SCHEME_FILE
+                    ) {
+                        AsyncImage(
+                            model = uri,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize().padding(
+                                2.dp,
+                            ).clip(MaterialTheme.shapes.small),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

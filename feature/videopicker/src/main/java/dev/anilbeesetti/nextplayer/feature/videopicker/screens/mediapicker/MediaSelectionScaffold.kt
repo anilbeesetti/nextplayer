@@ -12,49 +12,39 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -91,7 +81,6 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.RenameDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
-import dev.anilbeesetti.nextplayer.feature.videopicker.composables.SelectionBarAction
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.PinDotsIndicator
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.PinKeypad
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultBiometricSetupDialog
@@ -100,7 +89,6 @@ import dev.anilbeesetti.nextplayer.feature.videopicker.screens.vault.VAULT_PIN_L
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionManager
 import kotlin.math.roundToInt
-import kotlinx.coroutines.launch
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -262,6 +250,8 @@ internal fun MediaSelectionScaffold(
                 selectedItemsSize,
                 totalItemsSize,
             ),
+            selection = selectionManager.selectionItems,
+            showThumbnails = state.preferences.showThumbnailField,
             onDismiss = { showSelectionActions = false },
             showRenameAction = selectionManager.isSingleVideoSelected,
             showInfoAction = selectionManager.isSingleVideoSelected,
@@ -961,168 +951,4 @@ private fun PlaylistTargetDialog(
             ) { Text(text = stringResource(R.string.cancel)) }
         },
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SelectionActionsSheet(
-    selectedCount: String,
-    onDismiss: () -> Unit,
-    showRenameAction: Boolean,
-    showInfoAction: Boolean,
-    showHideAction: Boolean,
-    onPlayAction: () -> Unit,
-    onAddToPlaylistAction: () -> Unit,
-    onRenameAction: () -> Unit,
-    onShareAction: () -> Unit,
-    onCopyAction: () -> Unit,
-    onMoveAction: () -> Unit,
-    onInfoAction: () -> Unit,
-    onHideAction: () -> Unit,
-    onDeleteAction: () -> Unit,
-) {
-    val actions = buildList {
-        add(
-            SelectionBarAction(
-                label = R.string.play,
-                icon = NextIcons.Play,
-                onClick = onPlayAction,
-            ),
-        )
-        add(
-            SelectionBarAction(
-                label = R.string.add_to_playlist,
-                icon = NextIcons.PlaylistAdd,
-                onClick = onAddToPlaylistAction,
-            ),
-        )
-        if (showInfoAction) {
-            add(
-                SelectionBarAction(
-                    label = R.string.info,
-                    icon = NextIcons.Info,
-                    onClick = onInfoAction,
-                ),
-            )
-        }
-        add(
-            SelectionBarAction(
-                label = R.string.share,
-                icon = NextIcons.Share,
-                onClick = onShareAction,
-            ),
-        )
-        if (showRenameAction) {
-            add(
-                SelectionBarAction(
-                    label = R.string.rename,
-                    icon = NextIcons.Edit,
-                    onClick = onRenameAction,
-                ),
-            )
-        }
-        add(
-            SelectionBarAction(
-                label = R.string.copy,
-                icon = NextIcons.Copy,
-                onClick = onCopyAction,
-            ),
-        )
-        add(
-            SelectionBarAction(
-                label = R.string.move,
-                icon = NextIcons.Move,
-                onClick = onMoveAction,
-            ),
-        )
-        if (showHideAction) {
-            add(
-                SelectionBarAction(
-                    label = R.string.hide,
-                    icon = NextIcons.HideSource,
-                    onClick = onHideAction,
-                ),
-            )
-        }
-        add(
-            SelectionBarAction(
-                label = R.string.delete,
-                icon = NextIcons.Delete,
-                onClick = onDeleteAction,
-            ),
-        )
-    }
-    val scope = rememberCoroutineScope()
-    var applyingAction by remember { mutableStateOf(false) }
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(
-            SheetValue.Hidden,
-            SheetValue.Expanded,
-        ),
-    )
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.statusBarsPadding(),
-        sheetState = sheetState,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(
-                    start = 16.dp,
-                    end = 16.dp,
-                    bottom = 16.dp,
-                ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = selectedCount,
-                style = MaterialTheme.typography.titleLarge,
-            )
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                maxItemsInEachRow = 2,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                actions.forEach { action ->
-                    FilledTonalButton(
-                        onClick = {
-                            applyingAction = true
-                            scope.launch {
-                                try {
-                                    sheetState.hide()
-                                    onDismiss()
-                                    action.onClick()
-                                } finally {
-                                    applyingAction = false
-                                }
-                            }
-                        },
-                        enabled = !applyingAction,
-                        modifier = Modifier.weight(1f).tvFocusRing(),
-                        colors = if (action.label == R.string.delete) {
-                            ButtonDefaults.filledTonalButtonColors(
-                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                            )
-                        } else {
-                            ButtonDefaults.filledTonalButtonColors()
-                        },
-                    ) {
-                        Icon(
-                            imageVector = action.icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.size(8.dp))
-                        Text(text = stringResource(action.label))
-                    }
-                }
-            }
-        }
-    }
 }
