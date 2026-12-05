@@ -122,9 +122,7 @@ private fun FolderListItem(
             } else {
                 ListItemDefaults.colors().supportingContentColor
             },
-            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            selectedSupportingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedContainerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f),
         ),
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
@@ -264,9 +262,7 @@ private fun FolderGridItem(
             } else {
                 ListItemDefaults.colors().supportingContentColor
             },
-            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            selectedSupportingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedContainerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f),
         ),
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,

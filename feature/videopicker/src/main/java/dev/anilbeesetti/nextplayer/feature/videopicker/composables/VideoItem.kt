@@ -134,9 +134,7 @@ fun VideoListItem(
             } else {
                 ListItemDefaults.colors().supportingContentColor
             },
-            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            selectedSupportingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedContainerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f),
         ),
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
@@ -235,9 +233,7 @@ fun VideoGridItem(
             } else {
                 ListItemDefaults.colors().supportingContentColor
             },
-            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            selectedSupportingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedContainerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f),
         ),
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
