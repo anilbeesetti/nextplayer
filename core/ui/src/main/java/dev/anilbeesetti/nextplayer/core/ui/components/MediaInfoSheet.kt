@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
@@ -39,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.common.Utils
@@ -210,7 +210,7 @@ private fun MediaInfoContent(mediaInfo: MediaInfo, modifier: Modifier) {
                     if (mediaInfo.audioStreams.size > 1) {
                         MediaInfoTrackHeading(
                             title = "${stringResource(R.string.audio_track)} #${index + 1}",
-                            showDivider = index > 0,
+                            isFirstTrack = index == 0,
                         )
                     }
                     audioStream.title?.let {
@@ -259,7 +259,7 @@ private fun MediaInfoContent(mediaInfo: MediaInfo, modifier: Modifier) {
                     if (mediaInfo.subtitleStreams.size > 1) {
                         MediaInfoTrackHeading(
                             title = "${stringResource(R.string.subtitle_track)} #${index + 1}",
-                            showDivider = index > 0,
+                            isFirstTrack = index == 0,
                         )
                     }
                     subtitleStream.title?.let {
@@ -291,9 +291,7 @@ private fun MediaInfoSection(title: String, content: @Composable () -> Unit) {
             text = title,
             style = MaterialTheme.typography.titleMediumEmphasized,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .padding(horizontal = 16.dp)
-                .semantics { heading() },
+            modifier = Modifier.semantics { heading() },
         )
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -311,12 +309,13 @@ private fun MediaInfoSection(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun MediaInfoTrackHeading(title: String, showDivider: Boolean) {
-    if (showDivider) HorizontalDivider()
+private fun MediaInfoTrackHeading(title: String, isFirstTrack: Boolean) {
     Text(
         text = title,
         style = MaterialTheme.typography.titleSmallEmphasized,
-        modifier = Modifier.semantics { heading() },
+        modifier = Modifier
+            .padding(top = if (isFirstTrack) 0.dp else 8.dp)
+            .semantics { heading() },
     )
 }
 
@@ -329,7 +328,8 @@ private fun MediaInfoText(title: String, subText: String) {
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.bodyMediumEmphasized,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
             modifier = Modifier
                 .weight(0.4f)
                 .alignByBaseline(),
@@ -337,6 +337,7 @@ private fun MediaInfoText(title: String, subText: String) {
         Text(
             text = subText,
             style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
                 .weight(0.6f)
