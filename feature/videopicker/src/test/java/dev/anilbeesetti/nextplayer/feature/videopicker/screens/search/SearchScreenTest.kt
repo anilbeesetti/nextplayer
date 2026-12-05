@@ -66,7 +66,7 @@ class SearchScreenTest {
             .performClick()
         composeRule.onNodeWithText(
             composeRule.activity.getString(
-                R.string.m_n_selected,
+                R.string.selection_count,
                 2,
                 2,
             ),
@@ -152,7 +152,7 @@ class SearchScreenTest {
         composeRule.runOnIdle { results = SearchResults(videos = listOf(second)) }
         composeRule.onNodeWithText(
             composeRule.activity.getString(
-                R.string.m_n_selected,
+                R.string.selection_count,
                 1,
                 1,
             ),
@@ -162,7 +162,7 @@ class SearchScreenTest {
         composeRule.runOnIdle { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeRule.onNodeWithText(
             composeRule.activity.getString(
-                R.string.m_n_selected,
+                R.string.selection_count,
                 1,
                 1,
             ),

@@ -117,10 +117,13 @@ internal fun MediaSelectionScaffold(
         topBar = {
             if (selectionManager.isInSelectionMode) {
                 NextTopAppBar(
-                    title = {
+                    title = {},
+                    actions = {
                         val leadingShapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
                         val trailingShapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
                         Row(
+                            // The full-width actions row is positioned from the app bar's end inset.
+                            modifier = Modifier.weight(1f).padding(start = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(
                                 ButtonGroupDefaults.ConnectedSpaceBetween,
@@ -146,7 +149,7 @@ internal fun MediaSelectionScaffold(
                                 Spacer(Modifier.size(6.dp))
                                 Text(
                                     text = stringResource(
-                                        R.string.m_n_selected,
+                                        R.string.selection_count,
                                         selectedItemsSize,
                                         totalItemsSize,
                                     ),
@@ -203,8 +206,6 @@ internal fun MediaSelectionScaffold(
                                 )
                             }
                         }
-                    },
-                    actions = {
                         FilledTonalIconButton(
                             onClick = { showSelectionActions = true },
                             enabled = hasSelection,
