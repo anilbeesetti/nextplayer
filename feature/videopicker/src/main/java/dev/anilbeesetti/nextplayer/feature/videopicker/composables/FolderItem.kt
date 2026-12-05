@@ -130,20 +130,10 @@ private fun FolderListItem(
         onLongClick = onLongClick,
         leadingContent = {
             Box(modifier = Modifier.padding(horizontal = 8.dp)) {
-                FolderThumbnailIcon(selected = selectionNumber != null)
-
-                if (preferences.showFolderDurationField) {
-                    InfoChip(
-                        text = Utils.formatDurationMillis(folder.totalDuration),
-                        modifier = Modifier
-                            .padding(5.dp)
-                            .padding(bottom = 3.dp)
-                            .align(Alignment.BottomEnd),
-                        backgroundColor = Color.Black.copy(alpha = 0.6f),
-                        contentColor = Color.White,
-                        shape = MaterialTheme.shapes.extraSmall,
-                    )
-                }
+                FolderThumbnail(
+                    selected = selectionNumber != null,
+                    duration = folder.totalDuration.takeIf { preferences.showFolderDurationField },
+                )
 
                 if (folder.newVideosCount > 0) {
                     NewVideosCountBadge(
@@ -212,22 +202,35 @@ private fun FolderListItem(
 }
 
 @Composable
-private fun FolderThumbnailIcon(selected: Boolean) {
-    val iconColor = mediaSelectionScrimColor(selected)
-        .compositeOver(MaterialTheme.colorScheme.surfaceContainerHigh)
-    Icon(
-        imageVector = ImageVector.vectorResource(id = R.drawable.folder_thumb),
-        contentDescription = "",
-        tint = iconColor,
-        modifier = Modifier
-            .width(
-                width = min(
-                    90.dp,
-                    b = LocalConfiguration.current.screenWidthDp.dp * 0.3f,
-                ),
+private fun FolderThumbnail(selected: Boolean, duration: Long?) {
+    val scrim = mediaSelectionScrimColor(selected)
+    Box {
+        Icon(
+            imageVector = ImageVector.vectorResource(id = R.drawable.folder_thumb),
+            contentDescription = "",
+            tint = scrim.compositeOver(MaterialTheme.colorScheme.surfaceContainerHigh),
+            modifier = Modifier
+                .width(
+                    width = min(
+                        90.dp,
+                        b = LocalConfiguration.current.screenWidthDp.dp * 0.3f,
+                    ),
+                )
+                .aspectRatio(ratio = 20 / 17f),
+        )
+        if (duration != null) {
+            InfoChip(
+                text = Utils.formatDurationMillis(duration),
+                modifier = Modifier
+                    .padding(5.dp)
+                    .padding(bottom = 3.dp)
+                    .align(Alignment.BottomEnd),
+                backgroundColor = scrim.compositeOver(Color.Black).copy(alpha = 0.6f),
+                contentColor = scrim.compositeOver(Color.White),
+                shape = MaterialTheme.shapes.extraSmall,
             )
-            .aspectRatio(ratio = 20 / 17f),
-    )
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -275,20 +278,12 @@ private fun FolderGridItem(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box {
-                    FolderThumbnailIcon(selected = selectionNumber != null)
-
-                    if (preferences.showFolderDurationField) {
-                        InfoChip(
-                            text = Utils.formatDurationMillis(folder.totalDuration),
-                            modifier = Modifier
-                                .padding(5.dp)
-                                .padding(bottom = 3.dp)
-                                .align(Alignment.BottomEnd),
-                            backgroundColor = Color.Black.copy(alpha = 0.6f),
-                            contentColor = Color.White,
-                            shape = MaterialTheme.shapes.extraSmall,
-                        )
-                    }
+                    FolderThumbnail(
+                        selected = selectionNumber != null,
+                        duration = folder.totalDuration.takeIf {
+                            preferences.showFolderDurationField
+                        },
+                    )
 
                     if (folder.newVideosCount > 0) {
                         NewVideosCountBadge(
