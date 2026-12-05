@@ -289,7 +289,7 @@ private fun MediaInfoSection(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLargeEmphasized,
+            style = MaterialTheme.typography.titleMediumEmphasized,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.semantics { heading() },
         )
@@ -300,7 +300,7 @@ private fun MediaInfoSection(title: String, content: @Composable () -> Unit) {
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 content()
             }
@@ -314,7 +314,7 @@ private fun MediaInfoTrackHeading(title: String, isFirstTrack: Boolean) {
         text = title,
         style = MaterialTheme.typography.titleMediumEmphasized,
         modifier = Modifier
-            .padding(top = if (isFirstTrack) 0.dp else 8.dp)
+            .padding(top = if (isFirstTrack) 0.dp else 16.dp)
             .semantics { heading() },
     )
 }
