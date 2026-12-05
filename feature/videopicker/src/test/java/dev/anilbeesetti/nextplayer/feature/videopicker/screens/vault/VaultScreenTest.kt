@@ -197,10 +197,12 @@ class VaultScreenTest {
             location.left,
             0f,
         )
-        composeRule.onNodeWithText(text = "Audio").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(text = "Audio").assertDoesNotExist()
+        composeRule.onNodeWithText(text = "Audio Track #1").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(text = "Audio Track #2").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(text = "Audio 2").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText(text = "Subtitle").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(text = "Subtitle").assertDoesNotExist()
+        composeRule.onNodeWithText(text = "Subtitle Track #8").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(text = "Subtitle 8").performScrollTo().assertIsDisplayed()
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
             .performSemanticsAction(SemanticsActions.Dismiss)

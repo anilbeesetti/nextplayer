@@ -148,142 +148,132 @@ private fun MediaInfoContent(mediaInfo: MediaInfo, modifier: Modifier) {
                     }
             },
     ) {
-        MediaInfoSection(title = stringResource(R.string.general_name)) {
-            MediaInfoCard {
+        MediaInfoCard(title = stringResource(R.string.general_name)) {
+            MediaInfoText(
+                title = stringResource(id = R.string.file),
+                subText = mediaInfo.video.nameWithExtension,
+            )
+            MediaInfoText(
+                title = stringResource(id = R.string.location),
+                subText = mediaInfo.video.parentPath,
+            )
+            MediaInfoText(
+                title = stringResource(id = R.string.size),
+                subText = mediaInfo.video.formattedFileSize,
+            )
+            MediaInfoText(
+                title = stringResource(id = R.string.duration),
+                subText = mediaInfo.video.formattedDuration,
+            )
+            mediaInfo.video.format?.let {
                 MediaInfoText(
-                    title = stringResource(id = R.string.file),
-                    subText = mediaInfo.video.nameWithExtension,
+                    title = stringResource(id = R.string.format),
+                    subText = it,
                 )
-                MediaInfoText(
-                    title = stringResource(id = R.string.location),
-                    subText = mediaInfo.video.parentPath,
-                )
-                MediaInfoText(
-                    title = stringResource(id = R.string.size),
-                    subText = mediaInfo.video.formattedFileSize,
-                )
-                MediaInfoText(
-                    title = stringResource(id = R.string.duration),
-                    subText = mediaInfo.video.formattedDuration,
-                )
-                mediaInfo.video.format?.let {
+            }
+        }
+        mediaInfo.videoStream?.let { videoStream ->
+            MediaInfoCard(title = stringResource(R.string.video_track)) {
+                videoStream.title?.let {
                     MediaInfoText(
-                        title = stringResource(id = R.string.format),
+                        title = stringResource(id = R.string.title),
+                        subText = it,
+                    )
+                }
+                MediaInfoText(
+                    title = stringResource(id = R.string.codec),
+                    subText = videoStream.codecName,
+                )
+                if (videoStream.frameWidth > 0 && videoStream.frameHeight > 0) {
+                    MediaInfoText(
+                        title = stringResource(id = R.string.resolution),
+                        subText = "${videoStream.frameWidth} x ${videoStream.frameHeight}",
+                    )
+                }
+                if (videoStream.frameRate > 0) {
+                    MediaInfoText(
+                        title = stringResource(id = R.string.frame_rate),
+                        subText = videoStream.frameRate.toInt().toString(),
+                    )
+                }
+                Utils.formatBitrate(videoStream.bitRate)?.let {
+                    MediaInfoText(
+                        title = stringResource(id = R.string.bitrate),
                         subText = it,
                     )
                 }
             }
         }
-        mediaInfo.videoStream?.let { videoStream ->
-            MediaInfoSection(title = stringResource(R.string.video)) {
-                MediaInfoCard {
-                    videoStream.title?.let {
-                        MediaInfoText(
-                            title = stringResource(id = R.string.title),
-                            subText = it,
-                        )
-                    }
+        mediaInfo.audioStreams.forEachIndexed { index, audioStream ->
+            val trackLabel = stringResource(R.string.audio_track)
+            val title = if (mediaInfo.audioStreams.size > 1) {
+                "$trackLabel #${index + 1}"
+            } else {
+                trackLabel
+            }
+            MediaInfoCard(title = title) {
+                audioStream.title?.let {
                     MediaInfoText(
-                        title = stringResource(id = R.string.codec),
-                        subText = videoStream.codecName,
+                        title = stringResource(id = R.string.title),
+                        subText = it,
                     )
-                    if (videoStream.frameWidth > 0 && videoStream.frameHeight > 0) {
-                        MediaInfoText(
-                            title = stringResource(id = R.string.resolution),
-                            subText = "${videoStream.frameWidth} x ${videoStream.frameHeight}",
-                        )
-                    }
-                    if (videoStream.frameRate > 0) {
-                        MediaInfoText(
-                            title = stringResource(id = R.string.frame_rate),
-                            subText = videoStream.frameRate.toInt().toString(),
-                        )
-                    }
-                    Utils.formatBitrate(videoStream.bitRate)?.let {
-                        MediaInfoText(
-                            title = stringResource(id = R.string.bitrate),
-                            subText = it,
-                        )
-                    }
+                }
+                MediaInfoText(
+                    title = stringResource(id = R.string.codec),
+                    subText = audioStream.codecName,
+                )
+                if (audioStream.sampleRate > 0) {
+                    MediaInfoText(
+                        title = stringResource(id = R.string.sample_rate),
+                        subText = "${audioStream.sampleRate} Hz",
+                    )
+                }
+                MediaInfoText(
+                    title = stringResource(id = R.string.sample_format),
+                    subText = audioStream.sampleFormat.orEmpty(),
+                )
+                Utils.formatBitrate(audioStream.bitRate)?.let {
+                    MediaInfoText(
+                        title = stringResource(id = R.string.bitrate),
+                        subText = it,
+                    )
+                }
+                MediaInfoText(
+                    title = stringResource(id = R.string.channels),
+                    subText = audioStream.channelLayout
+                        ?: audioStream.channels.takeIf { it > 0 }?.toString().orEmpty(),
+                )
+                Utils.formatLanguage(audioStream.language)?.let {
+                    MediaInfoText(
+                        title = stringResource(id = R.string.language),
+                        subText = it,
+                    )
                 }
             }
         }
-        if (mediaInfo.audioStreams.isNotEmpty()) {
-            MediaInfoSection(title = stringResource(R.string.audio)) {
-                mediaInfo.audioStreams.forEachIndexed { index, audioStream ->
-                    MediaInfoCard {
-                        if (mediaInfo.audioStreams.size > 1) {
-                            MediaInfoTrackHeading(
-                                title = "${stringResource(R.string.audio_track)} #${index + 1}",
-                            )
-                        }
-                        audioStream.title?.let {
-                            MediaInfoText(
-                                title = stringResource(id = R.string.title),
-                                subText = it,
-                            )
-                        }
-                        MediaInfoText(
-                            title = stringResource(id = R.string.codec),
-                            subText = audioStream.codecName,
-                        )
-                        if (audioStream.sampleRate > 0) {
-                            MediaInfoText(
-                                title = stringResource(id = R.string.sample_rate),
-                                subText = "${audioStream.sampleRate} Hz",
-                            )
-                        }
-                        MediaInfoText(
-                            title = stringResource(id = R.string.sample_format),
-                            subText = audioStream.sampleFormat.orEmpty(),
-                        )
-                        Utils.formatBitrate(audioStream.bitRate)?.let {
-                            MediaInfoText(
-                                title = stringResource(id = R.string.bitrate),
-                                subText = it,
-                            )
-                        }
-                        MediaInfoText(
-                            title = stringResource(id = R.string.channels),
-                            subText = audioStream.channelLayout
-                                ?: audioStream.channels.takeIf { it > 0 }?.toString().orEmpty(),
-                        )
-                        Utils.formatLanguage(audioStream.language)?.let {
-                            MediaInfoText(
-                                title = stringResource(id = R.string.language),
-                                subText = it,
-                            )
-                        }
-                    }
-                }
+        mediaInfo.subtitleStreams.forEachIndexed { index, subtitleStream ->
+            val trackLabel = stringResource(R.string.subtitle_track)
+            val title = if (mediaInfo.subtitleStreams.size > 1) {
+                "$trackLabel #${index + 1}"
+            } else {
+                trackLabel
             }
-        }
-        if (mediaInfo.subtitleStreams.isNotEmpty()) {
-            MediaInfoSection(title = stringResource(R.string.subtitle)) {
-                mediaInfo.subtitleStreams.forEachIndexed { index, subtitleStream ->
-                    MediaInfoCard {
-                        if (mediaInfo.subtitleStreams.size > 1) {
-                            MediaInfoTrackHeading(
-                                title = "${stringResource(R.string.subtitle_track)} #${index + 1}",
-                            )
-                        }
-                        subtitleStream.title?.let {
-                            MediaInfoText(
-                                title = stringResource(id = R.string.title),
-                                subText = it,
-                            )
-                        }
-                        MediaInfoText(
-                            title = stringResource(id = R.string.codec),
-                            subText = subtitleStream.codecName,
-                        )
-                        Utils.formatLanguage(subtitleStream.language)?.let {
-                            MediaInfoText(
-                                title = stringResource(id = R.string.language),
-                                subText = it,
-                            )
-                        }
-                    }
+            MediaInfoCard(title = title) {
+                subtitleStream.title?.let {
+                    MediaInfoText(
+                        title = stringResource(id = R.string.title),
+                        subText = it,
+                    )
+                }
+                MediaInfoText(
+                    title = stringResource(id = R.string.codec),
+                    subText = subtitleStream.codecName,
+                )
+                Utils.formatLanguage(subtitleStream.language)?.let {
+                    MediaInfoText(
+                        title = stringResource(id = R.string.language),
+                        subText = it,
+                    )
                 }
             }
         }
@@ -291,7 +281,7 @@ private fun MediaInfoContent(mediaInfo: MediaInfo, modifier: Modifier) {
 }
 
 @Composable
-private fun MediaInfoSection(title: String, content: @Composable () -> Unit) {
+private fun MediaInfoCard(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = title,
@@ -299,33 +289,19 @@ private fun MediaInfoSection(title: String, content: @Composable () -> Unit) {
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.semantics { heading() },
         )
-        content()
-    }
-}
-
-@Composable
-private fun MediaInfoCard(content: @Composable () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
-            content()
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                content()
+            }
         }
     }
-}
-
-@Composable
-private fun MediaInfoTrackHeading(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleMediumEmphasized,
-        modifier = Modifier.semantics { heading() },
-    )
 }
 
 @Composable
