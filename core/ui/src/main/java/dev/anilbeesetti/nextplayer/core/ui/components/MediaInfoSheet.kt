@@ -110,7 +110,7 @@ private fun MediaInfoContent(mediaInfo: MediaInfo, modifier: Modifier) {
     }
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
         modifier = modifier
             .verticalScroll(state = scrollState)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
