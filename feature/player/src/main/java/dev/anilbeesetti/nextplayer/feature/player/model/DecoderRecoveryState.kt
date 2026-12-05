@@ -25,4 +25,9 @@ data class DecoderServiceState(
     val videoMode: DecoderMode? = null,
     val audioMode: DecoderMode? = null,
     val recoveryState: DecoderRecoveryState = DecoderRecoveryState(),
+    val videoDynamicRange: VideoDynamicRange? = null,
+    val canToggleHdr: Boolean = false,
+    val outputDynamicRange: VideoDynamicRange? = null,
+    val hdrEnabled: Boolean = true,
+    val hdrSwitchInProgress: Boolean = false,
 )

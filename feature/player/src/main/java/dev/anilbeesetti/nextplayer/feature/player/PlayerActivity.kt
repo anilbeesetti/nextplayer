@@ -51,6 +51,7 @@ import dev.anilbeesetti.nextplayer.feature.player.service.addSubtitleTrack
 import dev.anilbeesetti.nextplayer.feature.player.service.decoderServiceState
 import dev.anilbeesetti.nextplayer.feature.player.service.retainPlaybackUriPermissions
 import dev.anilbeesetti.nextplayer.feature.player.service.setAudioDecoderMode
+import dev.anilbeesetti.nextplayer.feature.player.service.setHdrEnabled
 import dev.anilbeesetti.nextplayer.feature.player.service.setVideoDecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.service.startBackgroundPlayback
 import dev.anilbeesetti.nextplayer.feature.player.service.stopPlayerSession
@@ -319,6 +320,7 @@ class PlayerActivity : ComponentActivity() {
         setVideoDecoderMode = { mode ->
             lifecycleScope.launch { mediaController?.setVideoDecoderMode(mode = mode) }
         },
+        setHdrEnabled = { enabled -> mediaController?.setHdrEnabled(enabled) },
         setAudioDecoderMode = { mode ->
             lifecycleScope.launch { mediaController?.setAudioDecoderMode(mode = mode) }
         },
