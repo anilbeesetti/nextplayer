@@ -172,6 +172,16 @@ class VaultScreenTest {
         )
 
         composeRule.onNodeWithText(text = "Okay").assertDoesNotExist()
+        composeRule.onNodeWithText(text = "General").assertIsDisplayed()
+        val fileName = composeRule.onNodeWithText(text = Video.sample.nameWithExtension)
+            .fetchSemanticsNode().boundsInRoot
+        val location = composeRule.onNodeWithText(text = Video.sample.parentPath)
+            .fetchSemanticsNode().boundsInRoot
+        assertEquals(
+            fileName.left,
+            location.left,
+            0f,
+        )
         composeRule.onNodeWithText(text = "Subtitle 8").performScrollTo().assertIsDisplayed()
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
             .performSemanticsAction(SemanticsActions.Dismiss)
