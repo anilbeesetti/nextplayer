@@ -122,8 +122,8 @@ internal fun MediaSelectionScaffold(
                         val leadingShapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
                         val trailingShapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
                         Row(
-                            // The full-width actions row is positioned from the app bar's end inset.
-                            modifier = Modifier.weight(1f).padding(start = 16.dp),
+                            // Align with the visible edge of the back button inside its touch target.
+                            modifier = Modifier.weight(1f).padding(start = 24.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(
                                 ButtonGroupDefaults.ConnectedSpaceBetween,
