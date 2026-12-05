@@ -13,7 +13,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -27,6 +31,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -83,10 +91,14 @@ fun QuickSettingsSheet(
             SheetValue.Expanded,
         ),
     )
+    val sheetColor = BottomSheetDefaults.ContainerColor
+    val footerFadeHeight = 24.dp
+    val actionShapes = ButtonDefaults.shapes()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = Modifier.statusBarsPadding(),
         sheetState = sheetState,
+        containerColor = sheetColor,
         contentWindowInsets = { WindowInsets.safeDrawing },
     ) {
         Column(
@@ -108,20 +120,57 @@ fun QuickSettingsSheet(
                         weight = 1f,
                         fill = false,
                     )
-                    .verticalScroll(state = rememberScrollState()),
+                    .verticalScroll(state = rememberScrollState())
+                    .padding(bottom = footerFadeHeight),
                 content = content,
             )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .drawWithCache {
+                        val fadeHeight = footerFadeHeight.toPx()
+                        val fade = Brush.verticalGradient(
+                            colors = listOf(
+                                sheetColor.copy(alpha = 0f),
+                                sheetColor,
+                            ),
+                            startY = -fadeHeight,
+                            endY = 0f,
+                        )
+                        onDrawBehind {
+                            drawRect(
+                                brush = fade,
+                                topLeft = Offset(
+                                    x = 0f,
+                                    y = -fadeHeight,
+                                ),
+                                size = Size(
+                                    width = size.width,
+                                    height = size.height + fadeHeight,
+                                ),
+                            )
+                        }
+                    }
                     .padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(
                     space = 8.dp,
                     alignment = Alignment.End,
                 ),
             ) {
-                CancelButton(onClick = onDismiss)
-                DoneButton(onClick = onConfirm)
+                FilledTonalButton(
+                    onClick = onDismiss,
+                    shapes = actionShapes,
+                    modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
+                ) {
+                    Text(text = stringResource(R.string.cancel))
+                }
+                Button(
+                    onClick = onConfirm,
+                    shapes = actionShapes,
+                    modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
+                ) {
+                    Text(text = stringResource(R.string.done))
+                }
             }
         }
     }
