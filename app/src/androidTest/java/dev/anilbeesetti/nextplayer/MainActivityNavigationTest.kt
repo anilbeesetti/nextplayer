@@ -101,7 +101,7 @@ class MainActivityNavigationTest {
         composeRule.onNodeWithText(text = preference).performClick()
         composeRule.onNodeWithText(text = activity.getString(R.string.cancel)).assertDoesNotExist()
         val searchLabel = activity.getString(R.string.search_languages)
-        val search = composeRule.onNodeWithText(text = searchLabel)
+        val search = composeRule.onNodeWithContentDescription(label = searchLabel)
         search.performTextReplacement("zzzz")
         composeRule.onNodeWithText(text = activity.getString(R.string.no_results_found))
             .assertIsDisplayed()

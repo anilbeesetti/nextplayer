@@ -12,8 +12,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
-import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +31,9 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
@@ -87,16 +90,22 @@ fun NextOutlinedTextField(
 @Composable
 fun NextSearchTextField(
     state: TextFieldState,
-    label: @Composable () -> Unit,
+    placeholder: String,
     modifier: Modifier = Modifier,
 ) {
     val (inputModifier, readOnly) = tvTextFieldInput(enabled = true)
     OutlinedTextField(
         state = state,
-        modifier = modifier.then(other = inputModifier),
+        modifier = modifier
+            .then(other = inputModifier)
+            .semantics { contentDescription = placeholder },
         readOnly = readOnly,
-        label = { label() },
-        labelPosition = TextFieldLabelPosition.Inside(),
+        placeholder = {
+            Text(
+                text = placeholder,
+                modifier = Modifier.clearAndSetSemantics {},
+            )
+        },
         leadingIcon = {
             Icon(
                 imageVector = NextIcons.Search,

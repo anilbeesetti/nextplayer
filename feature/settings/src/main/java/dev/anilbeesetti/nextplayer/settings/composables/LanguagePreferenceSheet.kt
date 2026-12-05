@@ -118,7 +118,7 @@ internal fun LanguagePreferenceSheet(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 12.dp),
-            label = { Text(text = stringResource(R.string.search_languages)) },
+            placeholder = stringResource(R.string.search_languages),
         )
         LazyColumn(
             state = listState,
