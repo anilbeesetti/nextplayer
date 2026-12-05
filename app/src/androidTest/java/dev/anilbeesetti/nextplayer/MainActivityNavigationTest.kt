@@ -100,6 +100,8 @@ class MainActivityNavigationTest {
         composeRule.onNodeWithText(text = activity.getString(R.string.audio)).performClick()
         composeRule.onNodeWithText(text = preference).performClick()
         composeRule.onNodeWithText(text = activity.getString(R.string.cancel)).assertDoesNotExist()
+        val sheetTitle = activity.getString(R.string.preferred_language)
+        composeRule.onNodeWithText(text = sheetTitle).assertIsDisplayed()
         val searchLabel = activity.getString(R.string.search_languages)
         val search = composeRule.onNodeWithContentDescription(label = searchLabel)
         search.performTextReplacement("zzzz")

@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSearchTextField
@@ -54,7 +55,6 @@ import kotlinx.coroutines.launch
 )
 @Composable
 internal fun LanguagePreferenceSheet(
-    title: String,
     selectedLanguage: String,
     onDismiss: () -> Unit,
     onSelect: (String) -> Unit,
@@ -105,8 +105,9 @@ internal fun LanguagePreferenceSheet(
         },
     ) {
         Text(
-            text = title,
-            style = MaterialTheme.typography.headlineMediumEmphasized,
+            text = stringResource(R.string.preferred_language),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
             modifier = Modifier
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 12.dp)

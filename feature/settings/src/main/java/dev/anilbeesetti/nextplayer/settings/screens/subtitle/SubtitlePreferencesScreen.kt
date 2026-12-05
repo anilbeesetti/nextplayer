@@ -236,7 +236,6 @@ private fun SubtitlePreferencesScreenContent(
             when (showDialog) {
                 SubtitlePreferenceDialog.SubtitleLanguageDialog -> {
                     LanguagePreferenceSheet(
-                        title = stringResource(id = R.string.preferred_subtitle_lang),
                         selectedLanguage = state.preferences.preferredSubtitleLanguage,
                         onDismiss = {
                             onAction(SubtitlePreferencesUiEvent.ShowDialog(value = null))

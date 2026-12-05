@@ -140,7 +140,6 @@ private fun AudioPreferencesScreenContent(
             when (showDialog) {
                 AudioPreferenceDialog.AudioLanguageDialog -> {
                     LanguagePreferenceSheet(
-                        title = stringResource(id = R.string.preferred_audio_lang),
                         selectedLanguage = state.preferences.preferredAudioLanguage,
                         onDismiss = {
                             onAction(AudioPreferencesUiEvent.ShowDialog(value = null))

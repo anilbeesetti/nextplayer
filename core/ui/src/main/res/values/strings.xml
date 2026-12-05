@@ -366,6 +366,7 @@
     <string name="delay">Delay</string>
     <string name="speed">Speed</string>
     <string name="search">Search</string>
+    <string name="preferred_language">Preferred language</string>
     <string name="search_languages">Search languages</string>
     <string name="search_videos_and_folders">Search videos and folders</string>
     <string name="recent_searches">Recent searches</string>
