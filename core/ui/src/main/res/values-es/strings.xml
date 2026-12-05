@@ -565,4 +565,6 @@
     <string name="decoder_mode_hardware_plus">HW+</string>
     <string name="decoder_system_description">Decodificadores del sistema Android (hardware o software)</string>
     <string name="decoder_hardware_plus_description">Lector de contenedores FFmpeg con decodificadores del sistema Android</string>
+    <string name="error_sharing_video">No se pudo compartir este vídeo</string>
+    <string name="error_renaming_video">No se pudo cambiar el nombre de este vídeo</string>
 </resources>
