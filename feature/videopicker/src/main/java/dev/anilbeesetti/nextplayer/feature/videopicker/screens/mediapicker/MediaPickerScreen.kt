@@ -5,6 +5,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -243,10 +244,12 @@ internal fun MediaPickerScreenContent(
             }
         },
     ) { scaffoldPadding ->
+        val panelPadding = scaffoldPadding.copy(bottom = 0.dp)
         Box(
             Modifier
                 .fillMaxSize()
-                .padding(scaffoldPadding.copy(bottom = 0.dp))
+                .padding(panelPadding)
+                .consumeWindowInsets(panelPadding)
                 .clip(
                     shape = RoundedCornerShape(
                         topStart = 24.dp,
@@ -274,9 +277,7 @@ internal fun MediaPickerScreenContent(
 
                 is DataState.Success -> {
                     val successContent: @Composable () -> Unit = {
-                        val updatedScaffoldPadding = scaffoldPadding.copy(
-                            top = 0.dp,
-                            start = 0.dp,
+                        val updatedScaffoldPadding = PaddingValues(
                             bottom =
                                 scaffoldPadding.calculateBottomPadding() + navigationBottomPadding,
                         )

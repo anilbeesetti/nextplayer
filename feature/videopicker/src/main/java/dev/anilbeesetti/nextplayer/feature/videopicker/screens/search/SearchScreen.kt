@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -48,7 +48,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -223,57 +222,48 @@ internal fun SearchScreenContent(
             )
         },
     ) { scaffoldPadding ->
-        Column(
+        val panelPadding = scaffoldPadding.copy(bottom = 0.dp)
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = scaffoldPadding.calculateTopPadding())
-                .padding(
-                    start = scaffoldPadding.calculateStartPadding(LocalLayoutDirection.current),
-                ),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(
-                        shape = RoundedCornerShape(
-                            topStart = 24.dp,
-                            topEnd = 24.dp,
-                        ),
-                    )
-                    .background(MaterialTheme.colorScheme.background),
-            ) {
-                val updatedScaffoldPadding = scaffoldPadding.copy(
-                    top = 0.dp,
-                    start = 0.dp,
+                .padding(panelPadding)
+                .consumeWindowInsets(panelPadding)
+                .clip(
+                    shape = RoundedCornerShape(
+                        topStart = 24.dp,
+                        topEnd = 24.dp,
+                    ),
                 )
-                if (state.query.isBlank()) {
-                    SuggestionsContent(
-                        searchHistory = state.searchHistory,
-                        popularFolders = state.popularFolders,
-                        preferences = state.preferences,
-                        contentPadding = updatedScaffoldPadding,
-                        onHistoryItemClick = {
-                            onAction(SearchUiEvent.OnHistoryItemClick(query = it))
-                        },
-                        onRemoveHistoryItem = {
-                            onAction(SearchUiEvent.OnRemoveHistoryItem(query = it))
-                        },
-                        onClearHistory = { onAction(SearchUiEvent.OnClearHistory) },
-                        onFolderClick = { onAction(SearchUiEvent.OpenFolder(path = it)) },
-                    )
-                } else {
-                    SearchResultsContent(
-                        mediaHolder = mediaHolder,
-                        selectionManager = selectionManager,
-                        focusState = focusState,
-                        preferences = state.preferences,
-                        isSearching = state.isSearching,
-                        autoFocus = !isSearchFocused,
-                        contentPadding = updatedScaffoldPadding,
-                        onFolderClick = { onAction(SearchUiEvent.OpenFolder(path = it)) },
-                        onVideoClick = { onAction(SearchUiEvent.PlayVideo(uri = it)) },
-                    )
-                }
+                .background(MaterialTheme.colorScheme.background),
+        ) {
+            val contentPadding = PaddingValues(bottom = scaffoldPadding.calculateBottomPadding())
+            if (state.query.isBlank()) {
+                SuggestionsContent(
+                    searchHistory = state.searchHistory,
+                    popularFolders = state.popularFolders,
+                    preferences = state.preferences,
+                    contentPadding = contentPadding,
+                    onHistoryItemClick = {
+                        onAction(SearchUiEvent.OnHistoryItemClick(query = it))
+                    },
+                    onRemoveHistoryItem = {
+                        onAction(SearchUiEvent.OnRemoveHistoryItem(query = it))
+                    },
+                    onClearHistory = { onAction(SearchUiEvent.OnClearHistory) },
+                    onFolderClick = { onAction(SearchUiEvent.OpenFolder(path = it)) },
+                )
+            } else {
+                SearchResultsContent(
+                    mediaHolder = mediaHolder,
+                    selectionManager = selectionManager,
+                    focusState = focusState,
+                    preferences = state.preferences,
+                    isSearching = state.isSearching,
+                    autoFocus = !isSearchFocused,
+                    contentPadding = contentPadding,
+                    onFolderClick = { onAction(SearchUiEvent.OpenFolder(path = it)) },
+                    onVideoClick = { onAction(SearchUiEvent.PlayVideo(uri = it)) },
+                )
             }
         }
     }

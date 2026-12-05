@@ -3,6 +3,8 @@ package dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker
 import android.Manifest
 import android.app.Application
 import android.content.pm.PackageManager
+import android.graphics.Rect
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -13,6 +15,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -21,13 +24,18 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.core.graphics.Insets
 import androidx.core.net.toUri
+import androidx.core.view.DisplayCutoutCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.anilbeesetti.nextplayer.core.domain.MediaHolder
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.Folder
+import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.MediaViewMode
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
@@ -51,6 +59,91 @@ class MediaPickerScreenTest {
 
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    @Config(qualifiers = "land")
+    fun landscapeCutoutIsAppliedOnlyOnceOnEitherSideOfTheMediaGrid() {
+        val application = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(application).grantPermissions(Manifest.permission.READ_MEDIA_VIDEO)
+        val videos = (1L..3L).map { index ->
+            Video.sample.copy(
+                id = index,
+                uriString = "content://media/external/video/media/$index",
+                nameWithExtension = "Cutout sample $index.mp4",
+            )
+        }
+
+        composeRule.setContent {
+            NextPlayerTheme {
+                MediaPickerScreenContent(
+                    state = MediaPickerUiState(
+                        folderName = "Movies",
+                        preferences = ApplicationPreferences(
+                            mediaLayoutMode = MediaLayoutMode.GRID,
+                        ),
+                        mediaDataState = DataState.Success(
+                            MediaHolder(
+                                videos = videos,
+                                folders = emptyList(),
+                            ),
+                        ),
+                    ),
+                )
+            }
+        }
+
+        val first = composeRule.onNodeWithText(videos.first().displayName)
+        val cards = composeRule.onAllNodesWithText(
+            "Cutout sample",
+            substring = true,
+        )
+        val start = first.fetchSemanticsNode().boundsInRoot.left
+        val end = cards.fetchSemanticsNodes().maxOf { it.boundsInRoot.right }
+        val cutoutWidth = 40
+        for ((left, right) in listOf(
+            cutoutWidth to 0,
+            0 to cutoutWidth,
+        )) {
+            composeRule.runOnIdle {
+                val content = composeRule.activity.findViewById<View>(android.R.id.content)
+                val cutout = DisplayCutoutCompat(
+                    Rect(
+                        left,
+                        0,
+                        right,
+                        0,
+                    ),
+                    emptyList(),
+                )
+                ViewCompat.dispatchApplyWindowInsets(
+                    content,
+                    WindowInsetsCompat.Builder()
+                        .setDisplayCutout(cutout)
+                        .setInsets(
+                            WindowInsetsCompat.Type.displayCutout(),
+                            Insets.of(
+                                left,
+                                0,
+                                right,
+                                0,
+                            ),
+                        )
+                        .build(),
+                )
+            }
+
+            assertEquals(
+                start + left,
+                first.fetchSemanticsNode().boundsInRoot.left,
+                1f,
+            )
+            assertEquals(
+                end - right,
+                cards.fetchSemanticsNodes().maxOf { it.boundsInRoot.right },
+                1f,
+            )
+        }
+    }
 
     @Test
     fun rootResumeFabUsesAutomaticPlaylistInEveryViewMode() {

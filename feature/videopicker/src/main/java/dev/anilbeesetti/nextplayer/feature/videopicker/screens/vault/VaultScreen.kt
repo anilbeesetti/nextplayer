@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -48,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -524,15 +523,14 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { padding ->
-        val panelPadding = if (showSelectionActions) padding.calculateBottomPadding() else 0.dp
+        val panelPadding = padding.copy(
+            bottom = if (showSelectionActions) padding.calculateBottomPadding() else 0.dp,
+        )
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(
-                    top = padding.calculateTopPadding(),
-                    bottom = panelPadding,
-                )
-                .padding(start = padding.calculateStartPadding(LocalLayoutDirection.current))
+                .padding(panelPadding)
+                .consumeWindowInsets(panelPadding)
                 .clip(
                     shape = RoundedCornerShape(
                         topStart = 24.dp,
@@ -541,21 +539,17 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                 )
                 .background(MaterialTheme.colorScheme.background),
         ) {
-            val updatedPadding = padding.copy(
-                top = 0.dp,
-                start = 0.dp,
-                bottom = if (showSelectionActions) 0.dp else padding.calculateBottomPadding(),
-            )
+            val bottomPadding = if (showSelectionActions) 0.dp else padding.calculateBottomPadding()
             when {
                 state.isLoading -> {
                     Box(
-                        modifier = Modifier.fillMaxSize().padding(paddingValues = updatedPadding),
+                        modifier = Modifier.fillMaxSize().padding(bottom = bottomPadding),
                         contentAlignment = Alignment.Center,
                     ) { CircularProgressIndicator() }
                 }
 
                 state.hiddenVideos.isEmpty() -> {
-                    VaultEmptyState(contentPadding = updatedPadding)
+                    VaultEmptyState(contentPadding = PaddingValues(bottom = bottomPadding))
                 }
 
                 else -> {
@@ -586,8 +580,8 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                             contentPadding = PaddingValues(
                                 start = 8.dp,
                                 end = 8.dp,
-                                top = updatedPadding.calculateTopPadding() + 8.dp,
-                                bottom = updatedPadding.calculateBottomPadding() + 8.dp,
+                                top = 8.dp,
+                                bottom = bottomPadding + 8.dp,
                             ),
                         ) {
                             mediaGridItems(

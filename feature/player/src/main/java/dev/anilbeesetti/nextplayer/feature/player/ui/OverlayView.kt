@@ -13,14 +13,15 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,7 +37,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -57,11 +57,6 @@ fun BoxScope.OverlayView(
     val configuration = LocalConfiguration.current
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
-    val layoutDirection = LocalLayoutDirection.current
-    val endPadding = WindowInsets.safeDrawing
-        .asPaddingValues()
-        .calculateEndPadding(layoutDirection = layoutDirection)
-
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(key1 = show) {
         if (show && isTv) {
@@ -109,7 +104,7 @@ fun BoxScope.OverlayView(
                     .focusRequester(focusRequester = focusRequester)
                     .focusGroup()
                     .padding(top = 24.dp)
-                    .padding(end = endPadding),
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End)),
             ) {
                 if (title != null) OverlayTitle(title = title)
                 content()
