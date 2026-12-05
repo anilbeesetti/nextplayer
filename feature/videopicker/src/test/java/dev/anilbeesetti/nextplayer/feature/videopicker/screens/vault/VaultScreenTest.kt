@@ -35,13 +35,13 @@ class VaultScreenTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun `pressing a layout or sort button expands it and compresses its neighbor`() {
+    fun `pressing a layout or sort order button expands it and compresses its neighbor`() {
         showScreen()
         composeRule.onNodeWithContentDescription(label = "Quick Settings").performClick()
 
         val groups = listOf(
             "List" to "Grid",
-            "Title" to "Duration",
+            "A-Z" to "Z-A",
         )
         for ((label, neighborLabel) in groups) {
             val button = composeRule.onNodeWithText(text = label).performScrollTo()
@@ -67,21 +67,6 @@ class VaultScreenTest {
         val actions = showScreen()
         composeRule.onNodeWithContentDescription(label = "Quick Settings").performClick()
         composeRule.onNodeWithText(text = "Location").assertDoesNotExist()
-        val sortWidths = listOf(
-            "Title",
-            "Duration",
-            "Date hidden",
-            "Size",
-        ).map { label ->
-            composeRule.onNodeWithText(text = label)
-                .performScrollTo()
-                .fetchSemanticsNode()
-                .size.width
-        }
-        assertEquals(
-            1,
-            sortWidths.distinct().size,
-        )
         val grid = composeRule.onNodeWithText(text = "Grid")
         grid.performClick().assertIsSelected()
         composeRule.onNodeWithText(text = "List").assertIsNotSelected()
