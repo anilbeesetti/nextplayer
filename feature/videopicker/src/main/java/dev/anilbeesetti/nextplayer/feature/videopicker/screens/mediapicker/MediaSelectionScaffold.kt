@@ -1,7 +1,13 @@
 package dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,13 +60,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -117,11 +126,25 @@ internal fun MediaSelectionScaffold(
 
     Scaffold(
         topBar = {
-            if (selectionManager.isInSelectionMode) {
+            val slideDirection = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
+            AnimatedContent(
+                targetState = selectedItemsSize.takeIf { selectionManager.isInSelectionMode },
+                modifier = Modifier.clipToBounds(),
+                contentKey = { it != null },
+                transitionSpec = {
+                    (slideInHorizontally { -it * slideDirection } + fadeIn()) togetherWith
+                        (slideOutHorizontally { it * slideDirection } + fadeOut())
+                },
+                label = "Media selection toolbar",
+            ) { selectionCount ->
+                if (selectionCount == null) {
+                    topBar()
+                    return@AnimatedContent
+                }
                 NextTopAppBar(
                     title = {},
                     actions = {
-                        val allSelected = selectedItemsSize == totalItemsSize
+                        val allSelected = selectionCount == totalItemsSize
                         Box(
                             // Align with the visible edge of the back button inside its touch target.
                             modifier = Modifier.weight(1f).padding(start = 24.dp),
@@ -144,7 +167,7 @@ internal fun MediaSelectionScaffold(
                                         val paddedCount = String.format(
                                             LocalConfiguration.current.locales[0],
                                             "%0${totalItemsSize.toString().length}d",
-                                            selectedItemsSize,
+                                            selectionCount,
                                         )
                                         Text(
                                             text = stringResource(
@@ -224,8 +247,6 @@ internal fun MediaSelectionScaffold(
                         }
                     },
                 )
-            } else {
-                topBar()
             }
         },
         floatingActionButton = floatingActionButton,
