@@ -261,16 +261,7 @@ fun MediaLayoutAndSortSettings(
         },
     )
     HorizontalDivider(modifier = Modifier.padding(top = 16.dp))
-    Text(
-        text = stringResource(R.string.sort_by),
-        style = MaterialTheme.typography.headlineSmallEmphasized,
-        modifier = Modifier
-            .padding(
-                top = 16.dp,
-                bottom = 12.dp,
-            )
-            .semantics { heading() },
-    )
+    QuickSettingsSectionTitle(text = stringResource(R.string.sort))
     val ascending = sort.order == Sort.Order.ASCENDING
     val colors = MaterialTheme.colorScheme
     val orderShapes = ButtonDefaults.shapes(
