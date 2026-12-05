@@ -41,6 +41,8 @@ import dev.anilbeesetti.nextplayer.core.ui.components.restorableFocusItem
 import dev.anilbeesetti.nextplayer.core.ui.extensions.plus
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionManager
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.rememberSelectionManager
+import dev.anilbeesetti.nextplayer.feature.videopicker.state.toSelectedFolder
+import dev.anilbeesetti.nextplayer.feature.videopicker.state.toSelectedVideo
 
 private const val FOLDER_HEADER = "folder-header"
 private const val FOLDER_GAP = "folder-gap"
@@ -68,6 +70,15 @@ fun MediaView(
     onVideoClick: (Uri) -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
+    val dragSelection = remember(
+        mediaHolder,
+        selectionManager,
+    ) {
+        MediaDragSelection(
+            mediaHolder,
+            selectionManager,
+        )
+    }
 
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
@@ -125,7 +136,9 @@ fun MediaView(
         }
 
         LazyVerticalGrid(
-            modifier = modifier.fillMaxSize().restorableFocusGroup(
+            modifier = modifier.fillMaxSize().then(
+                dragSelection.gestureModifier(lazyGridState),
+            ).restorableFocusGroup(
                 state = focusState,
                 ready =
                     autoFocus &&
@@ -164,10 +177,12 @@ fun MediaView(
                     folder = folder,
                     isRecentlyPlayedFolder = folder.path == recentlyPlayedFolder?.path,
                     preferences = preferences,
-                    modifier = cellModifier.restorableFocusItem(
-                        state = focusState,
-                        folder.path,
-                    ),
+                    modifier = cellModifier
+                        .then(dragSelection.trackCell(folder.path))
+                        .restorableFocusItem(
+                            state = focusState,
+                            folder.path,
+                        ),
                     selectionNumber = selectionNumber,
                     isFirstItem = index == 0,
                     isLastItem = index == mediaHolder.folders.lastIndex,
@@ -182,6 +197,7 @@ fun MediaView(
                     onLongClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         selectionManager.toggleFolderSelection(folder = folder)
+                        dragSelection.arm(folder.toSelectedFolder())
                     },
                 )
             }
@@ -214,10 +230,12 @@ fun MediaView(
                     video = video,
                     preferences = preferences,
                     isRecentlyPlayedVideo = video.path == recentlyPlayedVideo?.path,
-                    modifier = cellModifier.restorableFocusItem(
-                        state = focusState,
-                        video.uriString,
-                    ),
+                    modifier = cellModifier
+                        .then(dragSelection.trackCell(video.uriString))
+                        .restorableFocusItem(
+                            state = focusState,
+                            video.uriString,
+                        ),
                     isFirstItem = index == 0,
                     isLastItem = index == mediaHolder.videos.lastIndex,
                     selectionNumber = selectionNumber,
@@ -232,6 +250,7 @@ fun MediaView(
                     onLongClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         selectionManager.toggleVideoSelection(video = video)
+                        dragSelection.arm(video.toSelectedVideo())
                     },
                 )
             }

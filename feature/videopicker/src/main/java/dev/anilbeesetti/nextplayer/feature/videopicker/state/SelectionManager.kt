@@ -79,6 +79,11 @@ class SelectionManager(
         if (selectionItems.isEmpty()) exitSelectionMode()
     }
 
+    internal fun setDragSelection(items: Set<SelectionItem>) {
+        selectionItems = items
+        isInSelectionMode = items.isNotEmpty()
+    }
+
     fun clearSelection() {
         selectionItems = emptySet()
     }
