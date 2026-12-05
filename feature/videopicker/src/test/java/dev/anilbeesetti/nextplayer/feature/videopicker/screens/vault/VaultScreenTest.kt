@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import dev.anilbeesetti.nextplayer.core.model.AudioStreamInfo
 import dev.anilbeesetti.nextplayer.core.model.MediaInfo
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
@@ -34,17 +35,24 @@ class VaultScreenTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun `layout choices are equal width rows stacked vertically`() {
+    fun `pressing a layout button expands it and compresses its neighbor`() {
         showScreen()
         composeRule.onNodeWithContentDescription(label = "Quick Settings").performClick()
 
-        val list = composeRule.onNodeWithText(text = "List").fetchSemanticsNode().boundsInRoot
-        val grid = composeRule.onNodeWithText(text = "Grid").fetchSemanticsNode().boundsInRoot
-        assertEquals(
-            list.width,
-            grid.width,
-        )
-        assertTrue(grid.top >= list.bottom)
+        val button = composeRule.onNodeWithText(text = "List")
+        val neighbor = composeRule.onNodeWithText(text = "Grid")
+        val restWidth = button.fetchSemanticsNode().size.width
+        val neighborRestWidth = neighbor.fetchSemanticsNode().size.width
+        composeRule.mainClock.autoAdvance = false
+        try {
+            button.performTouchInput { down(center) }
+            composeRule.mainClock.advanceTimeBy(500)
+            assertTrue(button.fetchSemanticsNode().size.width > restWidth)
+            assertTrue(neighbor.fetchSemanticsNode().size.width < neighborRestWidth)
+            button.performTouchInput { cancel() }
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+        }
     }
 
     @Test

@@ -243,16 +243,20 @@ fun MediaLayoutAndSortSettings(
     dateLabel: Int = R.string.date,
 ) {
     QuickSettingsSectionTitle(text = stringResource(R.string.media_layout))
-    QuickSettingsChoiceList(
+    ConnectedSingleChoiceButtonGroup(
         options = MediaLayoutMode.entries,
         selectedOption = layoutMode,
         onSelect = onLayoutModeChange,
-    ) { mode ->
-        when (mode) {
-            MediaLayoutMode.LIST -> R.string.list to NextIcons.ListLayout
-            MediaLayoutMode.GRID -> R.string.grid to NextIcons.GridLayout
-        }
-    }
+        label = { mode ->
+            stringResource(
+                id = if (mode == MediaLayoutMode.LIST) {
+                    R.string.list
+                } else {
+                    R.string.grid
+                },
+            )
+        },
+    )
     QuickSettingsSectionTitle(text = stringResource(R.string.sort))
     val ascending = sort.order == Sort.Order.ASCENDING
     val colors = MaterialTheme.colorScheme
@@ -336,7 +340,7 @@ fun MediaLayoutAndSortSettings(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun <T> QuickSettingsChoiceList(
+private fun <T> QuickSettingsChoiceList(
     options: List<T>,
     selectedOption: T,
     onSelect: (T) -> Unit,

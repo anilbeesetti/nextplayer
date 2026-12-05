@@ -26,11 +26,12 @@ import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.MediaViewMode
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.ConnectedSingleChoiceButtonGroup
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaLayoutAndSortSettings
-import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsChoiceList
 import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSheet
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.feature.videopicker.extensions.name
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -49,17 +50,12 @@ fun MediaPickerQuickSettingsSheet(
         },
     ) {
         QuickSettingsSectionTitle(text = stringResource(R.string.media_view_mode))
-        QuickSettingsChoiceList(
+        ConnectedSingleChoiceButtonGroup(
             options = MediaViewMode.entries,
             selectedOption = preferences.mediaViewMode,
             onSelect = { preferences = preferences.copy(mediaViewMode = it) },
-        ) { mode ->
-            when (mode) {
-                MediaViewMode.FOLDER_TREE -> R.string.tree to NextIcons.FolderTree
-                MediaViewMode.FOLDERS -> R.string.folders to NextIcons.Folder
-                MediaViewMode.VIDEOS -> R.string.videos to NextIcons.Video
-            }
-        }
+            label = { it.name() },
+        )
         MediaLayoutAndSortSettings(
             layoutMode = preferences.mediaLayoutMode,
             sort = Sort(
