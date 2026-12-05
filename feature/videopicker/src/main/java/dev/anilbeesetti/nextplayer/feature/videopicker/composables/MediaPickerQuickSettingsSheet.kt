@@ -166,20 +166,14 @@ fun FieldChip(
         selected = selected,
         onClick = onClick,
         label = { Text(text = label) },
+        shapes = FilterChipDefaults.shapes(),
         leadingIcon = {
             Icon(
                 imageVector = if (selected) selectedIcon else unselectedIcon,
-                contentDescription = "",
+                contentDescription = null,
                 modifier = Modifier.size(FilterChipDefaults.IconSize),
-                tint = MaterialTheme.colorScheme.secondary,
             )
         },
-        border = FilterChipDefaults.filterChipBorder(
-            enabled = true,
-            selected = selected,
-            selectedBorderWidth = 1.dp,
-            selectedBorderColor = MaterialTheme.colorScheme.primary,
-        ),
         modifier = modifier,
     )
 }
