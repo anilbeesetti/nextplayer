@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
@@ -87,7 +88,7 @@ class MainActivityNavigationTest {
     }
 
     @Test
-    fun preferredAudioLanguageSheetSavesSelectionAndDismissesWithBack() {
+    fun preferredAudioLanguageSheetFiltersAndSavesSelection() {
         val activity = composeRule.activity
         val preference = activity.getString(R.string.preferred_audio_lang)
         val language = Locale.forLanguageTag("af").displayLanguage
@@ -97,7 +98,14 @@ class MainActivityNavigationTest {
         composeRule.onNodeWithText(text = activity.getString(R.string.audio)).performClick()
         composeRule.onNodeWithText(text = preference).performClick()
         composeRule.onNodeWithText(text = activity.getString(R.string.cancel)).assertDoesNotExist()
-        composeRule.onNodeWithText(text = language).performClick()
+        val searchLabel = activity.getString(R.string.search_languages)
+        val search = composeRule.onNodeWithText(text = searchLabel)
+        search.performTextReplacement("zzzz")
+        composeRule.onNodeWithText(text = activity.getString(R.string.no_results_found))
+            .assertIsDisplayed()
+        search.performTextReplacement(" ${language.uppercase()} ")
+        composeRule.onNodeWithText(text = activity.getString(R.string.none)).assertDoesNotExist()
+        composeRule.onNode(hasText(language) and !hasText(preference)).performClick()
 
         composeRule.onNodeWithText(text = preference).performClick()
         composeRule.onNode(hasText(language) and isSelected()).assertIsDisplayed()
