@@ -11,7 +11,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +30,7 @@ import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ConnectedSingleChoiceButtonGroup
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaLayoutAndSortSettings
+import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSheet
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.videopicker.extensions.name
@@ -51,7 +51,7 @@ fun MediaPickerQuickSettingsSheet(
             onDismiss()
         },
     ) {
-        SectionTitle(text = stringResource(R.string.media_view_mode))
+        QuickSettingsSectionTitle(text = stringResource(R.string.media_view_mode))
         ConnectedSingleChoiceButtonGroup(
             options = MediaViewMode.entries,
             selectedOption = preferences.mediaViewMode,
@@ -73,7 +73,7 @@ fun MediaPickerQuickSettingsSheet(
             },
         )
         HorizontalDivider(modifier = Modifier.padding(top = 16.dp))
-        SectionTitle(text = stringResource(R.string.fields))
+        QuickSettingsSectionTitle(text = stringResource(R.string.fields))
         FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
@@ -175,18 +175,6 @@ fun FieldChip(
             )
         },
         modifier = modifier,
-    )
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(
-            top = 16.dp,
-            bottom = 8.dp,
-        ),
     )
 }
 

@@ -96,7 +96,7 @@ fun QuickSettingsSheet(
         ) {
             Text(
                 text = stringResource(R.string.quick_settings),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleLargeEmphasized,
                 modifier = Modifier
                     .padding(bottom = 12.dp)
                     .semantics { heading() },
@@ -143,7 +143,7 @@ fun MediaLayoutAndSortSettings(
         ),
     dateLabel: Int = R.string.date,
 ) {
-    SectionTitle(text = stringResource(R.string.media_layout))
+    QuickSettingsSectionTitle(text = stringResource(R.string.media_layout))
     ConnectedSingleChoiceButtonGroup(
         options = MediaLayoutMode.entries,
         selectedOption = layoutMode,
@@ -159,7 +159,7 @@ fun MediaLayoutAndSortSettings(
         },
     )
     HorizontalDivider(modifier = Modifier.padding(top = 16.dp))
-    SectionTitle(text = stringResource(R.string.sort))
+    QuickSettingsSectionTitle(text = stringResource(R.string.sort))
     ConnectedSingleChoiceButtonGroup(
         options = sortOptions,
         selectedOption = sort.by,
@@ -207,13 +207,16 @@ fun MediaLayoutAndSortSettings(
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+fun QuickSettingsSectionTitle(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(
-            top = 16.dp,
-            bottom = 8.dp,
-        ),
+        style = MaterialTheme.typography.titleMediumEmphasized,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .padding(
+                top = 16.dp,
+                bottom = 8.dp,
+            )
+            .semantics { heading() },
     )
 }
