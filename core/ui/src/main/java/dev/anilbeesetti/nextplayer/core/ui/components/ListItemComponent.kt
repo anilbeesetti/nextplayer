@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
@@ -24,8 +25,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -85,6 +92,14 @@ fun NextSegmentedListItem(
         }
     }
 
+    val selectionShape = if (animateSelection) {
+        animatedSelectionShape(
+            itemShapes,
+            selected,
+        )
+    } else {
+        overrideShape
+    }
     val selectionScale = if (animateSelection) {
         animateFloatAsState(
             targetValue = if (selected) 0.98f else 1f,
@@ -121,7 +136,7 @@ fun NextSegmentedListItem(
                     Modifier.border(
                         width = borderWidth,
                         color = MaterialTheme.colorScheme.primary,
-                        shape = if (animateSelection) itemShapes.shape else overrideShape,
+                        shape = selectionShape,
                     )
                 } else {
                     Modifier
@@ -135,10 +150,11 @@ fun NextSegmentedListItem(
         shapes = if (animateSelection) {
             // Keep the animated outline on the same contour as the item.
             itemShapes.copy(
-                selectedShape = itemShapes.shape,
-                pressedShape = itemShapes.shape,
-                focusedShape = itemShapes.shape,
-                hoveredShape = itemShapes.shape,
+                shape = selectionShape,
+                selectedShape = selectionShape,
+                pressedShape = selectionShape,
+                focusedShape = selectionShape,
+                hoveredShape = selectionShape,
             )
         } else {
             itemShapes
@@ -152,6 +168,77 @@ fun NextSegmentedListItem(
         interactionSource = focusInteractionSource,
         content = content,
     )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun animatedSelectionShape(shapes: ListItemShapes, selected: Boolean): Shape {
+    val normal = shapes.shape
+    val selectedShape = shapes.selectedShape
+    if (normal !is CornerBasedShape || selectedShape !is CornerBasedShape) {
+        return if (selected) selectedShape else normal
+    }
+
+    val progress = animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "Media selection corners",
+    )
+    return remember(
+        normal,
+        selectedShape,
+        progress,
+    ) {
+        object : Shape {
+            override fun createOutline(
+                size: Size,
+                layoutDirection: LayoutDirection,
+                density: Density,
+            ): Outline {
+                val fraction = progress.value.coerceIn(
+                    0f,
+                    1f,
+                )
+
+                fun corner(start: CornerSize, end: CornerSize): CornerSize = CornerSize(
+                    lerp(
+                        start.toPx(
+                            size,
+                            density,
+                        ),
+                        end.toPx(
+                            size,
+                            density,
+                        ),
+                        fraction,
+                    ),
+                )
+
+                return normal.copy(
+                    topStart = corner(
+                        normal.topStart,
+                        selectedShape.topStart,
+                    ),
+                    topEnd = corner(
+                        normal.topEnd,
+                        selectedShape.topEnd,
+                    ),
+                    bottomEnd = corner(
+                        normal.bottomEnd,
+                        selectedShape.bottomEnd,
+                    ),
+                    bottomStart = corner(
+                        normal.bottomStart,
+                        selectedShape.bottomStart,
+                    ),
+                ).createOutline(
+                    size,
+                    layoutDirection,
+                    density,
+                )
+            }
+        }
+    }
 }
 
 @Composable
