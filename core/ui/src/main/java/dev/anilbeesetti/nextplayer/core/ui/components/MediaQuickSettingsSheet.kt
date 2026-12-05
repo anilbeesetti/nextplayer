@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -182,7 +183,6 @@ fun MediaLayoutAndSortSettings(
     SectionTitle(text = stringResource(R.string.sort))
     val scrollState = rememberScrollState()
     val sortSize = ToggleButtonSize.Medium
-    val sortShapes = ToggleButtonDefaults.shapesFor(sortSize)
     val iconSpacing = ButtonDefaults.iconSpacingFor(sortSize.height)
     Layout(
         modifier = Modifier
@@ -194,7 +194,7 @@ fun MediaLayoutAndSortSettings(
             .horizontalScroll(scrollState)
             .selectableGroup(),
         content = {
-            sortOptions.forEach { by ->
+            sortOptions.forEachIndexed { index, by ->
                 val label = when (by) {
                     Sort.By.TITLE -> R.string.title
                     Sort.By.LENGTH -> R.string.duration
@@ -208,6 +208,16 @@ fun MediaLayoutAndSortSettings(
                     Sort.By.DATE -> NextIcons.Calendar
                     Sort.By.SIZE -> NextIcons.Size
                     Sort.By.PATH -> NextIcons.Location
+                }
+                val sortShapes = when {
+                    sortOptions.size == 1 -> ToggleButtonDefaults.shapesFor(sortSize)
+
+                    index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+
+                    index == sortOptions.lastIndex ->
+                        ButtonGroupDefaults.connectedTrailingButtonShapes()
+
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 }
                 val isSelected = sort.by == by
                 val focusShape = if (isSelected) sortShapes.checkedShape else sortShapes.shape
@@ -240,7 +250,7 @@ fun MediaLayoutAndSortSettings(
             }
         },
     ) { measurables, constraints ->
-        val spacing = 8.dp.roundToPx()
+        val spacing = ButtonGroupDefaults.ConnectedSpaceBetween.roundToPx()
         val buttonWidth = measurables.maxOfOrNull {
             it.maxIntrinsicWidth(constraints.maxHeight)
         } ?: 0
