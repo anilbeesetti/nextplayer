@@ -1,34 +1,70 @@
 package dev.anilbeesetti.nextplayer.core.ui.theme
 
+import android.os.Build
 import androidx.compose.material3.Typography
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
+import dev.anilbeesetti.nextplayer.core.ui.R
 
-// Set of Material typography styles to start with
-val Typography = Typography(
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.5.sp,
-    ),
-    /* Other default text styles to override
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp
-    ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
+private val MaterialTypography = Typography()
+
+val Typography = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+    val googleSansFlex = FontFamily(
+        listOf(
+            FontWeight.Normal,
+            FontWeight.Medium,
+            FontWeight.SemiBold,
+            FontWeight.Bold,
+        ).map { weight ->
+            Font(
+                resId = R.font.google_sans_flex,
+                weight = weight,
+                variationSettings = FontVariation.Settings(
+                    FontVariation.weight(weight.weight),
+                    FontVariation.Setting(
+                        "ROND",
+                        100f,
+                    ),
+                ),
+            )
+        },
     )
-     */
-)
+    with(MaterialTypography) {
+        copy(
+            displayLarge = displayLarge.copy(fontFamily = googleSansFlex),
+            displayMedium = displayMedium.copy(fontFamily = googleSansFlex),
+            displaySmall = displaySmall.copy(fontFamily = googleSansFlex),
+            headlineLarge = headlineLarge.copy(fontFamily = googleSansFlex),
+            headlineMedium = headlineMedium.copy(fontFamily = googleSansFlex),
+            headlineSmall = headlineSmall.copy(fontFamily = googleSansFlex),
+            titleLarge = titleLarge.copy(fontFamily = googleSansFlex),
+            titleMedium = titleMedium.copy(fontFamily = googleSansFlex),
+            titleSmall = titleSmall.copy(fontFamily = googleSansFlex),
+            bodyLarge = bodyLarge.copy(fontFamily = googleSansFlex),
+            bodyMedium = bodyMedium.copy(fontFamily = googleSansFlex),
+            bodySmall = bodySmall.copy(fontFamily = googleSansFlex),
+            labelLarge = labelLarge.copy(fontFamily = googleSansFlex),
+            labelMedium = labelMedium.copy(fontFamily = googleSansFlex),
+            labelSmall = labelSmall.copy(fontFamily = googleSansFlex),
+            displayLargeEmphasized = displayLargeEmphasized.copy(fontFamily = googleSansFlex),
+            displayMediumEmphasized = displayMediumEmphasized.copy(fontFamily = googleSansFlex),
+            displaySmallEmphasized = displaySmallEmphasized.copy(fontFamily = googleSansFlex),
+            headlineLargeEmphasized = headlineLargeEmphasized.copy(fontFamily = googleSansFlex),
+            headlineMediumEmphasized = headlineMediumEmphasized.copy(fontFamily = googleSansFlex),
+            headlineSmallEmphasized = headlineSmallEmphasized.copy(fontFamily = googleSansFlex),
+            titleLargeEmphasized = titleLargeEmphasized.copy(fontFamily = googleSansFlex),
+            titleMediumEmphasized = titleMediumEmphasized.copy(fontFamily = googleSansFlex),
+            titleSmallEmphasized = titleSmallEmphasized.copy(fontFamily = googleSansFlex),
+            bodyLargeEmphasized = bodyLargeEmphasized.copy(fontFamily = googleSansFlex),
+            bodyMediumEmphasized = bodyMediumEmphasized.copy(fontFamily = googleSansFlex),
+            bodySmallEmphasized = bodySmallEmphasized.copy(fontFamily = googleSansFlex),
+            labelLargeEmphasized = labelLargeEmphasized.copy(fontFamily = googleSansFlex),
+            labelMediumEmphasized = labelMediumEmphasized.copy(fontFamily = googleSansFlex),
+            labelSmallEmphasized = labelSmallEmphasized.copy(fontFamily = googleSansFlex),
+        )
+    }
+} else {
+    MaterialTypography
+}
