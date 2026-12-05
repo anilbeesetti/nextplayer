@@ -1,41 +1,27 @@
 package dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -55,9 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -83,11 +66,11 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.RenameDialog
-import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
-import dev.anilbeesetti.nextplayer.feature.videopicker.composables.SelectionAction
+import dev.anilbeesetti.nextplayer.feature.videopicker.composables.SelectionActionsBar
+import dev.anilbeesetti.nextplayer.feature.videopicker.composables.SelectionBarAction
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.PinDotsIndicator
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.PinKeypad
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultBiometricSetupDialog
@@ -886,10 +869,8 @@ private fun PlaylistTargetDialog(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SelectionActionsSheet(
-    modifier: Modifier = Modifier,
     show: Boolean,
     contentFocusRequester: FocusRequester,
     showRenameAction: Boolean,
@@ -905,108 +886,79 @@ private fun SelectionActionsSheet(
     onHideAction: () -> Unit,
     onDeleteAction: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val isTv = remember { context.isTelevision }
-    val firstActionFocusRequester = remember { FocusRequester() }
-    AnimatedVisibility(
-        modifier = modifier.windowInsetsPadding(
-            WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal),
-        ),
-        visible = show,
-        enter = slideInVertically { it },
-        exit = slideOutVertically { it },
-    ) {
-        val shape = MaterialTheme.shapes.largeIncreased.copy(
-            bottomStart = ZeroCornerSize,
-            bottomEnd = ZeroCornerSize,
-        )
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .fillMaxWidth()
-                    .background(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        shape = shape,
-                    )
-                    .clip(shape = shape)
-                    .horizontalScroll(state = rememberScrollState())
-                    .thenIf(condition = isTv) {
-                        focusRestorer(fallback = firstActionFocusRequester).focusGroup()
-                            .focusProperties { up = contentFocusRequester }
-                    }
-                    .navigationBarsPadding()
-                    .padding(
-                        horizontal = 8.dp,
-                        vertical = 12.dp,
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceEvenly,
-            ) {
-                SelectionAction(
-                    modifier = Modifier.thenIf(condition = isTv) {
-                        focusRequester(focusRequester = firstActionFocusRequester)
-                    },
-                    isTv = isTv,
-                    imageVector = NextIcons.Play,
-                    title = stringResource(R.string.play),
+    SelectionActionsBar(
+        show = show,
+        contentFocusRequester = contentFocusRequester,
+        actions = buildList {
+            add(
+                SelectionBarAction(
+                    label = R.string.play,
+                    icon = NextIcons.Play,
                     onClick = onPlayAction,
-                )
-                SelectionAction(
-                    isTv = isTv,
-                    imageVector = NextIcons.PlaylistAdd,
-                    title = stringResource(R.string.add_to_playlist),
+                ),
+            )
+            add(
+                SelectionBarAction(
+                    label = R.string.add_to_playlist,
+                    icon = NextIcons.PlaylistAdd,
                     onClick = onAddToPlaylistAction,
-                )
-                if (showRenameAction) {
-                    SelectionAction(
-                        isTv = isTv,
-                        imageVector = NextIcons.Edit,
-                        title = stringResource(R.string.rename),
-                        onClick = onRenameAction,
-                    )
-                }
-                SelectionAction(
-                    isTv = isTv,
-                    imageVector = NextIcons.Share,
-                    title = stringResource(R.string.share),
-                    onClick = onShareAction,
-                )
-                SelectionAction(
-                    isTv = isTv,
-                    imageVector = NextIcons.Copy,
-                    title = stringResource(R.string.copy),
-                    onClick = onCopyAction,
-                )
-                SelectionAction(
-                    isTv = isTv,
-                    imageVector = NextIcons.Move,
-                    title = stringResource(R.string.move),
-                    onClick = onMoveAction,
-                )
-                if (showInfoAction) {
-                    SelectionAction(
-                        isTv = isTv,
-                        imageVector = NextIcons.Info,
-                        title = stringResource(id = R.string.info),
+                ),
+            )
+            if (showInfoAction) {
+                add(
+                    SelectionBarAction(
+                        label = R.string.info,
+                        icon = NextIcons.Info,
                         onClick = onInfoAction,
-                    )
-                }
-                if (showHideAction) {
-                    SelectionAction(
-                        isTv = isTv,
-                        imageVector = NextIcons.HideSource,
-                        title = stringResource(id = R.string.hide),
-                        onClick = onHideAction,
-                    )
-                }
-                SelectionAction(
-                    isTv = isTv,
-                    imageVector = NextIcons.Delete,
-                    title = stringResource(id = R.string.delete),
-                    onClick = onDeleteAction,
+                    ),
                 )
             }
-        }
-    }
+            add(
+                SelectionBarAction(
+                    label = R.string.share,
+                    icon = NextIcons.Share,
+                    onClick = onShareAction,
+                ),
+            )
+            if (showRenameAction) {
+                add(
+                    SelectionBarAction(
+                        label = R.string.rename,
+                        icon = NextIcons.Edit,
+                        onClick = onRenameAction,
+                    ),
+                )
+            }
+            add(
+                SelectionBarAction(
+                    label = R.string.copy,
+                    icon = NextIcons.Copy,
+                    onClick = onCopyAction,
+                ),
+            )
+            add(
+                SelectionBarAction(
+                    label = R.string.move,
+                    icon = NextIcons.Move,
+                    onClick = onMoveAction,
+                ),
+            )
+            if (showHideAction) {
+                add(
+                    SelectionBarAction(
+                        label = R.string.hide,
+                        icon = NextIcons.HideSource,
+                        onClick = onHideAction,
+                    ),
+                )
+            }
+            add(
+                SelectionBarAction(
+                    label = R.string.delete,
+                    icon = NextIcons.Delete,
+                    onClick = onDeleteAction,
+                ),
+            )
+        },
+    )
 }

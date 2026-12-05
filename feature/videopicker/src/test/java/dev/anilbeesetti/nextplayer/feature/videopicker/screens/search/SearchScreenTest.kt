@@ -1,18 +1,26 @@
 package dev.anilbeesetti.nextplayer.feature.videopicker.screens.search
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.anilbeesetti.nextplayer.core.domain.SearchResults
 import dev.anilbeesetti.nextplayer.core.model.Video
@@ -70,6 +78,40 @@ class SearchScreenTest {
 
         assertEquals(
             listOf(MediaPickerAction.PlaySelectedItems(videos.map(Video::toSelectedVideo).toSet())),
+            actions,
+        )
+    }
+
+    @Test
+    fun compactSelectionShowsMoreAndDispatchesAnOverflowAction() {
+        val selected = video(1)
+        val actions = mutableListOf<MediaPickerAction>()
+        composeRule.setContent {
+            NextPlayerTheme {
+                Box(modifier = Modifier.width(360.dp)) {
+                    SearchScreenContent(
+                        state = SearchUiState(
+                            query = "Movie",
+                            searchResults = SearchResults(videos = listOf(selected)),
+                        ),
+                        onAction = {},
+                        onSelectionAction = actions::add,
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText(selected.displayName).performTouchInput { longClick() }
+        val more = composeRule.onNodeWithText(composeRule.activity.getString(R.string.more))
+        val copyLabel = composeRule.activity.getString(R.string.copy)
+        val copy = composeRule.onNode(hasText(copyLabel) and hasAnyAncestor(isPopup()))
+        copy.assertIsNotDisplayed()
+        more.assertIsDisplayed().performClick()
+        copy.assertIsDisplayed().performClick()
+        more.assertIsNotDisplayed()
+
+        assertEquals(
+            listOf(MediaPickerAction.CopySelectedItems(setOf(selected.toSelectedVideo()))),
             actions,
         )
     }
