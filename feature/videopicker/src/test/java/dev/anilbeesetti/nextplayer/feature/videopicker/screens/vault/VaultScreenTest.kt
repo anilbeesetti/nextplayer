@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
@@ -28,6 +29,34 @@ import org.robolectric.annotation.Config
 class VaultScreenTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun `pressing a layout or sort button expands it and compresses its neighbor`() {
+        showScreen()
+        composeRule.onNodeWithContentDescription(label = "Quick Settings").performClick()
+
+        val groups = listOf(
+            "List" to "Grid",
+            "Title" to "Duration",
+        )
+        for ((label, neighborLabel) in groups) {
+            val button = composeRule.onNodeWithText(text = label).performScrollTo()
+            val neighbor = composeRule.onNodeWithText(text = neighborLabel)
+            val restWidth = button.fetchSemanticsNode().size.width
+            val neighborRestWidth = neighbor.fetchSemanticsNode().size.width
+
+            composeRule.mainClock.autoAdvance = false
+            try {
+                button.performTouchInput { down(center) }
+                composeRule.mainClock.advanceTimeBy(500)
+                assertTrue(button.fetchSemanticsNode().size.width > restWidth)
+                assertTrue(neighbor.fetchSemanticsNode().size.width < neighborRestWidth)
+                button.performTouchInput { cancel() }
+            } finally {
+                composeRule.mainClock.autoAdvance = true
+            }
+        }
+    }
 
     @Test
     fun `quick settings apply grid and vault specific sort choices`() {
