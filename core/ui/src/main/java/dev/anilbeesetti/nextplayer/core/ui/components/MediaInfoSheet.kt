@@ -337,7 +337,7 @@ private fun MediaInfoText(title: String, subText: String) {
         Text(
             text = subText,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
                 .weight(0.6f)
