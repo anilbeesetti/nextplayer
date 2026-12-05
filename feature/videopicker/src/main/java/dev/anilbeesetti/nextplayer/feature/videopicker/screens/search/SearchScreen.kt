@@ -153,7 +153,6 @@ internal fun SearchScreenContent(
         state = pickerState,
         mediaHolder = mediaHolder,
         selectionManager = selectionManager,
-        contentFocusRequester = focusState.requester,
         onAction = onSelectionAction,
         topBarDownModifier = Modifier
             .focusProperties { if (isTv) down = focusState.requester }

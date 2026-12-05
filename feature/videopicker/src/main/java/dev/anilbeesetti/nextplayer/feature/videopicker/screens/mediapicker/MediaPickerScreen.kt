@@ -170,7 +170,6 @@ internal fun MediaPickerScreenContent(
         state = state,
         mediaHolder = mediaHolder,
         selectionManager = selectionManager,
-        contentFocusRequester = focusState.requester,
         topBarDownModifier = topBarDownModifier.tvFocusRing(isTv = isTv),
         onAction = onAction,
         topBar = {

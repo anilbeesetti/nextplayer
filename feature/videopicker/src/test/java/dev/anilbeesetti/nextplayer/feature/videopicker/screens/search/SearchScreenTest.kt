@@ -27,7 +27,6 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaPickerAction
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.toSelectedVideo
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,7 +60,7 @@ class SearchScreenTest {
         }
 
         composeRule.onNodeWithText(videos.first().displayName).performTouchInput { longClick() }
-        composeRule.onNodeWithContentDescription(
+        composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.select_all),
         )
             .performClick()
@@ -73,7 +72,11 @@ class SearchScreenTest {
             ),
         )
             .assertIsDisplayed()
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.play)).performClick()
+        composeRule.onNodeWithContentDescription(composeRule.activity.getString(R.string.more))
+            .performClick()
+        val play = composeRule.onNodeWithText(composeRule.activity.getString(R.string.play))
+        play.performClick()
+        play.assertDoesNotExist()
 
         assertEquals(
             listOf(MediaPickerAction.PlaySelectedItems(videos.map(Video::toSelectedVideo).toSet())),
@@ -82,7 +85,7 @@ class SearchScreenTest {
     }
 
     @Test
-    fun compactSelectionWrapsActionsAndDispatchesFromALowerRow() {
+    fun compactSelectionExposesActionsThroughMore() {
         val selected = video(1)
         val actions = mutableListOf<MediaPickerAction>()
         composeRule.setContent {
@@ -104,12 +107,12 @@ class SearchScreenTest {
         val play = composeRule.onNodeWithText(composeRule.activity.getString(R.string.play))
         val copy = composeRule.onNodeWithText(composeRule.activity.getString(R.string.copy))
         val delete = composeRule.onNodeWithText(composeRule.activity.getString(R.string.delete))
+        play.assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(composeRule.activity.getString(R.string.more))
+            .performClick()
         play.assertIsDisplayed()
         copy.assertIsDisplayed()
         delete.assertIsDisplayed()
-        val playTop = play.fetchSemanticsNode().boundsInRoot.top
-        val deleteTop = delete.fetchSemanticsNode().boundsInRoot.top
-        assertTrue(deleteTop > playTop)
 
         copy.performClick()
         delete.assertIsNotDisplayed()

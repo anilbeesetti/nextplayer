@@ -7,40 +7,50 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -68,8 +78,6 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.RenameDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
-import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
-import dev.anilbeesetti.nextplayer.feature.videopicker.composables.SelectionActionsBar
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.SelectionBarAction
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.PinDotsIndicator
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.PinKeypad
@@ -79,6 +87,7 @@ import dev.anilbeesetti.nextplayer.feature.videopicker.screens.vault.VAULT_PIN_L
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionManager
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,7 +95,6 @@ internal fun MediaSelectionScaffold(
     state: MediaPickerUiState,
     mediaHolder: MediaHolder?,
     selectionManager: SelectionManager,
-    contentFocusRequester: FocusRequester,
     onAction: (MediaPickerAction) -> Unit,
     topBar: @Composable () -> Unit,
     topBarDownModifier: Modifier = Modifier,
@@ -96,62 +104,97 @@ internal fun MediaSelectionScaffold(
     var showRenameActionFor: Video? by rememberSaveable { mutableStateOf(value = null) }
     var showDeleteVideosConfirmation by rememberSaveable { mutableStateOf(value = false) }
     val selectedItemsSize = selectionManager.selectionItems.size
-    val showSelectionActions = selectionManager.isInSelectionMode && selectedItemsSize > 0
+    val hasSelection = selectionManager.isInSelectionMode && selectedItemsSize > 0
+    var showSelectionActions by rememberSaveable(hasSelection) { mutableStateOf(false) }
     val totalItemsSize = mediaHolder?.run { folders.size + videos.size } ?: 0
 
     Scaffold(
         topBar = {
             if (selectionManager.isInSelectionMode) {
                 NextTopAppBar(
-                    title = {},
-                    navigationIcon = {
+                    title = {
                         Row(
-                            modifier = Modifier
-                                .clip(shape = CircleShape)
-                                .background(MaterialTheme.colorScheme.secondaryContainer)
-                                .clickable { selectionManager.exitSelectionMode() }
-                                .padding(8.dp)
-                                .padding(end = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Icon(
-                                imageVector = NextIcons.Close,
-                                contentDescription = stringResource(id = R.string.navigate_up),
-                            )
-                            Text(
-                                text = stringResource(
-                                    R.string.m_n_selected,
-                                    selectedItemsSize,
-                                    totalItemsSize,
-                                ),
-                                style = MaterialTheme.typography.labelLarge,
-                            )
+                            Row(
+                                modifier = Modifier.weight(
+                                    1f,
+                                    fill = false,
+                                ).then(topBarDownModifier)
+                                    .clip(shape = CircleShape)
+                                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                                    .clickable { selectionManager.exitSelectionMode() }
+                                    .padding(8.dp)
+                                    .padding(end = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(
+                                    imageVector = NextIcons.Close,
+                                    contentDescription = stringResource(id = R.string.navigate_up),
+                                )
+                                Text(
+                                    text = stringResource(
+                                        R.string.m_n_selected,
+                                        selectedItemsSize,
+                                        totalItemsSize,
+                                    ),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            FilledTonalButton(
+                                onClick = {
+                                    if (selectedItemsSize != totalItemsSize) {
+                                        mediaHolder?.folders?.forEach(
+                                            selectionManager::selectFolder,
+                                        )
+                                        mediaHolder?.videos?.forEach(selectionManager::selectVideo)
+                                    } else {
+                                        selectionManager.clearSelection()
+                                    }
+                                },
+                                modifier = Modifier.weight(
+                                    1f,
+                                    fill = false,
+                                ).then(topBarDownModifier),
+                                contentPadding = PaddingValues(horizontal = 12.dp),
+                            ) {
+                                Icon(
+                                    imageVector = if (selectedItemsSize != totalItemsSize) {
+                                        NextIcons.SelectAll
+                                    } else {
+                                        NextIcons.DeselectAll
+                                    },
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.size(8.dp))
+                                Text(
+                                    text = stringResource(
+                                        if (selectedItemsSize != totalItemsSize) {
+                                            R.string.select_all
+                                        } else {
+                                            R.string.deselect_all
+                                        },
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     },
                     actions = {
                         FilledTonalIconButton(
-                            onClick = {
-                                if (selectedItemsSize != totalItemsSize) {
-                                    mediaHolder?.folders?.forEach(selectionManager::selectFolder)
-                                    mediaHolder?.videos?.forEach(selectionManager::selectVideo)
-                                } else {
-                                    selectionManager.clearSelection()
-                                }
-                            },
+                            onClick = { showSelectionActions = true },
+                            enabled = hasSelection,
                             modifier = topBarDownModifier,
                         ) {
                             Icon(
-                                imageVector = if (selectedItemsSize != totalItemsSize) {
-                                    NextIcons.SelectAll
-                                } else {
-                                    NextIcons.DeselectAll
-                                },
-                                contentDescription = if (selectedItemsSize != totalItemsSize) {
-                                    stringResource(R.string.select_all)
-                                } else {
-                                    stringResource(R.string.deselect_all)
-                                },
+                                imageVector = NextIcons.MoreVert,
+                                contentDescription = stringResource(R.string.more),
                             )
                         }
                     },
@@ -160,64 +203,66 @@ internal fun MediaSelectionScaffold(
                 topBar()
             }
         },
-        bottomBar = {
-            SelectionActionsSheet(
-                show = showSelectionActions,
-                contentFocusRequester = contentFocusRequester,
-                showRenameAction = selectionManager.isSingleVideoSelected,
-                showInfoAction = selectionManager.isSingleVideoSelected,
-                showHideAction = selectionManager.selectionItems.isNotEmpty(),
-                onPlayAction = {
-                    onAction(MediaPickerAction.PlaySelectedItems(selectionManager.selectionItems))
-                    selectionManager.exitSelectionMode()
-                },
-                onAddToPlaylistAction = {
-                    onAction(MediaPickerAction.ShowAddToPlaylist(selectionManager.selectionItems))
-                },
-                onRenameAction = {
-                    val selectedVideo =
-                        selectionManager.selectionItems.firstOrNull()
-                            ?: return@SelectionActionsSheet
-                    val video = mediaHolder?.videos
-                        ?.find { it.uriString == selectedVideo.id } ?: return@SelectionActionsSheet
-                    showRenameActionFor = video
-                },
-                onInfoAction = {
-                    val selectedVideo =
-                        selectionManager.selectionItems.firstOrNull()
-                            ?: return@SelectionActionsSheet
-                    val video = mediaHolder?.videos
-                        ?.find { it.uriString == selectedVideo.id } ?: return@SelectionActionsSheet
-                    onAction(MediaPickerAction.ShowMediaInfo(video = video))
-                    selectionManager.exitSelectionMode()
-                },
-                onShareAction = {
-                    onAction(MediaPickerAction.ShareSelectedItems(selectionManager.selectionItems))
-                },
-                onCopyAction = {
-                    onAction(MediaPickerAction.CopySelectedItems(selectionManager.selectionItems))
-                    selectionManager.exitSelectionMode()
-                },
-                onMoveAction = {
-                    onAction(MediaPickerAction.MoveSelectedItems(selectionManager.selectionItems))
-                    selectionManager.exitSelectionMode()
-                },
-                onHideAction = {
-                    onAction(
-                        MediaPickerAction.RequestHideSelectedItems(selectionManager.selectionItems),
-                    )
-                    selectionManager.exitSelectionMode()
-                },
-                onDeleteAction = { showDeleteVideosConfirmation = true },
-            )
-        },
         floatingActionButton = floatingActionButton,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { padding ->
-        val panelPadding = if (showSelectionActions) padding.calculateBottomPadding() else 0.dp
-        Box(modifier = Modifier.padding(bottom = panelPadding)) {
-            content(if (showSelectionActions) padding.copy(bottom = 0.dp) else padding)
-        }
+        content(padding)
+    }
+
+    if (showSelectionActions && hasSelection) {
+        SelectionActionsSheet(
+            selectedCount = stringResource(
+                R.string.m_n_selected,
+                selectedItemsSize,
+                totalItemsSize,
+            ),
+            onDismiss = { showSelectionActions = false },
+            showRenameAction = selectionManager.isSingleVideoSelected,
+            showInfoAction = selectionManager.isSingleVideoSelected,
+            showHideAction = selectionManager.selectionItems.isNotEmpty(),
+            onPlayAction = {
+                onAction(MediaPickerAction.PlaySelectedItems(selectionManager.selectionItems))
+                selectionManager.exitSelectionMode()
+            },
+            onAddToPlaylistAction = {
+                onAction(MediaPickerAction.ShowAddToPlaylist(selectionManager.selectionItems))
+            },
+            onRenameAction = {
+                val selectedVideo =
+                    selectionManager.selectionItems.firstOrNull()
+                        ?: return@SelectionActionsSheet
+                val video = mediaHolder?.videos
+                    ?.find { it.uriString == selectedVideo.id } ?: return@SelectionActionsSheet
+                showRenameActionFor = video
+            },
+            onInfoAction = {
+                val selectedVideo =
+                    selectionManager.selectionItems.firstOrNull()
+                        ?: return@SelectionActionsSheet
+                val video = mediaHolder?.videos
+                    ?.find { it.uriString == selectedVideo.id } ?: return@SelectionActionsSheet
+                onAction(MediaPickerAction.ShowMediaInfo(video = video))
+                selectionManager.exitSelectionMode()
+            },
+            onShareAction = {
+                onAction(MediaPickerAction.ShareSelectedItems(selectionManager.selectionItems))
+            },
+            onCopyAction = {
+                onAction(MediaPickerAction.CopySelectedItems(selectionManager.selectionItems))
+                selectionManager.exitSelectionMode()
+            },
+            onMoveAction = {
+                onAction(MediaPickerAction.MoveSelectedItems(selectionManager.selectionItems))
+                selectionManager.exitSelectionMode()
+            },
+            onHideAction = {
+                onAction(
+                    MediaPickerAction.RequestHideSelectedItems(selectionManager.selectionItems),
+                )
+                selectionManager.exitSelectionMode()
+            },
+            onDeleteAction = { showDeleteVideosConfirmation = true },
+        )
     }
 
     BackHandler(enabled = selectionManager.isInSelectionMode) {
@@ -872,10 +917,11 @@ private fun PlaylistTargetDialog(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SelectionActionsSheet(
-    show: Boolean,
-    contentFocusRequester: FocusRequester,
+    selectedCount: String,
+    onDismiss: () -> Unit,
     showRenameAction: Boolean,
     showInfoAction: Boolean,
     showHideAction: Boolean,
@@ -889,79 +935,148 @@ private fun SelectionActionsSheet(
     onHideAction: () -> Unit,
     onDeleteAction: () -> Unit,
 ) {
-    SelectionActionsBar(
-        show = show,
-        contentFocusRequester = contentFocusRequester,
-        actions = buildList {
+    val actions = buildList {
+        add(
+            SelectionBarAction(
+                label = R.string.play,
+                icon = NextIcons.Play,
+                onClick = onPlayAction,
+            ),
+        )
+        add(
+            SelectionBarAction(
+                label = R.string.add_to_playlist,
+                icon = NextIcons.PlaylistAdd,
+                onClick = onAddToPlaylistAction,
+            ),
+        )
+        if (showInfoAction) {
             add(
                 SelectionBarAction(
-                    label = R.string.play,
-                    icon = NextIcons.Play,
-                    onClick = onPlayAction,
+                    label = R.string.info,
+                    icon = NextIcons.Info,
+                    onClick = onInfoAction,
                 ),
             )
+        }
+        add(
+            SelectionBarAction(
+                label = R.string.share,
+                icon = NextIcons.Share,
+                onClick = onShareAction,
+            ),
+        )
+        if (showRenameAction) {
             add(
                 SelectionBarAction(
-                    label = R.string.add_to_playlist,
-                    icon = NextIcons.PlaylistAdd,
-                    onClick = onAddToPlaylistAction,
+                    label = R.string.rename,
+                    icon = NextIcons.Edit,
+                    onClick = onRenameAction,
                 ),
             )
-            if (showInfoAction) {
-                add(
-                    SelectionBarAction(
-                        label = R.string.info,
-                        icon = NextIcons.Info,
-                        onClick = onInfoAction,
-                    ),
-                )
-            }
+        }
+        add(
+            SelectionBarAction(
+                label = R.string.copy,
+                icon = NextIcons.Copy,
+                onClick = onCopyAction,
+            ),
+        )
+        add(
+            SelectionBarAction(
+                label = R.string.move,
+                icon = NextIcons.Move,
+                onClick = onMoveAction,
+            ),
+        )
+        if (showHideAction) {
             add(
                 SelectionBarAction(
-                    label = R.string.share,
-                    icon = NextIcons.Share,
-                    onClick = onShareAction,
+                    label = R.string.hide,
+                    icon = NextIcons.HideSource,
+                    onClick = onHideAction,
                 ),
             )
-            if (showRenameAction) {
-                add(
-                    SelectionBarAction(
-                        label = R.string.rename,
-                        icon = NextIcons.Edit,
-                        onClick = onRenameAction,
-                    ),
-                )
-            }
-            add(
-                SelectionBarAction(
-                    label = R.string.copy,
-                    icon = NextIcons.Copy,
-                    onClick = onCopyAction,
-                ),
-            )
-            add(
-                SelectionBarAction(
-                    label = R.string.move,
-                    icon = NextIcons.Move,
-                    onClick = onMoveAction,
-                ),
-            )
-            if (showHideAction) {
-                add(
-                    SelectionBarAction(
-                        label = R.string.hide,
-                        icon = NextIcons.HideSource,
-                        onClick = onHideAction,
-                    ),
-                )
-            }
-            add(
-                SelectionBarAction(
-                    label = R.string.delete,
-                    icon = NextIcons.Delete,
-                    onClick = onDeleteAction,
-                ),
-            )
-        },
+        }
+        add(
+            SelectionBarAction(
+                label = R.string.delete,
+                icon = NextIcons.Delete,
+                onClick = onDeleteAction,
+            ),
+        )
+    }
+    val scope = rememberCoroutineScope()
+    var applyingAction by remember { mutableStateOf(false) }
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.Expanded,
+        ),
     )
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.statusBarsPadding(),
+        sheetState = sheetState,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(
+                    start = 16.dp,
+                    end = 16.dp,
+                    bottom = 16.dp,
+                ),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = selectedCount,
+                style = MaterialTheme.typography.titleLarge,
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                maxItemsInEachRow = 2,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                actions.forEach { action ->
+                    FilledTonalButton(
+                        onClick = {
+                            applyingAction = true
+                            scope.launch {
+                                try {
+                                    sheetState.hide()
+                                    onDismiss()
+                                    action.onClick()
+                                } finally {
+                                    applyingAction = false
+                                }
+                            }
+                        },
+                        enabled = !applyingAction,
+                        modifier = Modifier.weight(1f).tvFocusRing(),
+                        colors = if (action.label == R.string.delete) {
+                            ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                            )
+                        } else {
+                            ButtonDefaults.filledTonalButtonColors()
+                        },
+                    ) {
+                        Icon(
+                            imageVector = action.icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.size(8.dp))
+                        Text(text = stringResource(action.label))
+                    }
+                }
+            }
+        }
+    }
 }
