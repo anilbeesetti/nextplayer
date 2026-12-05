@@ -144,7 +144,7 @@ fun QuickSettingsSheet(
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = stringResource(R.string.quick_settings),
-                style = MaterialTheme.typography.titleLargeEmphasized,
+                style = MaterialTheme.typography.headlineMediumEmphasized,
                 modifier = Modifier
                     .padding(
                         start = 24.dp,
@@ -311,7 +311,7 @@ fun MediaLayoutAndSortSettings(
 fun QuickSettingsSectionTitle(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleMediumEmphasized,
+        style = MaterialTheme.typography.titleSmallEmphasized,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
             .padding(
