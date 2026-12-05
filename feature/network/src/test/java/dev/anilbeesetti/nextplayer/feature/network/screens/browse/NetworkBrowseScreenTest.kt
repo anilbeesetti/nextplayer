@@ -3,13 +3,17 @@ package dev.anilbeesetti.nextplayer.feature.network.screens.browse
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.NetworkFile
@@ -40,9 +44,12 @@ class NetworkBrowseScreenTest {
             .performScrollTo()
             .performClick()
             .assertIsSelected()
-        composeRule.onNodeWithText(
-            text = "Largest",
-        ).performScrollTo().assertIsDisplayed().performClick().assertIsSelected()
+        composeRule.onNode(hasScrollAction() and hasAnyDescendant(hasText("Sort")))
+            .performTouchInput { swipeUp() }
+        composeRule.onNodeWithText(text = "Largest")
+            .assertIsDisplayed()
+            .performClick()
+            .assertIsSelected()
         assertTrue(actions.isEmpty())
         composeRule.onNodeWithText(text = "Done").performClick()
         assertEquals(

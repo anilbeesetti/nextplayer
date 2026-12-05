@@ -1,9 +1,11 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -30,15 +32,14 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -100,22 +101,22 @@ fun QuickSettingsSheet(
         ),
     )
     val sheetColor = BottomSheetDefaults.ContainerColor
-    val footerFadeHeight = 40.dp
-    val footerFadePx = with(LocalDensity.current) { footerFadeHeight.toPx() }
-    val defaultBringIntoView = LocalBringIntoViewSpec.current
-    val verticalBringIntoView = remember(
-        defaultBringIntoView,
-        footerFadePx,
+    var footerHeightPx by remember { mutableIntStateOf(0) }
+    val footerHeight = with(LocalDensity.current) { footerHeightPx.toDp() }
+    val platformScrollSpec = LocalBringIntoViewSpec.current
+    val sheetScrollSpec = remember(
+        platformScrollSpec,
+        footerHeightPx,
     ) {
         object : BringIntoViewSpec {
             override fun calculateScrollDistance(
                 offset: Float,
                 size: Float,
                 containerSize: Float,
-            ): Float = defaultBringIntoView.calculateScrollDistance(
+            ): Float = platformScrollSpec.calculateScrollDistance(
                 offset = offset,
                 size = size,
-                containerSize = (containerSize - footerFadePx).coerceAtLeast(size),
+                containerSize = (containerSize - footerHeightPx).coerceAtLeast(size),
             )
         }
     }
@@ -140,77 +141,68 @@ fun QuickSettingsSheet(
                     .semantics { heading() },
             )
             HorizontalDivider(modifier = Modifier.padding(horizontal = 24.dp))
-            CompositionLocalProvider(LocalBringIntoViewSpec provides verticalBringIntoView) {
-                Column(
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(
+                        weight = 1f,
+                        fill = false,
+                    ),
+            ) {
+                CompositionLocalProvider(LocalBringIntoViewSpec provides sheetScrollSpec) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(state = rememberScrollState())
+                            .padding(
+                                start = 24.dp,
+                                end = 24.dp,
+                                bottom = footerHeight,
+                            ),
+                    ) {
+                        CompositionLocalProvider(
+                            LocalBringIntoViewSpec provides platformScrollSpec,
+                        ) {
+                            content()
+                        }
+                    }
+                }
+                Row(
                     modifier = Modifier
+                        .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .weight(
-                            weight = 1f,
-                            fill = false,
-                        )
-                        .drawWithCache {
-                            val fadeHeight = footerFadeHeight.toPx().coerceAtMost(size.height)
-                            val fadeTop = size.height - fadeHeight
-                            val footerFade = Brush.verticalGradient(
+                        .onSizeChanged { footerHeightPx = it.height }
+                        .background(
+                            brush = Brush.verticalGradient(
                                 colors = listOf(
                                     sheetColor.copy(alpha = 0f),
                                     sheetColor,
                                 ),
-                                startY = fadeTop,
-                                endY = size.height,
-                            )
-                            onDrawWithContent {
-                                drawContent()
-                                drawRect(
-                                    brush = footerFade,
-                                    topLeft = Offset(
-                                        x = 0f,
-                                        y = fadeTop,
-                                    ),
-                                    size = Size(
-                                        width = size.width,
-                                        height = fadeHeight,
-                                    ),
-                                )
-                            }
-                        }
-                        .verticalScroll(state = rememberScrollState())
+                            ),
+                        )
                         .padding(
-                            start = 24.dp,
-                            end = 24.dp,
-                            bottom = footerFadeHeight,
+                            horizontal = 24.dp,
+                            vertical = 8.dp,
                         ),
-                ) {
-                    CompositionLocalProvider(LocalBringIntoViewSpec provides defaultBringIntoView) {
-                        content()
-                    }
-                }
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        horizontal = 24.dp,
-                        vertical = 8.dp,
+                    horizontalArrangement = Arrangement.spacedBy(
+                        space = 8.dp,
+                        alignment = Alignment.End,
                     ),
-                horizontalArrangement = Arrangement.spacedBy(
-                    space = 8.dp,
-                    alignment = Alignment.End,
-                ),
-            ) {
-                FilledTonalButton(
-                    onClick = onDismiss,
-                    shapes = actionShapes,
-                    modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
                 ) {
-                    Text(text = stringResource(R.string.cancel))
-                }
-                Button(
-                    onClick = onConfirm,
-                    shapes = actionShapes,
-                    modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
-                ) {
-                    Text(text = stringResource(R.string.done))
+                    FilledTonalButton(
+                        onClick = onDismiss,
+                        shapes = actionShapes,
+                        modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
+                    ) {
+                        Text(text = stringResource(R.string.cancel))
+                    }
+                    Button(
+                        onClick = onConfirm,
+                        shapes = actionShapes,
+                        modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
+                    ) {
+                        Text(text = stringResource(R.string.done))
+                    }
                 }
             }
         }

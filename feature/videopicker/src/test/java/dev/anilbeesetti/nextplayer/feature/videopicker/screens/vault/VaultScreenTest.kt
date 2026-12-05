@@ -6,6 +6,9 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -13,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
@@ -86,9 +90,12 @@ class VaultScreenTest {
             .performScrollTo()
             .performClick()
             .assertIsSelected()
-        composeRule.onNodeWithText(
-            text = "Newest",
-        ).performScrollTo().assertIsDisplayed().performClick().assertIsSelected()
+        composeRule.onNode(hasScrollAction() and hasAnyDescendant(hasText("Sort")))
+            .performTouchInput { swipeUp() }
+        composeRule.onNodeWithText(text = "Newest")
+            .assertIsDisplayed()
+            .performClick()
+            .assertIsSelected()
         assertTrue(actions.isEmpty())
         composeRule.onNodeWithText(text = "Done").performClick()
         assertEquals(
