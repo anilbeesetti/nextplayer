@@ -124,7 +124,7 @@ internal fun TypographyPreference(
                         Text(
                             text = stringResource(
                                 when (style) {
-                                    TypographyStyle.DEFAULT -> R.string.default_name
+                                    TypographyStyle.DEFAULT -> R.string.system
                                     TypographyStyle.EXPRESSIVE -> R.string.typography_expressive
                                 },
                             ),
