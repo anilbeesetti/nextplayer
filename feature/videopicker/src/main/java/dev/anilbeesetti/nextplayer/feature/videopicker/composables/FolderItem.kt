@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
@@ -131,20 +132,7 @@ private fun FolderListItem(
         onLongClick = onLongClick,
         leadingContent = {
             Box(modifier = Modifier.padding(horizontal = 8.dp)) {
-                Icon(
-                    imageVector = ImageVector.vectorResource(id = R.drawable.folder_thumb),
-                    contentDescription = "",
-                    tint = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier
-                        .width(
-                            width = min(
-                                90.dp,
-                                b =
-                                    LocalConfiguration.current.screenWidthDp.dp * 0.3f,
-                            ),
-                        )
-                        .aspectRatio(ratio = 20 / 17f),
-                )
+                FolderThumbnailIcon(selected = selectionNumber != null)
 
                 if (preferences.showFolderDurationField) {
                     InfoChip(
@@ -165,7 +153,10 @@ private fun FolderListItem(
                         modifier = Modifier.align(Alignment.TopEnd),
                     )
                 }
-                MediaSelectionOverlay(selectionNumber)
+                MediaSelectionOverlay(
+                    selectionNumber = selectionNumber,
+                    showScrim = false,
+                )
             }
         },
         content = {
@@ -222,6 +213,25 @@ private fun FolderListItem(
     )
 }
 
+@Composable
+private fun FolderThumbnailIcon(selected: Boolean) {
+    val iconColor = mediaSelectionScrimColor(selected)
+        .compositeOver(MaterialTheme.colorScheme.surfaceContainerHigh)
+    Icon(
+        imageVector = ImageVector.vectorResource(id = R.drawable.folder_thumb),
+        contentDescription = "",
+        tint = iconColor,
+        modifier = Modifier
+            .width(
+                width = min(
+                    90.dp,
+                    b = LocalConfiguration.current.screenWidthDp.dp * 0.3f,
+                ),
+            )
+            .aspectRatio(ratio = 20 / 17f),
+    )
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun FolderGridItem(
@@ -268,20 +278,7 @@ private fun FolderGridItem(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box {
-                    Icon(
-                        imageVector = ImageVector.vectorResource(id = R.drawable.folder_thumb),
-                        contentDescription = "",
-                        tint = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier
-                            .width(
-                                width = min(
-                                    90.dp,
-                                    b =
-                                        LocalConfiguration.current.screenWidthDp.dp * 0.3f,
-                                ),
-                            )
-                            .aspectRatio(ratio = 20 / 17f),
-                    )
+                    FolderThumbnailIcon(selected = selectionNumber != null)
 
                     if (preferences.showFolderDurationField) {
                         InfoChip(
@@ -304,7 +301,10 @@ private fun FolderGridItem(
                                 .offset(x = 4.dp),
                         )
                     }
-                    MediaSelectionOverlay(selectionNumber)
+                    MediaSelectionOverlay(
+                        selectionNumber = selectionNumber,
+                        showScrim = false,
+                    )
                 }
 
                 Column(
