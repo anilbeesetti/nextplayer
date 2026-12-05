@@ -9,10 +9,12 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
 import dev.anilbeesetti.nextplayer.core.common.storagePermission
 import dev.anilbeesetti.nextplayer.core.ui.R
+import java.util.Locale
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -82,6 +84,26 @@ class MainActivityNavigationTest {
             composeRule.onAllNodesWithText(text = enterPin).fetchSemanticsNodes().isNotEmpty() ||
                 composeRule.onAllNodesWithText(text = setPin).fetchSemanticsNodes().isNotEmpty()
         }
+    }
+
+    @Test
+    fun preferredAudioLanguageSheetSavesSelectionAndDismissesWithBack() {
+        val activity = composeRule.activity
+        val preference = activity.getString(R.string.preferred_audio_lang)
+        val language = Locale.forLanguageTag("af").displayLanguage
+
+        composeRule.onNodeWithContentDescription(label = activity.getString(R.string.settings))
+            .performClick()
+        composeRule.onNodeWithText(text = activity.getString(R.string.audio)).performClick()
+        composeRule.onNodeWithText(text = preference).performClick()
+        composeRule.onNodeWithText(text = activity.getString(R.string.cancel)).assertDoesNotExist()
+        composeRule.onNodeWithText(text = language).performClick()
+
+        composeRule.onNodeWithText(text = preference).performClick()
+        composeRule.onNode(hasText(language) and isSelected()).assertIsDisplayed()
+        pressBack()
+
+        composeRule.onNode(hasText(preference) and hasText(language)).assertIsDisplayed()
     }
 
     private fun recreateHome() {

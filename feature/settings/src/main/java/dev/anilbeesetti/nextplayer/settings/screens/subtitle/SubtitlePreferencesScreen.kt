@@ -19,7 +19,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,6 +42,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusDown
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.settings.composables.LanguagePreferenceSheet
 import dev.anilbeesetti.nextplayer.settings.composables.OptionsDialog
 import dev.anilbeesetti.nextplayer.settings.extensions.name
 import dev.anilbeesetti.nextplayer.settings.utils.LocalesHelper
@@ -67,15 +67,6 @@ private fun SubtitlePreferencesScreenContent(
     state: SubtitlePreferencesUiState,
     onAction: (SubtitlePreferencesUiEvent) -> Unit,
 ) {
-    val languages = remember {
-        listOf(
-            element = Pair(
-                first = "None",
-                second = "",
-            ),
-        ) +
-            LocalesHelper.getAvailableLocales()
-    }
     val charsetResource = stringArrayResource(id = R.array.charsets_list)
     val context = LocalContext.current
 
@@ -244,27 +235,17 @@ private fun SubtitlePreferencesScreenContent(
         state.showDialog?.let { showDialog ->
             when (showDialog) {
                 SubtitlePreferenceDialog.SubtitleLanguageDialog -> {
-                    OptionsDialog(
-                        text = stringResource(id = R.string.preferred_subtitle_lang),
-                        onDismissClick = {
+                    LanguagePreferenceSheet(
+                        title = stringResource(id = R.string.preferred_subtitle_lang),
+                        selectedLanguage = state.preferences.preferredSubtitleLanguage,
+                        onDismiss = {
                             onAction(SubtitlePreferencesUiEvent.ShowDialog(value = null))
                         },
-                    ) {
-                        items(items = languages) {
-                            RadioTextButton(
-                                text = it.first,
-                                selected = it.second == state.preferences.preferredSubtitleLanguage,
-                                onClick = {
-                                    onAction(
-                                        SubtitlePreferencesUiEvent.UpdateSubtitleLanguage(
-                                            it.second,
-                                        ),
-                                    )
-                                    onAction(SubtitlePreferencesUiEvent.ShowDialog(value = null))
-                                },
-                            )
-                        }
-                    }
+                        onSelect = {
+                            onAction(SubtitlePreferencesUiEvent.UpdateSubtitleLanguage(it))
+                            onAction(SubtitlePreferencesUiEvent.ShowDialog(value = null))
+                        },
+                    )
                 }
 
                 SubtitlePreferenceDialog.SubtitleFontDialog -> {

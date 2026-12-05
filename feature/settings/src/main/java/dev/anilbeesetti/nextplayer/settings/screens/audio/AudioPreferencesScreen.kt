@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -16,7 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -27,13 +25,12 @@ import dev.anilbeesetti.nextplayer.core.ui.components.ClickablePreferenceItem
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSwitch
-import dev.anilbeesetti.nextplayer.core.ui.components.RadioTextButton
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusDown
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
-import dev.anilbeesetti.nextplayer.settings.composables.OptionsDialog
+import dev.anilbeesetti.nextplayer.settings.composables.LanguagePreferenceSheet
 import dev.anilbeesetti.nextplayer.settings.utils.LocalesHelper
 
 @Composable
@@ -55,16 +52,6 @@ private fun AudioPreferencesScreenContent(
     state: AudioPreferencesUiState,
     onAction: (AudioPreferencesUiEvent) -> Unit,
 ) {
-    val languages = remember {
-        listOf(
-            element = Pair(
-                first = "None",
-                second = "",
-            ),
-        ) +
-            LocalesHelper.getAvailableLocales()
-    }
-
     val listFocusRequester = rememberTvListFocusRequester()
     Scaffold(
         topBar = {
@@ -152,23 +139,17 @@ private fun AudioPreferencesScreenContent(
         state.showDialog?.let { showDialog ->
             when (showDialog) {
                 AudioPreferenceDialog.AudioLanguageDialog -> {
-                    OptionsDialog(
-                        text = stringResource(id = R.string.preferred_audio_lang),
-                        onDismissClick = {
+                    LanguagePreferenceSheet(
+                        title = stringResource(id = R.string.preferred_audio_lang),
+                        selectedLanguage = state.preferences.preferredAudioLanguage,
+                        onDismiss = {
                             onAction(AudioPreferencesUiEvent.ShowDialog(value = null))
                         },
-                    ) {
-                        items(items = languages) {
-                            RadioTextButton(
-                                text = it.first,
-                                selected = it.second == state.preferences.preferredAudioLanguage,
-                                onClick = {
-                                    onAction(AudioPreferencesUiEvent.UpdateAudioLanguage(it.second))
-                                    onAction(AudioPreferencesUiEvent.ShowDialog(value = null))
-                                },
-                            )
-                        }
-                    }
+                        onSelect = {
+                            onAction(AudioPreferencesUiEvent.UpdateAudioLanguage(it))
+                            onAction(AudioPreferencesUiEvent.ShowDialog(value = null))
+                        },
+                    )
                 }
             }
         }
