@@ -48,7 +48,7 @@ internal fun BoxScope.MediaSelectionOverlay(selectionNumber: Int?) {
                 MaterialTheme.shapes.small,
             ),
         transitionSpec = {
-            when {
+            val numberTransition = when {
                 initialState == null -> {
                     val reveal = tween<Float>(
                         durationMillis = 200,
@@ -61,7 +61,7 @@ internal fun BoxScope.MediaSelectionOverlay(selectionNumber: Int?) {
                     enter togetherWith ExitTransition.None
                 }
 
-                targetState == null -> EnterTransition.None togetherWith fadeOut(tween(150))
+                targetState == null -> EnterTransition.None togetherWith fadeOut(tween(120))
 
                 else -> fadeIn(
                     tween(
@@ -71,18 +71,19 @@ internal fun BoxScope.MediaSelectionOverlay(selectionNumber: Int?) {
                 ) togetherWith
                     fadeOut(tween(60))
             }
+            numberTransition.using(null)
         },
         label = "Selection number",
     ) { number ->
-        if (number != null) {
-            val description = stringResource(
-                R.string.selection_position,
-                number,
-            )
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (number != null) {
+                val description = stringResource(
+                    R.string.selection_position,
+                    number,
+                )
                 Text(
                     text = stringResource(
                         R.string.selection_number,
