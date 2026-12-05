@@ -78,7 +78,7 @@ fun MediaInfoSheet(mediaInfo: MediaInfo, onDismiss: () -> Unit) {
             )
             Text(
                 text = mediaInfo.video.displayName,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -289,7 +289,7 @@ private fun MediaInfoSection(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMediumEmphasized,
+            style = MaterialTheme.typography.titleLargeEmphasized,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.semantics { heading() },
         )
@@ -312,7 +312,7 @@ private fun MediaInfoSection(title: String, content: @Composable () -> Unit) {
 private fun MediaInfoTrackHeading(title: String, isFirstTrack: Boolean) {
     Text(
         text = title,
-        style = MaterialTheme.typography.titleSmallEmphasized,
+        style = MaterialTheme.typography.titleMediumEmphasized,
         modifier = Modifier
             .padding(top = if (isFirstTrack) 0.dp else 8.dp)
             .semantics { heading() },
@@ -328,7 +328,7 @@ private fun MediaInfoText(title: String, subText: String) {
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
                 .weight(0.4f)
