@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -105,7 +107,16 @@ class MainActivityNavigationTest {
             .assertIsDisplayed()
         search.performTextReplacement(" ${language.uppercase()} ")
         composeRule.onNodeWithText(text = activity.getString(R.string.none)).assertDoesNotExist()
-        composeRule.onNode(hasText(language) and !hasText(preference)).performClick()
+        composeRule.mainClock.autoAdvance = false
+        try {
+            composeRule.onNode(hasText(language) and !hasText(preference))
+                .performSemanticsAction(SemanticsActions.OnClick)
+            composeRule.mainClock.advanceTimeBy(64)
+            search.assertExists()
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+        }
+        search.assertDoesNotExist()
 
         composeRule.onNodeWithText(text = preference).performClick()
         composeRule.onNode(hasText(language) and isSelected()).assertIsDisplayed()

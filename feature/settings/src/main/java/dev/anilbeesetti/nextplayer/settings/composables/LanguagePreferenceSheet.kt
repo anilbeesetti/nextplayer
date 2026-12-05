@@ -3,10 +3,16 @@ package dev.anilbeesetti.nextplayer.settings.composables
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -24,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -36,6 +43,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.settings.utils.LocalesHelper
+import kotlinx.coroutines.launch
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -69,17 +77,23 @@ internal fun LanguagePreferenceSheet(
     }
     val listState = rememberLazyListState()
 
+    val scope = rememberCoroutineScope()
+    var isClosing by remember { mutableStateOf(false) }
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(
+            SheetValue.Hidden,
+            SheetValue.Expanded,
+        ),
+    )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = Modifier.statusBarsPadding(),
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(
-                SheetValue.Hidden,
-                SheetValue.Expanded,
-            ),
-        ),
-        contentWindowInsets = { WindowInsets.safeDrawing },
+        sheetState = sheetState,
+        contentWindowInsets = {
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                .union(WindowInsets.ime)
+        },
     ) {
         Text(
             text = title,
@@ -113,7 +127,8 @@ internal fun LanguagePreferenceSheet(
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                bottom = 16.dp,
+                bottom = 16.dp +
+                    WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
             ),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
@@ -139,7 +154,20 @@ internal fun LanguagePreferenceSheet(
                             onClick = null,
                         )
                     },
-                    onClick = { onSelect(language) },
+                    onClick = {
+                        if (!isClosing) {
+                            isClosing = true
+                            onSelect(language)
+                            scope.launch {
+                                try {
+                                    sheetState.hide()
+                                    if (!sheetState.isVisible) onDismiss()
+                                } finally {
+                                    isClosing = false
+                                }
+                            }
+                        }
+                    },
                     content = { Text(text = label) },
                 )
             }

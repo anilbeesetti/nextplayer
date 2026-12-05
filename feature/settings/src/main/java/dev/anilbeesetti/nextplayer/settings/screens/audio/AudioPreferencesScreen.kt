@@ -147,7 +147,6 @@ private fun AudioPreferencesScreenContent(
                         },
                         onSelect = {
                             onAction(AudioPreferencesUiEvent.UpdateAudioLanguage(it))
-                            onAction(AudioPreferencesUiEvent.ShowDialog(value = null))
                         },
                     )
                 }

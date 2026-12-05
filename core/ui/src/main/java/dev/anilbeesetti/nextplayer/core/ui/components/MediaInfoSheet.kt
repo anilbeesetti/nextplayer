@@ -6,10 +6,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,7 +59,9 @@ fun MediaInfoSheet(mediaInfo: MediaInfo, onDismiss: () -> Unit) {
                 SheetValue.Expanded,
             ),
         ),
-        contentWindowInsets = { WindowInsets.safeDrawing },
+        contentWindowInsets = {
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+        },
     ) {
         Column(
             modifier = Modifier
@@ -103,6 +108,7 @@ private fun MediaInfoContent(mediaInfo: MediaInfo, modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(5.dp),
         modifier = modifier
             .verticalScroll(state = scrollState)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
             .padding(bottom = 16.dp)
             .thenIf(condition = isTv) {
                 focusRequester(focusRequester = focusRequester)

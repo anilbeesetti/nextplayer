@@ -243,7 +243,6 @@ private fun SubtitlePreferencesScreenContent(
                         },
                         onSelect = {
                             onAction(SubtitlePreferencesUiEvent.UpdateSubtitleLanguage(it))
-                            onAction(SubtitlePreferencesUiEvent.ShowDialog(value = null))
                         },
                     )
                 }
