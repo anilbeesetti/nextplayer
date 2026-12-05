@@ -96,6 +96,7 @@ internal fun MediaSelectionScaffold(
     var showRenameActionFor: Video? by rememberSaveable { mutableStateOf(value = null) }
     var showDeleteVideosConfirmation by rememberSaveable { mutableStateOf(value = false) }
     val selectedItemsSize = selectionManager.selectionItems.size
+    val showSelectionActions = selectionManager.isInSelectionMode && selectedItemsSize > 0
     val totalItemsSize = mediaHolder?.run { folders.size + videos.size } ?: 0
 
     Scaffold(
@@ -161,9 +162,7 @@ internal fun MediaSelectionScaffold(
         },
         bottomBar = {
             SelectionActionsSheet(
-                show =
-                    selectionManager.isInSelectionMode &&
-                        selectionManager.selectionItems.isNotEmpty(),
+                show = showSelectionActions,
                 contentFocusRequester = contentFocusRequester,
                 showRenameAction = selectionManager.isSingleVideoSelected,
                 showInfoAction = selectionManager.isSingleVideoSelected,
@@ -214,8 +213,12 @@ internal fun MediaSelectionScaffold(
         },
         floatingActionButton = floatingActionButton,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        content = content,
-    )
+    ) { padding ->
+        val panelPadding = if (showSelectionActions) padding.calculateBottomPadding() else 0.dp
+        Box(modifier = Modifier.padding(bottom = panelPadding)) {
+            content(if (showSelectionActions) padding.copy(bottom = 0.dp) else padding)
+        }
+    }
 
     BackHandler(enabled = selectionManager.isInSelectionMode) {
         selectionManager.exitSelectionMode()

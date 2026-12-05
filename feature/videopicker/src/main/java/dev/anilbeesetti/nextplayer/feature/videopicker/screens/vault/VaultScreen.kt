@@ -388,6 +388,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
     var showUnhideConfirmation by rememberSaveable { mutableStateOf(value = false) }
 
     val selectedCount = selectionManager.selectionItems.size
+    val showSelectionActions = selectionManager.isInSelectionMode && selectedCount > 0
     val totalCount = state.hiddenVideos.size
 
     BackHandler(enabled = selectionManager.isInSelectionMode) {
@@ -499,9 +500,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
         },
         bottomBar = {
             VaultSelectionActionsSheet(
-                show =
-                    selectionManager.isInSelectionMode &&
-                        selectionManager.selectionItems.isNotEmpty(),
+                show = showSelectionActions,
                 contentFocusRequester = focusState.requester,
                 onPlayAction = {
                     onAction(VaultAction.PlaySelected(selectionManager.selectionItems))
@@ -522,10 +521,14 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { padding ->
+        val panelPadding = if (showSelectionActions) padding.calculateBottomPadding() else 0.dp
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = padding.calculateTopPadding())
+                .padding(
+                    top = padding.calculateTopPadding(),
+                    bottom = panelPadding,
+                )
                 .padding(start = padding.calculateStartPadding(LocalLayoutDirection.current))
                 .clip(
                     shape = RoundedCornerShape(
@@ -538,6 +541,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
             val updatedPadding = padding.copy(
                 top = 0.dp,
                 start = 0.dp,
+                bottom = if (showSelectionActions) 0.dp else padding.calculateBottomPadding(),
             )
             when {
                 state.isLoading -> {

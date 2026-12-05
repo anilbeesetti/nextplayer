@@ -10,27 +10,23 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.ZeroCornerSize
-import androidx.compose.material3.AppBarRow
-import androidx.compose.material3.BottomAppBarDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FlexibleBottomAppBar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,10 +42,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
-import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
-import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 
 internal data class SelectionBarAction(
     @StringRes val label: Int,
@@ -71,79 +65,55 @@ internal fun SelectionActionsBar(
         enter = slideInVertically { it },
         exit = slideOutVertically { it },
     ) {
-        FlexibleBottomAppBar(
-            modifier = Modifier.clip(
-                MaterialTheme.shapes.largeIncreased.copy(
-                    bottomStart = ZeroCornerSize,
-                    bottomEnd = ZeroCornerSize,
+        val panelShape = MaterialTheme.shapes.largeIncreased.copy(
+            bottomStart = ZeroCornerSize,
+            bottomEnd = ZeroCornerSize,
+        )
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    shape = panelShape,
+                )
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
+                    ),
+                )
+                .padding(
+                    horizontal = 12.dp,
+                    vertical = 8.dp,
                 ),
-            ),
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            contentPadding = PaddingValues(horizontal = 12.dp),
-            horizontalArrangement = BottomAppBarDefaults.FlexibleFixedHorizontalArrangement,
-            expandedHeight = 76.dp,
-            windowInsets = WindowInsets.safeDrawing.only(
-                WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
-            ),
         ) {
-            BoxWithConstraints {
-                val maxItemCount = if (!isTv && maxWidth < 600.dp) 4 else Int.MAX_VALUE
-                val labels = actions.map { stringResource(it.label) }
-                val moreLabel = stringResource(R.string.more)
-                // Recreate the menu when its items change so it cannot use stale overflow indices.
-                key(actions.map { it.label }) {
-                    AppBarRow(
-                        modifier = Modifier.thenIf(condition = isTv) {
-                            focusRestorer(fallback = firstActionFocusRequester).focusGroup()
-                                .focusProperties { up = contentFocusRequester }
-                        },
-                        maxItemCount = maxItemCount,
-                        overflowIndicator = { menu ->
-                            LaunchedEffect(show) {
-                                if (!show) menu.dismiss()
-                            }
-                            SelectionAction(
-                                imageVector = NextIcons.More,
-                                title = moreLabel,
-                                isTv = isTv,
-                                isOverflow = true,
-                                onClick = { if (menu.isShowing) menu.dismiss() else menu.show() },
-                            )
-                        },
-                    ) {
-                        actions.forEachIndexed { index, action ->
-                            val label = labels[index]
-                            customItem(
-                                appbarContent = {
-                                    SelectionAction(
-                                        modifier = Modifier.thenIf(condition = isTv && index == 0) {
-                                            focusRequester(firstActionFocusRequester)
-                                        },
-                                        imageVector = action.icon,
-                                        title = label,
-                                        isTv = isTv,
-                                        onClick = action.onClick,
-                                    )
-                                },
-                                menuContent = { menu ->
-                                    DropdownMenuItem(
-                                        text = { Text(text = label) },
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = action.icon,
-                                                contentDescription = null,
-                                            )
-                                        },
-                                        modifier = Modifier.tvFocusRing(isTv = isTv),
-                                        onClick = {
-                                            menu.dismiss()
-                                            action.onClick()
-                                        },
-                                    )
-                                },
-                            )
-                        }
-                    }
+            val compactGrid = maxWidth < 456.dp && actions.size > 4
+            val actionWidth = if (compactGrid) 96.dp else 80.dp
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .thenIf(condition = isTv) {
+                        focusRestorer(fallback = firstActionFocusRequester).focusGroup()
+                            .focusProperties { up = contentFocusRequester }
+                    },
+                maxItemsInEachRow = if (compactGrid) 3 else Int.MAX_VALUE,
+                horizontalArrangement = Arrangement.spacedBy(
+                    space = 4.dp,
+                    alignment = Alignment.CenterHorizontally,
+                ),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                actions.forEachIndexed { index, action ->
+                    SelectionAction(
+                        modifier = Modifier
+                            .width(actionWidth)
+                            .thenIf(condition = isTv && index == 0) {
+                                focusRequester(firstActionFocusRequester)
+                            },
+                        imageVector = action.icon,
+                        title = stringResource(action.label),
+                        isTv = isTv,
+                        onClick = action.onClick,
+                    )
                 }
             }
         }
@@ -157,24 +127,16 @@ private fun SelectionAction(
     isTv: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    isOverflow: Boolean = false,
 ) {
     val shape = MaterialTheme.shapes.medium
     Column(
         modifier = modifier
-            .widthIn(max = 112.dp)
-            .defaultMinSize(
-                minWidth = 72.dp,
-                minHeight = 64.dp,
-            )
+            .defaultMinSize(minHeight = 60.dp)
             .tvFocusRing(
                 isTv = isTv,
                 shape = shape,
             )
             .clip(shape)
-            .thenIf(condition = isOverflow) {
-                background(MaterialTheme.colorScheme.secondaryContainer)
-            }
             .clickable(onClick = onClick)
             .padding(
                 horizontal = 8.dp,
@@ -186,11 +148,7 @@ private fun SelectionAction(
         ),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val color = if (isOverflow) {
-            MaterialTheme.colorScheme.onSecondaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        }
+        val color = MaterialTheme.colorScheme.onSurfaceVariant
         Icon(
             imageVector = imageVector,
             contentDescription = null,
