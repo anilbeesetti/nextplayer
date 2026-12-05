@@ -6,9 +6,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasAnyDescendant
-import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -16,7 +13,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
 import dev.anilbeesetti.nextplayer.core.model.AudioStreamInfo
 import dev.anilbeesetti.nextplayer.core.model.MediaInfo
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
@@ -39,30 +35,23 @@ class VaultScreenTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun `pressing a layout or sort order button expands it and compresses its neighbor`() {
+    fun `pressing a layout button expands it and compresses its neighbor`() {
         showScreen()
         composeRule.onNodeWithContentDescription(label = "Quick Settings").performClick()
 
-        val groups = listOf(
-            "List" to "Grid",
-            "A-Z" to "Z-A",
-        )
-        for ((label, neighborLabel) in groups) {
-            val button = composeRule.onNodeWithText(text = label).performScrollTo()
-            val neighbor = composeRule.onNodeWithText(text = neighborLabel)
-            val restWidth = button.fetchSemanticsNode().size.width
-            val neighborRestWidth = neighbor.fetchSemanticsNode().size.width
-
-            composeRule.mainClock.autoAdvance = false
-            try {
-                button.performTouchInput { down(center) }
-                composeRule.mainClock.advanceTimeBy(500)
-                assertTrue(button.fetchSemanticsNode().size.width > restWidth)
-                assertTrue(neighbor.fetchSemanticsNode().size.width < neighborRestWidth)
-                button.performTouchInput { cancel() }
-            } finally {
-                composeRule.mainClock.autoAdvance = true
-            }
+        val button = composeRule.onNodeWithText(text = "List")
+        val neighbor = composeRule.onNodeWithText(text = "Grid")
+        val restWidth = button.fetchSemanticsNode().size.width
+        val neighborRestWidth = neighbor.fetchSemanticsNode().size.width
+        composeRule.mainClock.autoAdvance = false
+        try {
+            button.performTouchInput { down(center) }
+            composeRule.mainClock.advanceTimeBy(500)
+            assertTrue(button.fetchSemanticsNode().size.width > restWidth)
+            assertTrue(neighbor.fetchSemanticsNode().size.width < neighborRestWidth)
+            button.performTouchInput { cancel() }
+        } finally {
+            composeRule.mainClock.autoAdvance = true
         }
     }
 
@@ -79,12 +68,9 @@ class VaultScreenTest {
             .performScrollTo()
             .performClick()
             .assertIsSelected()
-        composeRule.onNode(hasScrollAction() and hasAnyDescendant(hasText("Sort")))
-            .performTouchInput { swipeUp() }
-        composeRule.onNodeWithText(text = "Newest")
-            .assertIsDisplayed()
-            .performClick()
-            .assertIsSelected()
+        composeRule.onNodeWithText(text = "Ascending").performScrollTo().performClick()
+        composeRule.onNodeWithText(text = "Descending").assertIsDisplayed()
+        composeRule.onNodeWithText(text = "Date hidden").assertIsSelected()
         assertTrue(actions.isEmpty())
         composeRule.onNodeWithText(text = "Done").performClick()
         assertEquals(

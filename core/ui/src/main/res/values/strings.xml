@@ -448,6 +448,7 @@
     <string name="delete_videos_from_vault">Permanently delete %1$d videos?</string>
     <string name="delete_from_vault_info">This action cannot be undone. The video will be permanently deleted from your device.</string>
     <string name="sort_by">Sort by</string>
+    <string name="sort_order">Order</string>
     <string name="name">Name</string>
     <string name="date_hidden">Date hidden</string>
     <string name="forgot_pin">Forgot PIN?</string>

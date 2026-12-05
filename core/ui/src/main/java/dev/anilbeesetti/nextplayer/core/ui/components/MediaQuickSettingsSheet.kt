@@ -1,15 +1,15 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -19,19 +19,25 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
@@ -44,17 +50,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Sort
@@ -224,7 +228,7 @@ fun QuickSettingsSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MediaLayoutAndSortSettings(
     layoutMode: MediaLayoutMode,
@@ -257,54 +261,120 @@ fun MediaLayoutAndSortSettings(
         },
     )
     HorizontalDivider(modifier = Modifier.padding(top = 16.dp))
-    QuickSettingsSectionTitle(text = stringResource(R.string.sort))
-    val sortScrollState = rememberScrollState()
-    Row(
-        horizontalArrangement = Arrangement.SpaceBetween,
+    Text(
+        text = stringResource(R.string.sort_by),
+        style = MaterialTheme.typography.headlineSmallEmphasized,
+        modifier = Modifier
+            .padding(
+                top = 16.dp,
+                bottom = 12.dp,
+            )
+            .semantics { heading() },
+    )
+    val ascending = sort.order == Sort.Order.ASCENDING
+    val colors = MaterialTheme.colorScheme
+    val orderShapes = ButtonDefaults.shapes(
+        shape = MaterialTheme.shapes.large,
+        pressedShape = ButtonDefaults.mediumPressedShape,
+    )
+    val orderColors = ButtonDefaults.filledTonalButtonColors(
+        containerColor = if (ascending) colors.primaryContainer else colors.tertiaryContainer,
+        contentColor = if (ascending) colors.onPrimaryContainer else colors.onTertiaryContainer,
+    )
+    val arrowRotation by animateFloatAsState(
+        targetValue = if (ascending) 180f else 0f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "Sort order arrow",
+    )
+    FilledTonalButton(
+        onClick = {
+            onSortChange(
+                sort.copy(
+                    order = if (ascending) Sort.Order.DESCENDING else Sort.Order.ASCENDING,
+                ),
+            )
+        },
         modifier = Modifier
             .fillMaxWidth()
-            .fadingScrollEdges(
-                scrollState = sortScrollState,
-                edgeColor = BottomSheetDefaults.ContainerColor,
-            )
-            .horizontalScroll(sortScrollState)
-            .selectableGroup(),
+            .tvFocusRing(shape = orderShapes.shape),
+        shapes = orderShapes,
+        colors = orderColors,
+        contentPadding = PaddingValues(14.dp),
     ) {
-        sortOptions.forEach { by ->
-            val (label, icon) = when (by) {
-                Sort.By.TITLE -> R.string.title to NextIcons.Title
-                Sort.By.LENGTH -> R.string.duration to NextIcons.Length
-                Sort.By.DATE -> dateLabel to NextIcons.Calendar
-                Sort.By.SIZE -> R.string.size to NextIcons.Size
-                Sort.By.PATH -> R.string.location to NextIcons.Location
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(
+                        orderColors.contentColor.copy(alpha = 0.16f),
+                        CircleShape,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = NextIcons.ArrowDownward,
+                    contentDescription = null,
+                    modifier = Modifier.graphicsLayer { rotationZ = arrowRotation },
+                )
             }
-            TextIconToggleButton(
-                text = stringResource(label),
-                icon = icon,
-                isSelected = sort.by == by,
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.sort_order),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Text(
+                    text = stringResource(
+                        if (ascending) R.string.ascending else R.string.descending,
+                    ),
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                )
+            }
+        }
+    }
+    Spacer(modifier = Modifier.height(14.dp))
+    Column(
+        modifier = Modifier.fillMaxWidth().selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+    ) {
+        val optionColors = ListItemDefaults.segmentedColors(
+            containerColor = colors.surface,
+            selectedContainerColor = colors.primaryContainer,
+            selectedContentColor = colors.onPrimaryContainer,
+        )
+        sortOptions.forEachIndexed { index, by ->
+            val selected = sort.by == by
+            val label = when (by) {
+                Sort.By.TITLE -> R.string.title
+                Sort.By.LENGTH -> R.string.duration
+                Sort.By.DATE -> dateLabel
+                Sort.By.SIZE -> R.string.size
+                Sort.By.PATH -> R.string.location
+            }
+            NextSegmentedListItem(
+                modifier = Modifier.semantics { role = Role.RadioButton },
+                selected = selected,
+                isFirstItem = index == 0,
+                isLastItem = index == sortOptions.lastIndex,
+                colors = optionColors,
+                contentPadding = PaddingValues(
+                    horizontal = 20.dp,
+                    vertical = 12.dp,
+                ),
+                trailingContent = {
+                    RadioButton(
+                        selected = selected,
+                        onClick = null,
+                    )
+                },
                 onClick = { onSortChange(sort.copy(by = by)) },
+                content = { Text(text = stringResource(label)) },
             )
         }
     }
-    Spacer(modifier = Modifier.height(8.dp))
-    ConnectedSingleChoiceButtonGroup(
-        options = Sort.Order.entries,
-        selectedOption = sort.order,
-        onSelect = { onSortChange(sort.copy(order = it)) },
-        label = { order ->
-            val ascending = order == Sort.Order.ASCENDING
-            val label = when (sort.by) {
-                Sort.By.TITLE, Sort.By.PATH -> if (ascending) R.string.a_z else R.string.z_a
-                Sort.By.LENGTH -> if (ascending) R.string.shortest else R.string.longest
-                Sort.By.SIZE -> if (ascending) R.string.smallest else R.string.largest
-                Sort.By.DATE -> if (ascending) R.string.oldest else R.string.newest
-            }
-            stringResource(id = label)
-        },
-        icon = { order ->
-            if (order == Sort.Order.ASCENDING) NextIcons.ArrowUpward else NextIcons.ArrowDownward
-        },
-    )
 }
 
 @Composable
@@ -321,55 +391,3 @@ fun QuickSettingsSectionTitle(text: String) {
             .semantics { heading() },
     )
 }
-
-private fun Modifier.fadingScrollEdges(scrollState: ScrollState, edgeColor: Color): Modifier =
-    drawWithCache {
-        val fadeWidth = minOf(
-            20.dp.toPx(),
-            size.width / 2,
-        )
-        val fadeSize = Size(
-            width = fadeWidth,
-            height = size.height,
-        )
-        val rightEdge = size.width - fadeWidth
-        val leftFade = Brush.horizontalGradient(
-            colors = listOf(
-                edgeColor,
-                edgeColor.copy(alpha = 0f),
-            ),
-            endX = fadeWidth,
-        )
-        val rightFade = Brush.horizontalGradient(
-            colors = listOf(
-                edgeColor.copy(alpha = 0f),
-                edgeColor,
-            ),
-            startX = rightEdge,
-            endX = size.width,
-        )
-        val isLtr = layoutDirection == LayoutDirection.Ltr
-        onDrawWithContent {
-            drawContent()
-            val backward = scrollState.canScrollBackward
-            val forward = scrollState.canScrollForward
-            val canScrollLeft = if (isLtr) backward else forward
-            val canScrollRight = if (isLtr) forward else backward
-            if (canScrollLeft) {
-                drawRect(
-                    brush = leftFade,
-                    size = fadeSize,
-                )
-            }
-            if (canScrollRight) {
-                drawRect(
-                    brush = rightFade,
-                    topLeft = Offset(
-                        x = rightEdge,
-                        y = 0f,
-                    ),
-                    size = fadeSize,
-                )
-            }
-        }
-    }
