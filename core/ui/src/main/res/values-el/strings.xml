@@ -588,4 +588,7 @@
     <string name="playback_stats_seconds">%1$.1f s</string>
     <string name="remove_from_history">Διαγραφή από το ιστορικό</string>
     <string name="playback_stats_buffering">Προφόρτωση</string>
+    <string name="hdr">HDR</string>
+    <string name="sdr">SDR</string>
+    <string name="hdr_playback">Αναπαραγωγή HDR</string>
 </resources>
