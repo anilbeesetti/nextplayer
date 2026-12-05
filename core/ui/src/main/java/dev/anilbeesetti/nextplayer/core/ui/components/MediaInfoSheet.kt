@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
@@ -172,7 +173,7 @@ private fun MediaInfoContent(mediaInfo: MediaInfo, modifier: Modifier) {
             }
         }
         mediaInfo.videoStream?.let { videoStream ->
-            MediaInfoSection(title = stringResource(R.string.video_track)) {
+            MediaInfoSection(title = stringResource(R.string.video)) {
                 videoStream.title?.let {
                     MediaInfoText(
                         title = stringResource(id = R.string.title),
@@ -203,64 +204,80 @@ private fun MediaInfoContent(mediaInfo: MediaInfo, modifier: Modifier) {
                 }
             }
         }
-        mediaInfo.audioStreams.forEachIndexed { index, audioStream ->
-            MediaInfoSection(title = "${stringResource(R.string.audio_track)} #${index + 1}") {
-                audioStream.title?.let {
+        if (mediaInfo.audioStreams.isNotEmpty()) {
+            MediaInfoSection(title = stringResource(R.string.audio)) {
+                mediaInfo.audioStreams.forEachIndexed { index, audioStream ->
+                    if (mediaInfo.audioStreams.size > 1) {
+                        MediaInfoTrackHeading(
+                            title = "${stringResource(R.string.audio_track)} #${index + 1}",
+                            showDivider = index > 0,
+                        )
+                    }
+                    audioStream.title?.let {
+                        MediaInfoText(
+                            title = stringResource(id = R.string.title),
+                            subText = it,
+                        )
+                    }
                     MediaInfoText(
-                        title = stringResource(id = R.string.title),
-                        subText = it,
+                        title = stringResource(id = R.string.codec),
+                        subText = audioStream.codecName,
                     )
-                }
-                MediaInfoText(
-                    title = stringResource(id = R.string.codec),
-                    subText = audioStream.codecName,
-                )
-                if (audioStream.sampleRate > 0) {
+                    if (audioStream.sampleRate > 0) {
+                        MediaInfoText(
+                            title = stringResource(id = R.string.sample_rate),
+                            subText = "${audioStream.sampleRate} Hz",
+                        )
+                    }
                     MediaInfoText(
-                        title = stringResource(id = R.string.sample_rate),
-                        subText = "${audioStream.sampleRate} Hz",
+                        title = stringResource(id = R.string.sample_format),
+                        subText = audioStream.sampleFormat.orEmpty(),
                     )
-                }
-                MediaInfoText(
-                    title = stringResource(id = R.string.sample_format),
-                    subText = audioStream.sampleFormat.orEmpty(),
-                )
-                Utils.formatBitrate(audioStream.bitRate)?.let {
+                    Utils.formatBitrate(audioStream.bitRate)?.let {
+                        MediaInfoText(
+                            title = stringResource(id = R.string.bitrate),
+                            subText = it,
+                        )
+                    }
                     MediaInfoText(
-                        title = stringResource(id = R.string.bitrate),
-                        subText = it,
+                        title = stringResource(id = R.string.channels),
+                        subText = audioStream.channelLayout
+                            ?: audioStream.channels.takeIf { it > 0 }?.toString().orEmpty(),
                     )
-                }
-                MediaInfoText(
-                    title = stringResource(id = R.string.channels),
-                    subText = audioStream.channelLayout
-                        ?: audioStream.channels.takeIf { it > 0 }?.toString().orEmpty(),
-                )
-                Utils.formatLanguage(audioStream.language)?.let {
-                    MediaInfoText(
-                        title = stringResource(id = R.string.language),
-                        subText = it,
-                    )
+                    Utils.formatLanguage(audioStream.language)?.let {
+                        MediaInfoText(
+                            title = stringResource(id = R.string.language),
+                            subText = it,
+                        )
+                    }
                 }
             }
         }
-        mediaInfo.subtitleStreams.forEachIndexed { index, subtitleStream ->
-            MediaInfoSection(title = "${stringResource(R.string.subtitle_track)} #${index + 1}") {
-                subtitleStream.title?.let {
+        if (mediaInfo.subtitleStreams.isNotEmpty()) {
+            MediaInfoSection(title = stringResource(R.string.subtitle)) {
+                mediaInfo.subtitleStreams.forEachIndexed { index, subtitleStream ->
+                    if (mediaInfo.subtitleStreams.size > 1) {
+                        MediaInfoTrackHeading(
+                            title = "${stringResource(R.string.subtitle_track)} #${index + 1}",
+                            showDivider = index > 0,
+                        )
+                    }
+                    subtitleStream.title?.let {
+                        MediaInfoText(
+                            title = stringResource(id = R.string.title),
+                            subText = it,
+                        )
+                    }
                     MediaInfoText(
-                        title = stringResource(id = R.string.title),
-                        subText = it,
+                        title = stringResource(id = R.string.codec),
+                        subText = subtitleStream.codecName,
                     )
-                }
-                MediaInfoText(
-                    title = stringResource(id = R.string.codec),
-                    subText = subtitleStream.codecName,
-                )
-                Utils.formatLanguage(subtitleStream.language)?.let {
-                    MediaInfoText(
-                        title = stringResource(id = R.string.language),
-                        subText = it,
-                    )
+                    Utils.formatLanguage(subtitleStream.language)?.let {
+                        MediaInfoText(
+                            title = stringResource(id = R.string.language),
+                            subText = it,
+                        )
+                    }
                 }
             }
         }
@@ -269,26 +286,38 @@ private fun MediaInfoContent(mediaInfo: MediaInfo, modifier: Modifier) {
 
 @Composable
 private fun MediaInfoSection(title: String, content: @Composable () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .semantics { heading() },
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMediumEmphasized,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .padding(bottom = 4.dp)
-                    .semantics { heading() },
-            )
-            content()
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                content()
+            }
         }
     }
+}
+
+@Composable
+private fun MediaInfoTrackHeading(title: String, showDivider: Boolean) {
+    if (showDivider) HorizontalDivider()
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleSmallEmphasized,
+        modifier = Modifier.semantics { heading() },
+    )
 }
 
 @Composable

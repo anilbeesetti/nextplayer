@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import dev.anilbeesetti.nextplayer.core.model.AudioStreamInfo
 import dev.anilbeesetti.nextplayer.core.model.MediaInfo
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Sort
@@ -159,6 +160,20 @@ class VaultScreenTest {
         val actions = showScreen(
             mediaInfo = MediaInfo(
                 video = Video.sample,
+                audioStreams = List(2) { index ->
+                    AudioStreamInfo(
+                        index = index,
+                        title = "Audio ${index + 1}",
+                        codecName = "AAC",
+                        language = null,
+                        disposition = 0,
+                        bitRate = 0,
+                        sampleFormat = null,
+                        sampleRate = 0,
+                        channels = 0,
+                        channelLayout = null,
+                    )
+                },
                 subtitleStreams = List(8) { index ->
                     SubtitleStreamInfo(
                         index = index,
@@ -182,6 +197,10 @@ class VaultScreenTest {
             location.left,
             0f,
         )
+        composeRule.onNodeWithText(text = "Audio").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(text = "Audio Track #2").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(text = "Audio 2").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(text = "Subtitle").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(text = "Subtitle 8").performScrollTo().assertIsDisplayed()
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
             .performSemanticsAction(SemanticsActions.Dismiss)
