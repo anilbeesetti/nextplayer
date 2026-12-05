@@ -155,7 +155,7 @@ class VaultScreenTest {
     }
 
     @Test
-    fun `media info keeps its dismiss action visible when track details scroll`() {
+    fun `media info scrolls to the final track and can be dismissed without Okay`() {
         val actions = showScreen(
             mediaInfo = MediaInfo(
                 video = Video.sample,
@@ -171,13 +171,16 @@ class VaultScreenTest {
             ),
         )
 
-        val okay = composeRule.onNodeWithText(text = "Okay").assertIsDisplayed()
+        composeRule.onNodeWithText(text = "Okay").assertDoesNotExist()
         composeRule.onNodeWithText(text = "Subtitle 8").performScrollTo().assertIsDisplayed()
-        okay.assertIsDisplayed().performClick()
-        assertEquals(
-            listOf(VaultAction.DismissMediaInfo),
-            actions,
-        )
+        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
+            .performSemanticsAction(SemanticsActions.Dismiss)
+        composeRule.runOnIdle {
+            assertEquals(
+                listOf(VaultAction.DismissMediaInfo),
+                actions,
+            )
+        }
     }
 
     private fun showScreen(mediaInfo: MediaInfo? = null): MutableList<VaultAction> {

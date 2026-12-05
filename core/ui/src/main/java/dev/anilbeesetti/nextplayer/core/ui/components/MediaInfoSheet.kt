@@ -18,13 +18,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -67,7 +65,7 @@ fun MediaInfoSheet(mediaInfo: MediaInfo, onDismiss: () -> Unit) {
         ) {
             Text(
                 text = mediaInfo.video.displayName,
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineMediumEmphasized,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -84,15 +82,6 @@ fun MediaInfoSheet(mediaInfo: MediaInfo, onDismiss: () -> Unit) {
                     )
                     .fillMaxWidth(),
             )
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .align(Alignment.End)
-                    .padding(vertical = 8.dp)
-                    .tvFocusRing(),
-            ) {
-                Text(text = stringResource(R.string.okay))
-            }
         }
     }
 }
@@ -105,8 +94,7 @@ private fun MediaInfoContent(mediaInfo: MediaInfo, modifier: Modifier) {
     val scope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
 
-    // On a TV the info panel has no focusable rows, so make it focusable and scroll it with the
-    // D-pad. Once it reaches an edge, focus can leave the scroll area.
+    // Keep the read-only metadata scrollable with the D-pad on TV.
     if (isTv) {
         LaunchedEffect(key1 = Unit) { runCatching { focusRequester.requestFocus() } }
     }
@@ -115,6 +103,7 @@ private fun MediaInfoContent(mediaInfo: MediaInfo, modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(5.dp),
         modifier = modifier
             .verticalScroll(state = scrollState)
+            .padding(bottom = 16.dp)
             .thenIf(condition = isTv) {
                 focusRequester(focusRequester = focusRequester)
                     .focusable()
@@ -268,12 +257,14 @@ private fun MediaInfoContent(mediaInfo: MediaInfo, modifier: Modifier) {
 private fun MediaInfoTitle(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleLarge,
+        style = MaterialTheme.typography.titleMediumEmphasized,
         color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(
-            top = 16.dp,
-            bottom = 2.dp,
-        ),
+        modifier = Modifier
+            .padding(
+                top = 16.dp,
+                bottom = 2.dp,
+            )
+            .semantics { heading() },
     )
 }
 
@@ -283,8 +274,14 @@ private fun MediaInfoText(title: String, subText: String) {
     Row {
         Text(
             text = "$title: ",
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.bodyMediumEmphasized,
+            modifier = Modifier.alignByBaseline(),
         )
-        Text(text = subText)
+        Text(
+            text = subText,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.alignByBaseline(),
+        )
     }
 }
