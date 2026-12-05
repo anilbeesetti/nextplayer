@@ -368,6 +368,7 @@
     <string name="search">Search</string>
     <string name="preferred_language">Preferred language</string>
     <string name="search_languages">Search languages</string>
+    <string name="search_encodings">Search encodings</string>
     <string name="search_videos_and_folders">Search videos and folders</string>
     <string name="recent_searches">Recent searches</string>
     <string name="popular_folders">Popular folders</string>

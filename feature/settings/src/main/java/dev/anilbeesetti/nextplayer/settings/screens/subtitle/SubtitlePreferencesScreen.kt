@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -44,6 +45,7 @@ import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.settings.composables.LanguagePreferenceSheet
 import dev.anilbeesetti.nextplayer.settings.composables.OptionsDialog
+import dev.anilbeesetti.nextplayer.settings.composables.SearchablePreferenceSheet
 import dev.anilbeesetti.nextplayer.settings.extensions.name
 import dev.anilbeesetti.nextplayer.settings.utils.LocalesHelper
 import java.nio.charset.Charset
@@ -269,36 +271,29 @@ private fun SubtitlePreferencesScreenContent(
                 }
 
                 SubtitlePreferenceDialog.SubtitleEncodingDialog -> {
-                    OptionsDialog(
-                        text = stringResource(id = R.string.subtitle_text_encoding),
-                        onDismissClick = {
-                            onAction(SubtitlePreferencesUiEvent.ShowDialog(value = null))
-                        },
-                    ) {
-                        items(items = charsetResource) {
-                            val currentCharset = it.substringAfterLast(
+                    val encodings = remember(charsetResource) {
+                        charsetResource.mapNotNull { label ->
+                            val encoding = label.substringAfterLast(
                                 delimiter = "(",
                                 missingDelimiterValue = "",
                             ).removeSuffix(suffix = ")")
-                            if (currentCharset.isEmpty() || Charset.isSupported(currentCharset)) {
-                                RadioTextButton(
-                                    text = it,
-                                    selected =
-                                        currentCharset == state.preferences.subtitleTextEncoding,
-                                    onClick = {
-                                        onAction(
-                                            SubtitlePreferencesUiEvent.UpdateSubtitleEncoding(
-                                                value = currentCharset,
-                                            ),
-                                        )
-                                        onAction(
-                                            SubtitlePreferencesUiEvent.ShowDialog(value = null),
-                                        )
-                                    },
-                                )
+                            (label to encoding).takeIf {
+                                encoding.isEmpty() || Charset.isSupported(encoding)
                             }
                         }
                     }
+                    SearchablePreferenceSheet(
+                        title = stringResource(R.string.subtitle_text_encoding),
+                        searchPlaceholder = stringResource(R.string.search_encodings),
+                        options = encodings,
+                        selectedValue = state.preferences.subtitleTextEncoding,
+                        onDismiss = {
+                            onAction(SubtitlePreferencesUiEvent.ShowDialog(value = null))
+                        },
+                        onSelect = { encoding ->
+                            onAction(SubtitlePreferencesUiEvent.UpdateSubtitleEncoding(encoding))
+                        },
+                    )
                 }
             }
         }

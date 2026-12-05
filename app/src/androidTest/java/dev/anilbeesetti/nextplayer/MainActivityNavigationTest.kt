@@ -1,6 +1,8 @@
 package dev.anilbeesetti.nextplayer
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
@@ -125,6 +127,25 @@ class MainActivityNavigationTest {
         pressBack()
 
         composeRule.onNode(hasText(preference) and hasText(language)).assertIsDisplayed()
+    }
+
+    @Test
+    fun subtitleEncodingSheetFiltersOptions() {
+        val activity = composeRule.activity
+        val preference = activity.getString(R.string.subtitle_text_encoding)
+        val searchLabel = activity.getString(R.string.search_encodings)
+
+        composeRule.onNodeWithContentDescription(label = activity.getString(R.string.settings))
+            .performClick()
+        composeRule.onNodeWithText(text = activity.getString(R.string.subtitle)).performClick()
+        composeRule.onNodeWithText(text = preference).performClick()
+
+        val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+        composeRule.onNode(hasText(preference) and heading).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(label = searchLabel)
+            .performTextReplacement("utf-8")
+        composeRule.onNodeWithText(text = "Unicode (UTF-8)").assertIsDisplayed()
+        composeRule.onNode(hasText("Auto detect") and !hasText(preference)).assertDoesNotExist()
     }
 
     private fun recreateHome() {
