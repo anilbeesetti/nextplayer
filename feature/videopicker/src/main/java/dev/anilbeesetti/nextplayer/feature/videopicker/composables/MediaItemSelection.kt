@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -30,7 +29,9 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 @Composable
 internal fun BoxScope.MediaSelectionOverlay(selectionNumber: Int?) {
     val scrimColor by animateColorAsState(
-        targetValue = Color.Black.copy(alpha = if (selectionNumber != null) 0.56f else 0f),
+        targetValue = MaterialTheme.colorScheme.primary.copy(
+            alpha = if (selectionNumber != null) 0.7f else 0f,
+        ),
         animationSpec = tween(
             durationMillis = if (selectionNumber != null) 200 else 150,
             easing = LinearOutSlowInEasing,
@@ -90,7 +91,7 @@ internal fun BoxScope.MediaSelectionOverlay(selectionNumber: Int?) {
                     modifier = Modifier.clearAndSetSemantics {
                         if (number == selectionNumber) contentDescription = description
                     },
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
