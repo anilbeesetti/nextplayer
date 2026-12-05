@@ -104,7 +104,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelBottomBarVisib
 import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelFab
 import dev.anilbeesetti.nextplayer.core.ui.components.CancelButton
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
-import dev.anilbeesetti.nextplayer.core.ui.components.MediaInfoDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.MediaInfoSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
@@ -527,7 +527,7 @@ internal fun MediaPickerScreenContent(
     }
 
     state.mediaInfo?.let { mediaInfo ->
-        MediaInfoDialog(
+        MediaInfoSheet(
             mediaInfo = mediaInfo,
             onDismiss = { onAction(MediaPickerAction.DismissMediaInfo) },
         )

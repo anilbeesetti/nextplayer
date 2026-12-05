@@ -5,17 +5,26 @@ import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -26,6 +35,8 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.common.Utils
@@ -34,29 +45,60 @@ import dev.anilbeesetti.nextplayer.core.model.MediaInfo
 import dev.anilbeesetti.nextplayer.core.ui.R
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MediaInfoDialog(mediaInfo: MediaInfo, onDismiss: () -> Unit) {
-    NextDialog(
+fun MediaInfoSheet(mediaInfo: MediaInfo, onDismiss: () -> Unit) {
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = {
+        modifier = Modifier.statusBarsPadding(),
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(
+                SheetValue.Hidden,
+                SheetValue.Expanded,
+            ),
+        ),
+        contentWindowInsets = { WindowInsets.safeDrawing },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+        ) {
             Text(
                 text = mediaInfo.video.displayName,
+                style = MaterialTheme.typography.headlineSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .padding(bottom = 12.dp)
+                    .semantics { heading() },
             )
-        },
-        content = {
             HorizontalDivider()
-            MediaInfoContent(mediaInfo = mediaInfo)
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(text = stringResource(id = R.string.okay)) }
-        },
-    )
+            MediaInfoContent(
+                mediaInfo = mediaInfo,
+                modifier = Modifier
+                    .weight(
+                        weight = 1f,
+                        fill = false,
+                    )
+                    .fillMaxWidth(),
+            )
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .padding(vertical = 8.dp)
+                    .tvFocusRing(),
+            ) {
+                Text(text = stringResource(R.string.okay))
+            }
+        }
+    }
 }
 
 @Composable
-fun MediaInfoContent(mediaInfo: MediaInfo, modifier: Modifier = Modifier) {
+private fun MediaInfoContent(mediaInfo: MediaInfo, modifier: Modifier) {
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
     val scrollState = rememberScrollState()

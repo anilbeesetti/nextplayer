@@ -17,8 +17,11 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import dev.anilbeesetti.nextplayer.core.model.MediaInfo
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Sort
+import dev.anilbeesetti.nextplayer.core.model.SubtitleStreamInfo
+import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -151,13 +154,40 @@ class VaultScreenTest {
         composeRule.onNodeWithText(text = "List").assertIsSelected()
     }
 
-    private fun showScreen(): MutableList<VaultAction> {
+    @Test
+    fun `media info keeps its dismiss action visible when track details scroll`() {
+        val actions = showScreen(
+            mediaInfo = MediaInfo(
+                video = Video.sample,
+                subtitleStreams = List(8) { index ->
+                    SubtitleStreamInfo(
+                        index = index,
+                        title = "Subtitle ${index + 1}",
+                        codecName = "SubRip",
+                        language = null,
+                        disposition = 0,
+                    )
+                },
+            ),
+        )
+
+        val okay = composeRule.onNodeWithText(text = "Okay").assertIsDisplayed()
+        composeRule.onNodeWithText(text = "Subtitle 8").performScrollTo().assertIsDisplayed()
+        okay.assertIsDisplayed().performClick()
+        assertEquals(
+            listOf(VaultAction.DismissMediaInfo),
+            actions,
+        )
+    }
+
+    private fun showScreen(mediaInfo: MediaInfo? = null): MutableList<VaultAction> {
         val actions = mutableListOf<VaultAction>()
         composeRule.setContent {
             NextPlayerTheme {
                 VaultScreenContent(
                     state = VaultUiState(
                         stage = VaultStage.UNLOCKED,
+                        mediaInfo = mediaInfo,
                         sort = Sort(
                             Sort.By.TITLE,
                             Sort.Order.ASCENDING,
