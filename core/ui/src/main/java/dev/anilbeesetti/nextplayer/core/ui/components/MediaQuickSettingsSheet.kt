@@ -11,11 +11,14 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
@@ -126,7 +129,9 @@ fun QuickSettingsSheet(
         modifier = Modifier.statusBarsPadding(),
         sheetState = sheetState,
         containerColor = sheetColor,
-        contentWindowInsets = { WindowInsets.safeDrawing },
+        contentWindowInsets = {
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+        },
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(
@@ -174,11 +179,13 @@ fun QuickSettingsSheet(
                         .onSizeChanged { footerHeightPx = it.height }
                         .background(
                             brush = Brush.verticalGradient(
-                                colors = listOf(
-                                    sheetColor.copy(alpha = 0f),
-                                    sheetColor,
-                                ),
+                                0f to sheetColor.copy(alpha = 0f),
+                                0.22f to sheetColor.copy(alpha = 0.90f),
+                                1f to sheetColor,
                             ),
+                        )
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
                         )
                         .padding(
                             horizontal = 24.dp,
