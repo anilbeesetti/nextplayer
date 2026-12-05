@@ -10,6 +10,7 @@ import dev.anilbeesetti.nextplayer.feature.player.model.DecoderRecoveryState
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderRecoveryStatus
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderServiceState
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderTrackType
+import dev.anilbeesetti.nextplayer.feature.player.model.VideoDynamicRange
 import kotlinx.coroutines.guava.await
 
 enum class CustomCommands(val customAction: String) {
@@ -28,6 +29,7 @@ enum class CustomCommands(val customAction: String) {
     SET_LOUDNESS_GAIN(customAction = "SET_LOUDNESS_GAIN"),
     GET_LOUDNESS_GAIN(customAction = "GET_LOUDNESS_GAIN"),
     SET_VIDEO_DECODER_MODE(customAction = "SET_VIDEO_DECODER_MODE"),
+    SET_HDR_ENABLED(customAction = "SET_HDR_ENABLED"),
     SET_AUDIO_DECODER_MODE(customAction = "SET_AUDIO_DECODER_MODE"),
     GET_PLAYBACK_STATS(customAction = "GET_PLAYBACK_STATS"),
     TRY_DECODER_FALLBACK(customAction = "TRY_DECODER_FALLBACK"),
@@ -59,6 +61,11 @@ enum class CustomCommands(val customAction: String) {
         const val SUBTITLE_SPEED_KEY = "subtitle_speed"
         const val LOUDNESS_GAIN_KEY = "loudness_gain"
         const val IS_LOUDNESS_GAIN_SUPPORTED_KEY = "is_loudness_gain_supported"
+        internal const val HDR_ENABLED_KEY = "hdr_enabled"
+        internal const val HDR_SWITCH_IN_PROGRESS_KEY = "hdr_switch_in_progress"
+        internal const val CAN_TOGGLE_HDR_KEY = "can_toggle_hdr"
+        internal const val OUTPUT_DYNAMIC_RANGE_KEY = "output_dynamic_range"
+        internal const val VIDEO_DYNAMIC_RANGE_KEY = "video_dynamic_range"
         const val VIDEO_DECODER_MODE_KEY = "video_decoder_mode"
         const val AUDIO_DECODER_MODE_KEY = "audio_decoder_mode"
         const val DECODER_RECOVERY_STATUS_KEY = "decoder_recovery_status"
@@ -248,6 +255,18 @@ suspend fun MediaController.setAudioDecoderMode(mode: DecoderMode): Boolean {
     return result.resultCode == SessionResult.RESULT_SUCCESS
 }
 
+internal fun MediaController.setHdrEnabled(enabled: Boolean) {
+    sendCustomCommand(
+        CustomCommands.SET_HDR_ENABLED.sessionCommand,
+        Bundle().apply {
+            putBoolean(
+                CustomCommands.HDR_ENABLED_KEY,
+                enabled,
+            )
+        },
+    )
+}
+
 internal fun Bundle.decoderServiceState(): DecoderServiceState {
     val videoMode = decoderMode(CustomCommands.VIDEO_DECODER_MODE_KEY)
     val audioMode = decoderMode(CustomCommands.AUDIO_DECODER_MODE_KEY)
@@ -258,6 +277,16 @@ internal fun Bundle.decoderServiceState(): DecoderServiceState {
         ?.let { value -> DecoderTrackType.entries.find { it.name == value } }
     return DecoderServiceState(
         videoMode = videoMode,
+        canToggleHdr = getBoolean(CustomCommands.CAN_TOGGLE_HDR_KEY),
+        outputDynamicRange = getString(CustomCommands.OUTPUT_DYNAMIC_RANGE_KEY)
+            ?.let { value -> VideoDynamicRange.entries.find { it.name == value } },
+        hdrEnabled = getBoolean(
+            CustomCommands.HDR_ENABLED_KEY,
+            true,
+        ),
+        hdrSwitchInProgress = getBoolean(CustomCommands.HDR_SWITCH_IN_PROGRESS_KEY),
+        videoDynamicRange = getString(CustomCommands.VIDEO_DYNAMIC_RANGE_KEY)
+            ?.let { value -> VideoDynamicRange.entries.find { it.name == value } },
         audioMode = audioMode,
         recoveryState = DecoderRecoveryState(
             status = status,

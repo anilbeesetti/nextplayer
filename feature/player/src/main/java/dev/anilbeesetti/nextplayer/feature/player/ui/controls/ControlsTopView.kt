@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -61,6 +62,7 @@ fun ControlsTopView(
     onSubtitleClick: () -> Unit = {},
     onPlaylistClick: () -> Unit = {},
     onMoreClick: () -> Unit = {},
+    dynamicRangeLabelRes: Int? = null,
 ) {
     val firstControlFocusRequester = remember { FocusRequester() }
     val systemBarsPadding = topControlsInsets.asPaddingValues()
@@ -92,14 +94,23 @@ fun ControlsTopView(
                 contentDescription = null,
             )
         }
-        Text(
-            text = displayTitle,
-            style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
-            color = Color.White,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(weight = 1f).semantics { text = AnnotatedString(title) },
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = displayTitle,
+                style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { text = AnnotatedString(title) },
+            )
+            if (dynamicRangeLabelRes != null) {
+                Text(
+                    text = stringResource(dynamicRangeLabelRes),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White,
+                )
+            }
+        }
 
         Row(
             verticalAlignment = Alignment.CenterVertically,

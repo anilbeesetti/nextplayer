@@ -70,7 +70,7 @@ class MediaPickerViewModel(
     @InjectedParam internal var output: Output,
 ) : MviViewModel<MediaPickerUiState, MediaPickerAction>() {
 
-    data class Input(val folderId: String?)
+    data class Input(val folderId: String?, val observePickerMedia: Boolean = true)
 
     data class Output(
         val navigateUp: () -> Unit,
@@ -96,7 +96,7 @@ class MediaPickerViewModel(
     private var transferJob: Job? = null
 
     init {
-        if (ContextCompat.checkSelfPermission(
+        if (input.observePickerMedia && ContextCompat.checkSelfPermission(
                 context,
                 storagePermission,
             ) ==

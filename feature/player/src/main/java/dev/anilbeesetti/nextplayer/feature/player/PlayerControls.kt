@@ -52,6 +52,7 @@ fun PlayerControls(
     onPictureInPictureClick: () -> Unit,
     modifier: Modifier = Modifier,
     middleControlsModifier: Modifier = Modifier,
+    dynamicRangeLabelRes: Int? = null,
 ) {
     Box(
         modifier = modifier.fillMaxSize(),
@@ -65,6 +66,7 @@ fun PlayerControls(
             ) {
                 ControlsTopView(
                     title = title,
+                    dynamicRangeLabelRes = dynamicRangeLabelRes,
                     videoDecoderMode = videoDecoderMode,
                     inlineActionCount = inlineActionCount,
                     onDecoderClick = { onShowOverlay(OverlayView.DECODER_SELECTOR) },

@@ -71,6 +71,8 @@ internal fun MediaPlayerControls(
     modifier: Modifier = Modifier,
     dpadUpDown: Int? = null,
     isInPictureInPicture: Boolean = false,
+    dynamicRangeLabelRes: Int? = null,
+    onHdrEnabledChange: ((Boolean) -> Unit)? = null,
 ) {
     val playerPreferences = state.playerPreferences
     val metadataState = rememberMetadataState(player = player)
@@ -216,6 +218,7 @@ internal fun MediaPlayerControls(
                 PlayerControls(
                     player = player,
                     title = state.renamedVideoTitles[videoUri] ?: metadataState.title.orEmpty(),
+                    dynamicRangeLabelRes = dynamicRangeLabelRes,
                     playerPreferences = playerPreferences,
                     videoDecoderMode = state.decoderServiceState.videoMode,
                     inlineActionCount = inlineActionCount,
@@ -251,6 +254,9 @@ internal fun MediaPlayerControls(
                 },
                 videoDecoderMode = state.decoderServiceState.videoMode,
                 audioDecoderMode = state.decoderServiceState.audioMode,
+                hdrEnabled = state.decoderServiceState.hdrEnabled,
+                hdrSwitchInProgress = state.decoderServiceState.hdrSwitchInProgress,
+                onHdrEnabledChange = onHdrEnabledChange,
                 videoContentScale = videoZoomAndContentScaleState.videoContentScale,
                 renamedVideoTitles = state.renamedVideoTitles,
                 inlineActionCount = inlineActionCount,

@@ -361,6 +361,7 @@
     <string name="search_videos_and_folders">Search videos and folders</string>
     <string name="recent_searches">Recent searches</string>
     <string name="popular_folders">Popular folders</string>
+    <string name="remove_from_history">Remove from history</string>
     <string name="clear_history">Clear history</string>
     <string name="turn_off_watch_history">Turn off watch history</string>
     <string name="turn_on_watch_history">Turn on watch history</string>
@@ -601,4 +602,11 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
+    <string name="hdr">HDR</string>
+    <string name="hdr10" translatable="false">HDR10</string>
+    <string name="hdr10_plus" translatable="false">HDR10+</string>
+    <string name="dolby_vision" translatable="false">Dolby Vision</string>
+    <string name="hlg" translatable="false">HLG</string>
+    <string name="sdr">SDR</string>
+    <string name="hdr_playback">HDR playback</string>
 </resources>

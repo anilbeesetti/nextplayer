@@ -69,20 +69,20 @@ fun PlayerContentFrame(
         }
     Box(modifier.fillMaxSize()) {
         if (videoVisible) {
+            val surfaceModifier = videoModifier.onGloballyPositioned {
+                val bounds = it.boundsInWindow()
+                val rect = Rect(
+                    bounds.left.toInt(),
+                    bounds.top.toInt(),
+                    bounds.right.toInt(),
+                    bounds.bottom.toInt(),
+                )
+                pictureInPictureState.setVideoViewRect(rect)
+            }
             PlayerSurface(
                 player = player,
+                modifier = surfaceModifier,
                 surfaceType = SURFACE_TYPE_SURFACE_VIEW,
-                modifier = videoModifier
-                    .onGloballyPositioned {
-                        val bounds = it.boundsInWindow()
-                        val rect = Rect(
-                            bounds.left.toInt(),
-                            bounds.top.toInt(),
-                            bounds.right.toInt(),
-                            bounds.bottom.toInt(),
-                        )
-                        pictureInPictureState.setVideoViewRect(rect)
-                    },
             )
         }
 
