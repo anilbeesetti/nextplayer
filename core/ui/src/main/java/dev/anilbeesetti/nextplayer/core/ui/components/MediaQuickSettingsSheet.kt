@@ -269,8 +269,8 @@ fun MediaLayoutAndSortSettings(
         pressedShape = ButtonDefaults.mediumPressedShape,
     )
     val orderColors = ButtonDefaults.filledTonalButtonColors(
-        containerColor = if (ascending) colors.primaryContainer else colors.tertiaryContainer,
-        contentColor = if (ascending) colors.onPrimaryContainer else colors.onTertiaryContainer,
+        containerColor = colors.tertiaryContainer,
+        contentColor = colors.onTertiaryContainer,
     )
     val arrowRotation by animateFloatAsState(
         targetValue = if (ascending) 180f else 0f,
