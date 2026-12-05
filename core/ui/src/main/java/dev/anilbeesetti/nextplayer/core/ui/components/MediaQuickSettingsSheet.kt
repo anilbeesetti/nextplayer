@@ -32,7 +32,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -153,14 +152,9 @@ fun QuickSettingsSheet(
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
-                    .padding(
-                        start = 24.dp,
-                        end = 24.dp,
-                        bottom = 12.dp,
-                    )
+                    .padding(horizontal = 24.dp)
                     .semantics { heading() },
             )
-            HorizontalDivider(modifier = Modifier.padding(horizontal = 24.dp))
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -259,7 +253,6 @@ fun MediaLayoutAndSortSettings(
             MediaLayoutMode.GRID -> R.string.grid to NextIcons.GridLayout
         }
     }
-    HorizontalDivider(modifier = Modifier.padding(top = 16.dp))
     QuickSettingsSectionTitle(text = stringResource(R.string.sort))
     val ascending = sort.order == Sort.Order.ASCENDING
     val colors = MaterialTheme.colorScheme
@@ -395,11 +388,11 @@ fun <T> QuickSettingsChoiceList(
 fun QuickSettingsSectionTitle(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleSmallEmphasized,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.Bold,
         modifier = Modifier
             .padding(
-                top = 16.dp,
+                top = 24.dp,
                 bottom = 8.dp,
             )
             .semantics { heading() },
