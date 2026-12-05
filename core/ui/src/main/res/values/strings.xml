@@ -325,6 +325,7 @@
     <string name="pan_gesture">Pan gesture</string>
     <string name="pan_gesture_description">Zoom and pan the video</string>
     <string name="m_n_selected">%1$d / %2$d Selected</string>
+    <string name="selection_all">All</string>
     <string name="select_all">Select all</string>
     <string name="deselect_all">Deselect all</string>
     <string name="reset_seek_increment">Reset seek increment</string>

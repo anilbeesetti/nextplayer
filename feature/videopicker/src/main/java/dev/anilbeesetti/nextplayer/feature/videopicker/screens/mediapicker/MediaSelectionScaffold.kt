@@ -3,7 +3,6 @@ package dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,11 +25,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -89,7 +91,10 @@ import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionManager
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+)
 @Composable
 internal fun MediaSelectionScaffold(
     state: MediaPickerUiState,
@@ -113,71 +118,84 @@ internal fun MediaSelectionScaffold(
             if (selectionManager.isInSelectionMode) {
                 NextTopAppBar(
                     title = {
+                        val leadingShapes = ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        val trailingShapes = ButtonGroupDefaults.connectedTrailingButtonShapes()
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(
+                                ButtonGroupDefaults.ConnectedSpaceBetween,
+                            ),
                         ) {
-                            Row(
+                            FilledTonalButton(
+                                onClick = selectionManager::exitSelectionMode,
                                 modifier = Modifier.weight(
                                     1f,
                                     fill = false,
-                                ).then(topBarDownModifier)
-                                    .clip(shape = CircleShape)
-                                    .background(MaterialTheme.colorScheme.secondaryContainer)
-                                    .clickable { selectionManager.exitSelectionMode() }
-                                    .padding(8.dp)
-                                    .padding(end = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ).then(topBarDownModifier),
+                                shapes = ButtonDefaults.shapes(
+                                    shape = leadingShapes.shape,
+                                    pressedShape = leadingShapes.pressedShape,
+                                ),
+                                contentPadding = PaddingValues(horizontal = 14.dp),
                             ) {
                                 Icon(
                                     imageVector = NextIcons.Close,
-                                    contentDescription = stringResource(id = R.string.navigate_up),
+                                    contentDescription = stringResource(R.string.navigate_up),
+                                    modifier = Modifier.size(18.dp),
                                 )
+                                Spacer(Modifier.size(6.dp))
                                 Text(
                                     text = stringResource(
                                         R.string.m_n_selected,
                                         selectedItemsSize,
                                         totalItemsSize,
                                     ),
-                                    style = MaterialTheme.typography.labelLarge,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
+                            val allSelected = selectedItemsSize == totalItemsSize
                             FilledTonalButton(
                                 onClick = {
-                                    if (selectedItemsSize != totalItemsSize) {
+                                    if (allSelected) {
+                                        selectionManager.clearSelection()
+                                    } else {
                                         mediaHolder?.folders?.forEach(
                                             selectionManager::selectFolder,
                                         )
                                         mediaHolder?.videos?.forEach(selectionManager::selectVideo)
-                                    } else {
-                                        selectionManager.clearSelection()
                                     }
                                 },
                                 modifier = Modifier.weight(
                                     1f,
                                     fill = false,
                                 ).then(topBarDownModifier),
-                                contentPadding = PaddingValues(horizontal = 12.dp),
+                                shapes = ButtonDefaults.shapes(
+                                    shape = trailingShapes.shape,
+                                    pressedShape = trailingShapes.pressedShape,
+                                ),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.secondary,
+                                    contentColor = MaterialTheme.colorScheme.onSecondary,
+                                ),
+                                contentPadding = PaddingValues(horizontal = 14.dp),
                             ) {
                                 Icon(
-                                    imageVector = if (selectedItemsSize != totalItemsSize) {
-                                        NextIcons.SelectAll
-                                    } else {
+                                    imageVector = if (allSelected) {
                                         NextIcons.DeselectAll
+                                    } else {
+                                        NextIcons.SelectAll
                                     },
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                 )
-                                Spacer(Modifier.size(8.dp))
+                                Spacer(Modifier.size(6.dp))
                                 Text(
                                     text = stringResource(
-                                        if (selectedItemsSize != totalItemsSize) {
-                                            R.string.select_all
-                                        } else {
+                                        if (allSelected) {
                                             R.string.deselect_all
+                                        } else {
+                                            R.string.selection_all
                                         },
                                     ),
                                     maxLines = 1,
@@ -191,10 +209,16 @@ internal fun MediaSelectionScaffold(
                             onClick = { showSelectionActions = true },
                             enabled = hasSelection,
                             modifier = topBarDownModifier,
+                            shapes = IconButtonDefaults.shapes(),
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            ),
                         ) {
                             Icon(
                                 imageVector = NextIcons.MoreVert,
                                 contentDescription = stringResource(R.string.more),
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                     },

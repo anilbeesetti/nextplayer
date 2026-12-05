@@ -61,7 +61,7 @@ class SearchScreenTest {
 
         composeRule.onNodeWithText(videos.first().displayName).performTouchInput { longClick() }
         composeRule.onNodeWithText(
-            composeRule.activity.getString(R.string.select_all),
+            composeRule.activity.getString(R.string.selection_all),
         )
             .performClick()
         composeRule.onNodeWithText(
