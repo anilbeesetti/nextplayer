@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -81,13 +80,17 @@ internal fun SelectionActionsBar(
                         WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom,
                     ),
                 )
-                .padding(
-                    horizontal = 12.dp,
-                    vertical = 8.dp,
-                ),
+                .padding(vertical = 8.dp),
         ) {
-            val compactGrid = maxWidth < 456.dp && actions.size > 4
-            val actionWidth = if (compactGrid) 96.dp else 80.dp
+            val actionSpacing = 4.dp
+            val columnsThatFit = ((maxWidth + actionSpacing) / (80.dp + actionSpacing))
+                .toInt()
+                .coerceAtLeast(1)
+            val maxColumns = if (maxWidth < 456.dp && actions.size > 4) {
+                columnsThatFit.coerceAtMost(3)
+            } else {
+                columnsThatFit
+            }
             FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -95,17 +98,14 @@ internal fun SelectionActionsBar(
                         focusRestorer(fallback = firstActionFocusRequester).focusGroup()
                             .focusProperties { up = contentFocusRequester }
                     },
-                maxItemsInEachRow = if (compactGrid) 3 else Int.MAX_VALUE,
-                horizontalArrangement = Arrangement.spacedBy(
-                    space = 4.dp,
-                    alignment = Alignment.CenterHorizontally,
-                ),
+                maxItemsInEachRow = maxColumns,
+                horizontalArrangement = Arrangement.spacedBy(actionSpacing),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 actions.forEachIndexed { index, action ->
                     SelectionAction(
                         modifier = Modifier
-                            .width(actionWidth)
+                            .weight(1f)
                             .thenIf(condition = isTv && index == 0) {
                                 focusRequester(firstActionFocusRequester)
                             },
