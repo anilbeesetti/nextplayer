@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -25,6 +26,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,13 +40,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Sort
@@ -176,8 +181,10 @@ fun MediaLayoutAndSortSettings(
     HorizontalDivider(modifier = Modifier.padding(top = 16.dp))
     SectionTitle(text = stringResource(R.string.sort))
     val scrollState = rememberScrollState()
-    val sortShapes = ToggleButtonDefaults.shapesFor(ToggleButtonDefaults.size)
-    Row(
+    val sortSize = ToggleButtonSize.Medium
+    val sortShapes = ToggleButtonDefaults.shapesFor(sortSize)
+    val iconSpacing = ButtonDefaults.iconSpacingFor(sortSize.height)
+    Layout(
         modifier = Modifier
             .fillMaxWidth()
             .fadingScrollEdges(
@@ -186,49 +193,77 @@ fun MediaLayoutAndSortSettings(
             )
             .horizontalScroll(scrollState)
             .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        sortOptions.forEach { by ->
-            val label = when (by) {
-                Sort.By.TITLE -> R.string.title
-                Sort.By.LENGTH -> R.string.duration
-                Sort.By.DATE -> dateLabel
-                Sort.By.SIZE -> R.string.size
-                Sort.By.PATH -> R.string.location
-            }
-            val icon = when (by) {
-                Sort.By.TITLE -> NextIcons.Title
-                Sort.By.LENGTH -> NextIcons.Length
-                Sort.By.DATE -> NextIcons.Calendar
-                Sort.By.SIZE -> NextIcons.Size
-                Sort.By.PATH -> NextIcons.Location
-            }
-            val isSelected = sort.by == by
-            val focusShape = if (isSelected) sortShapes.checkedShape else sortShapes.shape
-            ToggleButton(
-                checked = isSelected,
-                onCheckedChange = { if (it) onSortChange(sort.copy(by = by)) },
-                modifier = Modifier
-                    .tvFocusRing(shape = focusShape)
-                    .semantics {
-                        role = Role.RadioButton
-                        selected = isSelected
-                    },
-                shapes = sortShapes,
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                    )
-                    Text(
-                        text = stringResource(label),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
+        content = {
+            sortOptions.forEach { by ->
+                val label = when (by) {
+                    Sort.By.TITLE -> R.string.title
+                    Sort.By.LENGTH -> R.string.duration
+                    Sort.By.DATE -> dateLabel
+                    Sort.By.SIZE -> R.string.size
+                    Sort.By.PATH -> R.string.location
                 }
+                val icon = when (by) {
+                    Sort.By.TITLE -> NextIcons.Title
+                    Sort.By.LENGTH -> NextIcons.Length
+                    Sort.By.DATE -> NextIcons.Calendar
+                    Sort.By.SIZE -> NextIcons.Size
+                    Sort.By.PATH -> NextIcons.Location
+                }
+                val isSelected = sort.by == by
+                val focusShape = if (isSelected) sortShapes.checkedShape else sortShapes.shape
+                ToggleButton(
+                    checked = isSelected,
+                    onCheckedChange = { if (it) onSortChange(sort.copy(by = by)) },
+                    modifier = Modifier
+                        .tvFocusRing(shape = focusShape)
+                        .semantics {
+                            role = Role.RadioButton
+                            selected = isSelected
+                        },
+                    buttonSize = sortSize,
+                    shapes = sortShapes,
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(iconSpacing),
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                        )
+                        Text(
+                            text = stringResource(label),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+            }
+        },
+    ) { measurables, constraints ->
+        val spacing = 8.dp.roundToPx()
+        val buttonWidth = measurables.maxOfOrNull {
+            it.maxIntrinsicWidth(constraints.maxHeight)
+        } ?: 0
+        val buttons = measurables.map {
+            it.measure(
+                Constraints(
+                    minWidth = buttonWidth,
+                    maxWidth = buttonWidth,
+                    maxHeight = constraints.maxHeight,
+                ),
+            )
+        }
+        val width = buttonWidth * buttons.size + spacing * (buttons.size - 1).coerceAtLeast(0)
+        val height = buttons.maxOfOrNull { it.height } ?: 0
+        layout(
+            width = constraints.constrainWidth(width),
+            height = height,
+        ) {
+            buttons.forEachIndexed { index, button ->
+                button.placeRelative(
+                    x = index * (buttonWidth + spacing),
+                    y = (height - button.height) / 2,
+                )
             }
         }
     }

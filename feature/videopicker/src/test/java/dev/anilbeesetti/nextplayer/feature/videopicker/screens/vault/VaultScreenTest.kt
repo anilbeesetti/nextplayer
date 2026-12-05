@@ -34,6 +34,21 @@ class VaultScreenTest {
         val actions = showScreen()
         composeRule.onNodeWithContentDescription(label = "Quick Settings").performClick()
         composeRule.onNodeWithText(text = "Location").assertDoesNotExist()
+        val sortWidths = listOf(
+            "Title",
+            "Duration",
+            "Date hidden",
+            "Size",
+        ).map { label ->
+            composeRule.onNodeWithText(text = label)
+                .performScrollTo()
+                .fetchSemanticsNode()
+                .size.width
+        }
+        assertEquals(
+            1,
+            sortWidths.distinct().size,
+        )
         val grid = composeRule.onNodeWithText(text = "Grid")
         grid.performClick().assertIsSelected()
         composeRule.onNodeWithText(text = "List").assertIsNotSelected()
