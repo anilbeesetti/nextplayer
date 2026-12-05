@@ -347,12 +347,12 @@ fun MediaLayoutAndSortSettings(
         )
         sortOptions.forEachIndexed { index, by ->
             val selected = sort.by == by
-            val label = when (by) {
-                Sort.By.TITLE -> R.string.title
-                Sort.By.LENGTH -> R.string.duration
-                Sort.By.DATE -> dateLabel
-                Sort.By.SIZE -> R.string.size
-                Sort.By.PATH -> R.string.location
+            val (label, icon) = when (by) {
+                Sort.By.TITLE -> R.string.title to NextIcons.Title
+                Sort.By.LENGTH -> R.string.duration to NextIcons.Length
+                Sort.By.DATE -> dateLabel to NextIcons.Calendar
+                Sort.By.SIZE -> R.string.size to NextIcons.Size
+                Sort.By.PATH -> R.string.location to NextIcons.Location
             }
             NextSegmentedListItem(
                 modifier = Modifier.semantics { role = Role.RadioButton },
@@ -364,6 +364,12 @@ fun MediaLayoutAndSortSettings(
                     horizontal = 20.dp,
                     vertical = 12.dp,
                 ),
+                leadingContent = {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                    )
+                },
                 trailingContent = {
                     RadioButton(
                         selected = selected,
