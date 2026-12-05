@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T> ConnectedSingleChoiceButtonGroup(
     options: List<T>,
@@ -91,7 +94,7 @@ fun <T> ConnectedSingleChoiceButtonGroup(
         Modifier
             .fadingScrollEdges(
                 scrollState = scrollState,
-                edgeColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                edgeColor = BottomSheetDefaults.ContainerColor,
             )
             .horizontalScroll(scrollState)
     } else {
