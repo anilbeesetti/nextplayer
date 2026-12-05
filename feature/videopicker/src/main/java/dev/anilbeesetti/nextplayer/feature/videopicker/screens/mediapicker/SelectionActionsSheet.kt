@@ -260,11 +260,16 @@ internal fun SelectionActionsSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 actions.forEach { action ->
+                    val weight = if (showInfoAction && action.label == R.string.add_to_playlist) {
+                        1.6f
+                    } else {
+                        1f
+                    }
                     FilledTonalButton(
                         onClick = { runAction(action.onClick) },
                         enabled = !applyingAction,
                         modifier = Modifier
-                            .weight(1f)
+                            .weight(weight)
                             .heightIn(min = actionHeight)
                             .tvFocusRing(shape = actionShapes.shape),
                         shapes = actionShapes,

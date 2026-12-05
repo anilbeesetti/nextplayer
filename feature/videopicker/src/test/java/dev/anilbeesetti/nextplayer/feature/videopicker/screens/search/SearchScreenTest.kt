@@ -281,6 +281,12 @@ class SearchScreenTest {
         play.assertIsDisplayed()
         copy.assertIsDisplayed()
         delete.assertIsDisplayed()
+        val playlistBounds = composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.add_to_playlist),
+        ).fetchSemanticsNode().boundsInRoot
+        val infoBounds = composeRule.onNodeWithText(composeRule.activity.getString(R.string.info))
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(playlistBounds.width > infoBounds.width)
 
         copy.performClick()
         delete.assertIsNotDisplayed()
