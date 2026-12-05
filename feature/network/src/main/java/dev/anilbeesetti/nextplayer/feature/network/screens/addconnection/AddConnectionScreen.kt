@@ -24,12 +24,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,6 +49,7 @@ import dev.anilbeesetti.nextplayer.core.model.NetworkAuthentication
 import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
 import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.ConnectedSingleChoiceButtonGroup
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
@@ -139,6 +138,9 @@ internal fun AddConnectionScreenContent(
     }
 
     val isTesting = saveState is SaveState.Testing
+    val groupColors = ToggleButtonDefaults.colors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    )
     val storedPrivateKeyName = existing
         ?.privateKeyFileName
         .orEmpty()
@@ -253,62 +255,45 @@ internal fun AddConnectionScreenContent(
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                val protocols = listOf(
+            ConnectedSingleChoiceButtonGroup(
+                options = listOf(
                     NetworkProtocol.SMB,
                     NetworkProtocol.FTP,
                     NetworkProtocol.WEBDAV,
-                )
-                protocols.forEachIndexed { index, entry ->
-                    SegmentedButton(
-                        selected = if (entry == NetworkProtocol.FTP) {
-                            protocol == NetworkProtocol.FTP || protocol == NetworkProtocol.SFTP
-                        } else {
-                            protocol == entry
-                        },
-                        enabled = !isTesting,
-                        onClick = {
-                            onChange {
-                                // Keep the path in sync with the protocol's default unless the user
-                                // has customized it (SMB wants a bare share name, others a "/" root).
-                                if (path == defaultPathFor(protocol = protocol)) {
-                                    path =
-                                        defaultPathFor(protocol = entry)
-                                }
-                                if (protocol == NetworkProtocol.SFTP &&
-                                    entry != NetworkProtocol.SFTP
-                                ) {
-                                    authentication = NetworkAuthentication.PASSWORD
-                                    privateKeyPassphrase = ""
-                                    hostKeyFingerprint = ""
-                                    if (selectedPrivateKey != null) {
-                                        onAction(AddConnectionAction.RemoveSelectedPrivateKey)
-                                    }
-                                }
-                                protocol = entry
+                ),
+                selectedOption = if (protocol == NetworkProtocol.SFTP) {
+                    NetworkProtocol.FTP
+                } else {
+                    protocol
+                },
+                enabled = !isTesting,
+                notifyOnReselect = true,
+                colors = groupColors,
+                onSelect = { entry ->
+                    onChange {
+                        // Preserve custom paths when switching protocols.
+                        if (path == defaultPathFor(protocol)) {
+                            path = defaultPathFor(entry)
+                        }
+                        if (protocol == NetworkProtocol.SFTP) {
+                            authentication = NetworkAuthentication.PASSWORD
+                            privateKeyPassphrase = ""
+                            hostKeyFingerprint = ""
+                            if (selectedPrivateKey != null) {
+                                onAction(AddConnectionAction.RemoveSelectedPrivateKey)
                             }
-                        },
-                        shape = SegmentedButtonDefaults.itemShape(
-                            index = index,
-                            protocols.size,
-                        ),
-                        modifier = Modifier.tvFocusRing(
-                            shape = SegmentedButtonDefaults.itemShape(
-                                index = index,
-                                protocols.size,
-                            ),
-                        ),
-                    ) {
-                        Text(
-                            text = if (entry == NetworkProtocol.FTP) {
-                                stringResource(R.string.ftp_sftp)
-                            } else {
-                                entry.name
-                            },
-                        )
+                        }
+                        protocol = entry
                     }
-                }
-            }
+                },
+                label = { entry ->
+                    if (entry == NetworkProtocol.FTP) {
+                        stringResource(R.string.ftp_sftp)
+                    } else {
+                        entry.name
+                    }
+                },
+            )
             if (protocol == NetworkProtocol.FTP || protocol == NetworkProtocol.SFTP) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -432,48 +417,36 @@ internal fun AddConnectionScreenContent(
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    val methods = NetworkAuthentication.entries
-                    methods.forEachIndexed { index, method ->
-                        val shape = SegmentedButtonDefaults.itemShape(
-                            index = index,
-                            methods.size,
-                        )
-                        SegmentedButton(
-                            selected = authentication == method,
-                            enabled = !isTesting,
-                            onClick = {
-                                onChange {
-                                    authentication = method
-                                    when (method) {
-                                        NetworkAuthentication.PASSWORD -> {
-                                            privateKeyPassphrase = ""
-                                            if (selectedPrivateKey != null) {
-                                                onAction(
-                                                    AddConnectionAction.RemoveSelectedPrivateKey,
-                                                )
-                                            }
-                                        }
-
-                                        NetworkAuthentication.SSH_KEY -> password = ""
+                ConnectedSingleChoiceButtonGroup(
+                    options = NetworkAuthentication.entries,
+                    selectedOption = authentication,
+                    enabled = !isTesting,
+                    notifyOnReselect = true,
+                    colors = groupColors,
+                    onSelect = { method ->
+                        onChange {
+                            authentication = method
+                            when (method) {
+                                NetworkAuthentication.PASSWORD -> {
+                                    privateKeyPassphrase = ""
+                                    if (selectedPrivateKey != null) {
+                                        onAction(AddConnectionAction.RemoveSelectedPrivateKey)
                                     }
                                 }
-                            },
-                            shape = shape,
-                            modifier = Modifier.tvFocusRing(shape = shape),
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    id = if (method == NetworkAuthentication.PASSWORD) {
-                                        R.string.password
-                                    } else {
-                                        R.string.ssh_key
-                                    },
-                                ),
-                            )
+
+                                NetworkAuthentication.SSH_KEY -> password = ""
+                            }
                         }
-                    }
-                }
+                    },
+                    label = { method ->
+                        stringResource(
+                            id = when (method) {
+                                NetworkAuthentication.PASSWORD -> R.string.password
+                                NetworkAuthentication.SSH_KEY -> R.string.ssh_key
+                            },
+                        )
+                    },
+                )
             }
 
             if (protocol != NetworkProtocol.SFTP ||

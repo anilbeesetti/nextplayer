@@ -13,9 +13,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.ConnectedSingleChoiceButtonGroup
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderTrackType
 import dev.anilbeesetti.nextplayer.feature.player.model.descriptionRes
@@ -82,28 +80,19 @@ private fun DecoderTrackTypeSelector(
     selectedTrackType: DecoderTrackType,
     onTrackTypeSelected: (DecoderTrackType) -> Unit,
 ) {
-    val trackTypes = DecoderTrackType.entries
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        trackTypes.forEachIndexed { index, trackType ->
-            SegmentedButton(
-                selected = selectedTrackType == trackType,
-                onClick = { onTrackTypeSelected(trackType) },
-                shape = SegmentedButtonDefaults.itemShape(
-                    index = index,
-                    trackTypes.size,
-                ),
-            ) {
-                Text(
-                    text = stringResource(
-                        id = when (trackType) {
-                            DecoderTrackType.VIDEO -> R.string.video
-                            DecoderTrackType.AUDIO -> R.string.audio
-                        },
-                    ),
-                )
-            }
-        }
-    }
+    ConnectedSingleChoiceButtonGroup(
+        options = DecoderTrackType.entries,
+        selectedOption = selectedTrackType,
+        onSelect = onTrackTypeSelected,
+        label = { trackType ->
+            stringResource(
+                id = when (trackType) {
+                    DecoderTrackType.VIDEO -> R.string.video
+                    DecoderTrackType.AUDIO -> R.string.audio
+                },
+            )
+        },
+    )
 }
 
 @Composable

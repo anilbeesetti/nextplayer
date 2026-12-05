@@ -5,6 +5,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonColors
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.runtime.Composable
@@ -55,6 +57,10 @@ fun <T> ConnectedSingleChoiceButtonGroup(
     label: @Composable (T) -> String,
     icon: ((T) -> ImageVector)? = null,
     stacked: Boolean = false,
+    enabled: Boolean = true,
+    notifyOnReselect: Boolean = false,
+    contentPadding: PaddingValues? = null,
+    colors: ToggleButtonColors = ToggleButtonDefaults.colors(),
 ) {
     if (options.isEmpty()) return
 
@@ -63,7 +69,7 @@ fun <T> ConnectedSingleChoiceButtonGroup(
     val labelStyle = MaterialTheme.typography.labelMedium
     val iconSpacing = ButtonDefaults.iconSpacingFor(buttonSize.height)
     val direction = LocalLayoutDirection.current
-    val padding = ToggleButtonDefaults.contentPaddingFor(
+    val padding = contentPadding ?: ToggleButtonDefaults.contentPaddingFor(
         buttonSize = buttonSize,
         hasStartIcon = icon != null && !stacked,
     )
@@ -101,7 +107,12 @@ fun <T> ConnectedSingleChoiceButtonGroup(
         Modifier
     }
     ButtonGroup(
-        overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(it) },
+        overflowIndicator = {
+            ButtonGroupDefaults.OverflowIndicator(
+                menuState = it,
+                enabled = enabled,
+            )
+        },
         modifier = Modifier
             .fillMaxWidth()
             .then(scrollModifier)
@@ -136,7 +147,8 @@ fun <T> ConnectedSingleChoiceButtonGroup(
                         }
                         ToggleButton(
                             checked = isSelected,
-                            onCheckedChange = { if (it) onSelect(option) },
+                            onCheckedChange = { if (it || notifyOnReselect) onSelect(option) },
+                            enabled = enabled,
                             modifier = sizeModifier
                                 .animateWidth(
                                     interactionSource = source,
@@ -159,6 +171,8 @@ fun <T> ConnectedSingleChoiceButtonGroup(
                                 null
                             },
                             shapes = shapes,
+                            colors = colors,
+                            contentPadding = padding,
                             interactionSource = source,
                         ) {
                             if (stacked) {
@@ -191,6 +205,7 @@ fun <T> ConnectedSingleChoiceButtonGroup(
                 menuContent = { menu ->
                     DropdownMenuItem(
                         text = { Text(optionLabel) },
+                        enabled = enabled,
                         onClick = {
                             onSelect(option)
                             menu.dismiss()
