@@ -138,6 +138,11 @@
     <string name="play_file">Open video file to play</string>
     <string name="play_url">Enter video url to play</string>
     <string name="default_name">Default</string>
+    <string name="typography">Typography</string>
+    <string name="typography_app_font">App font</string>
+    <string name="typography_description">Choose the font used throughout Next Player.</string>
+    <string name="typography_expressive">Expressive</string>
+    <string name="typography_expressive_unavailable">Expressive typography requires Android 8.0 or later.</string>
     <string name="monospace">Monospace</string>
     <string name="sans_serif">Sans Serif</string>
     <string name="serif">Serif</string>

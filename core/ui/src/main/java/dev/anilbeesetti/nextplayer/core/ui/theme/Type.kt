@@ -6,11 +6,19 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
 
 private val MaterialTypography = Typography()
 
-val Typography = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+fun supportsExpressiveTypography(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+
+fun typographyFor(style: TypographyStyle): Typography = when (style) {
+    TypographyStyle.DEFAULT -> MaterialTypography
+    TypographyStyle.EXPRESSIVE -> ExpressiveTypography
+}
+
+private val ExpressiveTypography = if (supportsExpressiveTypography()) {
     val googleSansFlex = FontFamily(
         listOf(
             FontWeight.Normal,

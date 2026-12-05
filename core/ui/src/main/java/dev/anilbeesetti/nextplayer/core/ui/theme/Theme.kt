@@ -11,6 +11,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 
 private val lightScheme = lightColorScheme(
     primary = primaryLight,
@@ -245,6 +246,7 @@ fun NextPlayerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     highContrastDarkTheme: Boolean = false,
     dynamicColor: Boolean = true,
+    typographyStyle: TypographyStyle = TypographyStyle.EXPRESSIVE,
     content: @Composable () -> Unit,
 ) {
     val colorScheme = when {
@@ -290,7 +292,7 @@ fun NextPlayerTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = Typography,
+        typography = typographyFor(typographyStyle),
         motionScheme = MotionScheme.expressive(),
         content = content,
     )

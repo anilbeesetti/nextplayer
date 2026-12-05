@@ -62,6 +62,7 @@ import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.common.service.system.SystemService
 import dev.anilbeesetti.nextplayer.core.media.services.MediaOperationsService
 import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
+import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalTopLevelBottomBarVisibleSetter
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalTopLevelFabSetter
@@ -148,6 +149,7 @@ class MainActivity : FragmentActivity() {
                 darkTheme = shouldUseDarkTheme,
                 highContrastDarkTheme = shouldUseHighContrastDarkTheme(state = state),
                 dynamicColor = shouldUseDynamicTheming(state = state),
+                typographyStyle = typographyStyle(state),
             ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -385,4 +387,9 @@ fun shouldUseHighContrastDarkTheme(state: MainActivityUiState): Boolean = when (
 fun shouldUseDynamicTheming(state: MainActivityUiState): Boolean = when (state) {
     MainActivityUiState.Loading -> false
     is MainActivityUiState.Success -> state.preferences.useDynamicColors
+}
+
+internal fun typographyStyle(state: MainActivityUiState): TypographyStyle = when (state) {
+    MainActivityUiState.Loading -> TypographyStyle.EXPRESSIVE
+    is MainActivityUiState.Success -> state.preferences.typographyStyle
 }

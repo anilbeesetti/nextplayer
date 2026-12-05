@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
+import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,6 +43,12 @@ class AppearancePreferencesViewModel(
             is AppearancePreferencesEvent.NavigateUp -> output.navigateUp()
 
             is AppearancePreferencesEvent.UpdateThemeConfig -> updateThemeConfig(action.themeConfig)
+
+            is AppearancePreferencesEvent.UpdateTypographyStyle -> viewModelScope.launch {
+                preferencesRepository.updateApplicationPreferences {
+                    it.copy(typographyStyle = action.style)
+                }
+            }
 
             is AppearancePreferencesEvent.ToggleUseDynamicColors -> toggleUseDynamicColors()
 
@@ -84,6 +91,7 @@ sealed interface AppearancePreferencesEvent {
     data object NavigateUp : AppearancePreferencesEvent
 
     data class UpdateThemeConfig(val themeConfig: ThemeConfig) : AppearancePreferencesEvent
+    data class UpdateTypographyStyle(val style: TypographyStyle) : AppearancePreferencesEvent
     data object ToggleUseDynamicColors : AppearancePreferencesEvent
     data object ToggleUseHighContrastDarkTheme : AppearancePreferencesEvent
 }

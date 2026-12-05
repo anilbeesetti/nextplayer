@@ -61,6 +61,7 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.shouldUseDarkTheme
 import dev.anilbeesetti.nextplayer.shouldUseDynamicTheming
 import dev.anilbeesetti.nextplayer.shouldUseHighContrastDarkTheme
+import dev.anilbeesetti.nextplayer.typographyStyle
 import java.io.BufferedReader
 import java.io.File
 import java.io.InputStreamReader
@@ -109,6 +110,7 @@ class CrashActivity : ComponentActivity() {
                 darkTheme = shouldUseDarkTheme,
                 highContrastDarkTheme = shouldUseHighContrastDarkTheme(state = state),
                 dynamicColor = shouldUseDynamicTheming(state = state),
+                typographyStyle = typographyStyle(state),
             ) {
                 val clipboard = LocalClipboard.current
                 CrashScreen(

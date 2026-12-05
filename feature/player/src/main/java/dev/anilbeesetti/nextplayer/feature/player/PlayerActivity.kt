@@ -252,6 +252,7 @@ class PlayerActivity : ComponentActivity() {
                 NextPlayerTheme(
                     darkTheme = true,
                     dynamicColor = preferences.useDynamicColors,
+                    typographyStyle = preferences.typographyStyle,
                 ) {
                     MediaPlayerScreen(
                         viewModel = viewModel,

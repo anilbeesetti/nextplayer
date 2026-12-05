@@ -147,6 +147,12 @@ private fun AppearancePreferencesScreenContent(
                     )
                 }
             }
+            ListSectionTitle(text = stringResource(R.string.typography))
+            TypographyPreference(
+                selectedStyle = state.preferences.typographyStyle,
+                onSelect = { onAction(AppearancePreferencesEvent.UpdateTypographyStyle(it)) },
+            )
+            Spacer(Modifier.height(16.dp))
         }
     }
 }

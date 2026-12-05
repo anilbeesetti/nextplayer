@@ -4,6 +4,7 @@ import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
 import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonObject
@@ -21,7 +22,10 @@ class SettingsBackupCodecTest {
             "UTF-16",
         ),
     )
-    private val application = ApplicationPreferences(useHighContrastDarkTheme = true)
+    private val application = ApplicationPreferences(
+        useHighContrastDarkTheme = true,
+        typographyStyle = TypographyStyle.DEFAULT,
+    )
     private val player = PlayerPreferences(
         autoplay = false,
         defaultPlaybackSpeed = 1.5f,
@@ -54,11 +58,16 @@ class SettingsBackupCodecTest {
 
     @Test
     fun allSettingsRoundTrip() {
-        val restored = decode(
-            codec.encode(
-                application,
-                player,
+        val restored = codec.decode(
+            content = codec.parse(
+                codec.encode(
+                    application,
+                    player,
+                ),
             ),
+            applicationPreferences = ApplicationPreferences(),
+            playerPreferences = PlayerPreferences(),
+            networkConnections = emptyList(),
         )
 
         assertEquals(
