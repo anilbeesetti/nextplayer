@@ -52,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -246,20 +247,16 @@ fun MediaLayoutAndSortSettings(
     dateLabel: Int = R.string.date,
 ) {
     QuickSettingsSectionTitle(text = stringResource(R.string.media_layout))
-    ConnectedSingleChoiceButtonGroup(
+    QuickSettingsChoiceList(
         options = MediaLayoutMode.entries,
         selectedOption = layoutMode,
         onSelect = onLayoutModeChange,
-        label = { mode ->
-            stringResource(
-                id = if (mode == MediaLayoutMode.LIST) {
-                    R.string.list
-                } else {
-                    R.string.grid
-                },
-            )
-        },
-    )
+    ) { mode ->
+        when (mode) {
+            MediaLayoutMode.LIST -> R.string.list to NextIcons.ListLayout
+            MediaLayoutMode.GRID -> R.string.grid to NextIcons.GridLayout
+        }
+    }
     HorizontalDivider(modifier = Modifier.padding(top = 16.dp))
     QuickSettingsSectionTitle(text = stringResource(R.string.sort))
     val ascending = sort.order == Sort.Order.ASCENDING
@@ -327,29 +324,47 @@ fun MediaLayoutAndSortSettings(
         }
     }
     Spacer(modifier = Modifier.height(14.dp))
+    QuickSettingsChoiceList(
+        options = sortOptions,
+        selectedOption = sort.by,
+        onSelect = { onSortChange(sort.copy(by = it)) },
+    ) { by ->
+        when (by) {
+            Sort.By.TITLE -> R.string.title to NextIcons.Title
+            Sort.By.LENGTH -> R.string.duration to NextIcons.Length
+            Sort.By.DATE -> dateLabel to NextIcons.Calendar
+            Sort.By.SIZE -> R.string.size to NextIcons.Size
+            Sort.By.PATH -> R.string.location to NextIcons.Location
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun <T> QuickSettingsChoiceList(
+    options: List<T>,
+    selectedOption: T,
+    onSelect: (T) -> Unit,
+    optionDetails: (T) -> Pair<Int, ImageVector>,
+) {
+    val colors = MaterialTheme.colorScheme
+    val optionColors = ListItemDefaults.segmentedColors(
+        containerColor = colors.surface,
+        selectedContainerColor = colors.primaryContainer,
+        selectedContentColor = colors.onPrimaryContainer,
+    )
     Column(
         modifier = Modifier.fillMaxWidth().selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
     ) {
-        val optionColors = ListItemDefaults.segmentedColors(
-            containerColor = colors.surface,
-            selectedContainerColor = colors.primaryContainer,
-            selectedContentColor = colors.onPrimaryContainer,
-        )
-        sortOptions.forEachIndexed { index, by ->
-            val selected = sort.by == by
-            val (label, icon) = when (by) {
-                Sort.By.TITLE -> R.string.title to NextIcons.Title
-                Sort.By.LENGTH -> R.string.duration to NextIcons.Length
-                Sort.By.DATE -> dateLabel to NextIcons.Calendar
-                Sort.By.SIZE -> R.string.size to NextIcons.Size
-                Sort.By.PATH -> R.string.location to NextIcons.Location
-            }
+        options.forEachIndexed { index, option ->
+            val selected = selectedOption == option
+            val (label, icon) = optionDetails(option)
             NextSegmentedListItem(
                 modifier = Modifier.semantics { role = Role.RadioButton },
                 selected = selected,
                 isFirstItem = index == 0,
-                isLastItem = index == sortOptions.lastIndex,
+                isLastItem = index == options.lastIndex,
                 colors = optionColors,
                 contentPadding = PaddingValues(
                     horizontal = 20.dp,
@@ -367,7 +382,7 @@ fun MediaLayoutAndSortSettings(
                         onClick = null,
                     )
                 },
-                onClick = { onSortChange(sort.copy(by = by)) },
+                onClick = { onSelect(option) },
                 content = { Text(text = stringResource(label)) },
             )
         }
