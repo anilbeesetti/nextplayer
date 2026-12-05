@@ -216,7 +216,9 @@ internal fun HistoryScreenContent(state: HistoryUiState, onAction: (HistoryActio
                                     video = video,
                                     isRecentlyPlayedVideo = false,
                                     preferences = state.preferences,
-                                    selected = selectionManager.isVideoSelected(video = video),
+                                    selectionNumber = selectionManager.selectionNumber(
+                                        video.uriString,
+                                    ),
                                     isFirstItem = index == 0,
                                     isLastItem = index == history.value.lastIndex,
                                     onClick = {

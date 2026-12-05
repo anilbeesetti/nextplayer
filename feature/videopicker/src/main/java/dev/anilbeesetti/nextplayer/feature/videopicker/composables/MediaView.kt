@@ -136,8 +136,8 @@ fun MediaView(
                 key = { _, folder -> folder.path },
                 span = { _, _ -> GridItemSpan(currentLineSpan = singleFolderSpan) },
             ) { index, folder ->
-                val selected by remember(selectionManager) {
-                    derivedStateOf { selectionManager.isFolderSelected(folder = folder) }
+                val selectionNumber by remember(selectionManager) {
+                    derivedStateOf { selectionManager.selectionNumber(folder.path) }
                 }
                 FolderItem(
                     folder = folder,
@@ -147,7 +147,7 @@ fun MediaView(
                         state = focusState,
                         folder.path,
                     ),
-                    selected = selected,
+                    selectionNumber = selectionNumber,
                     isFirstItem = index == 0,
                     isLastItem = index == mediaHolder.folders.lastIndex,
                     onClick = {
@@ -187,8 +187,8 @@ fun MediaView(
                 key = { _, video -> video.uriString },
                 span = { _, _ -> GridItemSpan(currentLineSpan = singleVideoSpan) },
             ) { index, video ->
-                val selected by remember(selectionManager) {
-                    derivedStateOf { selectionManager.isVideoSelected(video = video) }
+                val selectionNumber by remember(selectionManager) {
+                    derivedStateOf { selectionManager.selectionNumber(video.uriString) }
                 }
                 VideoItem(
                     video = video,
@@ -200,7 +200,7 @@ fun MediaView(
                     ),
                     isFirstItem = index == 0,
                     isLastItem = index == mediaHolder.videos.lastIndex,
-                    selected = selected,
+                    selectionNumber = selectionNumber,
                     onClick = {
                         if (selectionManager.isInSelectionMode) {
                             haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)

@@ -1,6 +1,10 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -43,6 +47,7 @@ fun NextSegmentedListItem(
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
     interactionSource: MutableInteractionSource? = null,
+    animateSelection: Boolean = false,
 ) {
     val overrideShape = MaterialTheme.shapes.large
 
@@ -53,16 +58,70 @@ fun NextSegmentedListItem(
         label = "focusScale",
     )
 
+    val itemShapes = remember(
+        isFirstItem,
+        isLastItem,
+        shapes,
+    ) {
+        val defaultBaseShape = shapes.shape
+        if (defaultBaseShape is CornerBasedShape) {
+            shapes.copy(
+                shape = defaultBaseShape.copy(
+                    topStart =
+                        overrideShape.topStart.takeIf { isFirstItem }
+                            ?: defaultBaseShape.topStart,
+                    topEnd =
+                        overrideShape.topEnd.takeIf { isFirstItem } ?: defaultBaseShape.topEnd,
+                    bottomStart =
+                        overrideShape.bottomStart.takeIf { isLastItem }
+                            ?: defaultBaseShape.bottomStart,
+                    bottomEnd =
+                        overrideShape.bottomEnd.takeIf { isLastItem }
+                            ?: defaultBaseShape.bottomEnd,
+                ),
+            )
+        } else {
+            shapes
+        }
+    }
+
+    val selectionScale = if (animateSelection) {
+        animateFloatAsState(
+            targetValue = if (selected) 0.98f else 1f,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessLow,
+            ),
+            label = "Media selection scale",
+        ).value
+    } else {
+        1f
+    }
+    val selectionBorderWidth = if (animateSelection) {
+        animateDpAsState(
+            targetValue = if (selected) 2.5.dp else 0.dp,
+            animationSpec = tween(250),
+            label = "Media selection outline",
+        ).value
+    } else {
+        0.dp
+    }
+    val borderWidth = if (isFocused) {
+        selectionBorderWidth.coerceAtLeast(2.dp)
+    } else {
+        selectionBorderWidth
+    }
+
     SegmentedListItem(
         modifier = modifier
             .zIndex(zIndex = if (isFocused) 1f else 0f)
-            .scale(scale = focusScale)
+            .scale(scale = focusScale * selectionScale)
             .then(
-                other = if (isFocused) {
+                other = if (borderWidth > 0.dp) {
                     Modifier.border(
-                        width = 2.dp,
+                        width = borderWidth,
                         color = MaterialTheme.colorScheme.primary,
-                        shape = overrideShape,
+                        shape = if (animateSelection) itemShapes.shape else overrideShape,
                     )
                 } else {
                     Modifier
@@ -73,31 +132,16 @@ fun NextSegmentedListItem(
         onLongClick = onLongClick,
         enabled = enabled,
         verticalAlignment = Alignment.CenterVertically,
-        shapes = remember(
-            isFirstItem,
-            isLastItem,
-            shapes,
-        ) {
-            val defaultBaseShape = shapes.shape
-            if (defaultBaseShape is CornerBasedShape) {
-                shapes.copy(
-                    shape = defaultBaseShape.copy(
-                        topStart =
-                            overrideShape.topStart.takeIf { isFirstItem }
-                                ?: defaultBaseShape.topStart,
-                        topEnd =
-                            overrideShape.topEnd.takeIf { isFirstItem } ?: defaultBaseShape.topEnd,
-                        bottomStart =
-                            overrideShape.bottomStart.takeIf { isLastItem }
-                                ?: defaultBaseShape.bottomStart,
-                        bottomEnd =
-                            overrideShape.bottomEnd.takeIf { isLastItem }
-                                ?: defaultBaseShape.bottomEnd,
-                    ),
-                )
-            } else {
-                shapes
-            }
+        shapes = if (animateSelection) {
+            // Keep the animated outline on the same contour as the item.
+            itemShapes.copy(
+                selectedShape = itemShapes.shape,
+                pressedShape = itemShapes.shape,
+                focusedShape = itemShapes.shape,
+                hoveredShape = itemShapes.shape,
+            )
+        } else {
+            itemShapes
         },
         colors = colors,
         contentPadding = contentPadding,

@@ -56,7 +56,7 @@ fun FolderItem(
     modifier: Modifier = Modifier,
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
-    selected: Boolean = false,
+    selectionNumber: Int? = null,
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -68,7 +68,7 @@ fun FolderItem(
             modifier = modifier,
             isFirstItem = isFirstItem,
             isLastItem = isLastItem,
-            selected = selected,
+            selectionNumber = selectionNumber,
             onClick = onClick,
             onLongClick = onLongClick,
         )
@@ -80,7 +80,7 @@ fun FolderItem(
             modifier = modifier,
             isFirstItem = isFirstItem,
             isLastItem = isLastItem,
-            selected = selected,
+            selectionNumber = selectionNumber,
             onClick = onClick,
             onLongClick = onLongClick,
         )
@@ -99,13 +99,14 @@ private fun FolderListItem(
     modifier: Modifier = Modifier,
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
-    selected: Boolean = false,
+    selectionNumber: Int? = null,
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
     NextSegmentedListItem(
         modifier = modifier,
-        selected = selected,
+        selected = selectionNumber != null,
+        animateSelection = true,
         contentPadding = PaddingValues(8.dp),
         colors = ListItemDefaults.segmentedColors(
             contentColor = if (isRecentlyPlayedFolder && preferences.markLastPlayedMedia) {
@@ -120,7 +121,9 @@ private fun FolderListItem(
             } else {
                 ListItemDefaults.colors().supportingContentColor
             },
-            selectedContainerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f),
+            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+            selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedSupportingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ),
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
@@ -162,6 +165,7 @@ private fun FolderListItem(
                         modifier = Modifier.align(Alignment.TopEnd),
                     )
                 }
+                MediaSelectionOverlay(selectionNumber)
             }
         },
         content = {
@@ -227,13 +231,14 @@ private fun FolderGridItem(
     modifier: Modifier = Modifier,
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
-    selected: Boolean = false,
+    selectionNumber: Int? = null,
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
     NextSegmentedListItem(
         modifier = modifier.width(IntrinsicSize.Min),
-        selected = selected,
+        selected = selectionNumber != null,
+        animateSelection = true,
         contentPadding = PaddingValues(8.dp),
         colors = ListItemDefaults.segmentedColors(
             contentColor = if (isRecentlyPlayedFolder && preferences.markLastPlayedMedia) {
@@ -248,7 +253,9 @@ private fun FolderGridItem(
             } else {
                 ListItemDefaults.colors().supportingContentColor
             },
-            selectedContainerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f),
+            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+            selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedSupportingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ),
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
@@ -297,6 +304,7 @@ private fun FolderGridItem(
                                 .offset(x = 4.dp),
                         )
                     }
+                    MediaSelectionOverlay(selectionNumber)
                 }
 
                 Column(

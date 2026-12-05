@@ -574,7 +574,6 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                             items = state.hiddenVideos,
                             key = { _, video -> video.uriString },
                         ) { _, video ->
-                            val selected = selectionManager.isVideoSelected(video = video)
                             VideoItem(
                                 modifier = Modifier
                                     .padding(2.dp)
@@ -585,7 +584,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                                 video = video,
                                 isRecentlyPlayedVideo = false,
                                 preferences = state.preferences,
-                                selected = selected,
+                                selectionNumber = selectionManager.selectionNumber(video.uriString),
                                 onClick = {
                                     if (selectionManager.isInSelectionMode) {
                                         selectionManager.toggleVideoSelection(video = video)

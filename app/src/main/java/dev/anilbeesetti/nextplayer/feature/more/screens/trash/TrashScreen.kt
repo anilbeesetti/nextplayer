@@ -153,7 +153,9 @@ internal fun TrashScreenContent(state: TrashUiState, onAction: (TrashAction) -> 
                                 video = video,
                                 isRecentlyPlayedVideo = false,
                                 preferences = state.preferences,
-                                selected = selectionManager.isVideoSelected(video = video),
+                                selectionNumber = selectionManager.selectionNumber(
+                                    video.uriString,
+                                ),
                                 isFirstItem = index == 0,
                                 isLastItem = index == videos.value.lastIndex,
                                 onClick = {

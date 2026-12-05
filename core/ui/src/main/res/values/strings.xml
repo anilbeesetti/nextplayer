@@ -324,6 +324,8 @@
     <string name="brightness_gesture_description">Adjust brightness by swiping vertically</string>
     <string name="pan_gesture">Pan gesture</string>
     <string name="pan_gesture_description">Zoom and pan the video</string>
+    <string name="selection_number" translatable="false">%1$d</string>
+    <string name="selection_position">Selection position %1$d</string>
     <string name="selection_count">%1$s / %2$d</string>
     <string name="m_n_selected">%1$d / %2$d Selected</string>
     <string name="selection_all">All</string>

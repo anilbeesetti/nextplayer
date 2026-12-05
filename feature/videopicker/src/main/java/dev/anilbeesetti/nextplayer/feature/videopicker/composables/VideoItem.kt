@@ -65,7 +65,7 @@ fun VideoItem(
     modifier: Modifier = Modifier,
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
-    selected: Boolean = false,
+    selectionNumber: Int? = null,
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -77,7 +77,7 @@ fun VideoItem(
             modifier = modifier,
             isFirstItem = isFirstItem,
             isLastItem = isLastItem,
-            selected = selected,
+            selectionNumber = selectionNumber,
             onClick = onClick,
             onLongClick = onLongClick,
         )
@@ -89,7 +89,7 @@ fun VideoItem(
             modifier = modifier,
             isFirstItem = isFirstItem,
             isLastItem = isLastItem,
-            selected = selected,
+            selectionNumber = selectionNumber,
             onClick = onClick,
             onLongClick = onLongClick,
         )
@@ -108,7 +108,7 @@ fun VideoListItem(
     modifier: Modifier = Modifier,
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
-    selected: Boolean = false,
+    selectionNumber: Int? = null,
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -120,7 +120,8 @@ fun VideoListItem(
 
     NextSegmentedListItem(
         modifier = modifier,
-        selected = selected,
+        selected = selectionNumber != null,
+        animateSelection = true,
         contentPadding = PaddingValues(8.dp),
         colors = ListItemDefaults.segmentedColors(
             contentColor = if (isRecentlyPlayedVideo && preferences.markLastPlayedMedia) {
@@ -133,7 +134,9 @@ fun VideoListItem(
             } else {
                 ListItemDefaults.colors().supportingContentColor
             },
-            selectedContainerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f),
+            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+            selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedSupportingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ),
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
@@ -143,6 +146,7 @@ fun VideoListItem(
             ThumbnailView(
                 video = video,
                 preferences = preferences,
+                selectionNumber = selectionNumber,
                 modifier = Modifier
                     .width(
                         width = min(
@@ -210,13 +214,14 @@ fun VideoGridItem(
     textStyle: TextStyle = MaterialTheme.typography.titleMedium,
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
-    selected: Boolean = false,
+    selectionNumber: Int? = null,
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
     NextSegmentedListItem(
         modifier = modifier.width(IntrinsicSize.Min),
-        selected = selected,
+        selected = selectionNumber != null,
+        animateSelection = true,
         contentPadding = PaddingValues(8.dp),
         colors = ListItemDefaults.segmentedColors(
             contentColor = if (isRecentlyPlayedVideo && preferences.markLastPlayedMedia) {
@@ -229,7 +234,9 @@ fun VideoGridItem(
             } else {
                 ListItemDefaults.colors().supportingContentColor
             },
-            selectedContainerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f),
+            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+            selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedSupportingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ),
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
@@ -243,6 +250,7 @@ fun VideoGridItem(
                 ThumbnailView(
                     video = video,
                     preferences = preferences,
+                    selectionNumber = selectionNumber,
                 )
                 Text(
                     text = if (preferences.showExtensionField) {
@@ -254,11 +262,6 @@ fun VideoGridItem(
                     style = textStyle.copy(lineBreak = LineBreak.Heading),
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
-                    color = if (isRecentlyPlayedVideo && preferences.markLastPlayedMedia) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        ListItemDefaults.colors().contentColor
-                    },
                 )
             }
         },
@@ -283,6 +286,7 @@ private fun ThumbnailView(
     modifier: Modifier = Modifier,
     video: Video,
     preferences: ApplicationPreferences,
+    selectionNumber: Int?,
 ) {
     val context = LocalContext.current
     val isLocalVideo = remember(video.uriString) { video.isLocalUri() }
@@ -370,6 +374,7 @@ private fun ThumbnailView(
                 )
             }
         }
+        MediaSelectionOverlay(selectionNumber)
     }
 }
 

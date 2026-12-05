@@ -11,6 +11,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -107,6 +109,52 @@ class SearchScreenTest {
             firstWidth,
             secondCount.fetchSemanticsNode().boundsInRoot.width,
         )
+    }
+
+    @Test
+    fun selectionNumbersFollowTapOrderAndCloseGaps() {
+        val first = video(1)
+        val second = video(2)
+        composeRule.setContent {
+            NextPlayerTheme {
+                SearchScreenContent(
+                    state = SearchUiState(
+                        query = "Movie",
+                        searchResults = SearchResults(
+                            videos = listOf(
+                                first,
+                                second,
+                            ),
+                        ),
+                    ),
+                    onAction = {},
+                )
+            }
+        }
+
+        val firstRow = hasText(first.displayName)
+        val secondRow = hasText(second.displayName)
+        val positionOne = hasContentDescription(
+            composeRule.activity.getString(
+                R.string.selection_position,
+                1,
+            ),
+        )
+        val positionTwo = hasContentDescription(
+            composeRule.activity.getString(
+                R.string.selection_position,
+                2,
+            ),
+        )
+
+        composeRule.onNode(secondRow).performTouchInput { longClick() }
+        composeRule.onNode(firstRow).performClick()
+        composeRule.onNode(secondRow and positionOne).assertIsDisplayed()
+        composeRule.onNode(firstRow and positionTwo).assertIsDisplayed()
+
+        composeRule.onNode(secondRow).performClick()
+        composeRule.onNode(firstRow and positionOne).assertIsDisplayed()
+        composeRule.onNode(positionTwo).assertDoesNotExist()
     }
 
     @Test

@@ -92,13 +92,18 @@ class SelectionManager(
         selectionItems = emptySet()
     }
 
-    fun isFolderSelected(folder: Folder): Boolean = selectionItems.find {
-        it.id == folder.path
-    } != null
+    private val selectionNumbers by derivedStateOf {
+        buildMap {
+            selectionItems.forEachIndexed { index, item ->
+                put(
+                    item.id,
+                    index + 1,
+                )
+            }
+        }
+    }
 
-    fun isVideoSelected(video: Video): Boolean = selectionItems.find {
-        it.id == video.uriString
-    } != null
+    fun selectionNumber(id: String): Int? = selectionNumbers[id]
 
     companion object {
         @Suppress("UNCHECKED_CAST")
