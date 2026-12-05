@@ -608,4 +608,7 @@
     <string name="playback_stats_hz">%1$d Hz</string>
     <string name="playback_stats_seconds">%1$.1f s</string>
     <string name="remove_from_history">Usuń z historii</string>
+    <string name="hdr">HDR</string>
+    <string name="sdr">SDR</string>
+    <string name="hdr_playback">Odtwarzanie w trybie HDR</string>
 </resources>
