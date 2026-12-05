@@ -1,5 +1,8 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -25,6 +28,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +39,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -77,7 +82,10 @@ fun MediaQuickSettingsSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(
+    ExperimentalFoundationApi::class,
+    ExperimentalMaterial3Api::class,
+)
 @Composable
 fun QuickSettingsSheet(
     onDismiss: () -> Unit,
@@ -92,7 +100,25 @@ fun QuickSettingsSheet(
         ),
     )
     val sheetColor = BottomSheetDefaults.ContainerColor
-    val footerFadeHeight = 24.dp
+    val footerFadeHeight = 40.dp
+    val footerFadePx = with(LocalDensity.current) { footerFadeHeight.toPx() }
+    val defaultBringIntoView = LocalBringIntoViewSpec.current
+    val verticalBringIntoView = remember(
+        defaultBringIntoView,
+        footerFadePx,
+    ) {
+        object : BringIntoViewSpec {
+            override fun calculateScrollDistance(
+                offset: Float,
+                size: Float,
+                containerSize: Float,
+            ): Float = defaultBringIntoView.calculateScrollDistance(
+                offset = offset,
+                size = size,
+                containerSize = (containerSize - footerFadePx).coerceAtLeast(size),
+            )
+        }
+    }
     val actionShapes = ButtonDefaults.shapes()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -101,57 +127,72 @@ fun QuickSettingsSheet(
         containerColor = sheetColor,
         contentWindowInsets = { WindowInsets.safeDrawing },
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = stringResource(R.string.quick_settings),
                 style = MaterialTheme.typography.titleLargeEmphasized,
                 modifier = Modifier
-                    .padding(bottom = 12.dp)
+                    .padding(
+                        start = 24.dp,
+                        end = 24.dp,
+                        bottom = 12.dp,
+                    )
                     .semantics { heading() },
             )
-            HorizontalDivider()
-            Column(
-                modifier = Modifier
-                    .weight(
-                        weight = 1f,
-                        fill = false,
-                    )
-                    .verticalScroll(state = rememberScrollState())
-                    .padding(bottom = footerFadeHeight),
-                content = content,
-            )
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 24.dp))
+            CompositionLocalProvider(LocalBringIntoViewSpec provides verticalBringIntoView) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(
+                            weight = 1f,
+                            fill = false,
+                        )
+                        .drawWithCache {
+                            val fadeHeight = footerFadeHeight.toPx().coerceAtMost(size.height)
+                            val fadeTop = size.height - fadeHeight
+                            val footerFade = Brush.verticalGradient(
+                                colors = listOf(
+                                    sheetColor.copy(alpha = 0f),
+                                    sheetColor,
+                                ),
+                                startY = fadeTop,
+                                endY = size.height,
+                            )
+                            onDrawWithContent {
+                                drawContent()
+                                drawRect(
+                                    brush = footerFade,
+                                    topLeft = Offset(
+                                        x = 0f,
+                                        y = fadeTop,
+                                    ),
+                                    size = Size(
+                                        width = size.width,
+                                        height = fadeHeight,
+                                    ),
+                                )
+                            }
+                        }
+                        .verticalScroll(state = rememberScrollState())
+                        .padding(
+                            start = 24.dp,
+                            end = 24.dp,
+                            bottom = footerFadeHeight,
+                        ),
+                ) {
+                    CompositionLocalProvider(LocalBringIntoViewSpec provides defaultBringIntoView) {
+                        content()
+                    }
+                }
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .drawWithCache {
-                        val fadeHeight = footerFadeHeight.toPx()
-                        val fade = Brush.verticalGradient(
-                            colors = listOf(
-                                sheetColor.copy(alpha = 0f),
-                                sheetColor,
-                            ),
-                            startY = -fadeHeight,
-                            endY = 0f,
-                        )
-                        onDrawBehind {
-                            drawRect(
-                                brush = fade,
-                                topLeft = Offset(
-                                    x = 0f,
-                                    y = -fadeHeight,
-                                ),
-                                size = Size(
-                                    width = size.width,
-                                    height = size.height + fadeHeight,
-                                ),
-                            )
-                        }
-                    }
-                    .padding(vertical = 8.dp),
+                    .padding(
+                        horizontal = 24.dp,
+                        vertical = 8.dp,
+                    ),
                 horizontalArrangement = Arrangement.spacedBy(
                     space = 8.dp,
                     alignment = Alignment.End,
