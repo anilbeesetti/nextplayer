@@ -389,7 +389,7 @@ fun QuickSettingsSectionTitle(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.headlineSmall,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         modifier = Modifier
             .padding(
                 top = 24.dp,
