@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -19,13 +20,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -113,12 +114,22 @@ internal fun PlaylistVideoPicker(
                     key = Video::uriString,
                 ) { video ->
                     val checked = video.uriString in selected
+                    val shape = MaterialTheme.shapes.small
+                    val colors = MaterialTheme.colorScheme
+                    val background by animateColorAsState(
+                        targetValue = if (checked) {
+                            colors.tertiaryContainer
+                        } else {
+                            colors.surfaceContainerLowest
+                        },
+                        label = "Video selection background",
+                    )
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .tvFocusRing(shape = CircleShape)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                            .tvFocusRing(shape = shape)
+                            .clip(shape)
+                            .background(background)
                             .toggleable(
                                 value = checked,
                                 enabled = enabled,
@@ -139,13 +150,22 @@ internal fun PlaylistVideoPicker(
                         Column {
                             Text(
                                 text = video.displayName,
+                                color = if (checked) {
+                                    colors.onTertiaryContainer
+                                } else {
+                                    colors.onSurface
+                                },
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = Utils.formatDurationMillis(video.duration),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (checked) {
+                                    colors.onTertiaryContainer
+                                } else {
+                                    colors.onSurfaceVariant
+                                },
                             )
                         }
                     }
