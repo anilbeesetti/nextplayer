@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -358,6 +358,7 @@ private fun MediaPickerListActions(
     isTv: Boolean,
 ) {
     val colors = MaterialTheme.colorScheme
+    val buttonHeight = 42.dp
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -378,7 +379,7 @@ private fun MediaPickerListActions(
                 fill = false,
             )
                 .tvFocusRing(isTv = isTv)
-                .heightIn(min = 48.dp),
+                .height(buttonHeight),
             shape = CircleShape,
             colors = ButtonDefaults.filledTonalButtonColors(
                 containerColor = colors.tertiaryContainer,
@@ -387,7 +388,7 @@ private fun MediaPickerListActions(
             elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
             contentPadding = PaddingValues(
                 horizontal = 16.dp,
-                vertical = 8.dp,
+                vertical = 4.dp,
             ),
         ) {
             Icon(
@@ -405,7 +406,7 @@ private fun MediaPickerListActions(
             modifier = Modifier.focusRequester(quickSettingsFocusRequester)
                 .then(focusModifier)
                 .tvFocusRing(isTv = isTv)
-                .size(48.dp),
+                .size(buttonHeight),
         ) {
             Icon(
                 imageVector = NextIcons.Sort,
