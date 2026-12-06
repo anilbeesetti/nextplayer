@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.common.Utils
 import dev.anilbeesetti.nextplayer.core.model.Video
@@ -40,6 +41,7 @@ internal fun PlaylistVideoPicker(
     searchState: TextFieldState,
     enabled: Boolean,
     error: String?,
+    bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
     val query = searchState.text.toString().trim()
@@ -89,8 +91,10 @@ internal fun PlaylistVideoPicker(
                 modifier = Modifier.weight(1f),
                 state = listState,
                 contentPadding = PaddingValues(
-                    horizontal = 16.dp,
-                    vertical = 8.dp,
+                    start = 16.dp,
+                    top = 8.dp,
+                    end = 16.dp,
+                    bottom = bottomContentPadding,
                 ),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {

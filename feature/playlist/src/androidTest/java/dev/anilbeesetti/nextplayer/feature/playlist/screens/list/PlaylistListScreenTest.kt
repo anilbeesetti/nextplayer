@@ -108,7 +108,7 @@ class PlaylistListScreenTest {
         composeRule.onNodeWithContentDescription(label = "Navigate up").performClick()
         composeRule.onNodeWithText(text = "Movies").assertIsDisplayed()
         composeRule.onNodeWithText(text = "Next").performClick()
-        composeRule.onNodeWithContentDescription(label = "Create").performClick()
+        composeRule.onNodeWithText(text = "Create").performClick()
 
         assertEquals(
             listOf(

@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -33,11 +32,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -237,12 +234,26 @@ fun CreatePlaylistScreen(
                 )
             },
             floatingActionButton = {
-                if (!pickingVideos && !keyboardVisible) {
+                if (!keyboardVisible) {
                     val colors = MaterialTheme.colorScheme
                     Button(
-                        onClick = advance,
+                        onClick = {
+                            if (pickingVideos) {
+                                onCreate(
+                                    name.trim(),
+                                    artwork,
+                                    selectedUris.toList(),
+                                )
+                            } else {
+                                advance()
+                            }
+                        },
                         enabled = canSubmit,
                         modifier = Modifier.padding(end = 8.dp).heightIn(min = 56.dp).tvFocusRing(),
+                        elevation = ButtonDefaults.buttonElevation(
+                            defaultElevation = 3.dp,
+                            disabledElevation = 2.dp,
+                        ),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.tertiaryContainer,
                             contentColor = colors.onTertiaryContainer,
@@ -251,56 +262,33 @@ fun CreatePlaylistScreen(
                         ),
                     ) {
                         Icon(
-                            NextIcons.ArrowForward,
+                            imageVector = if (pickingVideos) {
+                                NextIcons.Check
+                            } else {
+                                NextIcons.ArrowForward
+                            },
                             contentDescription = null,
                         )
                         Text(
-                            text = stringResource(R.string.playlist_next),
+                            text = stringResource(
+                                when {
+                                    isSaving -> R.string.saving_playlist
+                                    pickingVideos -> R.string.create
+                                    else -> R.string.playlist_next
+                                },
+                            ),
                             modifier = Modifier.padding(start = 8.dp),
                         )
                     }
                 }
             },
-            bottomBar = {
-                if (pickingVideos) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(
-                                horizontal = 24.dp,
-                                vertical = 8.dp,
-                            ),
-                        horizontalArrangement = Arrangement.End,
-                    ) {
-                        val colors = MaterialTheme.colorScheme
-                        FilledIconButton(
-                            onClick = {
-                                onCreate(
-                                    name.trim(),
-                                    artwork,
-                                    selectedUris.toList(),
-                                )
-                            },
-                            enabled = canSubmit,
-                            modifier = Modifier.size(56.dp).tvFocusRing(),
-                            shape = MaterialTheme.shapes.large,
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = colors.tertiaryContainer,
-                                contentColor = colors.onTertiaryContainer,
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = NextIcons.Check,
-                                contentDescription = stringResource(
-                                    if (isSaving) R.string.saving_playlist else R.string.create,
-                                ),
-                            )
-                        }
-                    }
-                }
-            },
         ) { padding ->
-            val contentPadding = if (pickingVideos) padding else padding.copy(bottom = 0.dp)
+            val contentPadding = padding.copy(bottom = 0.dp)
+            val bottomScrollPadding = if (keyboardVisible) {
+                4.dp
+            } else {
+                80.dp + padding.calculateBottomPadding()
+            }
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
@@ -321,6 +309,7 @@ fun CreatePlaylistScreen(
                         searchState = searchState,
                         enabled = !isSaving,
                         error = error,
+                        bottomContentPadding = bottomScrollPadding,
                         modifier = contentModifier,
                     )
                     return@BoxWithConstraints
@@ -482,11 +471,7 @@ fun CreatePlaylistScreen(
                         modifier = Modifier.weight(1f).verticalScroll(formScrollState)
                             .padding(
                                 top = 4.dp,
-                                bottom = if (keyboardVisible) {
-                                    4.dp
-                                } else {
-                                    80.dp + padding.calculateBottomPadding()
-                                },
+                                bottom = bottomScrollPadding,
                             ),
                         verticalArrangement = Arrangement.spacedBy(20.dp),
                     ) {
