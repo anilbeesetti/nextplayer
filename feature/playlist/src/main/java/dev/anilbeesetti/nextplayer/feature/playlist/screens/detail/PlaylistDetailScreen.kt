@@ -73,6 +73,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -846,6 +847,12 @@ private fun PlaylistOverviewActions(
                 modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                 text = stringResource(R.string.play),
                 icon = NextIcons.Play,
+                shape = RoundedCornerShape(
+                    topStart = 60.dp,
+                    topEnd = 14.dp,
+                    bottomStart = 60.dp,
+                    bottomEnd = 14.dp,
+                ),
                 enabled = playbackStart != null,
                 colors = ButtonDefaults.buttonColors(),
                 onClick = {
@@ -863,6 +870,12 @@ private fun PlaylistOverviewActions(
                 modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                 text = stringResource(R.string.playlist_shuffle),
                 icon = Icons.Rounded.Shuffle,
+                shape = RoundedCornerShape(
+                    topStart = 14.dp,
+                    topEnd = 60.dp,
+                    bottomStart = 14.dp,
+                    bottomEnd = 60.dp,
+                ),
                 enabled = playlist.items.size > 1,
                 colors = ButtonDefaults.filledTonalButtonColors(),
                 onClick = { onAction(PlaylistDetailUiAction.Shuffle) },
@@ -912,12 +925,13 @@ private fun PlaylistOverviewButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     iconDescription: String = text,
+    shape: Shape = MaterialTheme.shapes.large,
 ) {
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.tvFocusRing(),
-        shape = MaterialTheme.shapes.large,
+        modifier = modifier.tvFocusRing(shape = shape),
+        shape = shape,
         colors = colors,
         contentPadding = PaddingValues(
             horizontal = 8.dp,
