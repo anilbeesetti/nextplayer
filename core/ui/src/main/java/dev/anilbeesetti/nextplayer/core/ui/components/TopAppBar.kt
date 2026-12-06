@@ -23,7 +23,7 @@ val nextTopAppBarTitleStyle: TextStyle
     @Composable get() = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
 
 val nextTopLevelAppBarTitleStyle: TextStyle
-    @Composable get() = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
+    @Composable get() = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold)
 
 @Composable
 fun NextTopAppBarAction(
