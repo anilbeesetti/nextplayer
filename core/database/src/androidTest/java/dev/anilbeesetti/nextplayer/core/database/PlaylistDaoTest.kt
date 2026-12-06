@@ -56,6 +56,42 @@ class PlaylistDaoTest {
     }
 
     @Test
+    fun linkedSummariesUseLogosAndLocalVideosForAutomaticArtwork() = runTest {
+        dao.createM3UPlaylist(
+            playlist = PlaylistEntity(
+                name = "Channels",
+                type = "M3U_URL",
+            ),
+            items = listOf(
+                PlaylistItemEntity(
+                    playlistId = 0,
+                    position = 0,
+                    uri = "https://example.com/live.m3u8",
+                ),
+                PlaylistItemEntity(
+                    playlistId = 0,
+                    position = 1,
+                    uri = "https://example.com/news.m3u8",
+                    tvgLogo = "https://example.com/news.png",
+                ),
+                PlaylistItemEntity(
+                    playlistId = 0,
+                    position = 2,
+                    uri = "content://videos/three",
+                ),
+            ),
+        )
+
+        assertEquals(
+            listOf(
+                "https://example.com/news.png",
+                "content://videos/three",
+            ),
+            dao.observeSummaries().first().single().collageVideoUris?.lines(),
+        )
+    }
+
+    @Test
     fun createAllowsDuplicateNamesAndDeduplicatesVideos() = runTest {
         val firstId = dao.createPlaylist(
             name = "Movies",

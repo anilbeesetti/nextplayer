@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.playlist.screens.detail
 
+import android.content.ContentResolver
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -135,6 +136,14 @@ internal fun PlaylistDetailScreenContent(
     val isTv = LocalContext.current.isTelevision
     val playlist = (state.playlistDataState as? DataState.Success)?.value
     val playlistItems = playlist?.items.orEmpty()
+    val coverUris = remember(playlistItems) {
+        playlistItems.asSequence().mapNotNull { item ->
+            item.tvgLogo ?: item.uri.takeIf {
+                val scheme = it.toUri().normalizeScheme().scheme
+                scheme == ContentResolver.SCHEME_CONTENT || scheme == ContentResolver.SCHEME_FILE
+            }
+        }.take(4).toList()
+    }
     val playbackStart = playlist?.lastPlayedItem ?: playlistItems.firstOrNull()
     val isReordering = state.isReordering &&
         playlist?.type == PlaylistType.LOCAL &&
@@ -257,7 +266,8 @@ internal fun PlaylistDetailScreenContent(
                             ) {
                                 PlaylistArtworkImage(
                                     artwork = playlist.artwork,
-                                    collageVideoUris = playlist.items.map { it.uri },
+                                    collageVideoUris = coverUris,
+                                    showCollagePlaceholder = playlist.type != PlaylistType.LOCAL,
                                     modifier = Modifier.size(
                                         28.dp,
                                     ).clip(MaterialTheme.shapes.small),
@@ -434,6 +444,7 @@ internal fun PlaylistDetailScreenContent(
                                 {
                                     PlaylistOverview(
                                         playlist = playlist,
+                                        coverUris = coverUris,
                                         playbackStart = playbackStart,
                                         actionsEnabled = !state.updateActionState.isRunning,
                                         onRemove = { isRemoving = true },
@@ -688,6 +699,7 @@ private fun PlaylistDetailContent(
 @Composable
 private fun PlaylistOverview(
     playlist: Playlist,
+    coverUris: List<String>,
     playbackStart: PlaylistItem?,
     actionsEnabled: Boolean,
     onRemove: () -> Unit,
@@ -695,9 +707,6 @@ private fun PlaylistOverview(
 ) {
     val colors = MaterialTheme.colorScheme
     val isEditable = playlist.type == PlaylistType.LOCAL
-    val coverUris = remember(playlist.items) {
-        playlist.items.asSequence().mapNotNull { it.video?.uriString }.take(4).toList()
-    }
     val totalDuration = remember(playlist.items) {
         playlist.items.sumOf {
             it.video?.duration?.coerceAtLeast(0) ?: (it.duration.coerceAtLeast(0) * 1000L)
@@ -719,6 +728,7 @@ private fun PlaylistOverview(
         PlaylistArtworkImage(
             artwork = playlist.artwork,
             collageVideoUris = coverUris,
+            showCollagePlaceholder = !isEditable,
             modifier = Modifier.size(156.dp).clip(MaterialTheme.shapes.extraLarge),
             tint = colors.onSurfaceVariant,
         )

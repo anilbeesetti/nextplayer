@@ -21,10 +21,10 @@ interface PlaylistDao {
         SELECT playlist.id, playlist.name, playlist.type, playlist.last_refreshed_at, playlist.artwork,
             COUNT(playlist_item.uri) AS item_count,
             CASE WHEN playlist.artwork IS NULL THEN (
-                SELECT group_concat(uri, char(10)) FROM (
-                    SELECT uri FROM playlist_item
+                SELECT group_concat(cover_uri, char(10)) FROM (
+                    SELECT COALESCE(tvg_logo, uri) AS cover_uri FROM playlist_item
                     WHERE playlist_id = playlist.id
-                        AND (uri LIKE 'content://%' OR uri LIKE 'file://%')
+                        AND (tvg_logo IS NOT NULL OR uri LIKE 'content://%' OR uri LIKE 'file://%')
                     ORDER BY position
                     LIMIT 4
                 )

@@ -65,6 +65,7 @@ fun PlaylistArtworkImage(
     modifier: Modifier = Modifier,
     tint: Color = LocalContentColor.current,
     collageVideoUris: List<String> = emptyList(),
+    showCollagePlaceholder: Boolean = false,
 ) {
     if (artwork is PlaylistArtwork.Icon) {
         PlaylistIconArtwork(
@@ -73,9 +74,9 @@ fun PlaylistArtworkImage(
         )
         return
     }
-    if (artwork == null && collageVideoUris.isNotEmpty()) {
+    if (artwork == null && (collageVideoUris.isNotEmpty() || showCollagePlaceholder)) {
         PlaylistCollage(
-            videoUris = collageVideoUris,
+            artworkUris = collageVideoUris,
             modifier = modifier,
         )
         return
@@ -140,18 +141,19 @@ internal val PlaylistIcon.imageVector
     }
 
 @Composable
-internal fun PlaylistCollage(videoUris: List<String>, modifier: Modifier = Modifier) {
-    val videos = remember(videoUris) {
-        videoUris.asSequence()
-            .map { Uri.parse(it) }
+private fun PlaylistCollage(artworkUris: List<String>, modifier: Modifier = Modifier) {
+    val covers = remember(artworkUris) {
+        artworkUris.asSequence()
+            .map { Uri.parse(it).normalizeScheme() }
             .filter {
                 it.scheme == ContentResolver.SCHEME_CONTENT ||
-                    it.scheme == ContentResolver.SCHEME_FILE
+                    it.scheme == ContentResolver.SCHEME_FILE ||
+                    it.scheme == "https" || it.scheme == "http"
             }
             .take(4)
             .toList()
     }
-    if (videos.isEmpty()) {
+    if (covers.isEmpty()) {
         Box(
             modifier = modifier,
             contentAlignment = Alignment.Center,
@@ -173,14 +175,14 @@ internal fun PlaylistCollage(videoUris: List<String>, modifier: Modifier = Modif
                 maxWidth,
                 maxHeight,
             )
-            val tileSize = if (videos.size == 1) side else ((side - gap) / 2).coerceAtLeast(0.dp)
-            val rows = when (videos.size) {
+            val tileSize = if (covers.size == 1) side else ((side - gap) / 2).coerceAtLeast(0.dp)
+            val rows = when (covers.size) {
                 3 -> listOf(
-                    videos.take(1),
-                    videos.drop(1),
+                    covers.take(1),
+                    covers.drop(1),
                 )
 
-                else -> videos.chunked(if (videos.size == 4) 2 else 1)
+                else -> covers.chunked(if (covers.size == 4) 2 else 1)
             }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
