@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -42,6 +43,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
@@ -58,11 +61,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.data.playlist.M3UUrlProgress
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
+import dev.anilbeesetti.nextplayer.core.model.Sort
+import dev.anilbeesetti.nextplayer.core.model.reversedCompat
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelFab
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.ListActionsWithSort
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
+import dev.anilbeesetti.nextplayer.core.ui.components.NameAndDateSortSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
@@ -97,9 +104,16 @@ internal fun PlaylistListScreenContent(
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             uri?.let { onAction(PlaylistUiAction.LoadM3UFile(uri = it)) }
         }
+    var showSortSheet by rememberSaveable { mutableStateOf(false) }
+    var sortBy by rememberSaveable { mutableStateOf(Sort.By.DATE) }
+    var sortOrder by rememberSaveable { mutableStateOf(Sort.Order.ASCENDING) }
+    val playlistListState = rememberLazyListState()
+    val importFocusRequester = remember { FocusRequester() }
+
     BindTopLevelFab(
         key = TopLevelFabKey.PLAYLISTS,
         icon = NextIcons.Add,
+        upFocusRequester = importFocusRequester,
         onClick = { onAction(PlaylistUiAction.ShowCreationChooser) },
     )
 
@@ -124,32 +138,60 @@ internal fun PlaylistListScreenContent(
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { scaffoldPadding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(scaffoldPadding.copy(bottom = 0.dp))
                 .clip(NextListBackgroundShape)
-                .background(MaterialTheme.colorScheme.background),
+                .background(MaterialTheme.colorScheme.background)
+                .tvListFocus(),
         ) {
+            ListActionsWithSort(
+                leadingLabel = stringResource(R.string.playlist_add),
+                leadingIcon = NextIcons.PlaylistAdd,
+                onLeadingClick = { onAction(PlaylistUiAction.ChooseLocalPlaylist) },
+                trailingLabel = stringResource(R.string.import_action),
+                trailingIcon = NextIcons.FileOpen,
+                onTrailingClick = { onAction(PlaylistUiAction.ShowImportChooser) },
+                onSort = { showSortSheet = true },
+                trailingModifier = Modifier.focusRequester(importFocusRequester),
+            )
             when (state.playlistsDataState) {
-                is DataState.Loading -> {
-                    CircularProgressIndicator(Modifier.align(Alignment.Center))
-                }
+                is DataState.Loading -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) { CircularProgressIndicator() }
 
-                is DataState.Error -> {
-                    PlaylistListEmptyState(Modifier.fillMaxSize())
-                }
+                is DataState.Error -> PlaylistListEmptyState(Modifier.fillMaxSize())
 
                 is DataState.Success -> {
                     val playlistList = state.playlistsDataState.value
+                    val sortedPlaylists = remember(
+                        playlistList,
+                        sortBy,
+                        sortOrder,
+                    ) {
+                        val ascendingComparator = if (sortBy == Sort.By.DATE) {
+                            compareBy<PlaylistSummary> { it.createdAt }.thenBy { it.id }
+                        } else {
+                            compareBy<PlaylistSummary, String>(String.CASE_INSENSITIVE_ORDER) {
+                                it.name
+                            }.thenBy { it.id }
+                        }
+                        val comparator = if (sortOrder == Sort.Order.ASCENDING) {
+                            ascendingComparator
+                        } else {
+                            ascendingComparator.reversedCompat()
+                        }
+                        playlistList.sortedWith(comparator)
+                    }
 
-                    if (playlistList.isEmpty()) {
+                    if (sortedPlaylists.isEmpty()) {
                         PlaylistListEmptyState(Modifier.fillMaxSize())
                     } else {
                         LazyColumn(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .tvListFocus(),
+                            state = playlistListState,
+                            modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(8.dp).copy(
                                 bottom =
                                     scaffoldPadding.calculateBottomPadding() +
@@ -158,13 +200,13 @@ internal fun PlaylistListScreenContent(
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
                             itemsIndexed(
-                                items = state.playlistsDataState.value,
+                                items = sortedPlaylists,
                                 key = { _, playlist -> playlist.id },
                             ) { index, playlist ->
                                 PlaylistRow(
                                     playlist = playlist,
                                     isFirstItem = index == 0,
-                                    isLastItem = index == state.playlistsDataState.value.lastIndex,
+                                    isLastItem = index == sortedPlaylists.lastIndex,
                                     onClick = {
                                         onAction(
                                             PlaylistUiAction.OnPlaylistClick(playlist = playlist),
@@ -179,10 +221,31 @@ internal fun PlaylistListScreenContent(
         }
     }
 
+    if (showSortSheet) {
+        NameAndDateSortSheet(
+            sort = Sort(
+                by = sortBy,
+                order = sortOrder,
+            ),
+            onSortByChange = {
+                if (sortBy != it) playlistListState.requestScrollToItem(0)
+                sortBy = it
+            },
+            onOrderChange = {
+                playlistListState.requestScrollToItem(0)
+                sortOrder = it
+            },
+            onDismiss = { showSortSheet = false },
+        )
+    }
+
     when (state.creationDialog) {
         PlaylistCreationDialog.NONE -> Unit
 
-        PlaylistCreationDialog.CHOOSER -> CreationChooserDialog(
+        PlaylistCreationDialog.CHOOSER,
+        PlaylistCreationDialog.IMPORT_CHOOSER,
+        -> CreationChooserDialog(
+            importOnly = state.creationDialog == PlaylistCreationDialog.IMPORT_CHOOSER,
             onDismissRequest = { onAction(PlaylistUiAction.DismissCreation) },
             onCreateLocal = { onAction(PlaylistUiAction.ChooseLocalPlaylist) },
             onCreateUrl = { onAction(PlaylistUiAction.ChooseM3UUrl) },
@@ -250,24 +313,28 @@ internal fun PlaylistListScreenContent(
 
 @Composable
 private fun CreationChooserDialog(
+    importOnly: Boolean,
     onDismissRequest: () -> Unit,
     onCreateLocal: () -> Unit,
     onCreateUrl: () -> Unit,
     onCreateFile: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val titleRes = if (importOnly) R.string.import_action else R.string.choose_playlist_type
     ExpressiveDialog(
-        title = stringResource(R.string.choose_playlist_type),
+        title = stringResource(titleRes),
         onDismissRequest = onDismissRequest,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            CreationChoice(
-                label = stringResource(R.string.create_local_playlist),
-                icon = NextIcons.Add,
-                containerColor = colors.primaryContainer,
-                contentColor = colors.onPrimaryContainer,
-                onClick = onCreateLocal,
-            )
+            if (!importOnly) {
+                CreationChoice(
+                    label = stringResource(R.string.create_local_playlist),
+                    icon = NextIcons.Add,
+                    containerColor = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
+                    onClick = onCreateLocal,
+                )
+            }
             CreationChoice(
                 label = stringResource(R.string.add_m3u_url_playlist),
                 icon = NextIcons.Link,

@@ -2,11 +2,13 @@ package dev.anilbeesetti.nextplayer.feature.playlist.screens.list
 
 import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -29,6 +31,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabKey
 import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabState
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -63,6 +66,107 @@ class PlaylistListScreenTest {
         assertEquals(
             listOf(element = PlaylistUiAction.ShowCreationChooser),
             actions,
+        )
+    }
+
+    @Test
+    fun toolbarAddAndImportOpenTheirOwnFlows() {
+        val dialog = mutableStateOf(PlaylistCreationDialog.NONE)
+        val actions = mutableListOf<PlaylistUiAction>()
+        composeRule.setContent {
+            NextPlayerTheme {
+                PlaylistListScreenContent(
+                    state = PlaylistListUiState(
+                        playlistsDataState = DataState.Success(value = emptyList()),
+                        creationDialog = dialog.value,
+                    ),
+                    onAction = { action ->
+                        actions.add(action)
+                        if (action == PlaylistUiAction.ShowImportChooser) {
+                            dialog.value = PlaylistCreationDialog.IMPORT_CHOOSER
+                        }
+                    },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Add").performClick()
+        composeRule.onNodeWithText("Import").performClick()
+        composeRule.onNodeWithText("Create local playlist").assertDoesNotExist()
+        composeRule.onNodeWithText("Add M3U playlist from file").assertIsDisplayed()
+        composeRule.onNodeWithText("Add M3U playlist from URL").performClick()
+        assertEquals(
+            listOf(
+                PlaylistUiAction.ChooseLocalPlaylist,
+                PlaylistUiAction.ShowImportChooser,
+                PlaylistUiAction.ChooseM3UUrl,
+            ),
+            actions,
+        )
+    }
+
+    @Test
+    fun sortByNameAndDateCreatedUsesTheSelectedOrder() {
+        val oldest = playlistSummary().copy(
+            name = "Zulu",
+            createdAt = 10L,
+        )
+        val newest = oldest.copy(
+            id = 6,
+            name = "Alpha",
+            createdAt = 20L,
+        )
+        composeRule.setContent {
+            NextPlayerTheme {
+                PlaylistListScreenContent(
+                    state = PlaylistListUiState(
+                        playlistsDataState = DataState.Success(
+                            value = listOf(
+                                newest,
+                                oldest,
+                            ),
+                        ),
+                    ),
+                )
+            }
+        }
+
+        fun assertRowOrder(first: String, second: String) {
+            val firstTop = composeRule.onNodeWithText(first).getUnclippedBoundsInRoot().top
+            val secondTop = composeRule.onNodeWithText(second).getUnclippedBoundsInRoot().top
+            assertTrue(firstTop < secondTop)
+        }
+
+        val sort = composeRule.onNodeWithContentDescription("Sort by")
+        val sheet = composeRule.onNodeWithText("Sort by")
+        assertRowOrder(
+            oldest.name,
+            newest.name,
+        )
+        sort.performClick()
+        composeRule.onNodeWithText("Name").performClick()
+        sheet.assertDoesNotExist()
+        assertRowOrder(
+            newest.name,
+            oldest.name,
+        )
+
+        sort.performClick()
+        composeRule.onNodeWithText("Date created").performClick()
+        sheet.assertDoesNotExist()
+        assertRowOrder(
+            oldest.name,
+            newest.name,
+        )
+
+        sort.performClick()
+        composeRule.onNodeWithText("Ascending").performClick()
+        composeRule.onNodeWithText("Descending").assertIsDisplayed()
+        composeRule.onNodeWithText("Date created").performClick()
+        sheet.assertDoesNotExist()
+        assertRowOrder(
+            newest.name,
+            oldest.name,
         )
     }
 

@@ -131,6 +131,7 @@ private fun PlaylistSummaryEntity.toModel() = PlaylistSummary(
     lastRefreshedAt = lastRefreshedAt,
     artwork = artwork.decodeArtwork(),
     collageVideoUris = collageVideoUris?.lines().orEmpty(),
+    createdAt = createdAt,
 )
 
 private fun PlaylistWithItems.toModel() = PlaylistRecord(

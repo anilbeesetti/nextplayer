@@ -31,6 +31,8 @@ data class PlaylistSummaryEntity(
     val artwork: String?,
     @ColumnInfo(name = "collage_video_uris")
     val collageVideoUris: String?,
+    @ColumnInfo(name = "created_at")
+    val createdAt: Long,
 )
 
 data class PlaylistWithItems(

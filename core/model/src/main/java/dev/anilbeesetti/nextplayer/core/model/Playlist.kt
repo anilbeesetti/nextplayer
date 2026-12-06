@@ -73,6 +73,7 @@ data class PlaylistSummary(
     val lastRefreshedAt: Long?,
     val artwork: PlaylistArtwork? = null,
     val collageVideoUris: List<String> = emptyList(),
+    val createdAt: Long = 0,
 )
 
 data class PlaylistRecord(

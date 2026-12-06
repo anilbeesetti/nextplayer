@@ -1,4 +1,4 @@
-package dev.anilbeesetti.nextplayer.feature.network.screens.list
+package dev.anilbeesetti.nextplayer.core.ui.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -30,13 +30,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.SortSettings
-import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun NetworkSortSheet(
+fun NameAndDateSortSheet(
     sort: Sort,
     onSortByChange: (Sort.By) -> Unit,
     onOrderChange: (Sort.Order) -> Unit,

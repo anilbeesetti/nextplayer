@@ -6,11 +6,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,13 +20,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SplitButtonDefaults
-import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,7 +60,9 @@ import dev.anilbeesetti.nextplayer.core.model.reversedCompat
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelFab
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.ListActionsWithSort
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
+import dev.anilbeesetti.nextplayer.core.ui.components.NameAndDateSortSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextMoreButton
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
@@ -161,11 +158,15 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
                 .background(MaterialTheme.colorScheme.background)
                 .tvListFocus(),
         ) {
-            NetworkListActions(
-                onNew = { onAction(NetworkAction.AddConnection) },
-                onStream = { showStreamDialog = true },
+            ListActionsWithSort(
+                leadingLabel = stringResource(R.string.new_connection_action),
+                leadingIcon = NextIcons.Add,
+                onLeadingClick = { onAction(NetworkAction.AddConnection) },
+                trailingLabel = stringResource(R.string.stream_action),
+                trailingIcon = NextIcons.Link,
+                onTrailingClick = { showStreamDialog = true },
                 onSort = { showSortSheet = true },
-                streamFocusRequester = streamFocusRequester,
+                trailingModifier = Modifier.focusRequester(streamFocusRequester),
             )
             LazyColumn(
                 state = connectionListState,
@@ -202,7 +203,7 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
     }
 
     if (showSortSheet) {
-        NetworkSortSheet(
+        NameAndDateSortSheet(
             sort = Sort(
                 by = sortBy,
                 order = sortOrder,
@@ -321,99 +322,6 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
                     ),
                 ) { Text(text = stringResource(R.string.delete)) }
             }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun NetworkListActions(
-    onNew: () -> Unit,
-    onStream: () -> Unit,
-    onSort: () -> Unit,
-    streamFocusRequester: FocusRequester,
-) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                start = 14.dp,
-                top = 13.dp,
-                end = 14.dp,
-                bottom = 8.dp,
-            )
-            .heightIn(min = 48.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(modifier = Modifier.weight(1f)) {
-            SplitButtonLayout(
-                spacing = 4.dp,
-                leadingButton = {
-                    SplitButtonDefaults.TonalLeadingButton(
-                        onClick = onNew,
-                        modifier = Modifier.tvFocusRing(
-                            shape = SplitButtonDefaults.leadingButtonShapesFor(
-                                SplitButtonDefaults.SmallContainerHeight,
-                            ).shape,
-                        ),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = colors.tertiaryContainer,
-                            contentColor = colors.onTertiaryContainer,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 14.dp),
-                    ) {
-                        Icon(
-                            imageVector = NextIcons.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.size(6.dp))
-                        Text(
-                            text = stringResource(R.string.new_connection_action),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                },
-                trailingButton = {
-                    SplitButtonDefaults.TrailingButton(
-                        onClick = onStream,
-                        modifier = Modifier.focusRequester(streamFocusRequester).tvFocusRing(
-                            shape = SplitButtonDefaults.trailingButtonShapesFor(
-                                SplitButtonDefaults.SmallContainerHeight,
-                            ).shape,
-                        ),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = colors.secondaryContainer,
-                            contentColor = colors.onSecondaryContainer,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 14.dp),
-                    ) {
-                        Icon(
-                            imageVector = NextIcons.Link,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.size(6.dp))
-                        Text(
-                            text = stringResource(R.string.stream_action),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                },
-            )
-        }
-        FilledTonalIconButton(
-            onClick = onSort,
-            modifier = Modifier.tvFocusRing().size(42.dp),
-        ) {
-            Icon(
-                imageVector = NextIcons.Sort,
-                contentDescription = stringResource(R.string.sort_by),
-            )
         }
     }
 }

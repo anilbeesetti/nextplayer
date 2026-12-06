@@ -19,6 +19,7 @@ interface PlaylistDao {
     @Query(
         """
         SELECT playlist.id, playlist.name, playlist.type, playlist.last_refreshed_at, playlist.artwork,
+            playlist.created_at,
             COUNT(playlist_item.uri) AS item_count,
             CASE WHEN playlist.artwork IS NULL THEN (
                 SELECT group_concat(cover_uri, char(10)) FROM (

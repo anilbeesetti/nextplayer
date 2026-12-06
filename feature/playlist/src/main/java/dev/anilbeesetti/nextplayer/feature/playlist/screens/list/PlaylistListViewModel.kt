@@ -88,6 +88,10 @@ class PlaylistListViewModel(
                 PlaylistCreationDialog.CHOOSER,
             )
 
+            is PlaylistUiAction.ShowImportChooser -> showCreationDialog(
+                PlaylistCreationDialog.IMPORT_CHOOSER,
+            )
+
             is PlaylistUiAction.ChooseLocalPlaylist -> showCreationDialog(
                 PlaylistCreationDialog.LOCAL_NAME,
             )
@@ -293,6 +297,7 @@ class PlaylistListViewModel(
 enum class PlaylistCreationDialog {
     NONE,
     CHOOSER,
+    IMPORT_CHOOSER,
     LOCAL_NAME,
     M3U_URL,
     M3U_FILE_LOADING,
@@ -317,6 +322,7 @@ sealed interface PlaylistUiAction {
     data object OnSettingsClick : PlaylistUiAction
     data class OnPlaylistClick(val playlist: PlaylistSummary) : PlaylistUiAction
     data object ShowCreationChooser : PlaylistUiAction
+    data object ShowImportChooser : PlaylistUiAction
     data object ChooseLocalPlaylist : PlaylistUiAction
     data object ChooseM3UUrl : PlaylistUiAction
     data object DismissCreation : PlaylistUiAction
