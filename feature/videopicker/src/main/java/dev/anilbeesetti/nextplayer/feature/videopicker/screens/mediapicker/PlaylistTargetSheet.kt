@@ -61,6 +61,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextFilledTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
+import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -160,7 +161,8 @@ internal fun PlaylistTargetSheet(
             shouldDismissOnClickOutside = !state.isSaving,
         ),
         contentWindowInsets = {
-            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
+                .union(bottomSheetHorizontalInsets())
                 .union(WindowInsets.ime)
         },
     ) {

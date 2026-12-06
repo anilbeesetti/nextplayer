@@ -29,6 +29,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.net.toUri
 import androidx.core.view.DisplayCutoutCompat
@@ -57,6 +58,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36])
@@ -145,6 +147,98 @@ class MediaPickerScreenTest {
             assertEquals(
                 end - right,
                 cards.fetchSemanticsNodes().maxOf { it.boundsInRoot.right },
+                1f,
+            )
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w840dp-h400dp-land")
+    fun centeredPlaylistSheetPadsOnlyCutoutsThatReachItsContent() {
+        composeRule.setContent {
+            NextPlayerTheme {
+                PlaylistTargetSheet(
+                    playlists = emptyList(),
+                    state = AddToPlaylistState(
+                        isVisible = true,
+                        hasVideos = true,
+                    ),
+                    onDismissRequest = {},
+                    onPlaylistSelected = {},
+                    onCreatePlaylist = {},
+                )
+            }
+        }
+
+        val search = composeRule.onNode(hasText("Search playlists") and hasSetTextAction())
+        val original = search.fetchSemanticsNode().boundsInRoot
+        val containedCutout = with(composeRule.density) { 40.dp.roundToPx() }
+        val overlappingCutout = with(composeRule.density) { 140.dp.roundToPx() }
+        val overlap = with(composeRule.density) { 40.dp.roundToPx() }
+        for ((left, right, expectedLeft, expectedRight) in listOf(
+            listOf(
+                containedCutout,
+                0,
+                0,
+                0,
+            ),
+            listOf(
+                0,
+                containedCutout,
+                0,
+                0,
+            ),
+            listOf(
+                overlappingCutout,
+                0,
+                overlap,
+                0,
+            ),
+            listOf(
+                0,
+                overlappingCutout,
+                0,
+                overlap,
+            ),
+        )) {
+            composeRule.runOnIdle {
+                val content = ShadowDialog.getLatestDialog().findViewById<View>(
+                    android.R.id.content,
+                )
+                val cutout = DisplayCutoutCompat(
+                    Rect(
+                        left,
+                        0,
+                        right,
+                        0,
+                    ),
+                    emptyList(),
+                )
+                ViewCompat.dispatchApplyWindowInsets(
+                    content,
+                    WindowInsetsCompat.Builder()
+                        .setDisplayCutout(cutout)
+                        .setInsets(
+                            WindowInsetsCompat.Type.displayCutout(),
+                            Insets.of(
+                                left,
+                                0,
+                                right,
+                                0,
+                            ),
+                        )
+                        .build(),
+                )
+            }
+            val bounds = search.fetchSemanticsNode().boundsInRoot
+            assertEquals(
+                original.left + expectedLeft,
+                bounds.left,
+                1f,
+            )
+            assertEquals(
+                original.right - expectedRight,
+                bounds.right,
                 1f,
             )
         }

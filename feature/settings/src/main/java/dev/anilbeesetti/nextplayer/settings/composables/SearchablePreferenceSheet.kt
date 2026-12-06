@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSearchTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
+import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -96,7 +97,8 @@ internal fun SearchablePreferenceSheet(
         modifier = Modifier.statusBarsPadding(),
         sheetState = sheetState,
         contentWindowInsets = {
-            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
+                .union(bottomSheetHorizontalInsets())
                 .union(WindowInsets.ime)
         },
     ) {

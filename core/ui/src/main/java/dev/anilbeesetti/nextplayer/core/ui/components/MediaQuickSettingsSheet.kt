@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
@@ -145,7 +146,8 @@ fun QuickSettingsSheet(
         sheetState = sheetState,
         containerColor = sheetColor,
         contentWindowInsets = {
-            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
+                .union(bottomSheetHorizontalInsets())
         },
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
