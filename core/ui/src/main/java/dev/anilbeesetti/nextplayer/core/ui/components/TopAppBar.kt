@@ -78,12 +78,13 @@ fun NextTopAppBar(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ),
     isTopLevel: Boolean = false,
+    titleMaxLines: Int = 1,
 ) {
     NextTopAppBar(
         title = {
             Text(
                 text = title,
-                maxLines = 1,
+                maxLines = titleMaxLines,
                 overflow = TextOverflow.Ellipsis,
                 color = if (isTopLevel) MaterialTheme.colorScheme.primary else Color.Unspecified,
                 autoSize = if (isTopLevel) {

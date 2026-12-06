@@ -174,6 +174,7 @@ internal fun MediaPickerScreenContent(
             NextTopAppBar(
                 title = state.folderName ?: stringResource(R.string.app_name),
                 isTopLevel = state.folderName == null,
+                titleMaxLines = if (state.folderName == null) 2 else 1,
                 navigationIcon = {
                     if (state.folderName != null) {
                         FilledTonalIconButton(
