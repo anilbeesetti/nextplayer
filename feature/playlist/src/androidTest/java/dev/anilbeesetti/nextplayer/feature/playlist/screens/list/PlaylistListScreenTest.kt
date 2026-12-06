@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
@@ -95,7 +96,7 @@ class PlaylistListScreenTest {
             nameField.performKeyInput { pressKey(Key.DirectionCenter) }
         }
         nameField.performTextInput(text = "Movies")
-        composeRule.onNodeWithText(text = "Next").performClick()
+        nameField.performImeAction()
         composeRule.onNodeWithText(text = "Add videos").assertIsDisplayed()
         val searchField = composeRule.onNodeWithText(text = "Search videos")
         if (ApplicationProvider.getApplicationContext<Context>().isTelevision) {

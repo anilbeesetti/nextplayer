@@ -9,13 +9,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -79,6 +82,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import kotlinx.coroutines.CancellationException
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CreatePlaylistScreen(
     title: String,
@@ -191,6 +195,7 @@ fun CreatePlaylistScreen(
                 pickingVideos = true
             }
         }
+        val keyboardVisible = WindowInsets.isImeVisible
         Scaffold(
             modifier = Modifier.fillMaxSize().imePadding(),
             topBar = {
@@ -230,18 +235,40 @@ fun CreatePlaylistScreen(
                     },
                 )
             },
-            bottomBar = {
-                Row(
-                    modifier = Modifier.fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(
-                            horizontal = 24.dp,
-                            vertical = 8.dp,
+            floatingActionButton = {
+                if (!pickingVideos && !keyboardVisible) {
+                    Button(
+                        onClick = advance,
+                        enabled = canSubmit,
+                        modifier = Modifier.padding(end = 8.dp).heightIn(min = 56.dp).tvFocusRing(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                         ),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    val colors = MaterialTheme.colorScheme
-                    if (pickingVideos) {
+                    ) {
+                        Icon(
+                            NextIcons.ArrowForward,
+                            contentDescription = null,
+                        )
+                        Text(
+                            text = stringResource(R.string.playlist_next),
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                }
+            },
+            bottomBar = {
+                if (pickingVideos) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(
+                                horizontal = 24.dp,
+                                vertical = 8.dp,
+                            ),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        val colors = MaterialTheme.colorScheme
                         FilledIconButton(
                             onClick = {
                                 onCreate(
@@ -263,25 +290,6 @@ fun CreatePlaylistScreen(
                                 contentDescription = stringResource(
                                     if (isSaving) R.string.saving_playlist else R.string.create,
                                 ),
-                            )
-                        }
-                    } else {
-                        Button(
-                            onClick = advance,
-                            enabled = canSubmit,
-                            modifier = Modifier.heightIn(min = 56.dp).tvFocusRing(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = colors.tertiaryContainer,
-                                contentColor = colors.onTertiaryContainer,
-                            ),
-                        ) {
-                            Icon(
-                                NextIcons.ArrowForward,
-                                contentDescription = null,
-                            )
-                            Text(
-                                text = stringResource(R.string.playlist_next),
-                                modifier = Modifier.padding(start = 8.dp),
                             )
                         }
                     }
@@ -466,7 +474,10 @@ fun CreatePlaylistScreen(
                     }
                     Column(
                         modifier = Modifier.weight(1f).verticalScroll(formScrollState)
-                            .padding(vertical = 4.dp),
+                            .padding(
+                                top = 4.dp,
+                                bottom = if (keyboardVisible) 4.dp else 80.dp,
+                            ),
                         verticalArrangement = Arrangement.spacedBy(20.dp),
                     ) {
                         NextOutlinedTextField(
