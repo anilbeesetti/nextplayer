@@ -162,7 +162,7 @@ fun NextSegmentedListItem(
                 hoveredShape = selectionShape,
             )
         } else {
-            itemShapes
+            itemShapes.copy(selectedShape = itemShapes.shape)
         },
         colors = colors,
         contentPadding = contentPadding,
