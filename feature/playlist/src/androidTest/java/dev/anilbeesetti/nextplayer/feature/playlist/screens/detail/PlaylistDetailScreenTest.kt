@@ -419,7 +419,7 @@ class PlaylistDetailScreenTest {
         val playlist = playlist().copy(
             artwork = PlaylistArtwork.Icon(
                 icon = PlaylistIcon.STAR,
-                shape = PlaylistIconShape.CIRCLE,
+                shape = PlaylistIconShape.STAR,
             ),
         )
         composeRule.setContent {
@@ -445,6 +445,13 @@ class PlaylistDetailScreenTest {
             shortcutId,
         )
         val artwork = checkNotNull(shortcutArtwork)
+        assertEquals(
+            0x73FFFFFF,
+            artwork.getPixel(
+                artwork.width / 2,
+                artwork.height / 10,
+            ),
+        )
         assertEquals(
             0,
             android.graphics.Color.alpha(
