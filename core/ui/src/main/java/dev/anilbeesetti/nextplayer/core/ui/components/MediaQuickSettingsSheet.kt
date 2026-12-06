@@ -60,6 +60,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Sort
@@ -95,6 +96,7 @@ fun MediaQuickSettingsSheet(
             onSortChange = { selectedSort = it },
             sortOptions = sortOptions,
             dateLabel = dateLabel,
+            layoutTitleTopPadding = 8.dp,
         )
     }
 }
@@ -153,6 +155,7 @@ fun QuickSettingsSheet(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .padding(horizontal = 24.dp)
+                    .padding(bottom = 16.dp)
                     .semantics { heading() },
             )
             Box(
@@ -241,8 +244,12 @@ fun MediaLayoutAndSortSettings(
             Sort.By.PATH,
         ),
     dateLabel: Int = R.string.date,
+    layoutTitleTopPadding: Dp = 24.dp,
 ) {
-    QuickSettingsSectionTitle(text = stringResource(R.string.media_layout))
+    QuickSettingsSectionTitle(
+        text = stringResource(R.string.media_layout),
+        topPadding = layoutTitleTopPadding,
+    )
     ConnectedSingleChoiceButtonGroup(
         options = MediaLayoutMode.entries,
         selectedOption = layoutMode,
@@ -389,14 +396,14 @@ private fun <T> QuickSettingsChoiceList(
 }
 
 @Composable
-fun QuickSettingsSectionTitle(text: String) {
+fun QuickSettingsSectionTitle(text: String, topPadding: Dp = 24.dp) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier
             .padding(
-                top = 24.dp,
+                top = topPadding,
                 bottom = 8.dp,
             )
             .semantics { heading() },

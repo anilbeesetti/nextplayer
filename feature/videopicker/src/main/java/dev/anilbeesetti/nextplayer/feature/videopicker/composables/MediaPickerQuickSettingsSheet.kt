@@ -49,7 +49,10 @@ fun MediaPickerQuickSettingsSheet(
             onDismiss()
         },
     ) {
-        QuickSettingsSectionTitle(text = stringResource(R.string.media_view_mode))
+        QuickSettingsSectionTitle(
+            text = stringResource(R.string.media_view_mode),
+            topPadding = 8.dp,
+        )
         ConnectedSingleChoiceButtonGroup(
             options = MediaViewMode.entries,
             selectedOption = preferences.mediaViewMode,
