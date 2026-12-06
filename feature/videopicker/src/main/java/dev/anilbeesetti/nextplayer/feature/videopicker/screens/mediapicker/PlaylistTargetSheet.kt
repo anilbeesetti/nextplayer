@@ -1,6 +1,5 @@
 package dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
@@ -49,9 +47,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -299,37 +294,6 @@ private fun PlaylistPickerEmptyState(hasPlaylists: Boolean) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val waveColor = MaterialTheme.colorScheme.primaryContainer
-        Canvas(
-            modifier = Modifier
-                .width(160.dp)
-                .height(16.dp),
-        ) {
-            val halfWave = size.width / 8
-            val wave = Path().apply {
-                moveTo(
-                    0f,
-                    center.y,
-                )
-                repeat(8) { index ->
-                    val controlY = if (index % 2 == 0) 0f else size.height
-                    quadraticTo(
-                        halfWave * (index + 0.5f),
-                        controlY,
-                        halfWave * (index + 1),
-                        center.y,
-                    )
-                }
-            }
-            drawPath(
-                path = wave,
-                color = waveColor,
-                style = Stroke(
-                    width = 2.dp.toPx(),
-                    cap = StrokeCap.Round,
-                ),
-            )
-        }
         Icon(
             imageVector = if (hasPlaylists) NextIcons.Search else NextIcons.Playlist,
             contentDescription = null,
