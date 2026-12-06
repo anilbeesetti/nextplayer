@@ -266,7 +266,6 @@ internal fun PlaylistTargetSheet(
         CreatePlaylistScreen(
             isSaving = state.isSaving,
             canCreate = state.hasVideos,
-            showAutoCollageLabel = false,
             error = state.errorRes?.let { stringResource(it) },
             onDismissRequest = { showCreateScreen = false },
             onCreate = onCreatePlaylist,

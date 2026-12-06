@@ -92,7 +92,6 @@ fun CreatePlaylistScreen(
     initialVideoUris: List<String> = emptyList(),
     error: String? = null,
     canCreate: Boolean = true,
-    showAutoCollageLabel: Boolean = true,
     initialName: String = "",
     importedItems: List<M3UPlaylistItem>? = null,
 ) {
@@ -467,7 +466,7 @@ fun CreatePlaylistScreen(
                             }
                         }
                     }
-                    if (mode == ArtworkMode.DEFAULT && showAutoCollageLabel) {
+                    if (mode == ArtworkMode.DEFAULT) {
                         Text(
                             text = stringResource(R.string.playlist_auto_collage),
                             modifier = Modifier.align(Alignment.CenterHorizontally),

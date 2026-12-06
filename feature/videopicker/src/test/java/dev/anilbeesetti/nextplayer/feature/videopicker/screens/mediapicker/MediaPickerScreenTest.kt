@@ -153,7 +153,7 @@ class MediaPickerScreenTest {
     }
 
     @Test
-    fun creatingPlaylistFromSelectionHidesAutoCollageLabel() {
+    fun creatingPlaylistFromSelectionShowsAutoCollageLabel() {
         composeRule.setContent {
             NextPlayerTheme {
                 PlaylistTargetSheet(
@@ -173,7 +173,7 @@ class MediaPickerScreenTest {
 
         composeRule.onNodeWithContentDescription("Create new playlist").performClick()
         composeRule.onNodeWithText("Playlist name").assertIsDisplayed()
-        composeRule.onNodeWithText("Auto-generated collage").assertDoesNotExist()
+        composeRule.onNodeWithText("Auto-generated collage").assertIsDisplayed()
     }
 
     @Test
