@@ -137,14 +137,14 @@ private fun SettingsCategoryRow(
 ) {
     val colors = MaterialTheme.colorScheme
     val (badgeColor, iconColor) = when (row.setting) {
-        Setting.APPEARANCE, Setting.GESTURES ->
-            colors.tertiaryContainer to
-                colors.onTertiaryContainer
-
-        Setting.SUBTITLE, Setting.GENERAL, Setting.ABOUT ->
-            colors.secondaryContainer to colors.onSecondaryContainer
-
-        else -> colors.primaryContainer to colors.onPrimaryContainer
+        Setting.APPEARANCE -> colors.tertiaryContainer to colors.onTertiaryContainer
+        Setting.MEDIA_LIBRARY -> colors.primaryContainer to colors.onPrimaryContainer
+        Setting.PLAYER -> colors.primary to colors.onPrimary
+        Setting.GESTURES -> colors.secondaryContainer to colors.onSecondaryContainer
+        Setting.AUDIO -> colors.tertiary to colors.onTertiary
+        Setting.SUBTITLE -> colors.secondary to colors.onSecondary
+        Setting.GENERAL -> colors.surfaceVariant to colors.onSurfaceVariant
+        Setting.ABOUT -> colors.inverseSurface to colors.inverseOnSurface
     }
     NextSegmentedListItem(
         modifier = modifier,
