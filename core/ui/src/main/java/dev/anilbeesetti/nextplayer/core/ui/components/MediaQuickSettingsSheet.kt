@@ -392,7 +392,7 @@ private fun <T> QuickSettingsChoiceList(
 fun QuickSettingsSectionTitle(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleLarge,
+        style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier
             .padding(
