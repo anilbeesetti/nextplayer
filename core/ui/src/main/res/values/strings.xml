@@ -559,9 +559,10 @@
     <string name="playlist_artwork_default">Default</string>
     <string name="playlist_artwork_image">Image</string>
     <string name="playlist_artwork_icon">Icon</string>
-    <string name="playlist_choose_image">Choose image</string>
+    <string name="playlist_choose_image">Pick Image</string>
     <string name="playlist_edit_cover">Edit cover</string>
-    <string name="playlist_cover_instructions">Drag to reposition. Pinch to zoom.</string>
+    <string name="playlist_adjust_cover">Adjust your cover art</string>
+    <string name="playlist_cover_instructions">Use pinch and drag gestures to find the perfect framing</string>
     <string name="playlist_cover_save_failed">Could not save the cover. Try again.</string>
     <string name="playlist_image_load_failed">Could not open this image. Choose another one.</string>
     <string name="playlist_icon_movie">Movie</string>
@@ -571,7 +572,7 @@
     <string name="playlist_icon_star">Star</string>
     <string name="playlist_icon_heart">Heart</string>
     <string name="playlist_auto_collage">Auto-generated collage</string>
-    <string name="playlist_change_image">Change image</string>
+    <string name="playlist_change_image">Change</string>
     <string name="playlist_remove_image">Remove image</string>
     <string name="playlist_icon_headphones">Headphones</string>
     <string name="playlist_icon_album">Album</string>

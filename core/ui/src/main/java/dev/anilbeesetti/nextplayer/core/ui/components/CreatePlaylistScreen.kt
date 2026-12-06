@@ -8,18 +8,23 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -204,15 +209,15 @@ fun CreatePlaylistScreen(
                         .padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
-                    val previewShape = if (mode == ArtworkMode.ICON) {
-                        RectangleShape
-                    } else {
-                        MaterialTheme.shapes.extraLarge
+                    val previewShape = when (mode) {
+                        ArtworkMode.DEFAULT -> MaterialTheme.shapes.extraLarge
+                        ArtworkMode.IMAGE -> RoundedCornerShape(32.dp)
+                        ArtworkMode.ICON -> RectangleShape
                     }
-                    val previewColor = if (mode == ArtworkMode.ICON) {
-                        Color.Transparent
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    val previewColor = when (mode) {
+                        ArtworkMode.DEFAULT -> MaterialTheme.colorScheme.surfaceContainerHigh
+                        ArtworkMode.IMAGE -> MaterialTheme.colorScheme.surfaceContainerHighest
+                        ArtworkMode.ICON -> Color.Transparent
                     }
                     val imageAction = stringResource(R.string.playlist_choose_image)
                     Surface(
@@ -254,12 +259,12 @@ fun CreatePlaylistScreen(
                                 } else {
                                     Column(
                                         horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
                                     ) {
                                         Icon(
-                                            imageVector = NextIcons.Image,
+                                            imageVector = Icons.Rounded.AddPhotoAlternate,
                                             contentDescription = null,
-                                            modifier = Modifier.size(48.dp),
+                                            modifier = Modifier.size(56.dp),
                                             tint = MaterialTheme.colorScheme.primary,
                                         )
                                         Text(
@@ -278,21 +283,28 @@ fun CreatePlaylistScreen(
                     }
                     if (mode == ArtworkMode.IMAGE && thumbnail != null) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             FilledTonalButton(
                                 onClick = { imagePicker.launch("image/*") },
                                 enabled = !isSaving && !isReadingImage,
-                                modifier = Modifier.weight(1f).tvFocusRing(),
+                                modifier = Modifier.weight(1f).heightIn(min = 40.dp).tvFocusRing(),
+                                contentPadding = PaddingValues(
+                                    horizontal = 16.dp,
+                                    vertical = 8.dp,
+                                ),
                             ) {
                                 Icon(
-                                    NextIcons.Image,
+                                    Icons.Rounded.AddPhotoAlternate,
                                     contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
                                 )
                                 Text(
                                     text = stringResource(R.string.playlist_change_image),
                                     modifier = Modifier.padding(start = 8.dp),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             Button(
@@ -301,19 +313,26 @@ fun CreatePlaylistScreen(
                                     imageFailed = false
                                 },
                                 enabled = !isSaving && !isReadingImage,
-                                modifier = Modifier.weight(1f).tvFocusRing(),
+                                modifier = Modifier.weight(1f).heightIn(min = 40.dp).tvFocusRing(),
+                                contentPadding = PaddingValues(
+                                    horizontal = 16.dp,
+                                    vertical = 8.dp,
+                                ),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                    containerColor = MaterialTheme.colorScheme.error,
+                                    contentColor = MaterialTheme.colorScheme.onError,
                                 ),
                             ) {
                                 Icon(
                                     NextIcons.Delete,
                                     contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
                                 )
                                 Text(
                                     text = stringResource(R.string.remove),
                                     modifier = Modifier.padding(start = 8.dp),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }

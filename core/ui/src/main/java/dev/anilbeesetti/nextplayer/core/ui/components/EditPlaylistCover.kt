@@ -12,12 +12,14 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
@@ -133,7 +135,7 @@ internal fun EditPlaylistCover(bitmap: Bitmap, onBack: () -> Unit, onDone: (Stri
                         }
                     },
                     enabled = !isSaving,
-                    modifier = Modifier.tvFocusRing(),
+                    modifier = Modifier.heightIn(min = 56.dp).tvFocusRing(),
                 ) {
                     Icon(
                         imageVector = NextIcons.Check,
@@ -157,7 +159,7 @@ internal fun EditPlaylistCover(bitmap: Bitmap, onBack: () -> Unit, onDone: (Stri
         ) {
             val coverSize = minOf(
                 maxWidth,
-                (maxHeight - 112.dp).coerceAtLeast(144.dp),
+                (maxHeight - 144.dp).coerceAtLeast(144.dp),
                 380.dp,
             )
             Column(
@@ -165,16 +167,26 @@ internal fun EditPlaylistCover(bitmap: Bitmap, onBack: () -> Unit, onDone: (Stri
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.playlist_cover_instructions),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.playlist_adjust_cover),
+                        style = MaterialTheme.typography.headlineSmall,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = stringResource(R.string.playlist_cover_instructions),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
                 Canvas(
                     modifier = Modifier
                         .size(coverSize)
-                        .clip(MaterialTheme.shapes.extraLarge)
+                        .clip(RoundedCornerShape(32.dp))
                         .pointerInput(bitmap) {
                             detectTransformGestures { centroid, pan, gestureZoom, _ ->
                                 if (isSaving) return@detectTransformGestures
