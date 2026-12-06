@@ -264,7 +264,6 @@ internal fun PlaylistTargetSheet(
 
     if (showCreateScreen) {
         CreatePlaylistScreen(
-            title = stringResource(R.string.create_new_playlist),
             isSaving = state.isSaving,
             canCreate = state.hasVideos,
             collageVideoUris = state.collageVideoUris,

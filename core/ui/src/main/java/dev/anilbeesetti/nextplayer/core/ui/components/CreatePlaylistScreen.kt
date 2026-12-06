@@ -84,7 +84,6 @@ import kotlinx.coroutines.CancellationException
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CreatePlaylistScreen(
-    title: String,
     isSaving: Boolean,
     onDismissRequest: () -> Unit,
     onCreate: (String, PlaylistArtwork?, List<String>) -> Unit,
@@ -203,17 +202,7 @@ fun CreatePlaylistScreen(
                 NextTopAppBar(
                     title = {
                         Text(
-                            text = if (pickingVideos) {
-                                stringResource(
-                                    if (importedItems == null) {
-                                        R.string.playlist_add_videos
-                                    } else {
-                                        R.string.playlist_review_m3u
-                                    },
-                                )
-                            } else {
-                                title
-                            },
+                            text = stringResource(R.string.create_playlist),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             fontWeight = FontWeight.Bold,

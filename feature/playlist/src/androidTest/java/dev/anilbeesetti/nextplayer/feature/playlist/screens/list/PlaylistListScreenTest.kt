@@ -94,6 +94,7 @@ class PlaylistListScreenTest {
             }
         }
 
+        composeRule.onNodeWithText(text = "Create playlist").assertIsDisplayed()
         val nameField = composeRule.onNodeWithText(text = "Playlist name")
         // On TV the field is selected but read-only until the remote activates it.
         if (ApplicationProvider.getApplicationContext<Context>().isTelevision) {
@@ -101,7 +102,7 @@ class PlaylistListScreenTest {
         }
         nameField.performTextInput(text = "Movies")
         nameField.performImeAction()
-        composeRule.onNodeWithText(text = "Add videos").assertIsDisplayed()
+        composeRule.onNodeWithText(text = "Create playlist").assertIsDisplayed()
         val searchField = composeRule.onNodeWithText(text = "Search videos")
         if (ApplicationProvider.getApplicationContext<Context>().isTelevision) {
             searchField.performKeyInput { pressKey(Key.DirectionCenter) }

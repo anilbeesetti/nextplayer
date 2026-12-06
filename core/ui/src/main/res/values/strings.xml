@@ -551,7 +551,6 @@
     <string name="playlist_reading_m3u_url">Reading playlist entries…</string>
     <string name="playlist_reading_m3u_file">Reading video entries from the selected file…</string>
     <string name="playlist_load_failed">Couldn’t load the playlist.</string>
-    <string name="playlist_review_m3u">Review imported videos</string>
     <string name="playlist_url">M3U URL</string>
     <string name="url_required">Enter an M3U URL.</string>
     <string name="invalid_url">Enter a valid HTTP or HTTPS URL.</string>
@@ -570,7 +569,6 @@
     <string name="playlist_artwork_image">Image</string>
     <string name="playlist_artwork_icon">Icon</string>
     <string name="playlist_next">Next</string>
-    <string name="playlist_add_videos">Add videos</string>
     <string name="playlist_search_videos">Search videos</string>
     <string name="playlist_choose_image">Pick Image</string>
     <string name="playlist_edit_cover">Edit cover</string>

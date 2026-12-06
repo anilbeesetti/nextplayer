@@ -222,7 +222,6 @@ internal fun PlaylistListScreenContent(
         )
 
         PlaylistCreationDialog.LOCAL_NAME -> CreatePlaylistScreen(
-            title = stringResource(R.string.create_playlist),
             isSaving = state.saveActionState.isRunning,
             error = state.saveActionState.errorMessage,
             onDismissRequest = { onAction(PlaylistUiAction.DismissCreation) },
@@ -251,7 +250,6 @@ internal fun PlaylistListScreenContent(
 
         PlaylistCreationDialog.M3U_REVIEW -> state.importedM3U?.let { imported ->
             CreatePlaylistScreen(
-                title = stringResource(R.string.create_playlist),
                 initialName = imported.playlist.playlistName,
                 importedItems = imported.playlist.items,
                 videos = emptyList(),
