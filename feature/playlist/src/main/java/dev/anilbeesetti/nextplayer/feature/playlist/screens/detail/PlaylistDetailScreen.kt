@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.feature.playlist.screens.detail
 import android.content.ContentResolver
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -369,10 +370,12 @@ internal fun PlaylistDetailScreenContent(
             AnimatedContent(
                 targetState = (playlist != null) to state.isSearching,
                 transitionSpec = {
-                    (
-                        fadeIn(animationSpec = tween(220)) togetherWith
-                            fadeOut(animationSpec = tween(90))
-                        ).using(
+                    val enter = if (targetState.second) {
+                        EnterTransition.None
+                    } else {
+                        fadeIn(animationSpec = tween(220))
+                    }
+                    (enter togetherWith fadeOut(animationSpec = tween(90))).using(
                         SizeTransform { _, _ ->
                             tween(
                                 durationMillis = 260,
