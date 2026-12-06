@@ -1209,8 +1209,7 @@ private fun PlaylistVideoRow(
                             ),
                         )
                         .aspectRatio(ratio = 16f / 10f)
-                        .clip(MaterialTheme.shapes.small)
-                        .background(MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)),
+                        .clip(MaterialTheme.shapes.small),
                 ) {
                     val source = item.tvgLogo ?: item.video?.uriString ?: item.uri
                     PlaylistThumbnailImage(
@@ -1229,14 +1228,21 @@ private fun PlaylistVideoRow(
                             ContentScale.Fit
                         },
                     ) {
-                        Icon(
-                            imageVector = NextIcons.Video,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.surfaceColorAtElevation(100.dp),
+                        Box(
                             modifier = Modifier
-                                .align(Alignment.Center)
-                                .fillMaxSize(fraction = 0.5f),
-                        )
+                                .matchParentSize()
+                                .background(
+                                    MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp),
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = NextIcons.Video,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.surfaceColorAtElevation(100.dp),
+                                modifier = Modifier.fillMaxSize(fraction = 0.5f),
+                            )
+                        }
                     }
                 }
             }
