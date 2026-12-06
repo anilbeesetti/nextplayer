@@ -79,6 +79,8 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.core.ui.theme.errorLight
+import dev.anilbeesetti.nextplayer.core.ui.theme.onErrorLight
 import kotlinx.coroutines.flow.first
 
 @Composable
@@ -311,8 +313,8 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
                     },
                     modifier = Modifier.tvFocusRing(),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
+                        containerColor = errorLight,
+                        contentColor = onErrorLight,
                     ),
                 ) { Text(text = stringResource(R.string.delete)) }
             }
