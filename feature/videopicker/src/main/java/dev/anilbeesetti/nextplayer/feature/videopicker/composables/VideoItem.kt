@@ -148,9 +148,9 @@ fun VideoListItem(
                 modifier = Modifier
                     .width(
                         width = min(
-                            136.dp,
+                            100.dp,
                             b =
-                                LocalConfiguration.current.screenWidthDp.dp * 0.32f,
+                                LocalConfiguration.current.screenWidthDp.dp * 0.30f,
                         ),
                     ),
             )
