@@ -77,6 +77,7 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -135,7 +136,6 @@ import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequest
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
-import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import java.text.DateFormat
 import java.util.Date
 import sh.calvin.reorderable.DragGestureDetector
@@ -513,6 +513,12 @@ internal fun PlaylistDetailScreenContent(
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { scaffoldPadding ->
+        val contentPadding = remember(scaffoldPadding) {
+            // Read the current header height during layout. The list handles the bottom inset.
+            object : PaddingValues by scaffoldPadding {
+                override fun calculateBottomPadding() = 0.dp
+            }
+        }
         if (state.isAddingVideos) {
             PlaylistVideoPicker(
                 videos = availableVideos,
@@ -525,13 +531,13 @@ internal fun PlaylistDetailScreenContent(
                 enabled = !state.updateActionState.isRunning,
                 error = state.updateActionState.errorMessage,
                 bottomContentPadding = scaffoldPadding.calculateBottomPadding() + 8.dp,
-                modifier = Modifier.fillMaxSize().padding(scaffoldPadding.copy(bottom = 0.dp)),
+                modifier = Modifier.fillMaxSize().padding(contentPadding),
             )
             return@Scaffold
         }
         val containerModifier = Modifier
             .fillMaxSize()
-            .padding(scaffoldPadding.copy(bottom = 0.dp))
+            .padding(contentPadding)
             .clip(
                 shape = RoundedCornerShape(
                     topStart = 24.dp,
@@ -593,11 +599,13 @@ internal fun PlaylistDetailScreenContent(
                             content(Modifier.fillMaxSize())
                         } else {
                             val pullToRefreshState = rememberPullToRefreshState()
+                            val headerExpanded by remember(scrollBehavior) {
+                                derivedStateOf { scrollBehavior.state.collapsedFraction == 0f }
+                            }
                             PullToRefreshBox(
                                 isRefreshing = state.isRefreshing,
                                 onRefresh = { onAction(PlaylistDetailUiAction.Refresh) },
-                                enabled = !state.isSearching &&
-                                    (!showOverview || scrollBehavior.state.collapsedFraction == 0f),
+                                enabled = !state.isSearching && (!showOverview || headerExpanded),
                                 modifier = Modifier.fillMaxSize(),
                                 state = pullToRefreshState,
                                 indicator = {
@@ -739,18 +747,23 @@ private fun PlaylistDetailContent(
                 PlaylistSearchEmptyState(Modifier.fillMaxSize())
             } else {
                 val listPadding = if (isTv) 8.dp else 12.dp
+                val bottomSpacing = if (showPlayFab) 96.dp else 16.dp
+                val contentPadding = remember(
+                    listPadding,
+                    bottomSpacing,
+                    scaffoldPadding,
+                ) {
+                    object : PaddingValues by PaddingValues(listPadding) {
+                        override fun calculateBottomPadding() =
+                            scaffoldPadding.calculateBottomPadding() + bottomSpacing
+                    }
+                }
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
                         .tvListFocus(focusRequester = contentFocusRequester),
                     state = listState,
-                    contentPadding = PaddingValues(
-                        start = listPadding,
-                        top = listPadding,
-                        end = listPadding,
-                        bottom = scaffoldPadding.calculateBottomPadding() +
-                            if (showPlayFab) 96.dp else 16.dp,
-                    ),
+                    contentPadding = contentPadding,
                     verticalArrangement = Arrangement.spacedBy(if (isTv) 2.dp else 8.dp),
                 ) {
                     itemsIndexed(

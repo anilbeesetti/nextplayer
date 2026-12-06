@@ -7,6 +7,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -127,6 +128,54 @@ class PlaylistDetailScreenTest {
             play.fetchSemanticsNode().boundsInRoot.top,
             1f,
         )
+    }
+
+    @Test
+    fun playlistListTracksTheHeaderDuringAScrollGesture() {
+        setContent(
+            playlist = playlist(
+                item(
+                    uri = "content://one",
+                    name = "One.mp4",
+                    parentPath = "/Movies",
+                    position = 0,
+                ),
+            ),
+        )
+        val play = composeRule.onNodeWithContentDescription("Play")
+        val list = composeRule.onNode(hasScrollAction())
+        val initialButtonBottom = play.fetchSemanticsNode().boundsInRoot.bottom
+        val initialGap = list.fetchSemanticsNode().boundsInRoot.top - initialButtonBottom
+
+        composeRule.mainClock.autoAdvance = false
+        try {
+            composeRule.onRoot().performTouchInput {
+                val start = center.copy(y = bottom - 48.dp.toPx())
+                down(start)
+                moveTo(start.copy(y = start.y - 96.dp.toPx()))
+            }
+            val collapsingButtonBottom = play.fetchSemanticsNode().boundsInRoot.bottom
+            assertTrue(collapsingButtonBottom < initialButtonBottom)
+            assertEquals(
+                initialGap,
+                list.fetchSemanticsNode().boundsInRoot.top - collapsingButtonBottom,
+                1f,
+            )
+
+            composeRule.onRoot().performTouchInput {
+                moveTo(center.copy(y = bottom - 96.dp.toPx()))
+            }
+            val expandingButtonBottom = play.fetchSemanticsNode().boundsInRoot.bottom
+            assertTrue(expandingButtonBottom > collapsingButtonBottom)
+            assertEquals(
+                initialGap,
+                list.fetchSemanticsNode().boundsInRoot.top - expandingButtonBottom,
+                1f,
+            )
+        } finally {
+            composeRule.onRoot().performTouchInput { up() }
+            composeRule.mainClock.autoAdvance = true
+        }
     }
 
     @Test
