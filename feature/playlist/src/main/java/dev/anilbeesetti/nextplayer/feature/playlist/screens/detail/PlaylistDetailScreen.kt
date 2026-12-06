@@ -877,8 +877,10 @@ private fun PlaylistOverviewActions(
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .padding(
-                horizontal = 20.dp,
-                vertical = 4.dp,
+                start = 20.dp,
+                top = 4.dp,
+                end = 20.dp,
+                bottom = if (isEditable) 4.dp else 8.dp,
             ),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
