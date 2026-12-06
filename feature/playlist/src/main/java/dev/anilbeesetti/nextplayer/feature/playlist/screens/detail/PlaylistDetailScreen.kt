@@ -429,11 +429,7 @@ internal fun PlaylistDetailScreenContent(
                 }
             }
         },
-        containerColor = if (isTv) {
-            MaterialTheme.colorScheme.surfaceContainer
-        } else {
-            MaterialTheme.colorScheme.surface
-        },
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { scaffoldPadding ->
         if (state.isAddingVideos) {
             PlaylistVideoPicker(
@@ -815,8 +811,8 @@ private fun PlaylistOverviewAppBar(
         collapsedHeight = TopAppBarDefaults.LargeAppBarCollapsedHeight,
         expandedHeight = TopAppBarDefaults.LargeFlexibleAppBarWithSubtitleExpandedHeight,
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = colors.surface,
-            scrolledContainerColor = colors.surface,
+            containerColor = colors.surfaceContainer,
+            scrolledContainerColor = colors.surfaceContainer,
         ),
         scrollBehavior = scrollBehavior,
     )
