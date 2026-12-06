@@ -2,7 +2,6 @@ package dev.anilbeesetti.nextplayer.core.ui.components
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -18,8 +17,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 
 val NextTopAppBarHorizontalPadding = 8.dp
 
@@ -87,25 +84,7 @@ fun NextTopAppBar(
                 maxLines = titleMaxLines,
                 overflow = TextOverflow.Ellipsis,
                 color = if (isTopLevel) MaterialTheme.colorScheme.primary else Color.Unspecified,
-                autoSize = if (isTopLevel) {
-                    TextAutoSize.StepBased(
-                        minFontSize = 20.sp,
-                        maxFontSize = 40.sp,
-                        stepSize = 1.sp,
-                    )
-                } else {
-                    null
-                },
-                style = if (isTopLevel) {
-                    MaterialTheme.typography.titleLarge.copy(
-                        fontSize = 40.sp,
-                        lineHeight = 1.2.em,
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 1.sp,
-                    )
-                } else {
-                    nextTopAppBarTitleStyle
-                },
+                style = nextTopAppBarTitleStyle,
             )
         },
         navigationIcon = navigationIcon,
