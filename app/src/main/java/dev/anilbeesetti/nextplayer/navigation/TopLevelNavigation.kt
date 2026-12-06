@@ -4,8 +4,10 @@ import android.os.Build
 import android.view.RoundedCorner
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.animateBounds
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -22,6 +24,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,28 +37,22 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.ShortNavigationBarItem
-import androidx.compose.material3.ShortNavigationBarItemDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -69,21 +66,26 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
@@ -444,10 +446,6 @@ fun NextNavigationBar(
         ) {
             if (!showFabOnly) {
                 NavigationView(
-                    modifier = Modifier.weight(
-                        weight = 1f,
-                        fill = false,
-                    ),
                     destinations = state.destinations,
                     isSelected = { it.route == state.topLevelRoute },
                     onDestinationClick = { state.switchTo(it.route) },
@@ -515,40 +513,92 @@ fun NextNavigationBar(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun NavigationView(
+fun NavigationView(
     modifier: Modifier = Modifier,
     destinations: List<TopLevelDestination>,
     isSelected: (TopLevelDestination) -> Boolean,
     onDestinationClick: (TopLevelDestination) -> Unit,
 ) {
-    val themeColors = MaterialTheme.colorScheme
-    val itemColors = ShortNavigationBarItemDefaults.colors(
-        selectedIconColor = themeColors.onSurface,
-        selectedIndicatorColor = themeColors.surfaceContainer,
-        unselectedIconColor = themeColors.onPrimaryContainer,
-    )
-    HorizontalFloatingToolbar(
-        expanded = true,
-        modifier = modifier.width(240.dp).selectableGroup(),
-        colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
-        expandedShadowElevation = 3.dp,
-    ) {
-        destinations.forEach { destination ->
-            ShortNavigationBarItem(
-                selected = isSelected(destination),
-                onClick = { onDestinationClick(destination) },
-                icon = {
-                    Icon(
-                        imageVector = destination.icon,
-                        contentDescription = stringResource(destination.labelRes),
-                    )
-                },
-                label = null,
-                modifier = Modifier.weight(1f).tvFocusRing(shape = CircleShape),
-                colors = itemColors,
+    val animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Rect>()
+    val boundsTransform = remember { BoundsTransform { _, _ -> animationSpec } }
+
+    Box(
+        modifier = modifier
+            .graphicsLayer(
+                shadowElevation = with(LocalDensity.current) { 6.dp.toPx() },
+                shape = CircleShape,
             )
+            .clip(shape = CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(4.dp),
+    ) {
+        LookaheadScope {
+            val pill = remember {
+                movableContentOf<BoxScope> { scope ->
+                    with(receiver = scope) {
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .animateBounds(
+                                    lookaheadScope = this@LookaheadScope,
+                                    boundsTransform = boundsTransform,
+                                )
+                                .clip(shape = CircleShape)
+                                .background(MaterialTheme.colorScheme.secondaryContainer),
+                        )
+                    }
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                destinations.forEach { destination ->
+                    val isSelected = isSelected(destination)
+                    Box(
+                        modifier = Modifier.zIndex(zIndex = if (isSelected) 0f else 1f),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (isSelected) {
+                            pill(this)
+                        }
+                        Column(
+                            Modifier
+                                .tvFocusRing(shape = RoundedCornerShape(99.dp))
+                                .clip(shape = CircleShape)
+                                .selectable(
+                                    selected = isSelected,
+                                    onClick = { onDestinationClick(destination) },
+                                    role = Role.Tab,
+                                    indication = null,
+                                    interactionSource = null,
+                                )
+                                .padding(
+                                    horizontal = 16.dp,
+                                    vertical = 12.dp,
+                                ),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            CompositionLocalProvider(
+                                value = LocalContentColor provides if (isSelected) {
+                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = destination.icon,
+                                    contentDescription = stringResource(destination.labelRes),
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
