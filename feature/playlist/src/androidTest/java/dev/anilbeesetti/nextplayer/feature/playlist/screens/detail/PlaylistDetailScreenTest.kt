@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -100,6 +101,29 @@ class PlaylistDetailScreenTest {
         composeRule.onNodeWithContentDescription("Reorder playlist").assertIsDisplayed()
         assertEquals(
             collapsedTop,
+            play.fetchSemanticsNode().boundsInRoot.top,
+            1f,
+        )
+
+        composeRule.onRoot().performTouchInput {
+            swipeDown(
+                startY = centerY,
+                endY = centerY + 120.dp.toPx(),
+                durationMillis = 400,
+            )
+        }
+        assertEquals(
+            collapsedTop,
+            play.fetchSemanticsNode().boundsInRoot.top,
+            1f,
+        )
+
+        repeat(6) {
+            composeRule.onRoot().performTouchInput { swipeDown(startY = centerY) }
+        }
+        composeRule.onNodeWithText("Video 0").assertIsDisplayed()
+        assertEquals(
+            initialTop,
             play.fetchSemanticsNode().boundsInRoot.top,
             1f,
         )

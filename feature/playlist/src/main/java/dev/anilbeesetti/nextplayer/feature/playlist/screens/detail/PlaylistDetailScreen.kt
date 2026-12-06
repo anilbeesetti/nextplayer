@@ -181,7 +181,7 @@ internal fun PlaylistDetailScreenContent(
     val listState = rememberLazyListState()
     val showOverview = playlist != null &&
         !isTv && !state.isAddingVideos && !isReordering && !isRemoving
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val exitEditing: () -> Unit = {
         if (isRemoving) {
             isRemoving = false
@@ -567,7 +567,8 @@ internal fun PlaylistDetailScreenContent(
                             PullToRefreshBox(
                                 isRefreshing = state.isRefreshing,
                                 onRefresh = { onAction(PlaylistDetailUiAction.Refresh) },
-                                enabled = !state.isSearching,
+                                enabled = !state.isSearching &&
+                                    (!showOverview || scrollBehavior.state.collapsedFraction == 0f),
                                 modifier = Modifier.fillMaxSize(),
                                 state = pullToRefreshState,
                                 indicator = {
