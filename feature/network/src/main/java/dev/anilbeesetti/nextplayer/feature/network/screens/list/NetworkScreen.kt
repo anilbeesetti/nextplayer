@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -79,8 +80,6 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
-import dev.anilbeesetti.nextplayer.core.ui.theme.errorLight
-import dev.anilbeesetti.nextplayer.core.ui.theme.onErrorLight
 import kotlinx.coroutines.flow.first
 
 @Composable
@@ -283,6 +282,10 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
     }
 
     connectionToDelete?.let { connection ->
+        val colors = MaterialTheme.colorScheme
+        val useErrorContainer = colors.surface.luminance() < 0.5f
+        val deleteContainerColor = if (useErrorContainer) colors.errorContainer else colors.error
+        val deleteContentColor = if (useErrorContainer) colors.onErrorContainer else colors.onError
         ExpressiveDialog(
             title = stringResource(R.string.delete_connection),
             onDismissRequest = { connectionToDelete = null },
@@ -313,8 +316,8 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
                     },
                     modifier = Modifier.tvFocusRing(),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = errorLight,
-                        contentColor = onErrorLight,
+                        containerColor = deleteContainerColor,
+                        contentColor = deleteContentColor,
                     ),
                 ) { Text(text = stringResource(R.string.delete)) }
             }
