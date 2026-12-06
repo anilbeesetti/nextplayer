@@ -1184,12 +1184,7 @@ private fun PlaylistVideoRow(
 
     NextSegmentedListItem(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(
-            start = if (reorderHandle == null) 12.dp else 4.dp,
-            top = 8.dp,
-            end = 12.dp,
-            bottom = 8.dp,
-        ),
+        contentPadding = PaddingValues(8.dp),
         isFirstItem = !isTv || isFirstItem,
         isLastItem = !isTv || isLastItem,
         colors = ListItemDefaults.segmentedColors(
