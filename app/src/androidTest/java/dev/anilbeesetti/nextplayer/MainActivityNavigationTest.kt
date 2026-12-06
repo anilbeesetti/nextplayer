@@ -1,6 +1,5 @@
 package dev.anilbeesetti.nextplayer
 
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -42,38 +41,6 @@ class MainActivityNavigationTest {
         composeRule.onNodeWithContentDescription(label = settings).performClick()
 
         composeRule.onNodeWithText(text = settings).assertIsDisplayed()
-    }
-
-    @Test
-    fun mediaViewModePillsSelectAndRestoreTheViewMode() {
-        val activity = composeRule.activity
-        val modes = listOf(
-            R.string.videos,
-            R.string.folders,
-            R.string.tree,
-        ).map(activity::getString)
-        val tab = SemanticsMatcher.expectValue(
-            SemanticsProperties.Role,
-            Role.Tab,
-        )
-        fun isModeSelected(mode: String): Boolean = composeRule
-            .onAllNodes(tab and hasText(mode) and isSelected())
-            .fetchSemanticsNodes().size == 1
-
-        val originalMode = modes.single(::isModeSelected)
-
-        fun selectMode(mode: String) {
-            composeRule.onNode(tab and hasText(mode)).performClick()
-            composeRule.waitUntil(timeoutMillis = 5_000) { isModeSelected(mode) }
-        }
-
-        try {
-            modes.forEach(::selectMode)
-            recreateHome()
-            composeRule.onNode(tab and hasText(modes.last()) and isSelected()).assertIsDisplayed()
-        } finally {
-            selectMode(originalMode)
-        }
     }
 
     @Test

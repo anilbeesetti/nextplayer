@@ -3,20 +3,12 @@ package dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
@@ -24,7 +16,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -38,14 +29,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -88,7 +74,6 @@ import dev.anilbeesetti.nextplayer.feature.videopicker.composables.CenterCircula
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.MediaPickerQuickSettingsSheet
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.MediaView
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.NoVideosFound
-import dev.anilbeesetti.nextplayer.feature.videopicker.extensions.name
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.rememberSelectionManager
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.toSelectedFolder
@@ -129,13 +114,6 @@ internal fun MediaPickerScreenContent(
         Modifier.focusProperties { down = focusState.requester }
     } else {
         Modifier
-    }
-    val isTopLevel = state.folderName == null
-    val videoPillFocusRequester = remember { FocusRequester() }
-    val headerDownModifier = if (isTv && isTopLevel) {
-        Modifier.focusProperties { down = videoPillFocusRequester }
-    } else {
-        topBarDownModifier
     }
     val permissionState = rememberPermissionState(permission = storagePermission)
     var wasPermissionGranted by remember { mutableStateOf(permissionState.status.isGranted) }
@@ -193,64 +171,53 @@ internal fun MediaPickerScreenContent(
         topBarDownModifier = topBarDownModifier.tvFocusRing(isTv = isTv),
         onAction = onAction,
         topBar = {
-            Column(modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainer)) {
-                NextTopAppBar(
-                    title = state.folderName ?: stringResource(R.string.video),
-                    isTopLevel = isTopLevel,
-                    titleMaxLines = if (isTopLevel) 2 else 1,
-                    navigationIcon = {
-                        if (state.folderName != null) {
-                            FilledTonalIconButton(
-                                onClick = { onAction(MediaPickerAction.OnNavigateUpClick) },
-                                modifier = headerDownModifier.tvFocusRing(isTv = isTv),
-                            ) {
-                                Icon(
-                                    imageVector = NextIcons.ArrowBack,
-                                    contentDescription = stringResource(id = R.string.navigate_up),
-                                )
-                            }
-                        }
-                    },
-                    actions = {
-                        NextTopAppBarAction(
-                            onClick = { onAction(MediaPickerAction.OnSearchClick) },
-                            modifier = headerDownModifier.tvFocusRing(isTv = isTv),
+            NextTopAppBar(
+                title = state.folderName ?: stringResource(R.string.video),
+                isTopLevel = state.folderName == null,
+                titleMaxLines = if (state.folderName == null) 2 else 1,
+                navigationIcon = {
+                    if (state.folderName != null) {
+                        FilledTonalIconButton(
+                            onClick = { onAction(MediaPickerAction.OnNavigateUpClick) },
+                            modifier = topBarDownModifier.tvFocusRing(isTv = isTv),
                         ) {
                             Icon(
-                                imageVector = NextIcons.Search,
-                                contentDescription = stringResource(id = R.string.search),
+                                imageVector = NextIcons.ArrowBack,
+                                contentDescription = stringResource(id = R.string.navigate_up),
                             )
                         }
-                        NextTopAppBarAction(
-                            onClick = { showQuickSettings = true },
-                            modifier = headerDownModifier.tvFocusRing(isTv = isTv),
-                        ) {
-                            Icon(
-                                imageVector = NextIcons.Sort,
-                                contentDescription = stringResource(id = R.string.menu),
-                            )
-                        }
-                        NextTopAppBarAction(
-                            onClick = { onAction(MediaPickerAction.OnSettingsClick) },
-                            modifier = headerDownModifier.tvFocusRing(isTv = isTv),
-                        ) {
-                            Icon(
-                                imageVector = NextIcons.Settings,
-                                contentDescription = stringResource(id = R.string.settings),
-                            )
-                        }
-                    },
-                )
-                if (isTopLevel) {
-                    MediaViewModePills(
-                        selectedMode = state.preferences.mediaViewMode,
-                        onSelect = { onAction(MediaPickerAction.ChangeViewMode(it)) },
-                        videoFocusRequester = videoPillFocusRequester,
-                        downModifier = topBarDownModifier,
-                        isTv = isTv,
-                    )
-                }
-            }
+                    }
+                },
+                actions = {
+                    NextTopAppBarAction(
+                        onClick = { onAction(MediaPickerAction.OnSearchClick) },
+                        modifier = topBarDownModifier.tvFocusRing(isTv = isTv),
+                    ) {
+                        Icon(
+                            imageVector = NextIcons.Search,
+                            contentDescription = stringResource(id = R.string.search),
+                        )
+                    }
+                    NextTopAppBarAction(
+                        onClick = { showQuickSettings = true },
+                        modifier = topBarDownModifier.tvFocusRing(isTv = isTv),
+                    ) {
+                        Icon(
+                            imageVector = NextIcons.Sort,
+                            contentDescription = stringResource(id = R.string.menu),
+                        )
+                    }
+                    NextTopAppBarAction(
+                        onClick = { onAction(MediaPickerAction.OnSettingsClick) },
+                        modifier = topBarDownModifier.tvFocusRing(isTv = isTv),
+                    ) {
+                        Icon(
+                            imageVector = NextIcons.Settings,
+                            contentDescription = stringResource(id = R.string.settings),
+                        )
+                    }
+                },
+            )
         },
         floatingActionButton = {
             if (state.folderName != null && !selectionManager.isInSelectionMode) {
@@ -353,69 +320,6 @@ internal fun MediaPickerScreenContent(
             onDismiss = { showQuickSettings = false },
             updatePreferences = { onAction(MediaPickerAction.UpdateMenu(preferences = it)) },
         )
-    }
-}
-
-@Composable
-private fun MediaViewModePills(
-    selectedMode: MediaViewMode,
-    onSelect: (MediaViewMode) -> Unit,
-    videoFocusRequester: FocusRequester,
-    downModifier: Modifier,
-    isTv: Boolean,
-) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .horizontalScroll(rememberScrollState())
-            .selectableGroup()
-            .padding(
-                start = 16.dp,
-                end = 16.dp,
-                bottom = 8.dp,
-            ),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        listOf(
-            MediaViewMode.VIDEOS,
-            MediaViewMode.FOLDERS,
-            MediaViewMode.FOLDER_TREE,
-        ).forEach { mode ->
-            val selected = mode == selectedMode
-            val focusModifier = if (mode == MediaViewMode.VIDEOS && isTv) {
-                Modifier.focusRequester(videoFocusRequester)
-            } else {
-                Modifier
-            }
-            Surface(
-                selected = selected,
-                onClick = { onSelect(mode) },
-                modifier = focusModifier
-                    .then(downModifier)
-                    .tvFocusRing(
-                        isTv = isTv,
-                        color = colors.onSurface,
-                    )
-                    .heightIn(min = 48.dp)
-                    .semantics { role = Role.Tab },
-                shape = CircleShape,
-                color = if (selected) colors.primary else colors.background,
-                contentColor = if (selected) colors.onPrimary else colors.onSurface,
-            ) {
-                Box(
-                    modifier = Modifier.padding(
-                        horizontal = 20.dp,
-                        vertical = 8.dp,
-                    ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = mode.name(),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
-            }
-        }
     }
 }
 

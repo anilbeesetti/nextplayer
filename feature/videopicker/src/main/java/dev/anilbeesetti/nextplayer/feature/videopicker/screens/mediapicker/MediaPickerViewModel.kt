@@ -130,12 +130,6 @@ class MediaPickerViewModel(
                 action.to,
             )
 
-            is MediaPickerAction.ChangeViewMode -> viewModelScope.launch {
-                preferencesRepository.updateApplicationPreferences {
-                    it.copy(mediaViewMode = action.mode)
-                }
-            }
-
             is MediaPickerAction.UpdateMenu -> updateMenu(action.preferences)
 
             is MediaPickerAction.OnPermissionAccepted -> startMediaCollection()
@@ -660,7 +654,6 @@ sealed interface MediaPickerAction {
     data object OnVaultClick : MediaPickerAction
     data object Refresh : MediaPickerAction
     data class RenameVideo(val uri: Uri, val to: String) : MediaPickerAction
-    data class ChangeViewMode(val mode: MediaViewMode) : MediaPickerAction
     data class UpdateMenu(val preferences: ApplicationPreferences) : MediaPickerAction
     data object OnPermissionAccepted : MediaPickerAction
     data class PlaySelectedItems(val selectionItems: Set<SelectionItem>) : MediaPickerAction
