@@ -108,6 +108,7 @@ internal fun PlaylistListScreenContent(
         topBar = {
             NextTopAppBar(
                 title = stringResource(R.string.playlists),
+                titleColor = MaterialTheme.colorScheme.primary,
                 actions = {
                     NextTopAppBarAction(
                         onClick = { onAction(PlaylistUiAction.OnSettingsClick) },

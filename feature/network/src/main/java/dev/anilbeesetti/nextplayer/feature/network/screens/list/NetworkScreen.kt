@@ -92,6 +92,7 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
         topBar = {
             NextTopAppBar(
                 title = stringResource(R.string.network),
+                titleColor = MaterialTheme.colorScheme.primary,
                 actions = {
                     NextTopAppBarAction(
                         onClick = {

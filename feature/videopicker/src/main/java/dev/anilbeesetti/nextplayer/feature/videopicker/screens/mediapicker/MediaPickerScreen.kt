@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -173,6 +174,11 @@ internal fun MediaPickerScreenContent(
         topBar = {
             NextTopAppBar(
                 title = state.folderName ?: stringResource(R.string.app_name),
+                titleColor = if (state.folderName == null) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    Color.Unspecified
+                },
                 navigationIcon = {
                     if (state.folderName != null) {
                         FilledTonalIconButton(
