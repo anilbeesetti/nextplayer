@@ -60,8 +60,8 @@ interface PlaylistDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertItems(items: List<PlaylistItemEntity>): List<Long>
 
-    @Query("UPDATE playlist SET name = :name WHERE id = :playlistId")
-    suspend fun renamePlaylist(playlistId: Long, name: String)
+    @Query("UPDATE playlist SET name = :name, artwork = :artwork WHERE id = :playlistId")
+    suspend fun updatePlaylistDetails(playlistId: Long, name: String, artwork: String?)
 
     @Query("DELETE FROM playlist WHERE id = :playlistId")
     suspend fun deletePlaylist(playlistId: Long)

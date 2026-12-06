@@ -29,7 +29,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,11 +37,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.anilbeesetti.nextplayer.core.model.Playlist
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
-import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
+import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistEditorScreen
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -56,7 +56,7 @@ import kotlinx.coroutines.launch
 internal fun PlaylistActionsSheet(
     playlistName: String,
     onDismiss: () -> Unit,
-    onRename: () -> Unit,
+    onEdit: () -> Unit,
     onDelete: () -> Unit,
     onAddToHomeScreen: (() -> Unit)?,
 ) {
@@ -71,9 +71,9 @@ internal fun PlaylistActionsSheet(
     var closing by remember { mutableStateOf(false) }
     val actions = listOfNotNull(
         Triple(
-            R.string.rename_playlist,
+            R.string.edit_playlist,
             NextIcons.Edit,
-            onRename,
+            onEdit,
         ),
         Triple(
             R.string.delete_playlist,
@@ -164,20 +164,30 @@ internal fun PlaylistActionsSheet(
 @Composable
 internal fun PlaylistManagementConfirmation(
     dialog: PlaylistManagementDialog,
-    name: String,
+    playlist: Playlist,
+    collageVideoUris: List<String>,
     updateState: ActionState,
     onAction: (PlaylistDetailUiAction) -> Unit,
 ) {
     val dismiss = { onAction(PlaylistDetailUiAction.DismissManagementDialog) }
     when (dialog) {
-        PlaylistManagementDialog.Rename -> PlaylistNameDialog(
-            title = stringResource(R.string.rename_playlist),
-            confirmLabel = stringResource(R.string.save),
-            initialName = name,
+        PlaylistManagementDialog.Edit -> PlaylistEditorScreen(
+            initialName = playlist.name,
+            initialArtwork = playlist.artwork,
+            collageVideoUris = collageVideoUris,
+            isEditing = true,
+            videos = emptyList(),
             isSaving = updateState.isRunning,
             error = updateState.errorMessage,
             onDismissRequest = dismiss,
-            onConfirm = { onAction(PlaylistDetailUiAction.RenamePlaylist(it)) },
+            onSubmit = { name, artwork, _ ->
+                onAction(
+                    PlaylistDetailUiAction.EditPlaylist(
+                        name = name,
+                        artwork = artwork,
+                    ),
+                )
+            },
         )
 
         PlaylistManagementDialog.Delete -> NextDialog(
@@ -186,7 +196,7 @@ internal fun PlaylistManagementConfirmation(
                 Text(
                     text = stringResource(
                         R.string.delete_playlist_confirmation,
-                        name,
+                        playlist.name,
                     ),
                 )
                 updateState.errorMessage?.let {
@@ -213,65 +223,4 @@ internal fun PlaylistManagementConfirmation(
             },
         )
     }
-}
-
-@Composable
-private fun PlaylistNameDialog(
-    title: String,
-    confirmLabel: String,
-    isSaving: Boolean,
-    error: String?,
-    onDismissRequest: () -> Unit,
-    onConfirm: (String) -> Unit,
-    initialName: String = "",
-) {
-    var name by rememberSaveable(initialName) { mutableStateOf(value = initialName) }
-    val trimmedName = name.trim()
-
-    NextDialog(
-        onDismissRequest = onDismissRequest,
-        title = { Text(text = title) },
-        content = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                NextOutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(text = stringResource(R.string.playlist_name)) },
-                    enabled = !isSaving,
-                    singleLine = true,
-                    isError = error != null && trimmedName.isEmpty(),
-                    supportingText = {
-                        when {
-                            error != null -> Text(text = error)
-
-                            trimmedName.isEmpty() ->
-                                Text(text = stringResource(R.string.name_required))
-                        }
-                    },
-                )
-                if (isSaving) {
-                    Text(
-                        text = stringResource(R.string.saving_playlist),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    if (trimmedName.isNotEmpty()) onConfirm(trimmedName)
-                },
-                enabled = !isSaving && trimmedName.isNotEmpty(),
-                modifier = Modifier.tvFocusRing(),
-            ) { Text(text = confirmLabel) }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismissRequest,
-                enabled = !isSaving,
-                modifier = Modifier.tvFocusRing(),
-            ) { Text(text = stringResource(R.string.cancel)) }
-        },
-    )
 }

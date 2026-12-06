@@ -139,9 +139,10 @@ class PlaylistDaoTest {
             ),
         )
 
-        dao.renamePlaylist(
+        dao.updatePlaylistDetails(
             playlistId = playlistId,
             name = "After",
+            artwork = "cover",
         )
         dao.removeItems(
             playlistId = playlistId,
@@ -159,6 +160,10 @@ class PlaylistDaoTest {
         assertEquals(
             "After",
             playlist?.playlist?.name,
+        )
+        assertEquals(
+            "cover",
+            playlist?.playlist?.artwork,
         )
         assertEquals(
             listOf(

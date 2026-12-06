@@ -62,13 +62,13 @@ import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelFab
-import dev.anilbeesetti.nextplayer.core.ui.components.CreatePlaylistScreen
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistEditorScreen
 import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabKey
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
@@ -197,12 +197,12 @@ internal fun PlaylistListScreenContent(
             },
         )
 
-        PlaylistCreationDialog.LOCAL_NAME -> CreatePlaylistScreen(
+        PlaylistCreationDialog.LOCAL_NAME -> PlaylistEditorScreen(
             isSaving = state.saveActionState.isRunning,
             error = state.saveActionState.errorMessage,
             onDismissRequest = { onAction(PlaylistUiAction.DismissCreation) },
             videos = state.playlistVideos,
-            onCreate = { name, artwork, videoUris ->
+            onSubmit = { name, artwork, videoUris ->
                 onAction(
                     PlaylistUiAction.CreateLocal(
                         name = name,
@@ -225,14 +225,14 @@ internal fun PlaylistListScreenContent(
         }
 
         PlaylistCreationDialog.M3U_REVIEW -> state.importedM3U?.let { imported ->
-            CreatePlaylistScreen(
+            PlaylistEditorScreen(
                 initialName = imported.playlist.playlistName,
                 importedItems = imported.playlist.items,
                 videos = emptyList(),
                 isSaving = state.saveActionState.isRunning,
                 error = state.saveActionState.errorMessage,
                 onDismissRequest = { onAction(PlaylistUiAction.DismissCreation) },
-                onCreate = { name, artwork, _ ->
+                onSubmit = { name, artwork, _ ->
                     onAction(
                         PlaylistUiAction.CreateImportedM3U(
                             name = name,

@@ -563,6 +563,7 @@
     <string name="playlist_refresh_failed">Couldn\'t refresh playlist. The saved items are unchanged.</string>
     <string name="last_refreshed">Last refreshed %1$s</string>
     <string name="rename_playlist">Rename playlist</string>
+    <string name="edit_playlist">Edit playlist</string>
     <string name="playlist_name">Playlist name</string>
     <string name="playlist_artwork">Artwork</string>
     <string name="playlist_artwork_default">Default</string>

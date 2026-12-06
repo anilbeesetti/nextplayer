@@ -27,6 +27,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.Playlist
+import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
+import dev.anilbeesetti.nextplayer.core.model.PlaylistIcon
 import dev.anilbeesetti.nextplayer.core.model.PlaylistItem
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.model.Video
@@ -353,13 +355,49 @@ class PlaylistDetailScreenTest {
         }
 
         composeRule.onNodeWithContentDescription("Playlist actions").performClick()
-        composeRule.onNodeWithText("Rename playlist").assertIsDisplayed()
+        composeRule.onNodeWithText("Edit playlist").assertIsDisplayed()
         composeRule.onNodeWithText("Add to home screen").assertDoesNotExist()
         composeRule.onNodeWithText("Delete playlist").performClick()
         composeRule.onNodeWithText("Delete “Movies” and its saved order?").assertIsDisplayed()
         composeRule.onNodeWithText("Delete").performClick()
         assertEquals(
             PlaylistDetailUiAction.DeletePlaylist,
+            actions.last(),
+        )
+    }
+
+    @Test
+    fun editPlaylistUsesTheSavedNameAndArtwork() {
+        assumeTrue(!InstrumentationRegistry.getInstrumentation().targetContext.isTelevision)
+        val artwork = PlaylistArtwork.Icon(icon = PlaylistIcon.STAR)
+        val playlist = playlist().copy(artwork = artwork)
+        val state = mutableStateOf(
+            PlaylistDetailUiState(playlistDataState = DataState.Success(value = playlist)),
+        )
+        val actions = mutableListOf<PlaylistDetailUiAction>()
+        composeRule.setContent {
+            NextPlayerTheme {
+                PlaylistDetailScreenContent(
+                    state = state.value,
+                    onAction = { action ->
+                        if (action is PlaylistDetailUiAction.ShowManagementDialog) {
+                            state.value = state.value.copy(managementDialog = action.dialog)
+                        }
+                        actions.add(action)
+                    },
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Playlist actions").performClick()
+        composeRule.onNodeWithText("Edit playlist").performClick()
+        composeRule.onNodeWithText("Edit playlist").assertIsDisplayed()
+        composeRule.onNodeWithText("Save").performClick()
+        assertEquals(
+            PlaylistDetailUiAction.EditPlaylist(
+                name = playlist.name,
+                artwork = artwork,
+            ),
             actions.last(),
         )
     }

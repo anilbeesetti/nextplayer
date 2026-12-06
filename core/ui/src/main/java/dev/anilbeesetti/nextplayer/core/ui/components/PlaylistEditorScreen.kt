@@ -84,16 +84,19 @@ import kotlinx.coroutines.CancellationException
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CreatePlaylistScreen(
+fun PlaylistEditorScreen(
     isSaving: Boolean,
     onDismissRequest: () -> Unit,
-    onCreate: (String, PlaylistArtwork?, List<String>) -> Unit,
+    onSubmit: (String, PlaylistArtwork?, List<String>) -> Unit,
     videos: List<Video>,
     initialVideoUris: List<String> = emptyList(),
     error: String? = null,
     canCreate: Boolean = true,
     initialName: String = "",
     importedItems: List<M3UPlaylistItem>? = null,
+    isEditing: Boolean = false,
+    initialArtwork: PlaylistArtwork? = null,
+    collageVideoUris: List<String> = emptyList(),
 ) {
     var pickingVideos by rememberSaveable { mutableStateOf(false) }
     var selectedUris by rememberSaveable {
@@ -102,11 +105,21 @@ fun CreatePlaylistScreen(
     val searchState = rememberTextFieldState()
     val formScrollState = rememberScrollState()
     var name by rememberSaveable { mutableStateOf(initialName) }
-    var mode by rememberSaveable { mutableStateOf(ArtworkMode.DEFAULT) }
-    var thumbnail by rememberSaveable { mutableStateOf<String?>(null) }
+    var mode by rememberSaveable {
+        mutableStateOf(
+            when (initialArtwork) {
+                is PlaylistArtwork.Image -> ArtworkMode.IMAGE
+                is PlaylistArtwork.Icon -> ArtworkMode.ICON
+                null -> ArtworkMode.DEFAULT
+            },
+        )
+    }
+    var thumbnail by rememberSaveable {
+        mutableStateOf((initialArtwork as? PlaylistArtwork.Image)?.thumbnail)
+    }
     var iconArtwork by rememberSerializable {
         mutableStateOf(
-            PlaylistArtwork.Icon(
+            initialArtwork as? PlaylistArtwork.Icon ?: PlaylistArtwork.Icon(
                 icon = PlaylistIcon.MUSIC,
                 shape = PlaylistIconShape.CIRCLE,
             ),
@@ -195,6 +208,14 @@ fun CreatePlaylistScreen(
                 pickingVideos = true
             }
         }
+        val submit = {
+            focusManager.clearFocus(force = true)
+            onSubmit(
+                name.trim(),
+                artwork,
+                selectedUris.toList(),
+            )
+        }
         val keyboardVisible = WindowInsets.isImeVisible
         Scaffold(
             modifier = Modifier.fillMaxSize().imePadding(),
@@ -202,7 +223,9 @@ fun CreatePlaylistScreen(
                 NextTopAppBar(
                     title = {
                         Text(
-                            text = stringResource(R.string.create_playlist),
+                            text = stringResource(
+                                if (isEditing) R.string.edit_playlist else R.string.create_playlist,
+                            ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             fontWeight = FontWeight.Bold,
@@ -234,12 +257,8 @@ fun CreatePlaylistScreen(
                     val colors = MaterialTheme.colorScheme
                     Button(
                         onClick = {
-                            if (pickingVideos) {
-                                onCreate(
-                                    name.trim(),
-                                    artwork,
-                                    selectedUris.toList(),
-                                )
+                            if (isEditing || pickingVideos) {
+                                submit()
                             } else {
                                 advance()
                             }
@@ -258,7 +277,7 @@ fun CreatePlaylistScreen(
                         ),
                     ) {
                         Icon(
-                            imageVector = if (pickingVideos) {
+                            imageVector = if (isEditing || pickingVideos) {
                                 NextIcons.Check
                             } else {
                                 NextIcons.ArrowForward
@@ -269,6 +288,7 @@ fun CreatePlaylistScreen(
                             text = stringResource(
                                 when {
                                     isSaving -> R.string.saving_playlist
+                                    isEditing -> R.string.save
                                     pickingVideos -> R.string.create
                                     else -> R.string.playlist_next
                                 },
@@ -368,12 +388,20 @@ fun CreatePlaylistScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             when (mode) {
-                                ArtworkMode.DEFAULT -> Icon(
-                                    imageVector = Icons.Rounded.GridView,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.fillMaxSize(0.45f),
-                                )
+                                ArtworkMode.DEFAULT -> if (collageVideoUris.isEmpty()) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.GridView,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.fillMaxSize(0.45f),
+                                    )
+                                } else {
+                                    PlaylistArtworkImage(
+                                        artwork = null,
+                                        collageVideoUris = collageVideoUris,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
 
                                 ArtworkMode.IMAGE -> if (thumbnail != null) {
                                     PlaylistArtworkImage(
@@ -492,12 +520,19 @@ fun CreatePlaylistScreen(
                             shape = MaterialTheme.shapes.large,
                             keyboardOptions = KeyboardOptions(
                                 capitalization = KeyboardCapitalization.Sentences,
-                                imeAction = ImeAction.Next,
+                                imeAction = if (isEditing) ImeAction.Done else ImeAction.Next,
                             ),
                             keyboardActions = KeyboardActions(
                                 onNext = { advance() },
+                                onDone = { if (isEditing && canSubmit) submit() },
                             ),
                         )
+                        if (isEditing && error != null) {
+                            Text(
+                                text = error,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = stringResource(R.string.playlist_artwork),

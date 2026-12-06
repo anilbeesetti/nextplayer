@@ -62,9 +62,14 @@ internal class FakePlaylistRepository : PlaylistRepository {
         replaceFailure?.let { throw it }
     }
 
-    override suspend fun rename(playlistId: Long, name: String) {
+    override suspend fun updateDetails(playlistId: Long, name: String, artwork: PlaylistArtwork?) {
         val current = playlist.value ?: return
-        if (current.id == playlistId) playlist.value = current.copy(name = name)
+        if (current.id == playlistId) {
+            playlist.value = current.copy(
+                name = name,
+                artwork = artwork,
+            )
+        }
     }
 
     override suspend fun delete(playlistId: Long) {

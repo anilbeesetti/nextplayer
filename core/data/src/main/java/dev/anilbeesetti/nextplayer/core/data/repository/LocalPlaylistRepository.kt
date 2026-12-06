@@ -70,10 +70,11 @@ class LocalPlaylistRepository(private val playlistDao: PlaylistDao) : PlaylistRe
         )
     }
 
-    override suspend fun rename(playlistId: Long, name: String) {
-        playlistDao.renamePlaylist(
+    override suspend fun updateDetails(playlistId: Long, name: String, artwork: PlaylistArtwork?) {
+        playlistDao.updatePlaylistDetails(
             playlistId = playlistId,
-            name.validatedName(),
+            name = name.validatedName(),
+            artwork = artwork?.encodeForStorage(),
         )
     }
 

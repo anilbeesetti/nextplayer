@@ -12,6 +12,7 @@ import dev.anilbeesetti.nextplayer.core.domain.GetSortedVideosUseCase
 import dev.anilbeesetti.nextplayer.core.domain.ObservePlaylistUseCase
 import dev.anilbeesetti.nextplayer.core.model.M3UPlaylist
 import dev.anilbeesetti.nextplayer.core.model.Playlist
+import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
@@ -199,12 +200,13 @@ class PlaylistDetailViewModel(
                 if (!state.value.updateActionState.isRunning) closeManagementDialog()
             }
 
-            is PlaylistDetailUiAction.RenamePlaylist -> updatePlaylist(
+            is PlaylistDetailUiAction.EditPlaylist -> updatePlaylist(
                 errorMessageRes = R.string.playlist_save_failed,
                 block = {
-                    playlistRepository.rename(
+                    playlistRepository.updateDetails(
                         input.playlistId,
-                        action.name,
+                        name = action.name,
+                        artwork = action.artwork,
                     )
                 },
                 onSuccess = ::closeManagementDialog,
@@ -449,7 +451,7 @@ data class PlaylistDetailUiState(
     val managementDialog: PlaylistManagementDialog? = null,
 )
 
-enum class PlaylistManagementDialog { Rename, Delete }
+enum class PlaylistManagementDialog { Edit, Delete }
 
 sealed interface PlaylistDetailUiAction {
     data object OnNavigateUpClick : PlaylistDetailUiAction
@@ -466,7 +468,8 @@ sealed interface PlaylistDetailUiAction {
     data object Refresh : PlaylistDetailUiAction
     data class ShowManagementDialog(val dialog: PlaylistManagementDialog) : PlaylistDetailUiAction
     data object DismissManagementDialog : PlaylistDetailUiAction
-    data class RenamePlaylist(val name: String) : PlaylistDetailUiAction
+    data class EditPlaylist(val name: String, val artwork: PlaylistArtwork?) :
+        PlaylistDetailUiAction
     data object DeletePlaylist : PlaylistDetailUiAction
     data object EnterRemoveMode : PlaylistDetailUiAction
     data class StageVideoRemoval(val videoUri: String) : PlaylistDetailUiAction

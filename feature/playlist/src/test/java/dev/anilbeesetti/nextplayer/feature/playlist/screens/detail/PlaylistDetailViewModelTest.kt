@@ -8,6 +8,8 @@ import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakeMediaRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakePreferencesRepository
 import dev.anilbeesetti.nextplayer.core.domain.GetSortedVideosUseCase
 import dev.anilbeesetti.nextplayer.core.domain.ObservePlaylistUseCase
+import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
+import dev.anilbeesetti.nextplayer.core.model.PlaylistIcon
 import dev.anilbeesetti.nextplayer.core.model.PlaylistItemRecord
 import dev.anilbeesetti.nextplayer.core.model.PlaylistRecord
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
@@ -192,17 +194,27 @@ class PlaylistDetailViewModelTest {
     }
 
     @Test
-    fun renameAndDeleteOperateOnTheOpenPlaylist() = runTest(context = dispatcher) {
+    fun editAndDeleteOperateOnTheOpenPlaylist() = runTest(context = dispatcher) {
         repository.playlist.value = linkedRecord(source = null).copy(type = PlaylistType.LOCAL)
         var navigatedUp = false
         val viewModel = viewModel { navigatedUp = true }
         runCurrent()
 
-        viewModel.onAction(PlaylistDetailUiAction.RenamePlaylist(name = "Renamed"))
+        val artwork = PlaylistArtwork.Icon(icon = PlaylistIcon.STAR)
+        viewModel.onAction(
+            PlaylistDetailUiAction.EditPlaylist(
+                name = "Renamed",
+                artwork = artwork,
+            ),
+        )
         advanceUntilIdle()
         assertEquals(
             "Renamed",
             repository.playlist.value?.name,
+        )
+        assertEquals(
+            artwork,
+            repository.playlist.value?.artwork,
         )
         assertFalse(navigatedUp)
 

@@ -58,11 +58,11 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.CreatePlaylistScreen
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSearchTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.PickerEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
+import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistEditorScreen
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
@@ -263,12 +263,12 @@ internal fun PlaylistTargetSheet(
     }
 
     if (showCreateScreen) {
-        CreatePlaylistScreen(
+        PlaylistEditorScreen(
             isSaving = state.isSaving,
             canCreate = state.hasVideos,
             error = state.errorRes?.let { stringResource(it) },
             onDismissRequest = { showCreateScreen = false },
-            onCreate = onCreatePlaylist,
+            onSubmit = onCreatePlaylist,
             videos = state.playlistVideos,
             initialVideoUris = state.initialVideoUris,
         )

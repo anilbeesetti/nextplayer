@@ -124,7 +124,6 @@ import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
-import dev.anilbeesetti.nextplayer.core.ui.components.NextMoreButton
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
@@ -320,11 +319,21 @@ internal fun PlaylistDetailScreenContent(
                 )
             }
             if (playlist != null) {
-                NextMoreButton(
+                FilledTonalIconButton(
                     onClick = { showPlaylistActions = true },
                     enabled = !state.updateActionState.isRunning,
-                    contentDescription = stringResource(R.string.playlist_actions),
-                )
+                    modifier = Modifier.tvFocusRing(),
+                    shapes = IconButtonDefaults.shapes(),
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
+                ) {
+                    Icon(
+                        imageVector = NextIcons.MoreVert,
+                        contentDescription = stringResource(R.string.playlist_actions),
+                    )
+                }
             }
         }
     }
@@ -591,9 +600,9 @@ internal fun PlaylistDetailScreenContent(
         PlaylistActionsSheet(
             playlistName = playlist.name,
             onDismiss = { showPlaylistActions = false },
-            onRename = {
+            onEdit = {
                 onAction(
-                    PlaylistDetailUiAction.ShowManagementDialog(PlaylistManagementDialog.Rename),
+                    PlaylistDetailUiAction.ShowManagementDialog(PlaylistManagementDialog.Edit),
                 )
             },
             onDelete = {
@@ -623,7 +632,8 @@ internal fun PlaylistDetailScreenContent(
         state.managementDialog?.let { dialog ->
             PlaylistManagementConfirmation(
                 dialog = dialog,
-                name = playlist.name,
+                playlist = playlist,
+                collageVideoUris = coverUris,
                 updateState = state.updateActionState,
                 onAction = onAction,
             )
