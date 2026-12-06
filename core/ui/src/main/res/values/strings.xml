@@ -559,6 +559,9 @@
     <string name="playlist_artwork_default">Default</string>
     <string name="playlist_artwork_image">Image</string>
     <string name="playlist_artwork_icon">Icon</string>
+    <string name="playlist_next">Next</string>
+    <string name="playlist_add_videos">Add videos</string>
+    <string name="playlist_search_videos">Search videos</string>
     <string name="playlist_choose_image">Pick Image</string>
     <string name="playlist_edit_cover">Edit cover</string>
     <string name="playlist_adjust_cover">Adjust your cover art</string>

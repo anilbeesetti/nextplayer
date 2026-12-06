@@ -4,6 +4,9 @@ import android.content.Context
 import com.sun.net.httpserver.HttpServer
 import dev.anilbeesetti.nextplayer.core.data.playlist.M3UDocumentPermissionManager
 import dev.anilbeesetti.nextplayer.core.data.playlist.M3UParser
+import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakeMediaRepository
+import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakePreferencesRepository
+import dev.anilbeesetti.nextplayer.core.domain.GetSortedVideosUseCase
 import dev.anilbeesetti.nextplayer.core.media.sync.MediaSynchronizer
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
@@ -145,6 +148,11 @@ class PlaylistListViewModelTest {
         documentPermissionManager = M3UDocumentPermissionManager(context = context),
         mediaSynchronizer = FakeMediaSynchronizer,
         systemService = systemService,
+        getSortedVideos = GetSortedVideosUseCase(
+            FakeMediaRepository(),
+            FakePreferencesRepository(),
+            Dispatchers.Unconfined,
+        ),
         output = PlaylistListViewModel.Output(
             openPlaylist = openedIds::add,
             openSettings = {},

@@ -182,6 +182,7 @@ class MediaPickerViewModel(
             is MediaPickerAction.CreatePlaylistWithSelection -> createPlaylistWithSelection(
                 action.name,
                 action.artwork,
+                action.videoUris,
             )
 
             is MediaPickerAction.DismissAddToPlaylist -> dismissAddToPlaylist()
@@ -250,6 +251,7 @@ class MediaPickerViewModel(
         viewModelScope.launch {
             try {
                 val videos = selectedItems.toVideos()
+                val libraryVideos = getSortedVideosUseCase().catch { emit(emptyList()) }.first()
                 pendingPlaylistVideos = videos
                 stateInternal.update {
                     it.copy(
@@ -257,6 +259,8 @@ class MediaPickerViewModel(
                             isVisible = true,
                             hasVideos = videos.isNotEmpty(),
                             collageVideoUris = videos.take(4).map(transform = Video::uriString),
+                            playlistVideos = (videos + libraryVideos).distinctBy(Video::uriString),
+                            initialVideoUris = videos.map(Video::uriString),
                             errorRes = if (videos.isEmpty()) {
                                 R.string.playlist_selection_empty
                             } else {
@@ -289,14 +293,18 @@ class MediaPickerViewModel(
         }
     }
 
-    private fun createPlaylistWithSelection(name: String, artwork: PlaylistArtwork?) {
+    private fun createPlaylistWithSelection(
+        name: String,
+        artwork: PlaylistArtwork?,
+        videoUris: List<String>,
+    ) {
         savePlaylistSelection {
             playlistRepository.create(
                 name = name,
-                videoUris = pendingPlaylistVideos.map(transform = Video::uriString),
+                videoUris = videoUris,
                 artwork = artwork,
             )
-            pendingPlaylistVideos.size
+            videoUris.size
         }
     }
 
@@ -620,6 +628,8 @@ data class AddToPlaylistState(
     val hasVideos: Boolean = false,
     val errorRes: Int? = null,
     val collageVideoUris: List<String> = emptyList(),
+    val playlistVideos: List<Video> = emptyList(),
+    val initialVideoUris: List<String> = emptyList(),
 )
 
 sealed interface TransferFlowState {
@@ -668,6 +678,7 @@ sealed interface MediaPickerAction {
     data class AddSelectionToPlaylist(val playlistId: Long) : MediaPickerAction
     data class CreatePlaylistWithSelection(
         val name: String,
+        val videoUris: List<String>,
         val artwork: PlaylistArtwork? = null,
     ) : MediaPickerAction
     data object DismissAddToPlaylist : MediaPickerAction

@@ -17,6 +17,7 @@ import androidx.test.core.app.ApplicationProvider
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
+import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalTopLevelFabSetter
 import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabKey
@@ -63,6 +64,14 @@ class PlaylistListScreenTest {
     @Test
     fun createDialogEmitsCreateAction() {
         val actions = mutableListOf<PlaylistUiAction>()
+        val beach = Video.sample.copy(
+            nameWithExtension = "Beach.mp4",
+            uriString = "content://beach",
+        )
+        val concert = Video.sample.copy(
+            nameWithExtension = "Concert.mp4",
+            uriString = "content://concert",
+        )
 
         composeRule.setContent {
             NextPlayerTheme {
@@ -70,6 +79,10 @@ class PlaylistListScreenTest {
                     state = PlaylistListUiState(
                         playlistsDataState = DataState.Success(value = emptyList()),
                         creationDialog = PlaylistCreationDialog.LOCAL_NAME,
+                        playlistVideos = listOf(
+                            beach,
+                            concert,
+                        ),
                     ),
                     onAction = actions::add,
                 )
@@ -82,10 +95,27 @@ class PlaylistListScreenTest {
             nameField.performKeyInput { pressKey(Key.DirectionCenter) }
         }
         nameField.performTextInput(text = "Movies")
-        composeRule.onNodeWithText(text = "Create").performClick()
+        composeRule.onNodeWithText(text = "Next").performClick()
+        composeRule.onNodeWithText(text = "Add videos").assertIsDisplayed()
+        val searchField = composeRule.onNodeWithText(text = "Search videos")
+        if (ApplicationProvider.getApplicationContext<Context>().isTelevision) {
+            searchField.performKeyInput { pressKey(Key.DirectionCenter) }
+        }
+        searchField.performTextInput("concert")
+        composeRule.onAllNodesWithText(text = "Beach").assertCountEquals(expectedSize = 0)
+        composeRule.onNodeWithText(text = "Concert").performClick()
+        composeRule.onNodeWithContentDescription(label = "Navigate up").performClick()
+        composeRule.onNodeWithText(text = "Movies").assertIsDisplayed()
+        composeRule.onNodeWithText(text = "Next").performClick()
+        composeRule.onNodeWithContentDescription(label = "Create").performClick()
 
         assertEquals(
-            listOf(PlaylistUiAction.CreateLocal(name = "Movies")),
+            listOf(
+                PlaylistUiAction.CreateLocal(
+                    name = "Movies",
+                    videoUris = listOf(concert.uriString),
+                ),
+            ),
             actions,
         )
         composeRule.onAllNodesWithText(text = "M3U URL").assertCountEquals(expectedSize = 0)

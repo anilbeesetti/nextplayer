@@ -165,7 +165,7 @@ class MediaPickerScreenTest {
                     ),
                     onDismissRequest = {},
                     onPlaylistSelected = {},
-                    onCreatePlaylist = { _, _ -> },
+                    onCreatePlaylist = { _, _, _ -> },
                 )
             }
         }

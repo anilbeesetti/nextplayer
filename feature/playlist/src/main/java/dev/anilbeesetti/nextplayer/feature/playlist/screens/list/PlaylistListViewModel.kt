@@ -8,11 +8,13 @@ import dev.anilbeesetti.nextplayer.core.data.playlist.M3UDocumentPermissionManag
 import dev.anilbeesetti.nextplayer.core.data.playlist.M3UParser
 import dev.anilbeesetti.nextplayer.core.data.playlist.PersistedM3UGrant
 import dev.anilbeesetti.nextplayer.core.data.repository.PlaylistRepository
+import dev.anilbeesetti.nextplayer.core.domain.GetSortedVideosUseCase
 import dev.anilbeesetti.nextplayer.core.media.sync.MediaSynchronizer
 import dev.anilbeesetti.nextplayer.core.model.M3UPlaylist
 import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
+import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
@@ -22,6 +24,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.InjectedParam
@@ -34,6 +40,7 @@ class PlaylistListViewModel(
     private val documentPermissionManager: M3UDocumentPermissionManager,
     private val mediaSynchronizer: MediaSynchronizer,
     private val systemService: SystemService,
+    private val getSortedVideos: GetSortedVideosUseCase,
     @InjectedParam internal var output: Output,
 ) : MviViewModel<PlaylistListUiState, PlaylistUiAction>() {
 
@@ -45,6 +52,16 @@ class PlaylistListViewModel(
     override val state: StateFlow<PlaylistListUiState> = stateInternal.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            state.map { it.creationDialog }.distinctUntilChanged().collectLatest {
+                if (it == PlaylistCreationDialog.LOCAL_NAME) {
+                    getSortedVideos().catch { emit(emptyList()) }.collect { videos ->
+                        stateInternal.update { state -> state.copy(playlistVideos = videos) }
+                    }
+                }
+            }
+        }
+
         viewModelScope.launch {
             playlistRepository.observePlaylists().collect { playlists ->
                 stateInternal.update {
@@ -107,6 +124,7 @@ class PlaylistListViewModel(
             is PlaylistUiAction.CreateLocal -> createLocal(
                 action.name,
                 action.artwork,
+                action.videoUris,
             )
 
             is PlaylistUiAction.CreateM3UUrl -> createM3UUrl(action.url)
@@ -149,10 +167,11 @@ class PlaylistListViewModel(
         }
     }
 
-    private fun createLocal(name: String, artwork: PlaylistArtwork?) {
+    private fun createLocal(name: String, artwork: PlaylistArtwork?, videoUris: List<String>) {
         save {
             val playlistId = playlistRepository.create(
                 name = name,
+                videoUris = videoUris,
                 artwork = artwork,
             )
             stateInternal.update { it.copy(creationDialog = PlaylistCreationDialog.NONE) }
@@ -304,6 +323,7 @@ data class PlaylistListUiState(
     val playlistsDataState: DataState<List<PlaylistSummary>> = DataState.Loading,
     val saveActionState: ActionState = ActionState.Idle,
     val creationDialog: PlaylistCreationDialog = PlaylistCreationDialog.NONE,
+    val playlistVideos: List<Video> = emptyList(),
     val showRenameDialogFor: PlaylistSummary? = null,
     val showDeleteDialogFor: PlaylistSummary? = null,
 )
@@ -322,8 +342,11 @@ sealed interface PlaylistUiAction {
     data object DismissRenameDialog : PlaylistUiAction
     data class ShowDeleteDialogFor(val playlist: PlaylistSummary) : PlaylistUiAction
     data object DismissDeleteDialog : PlaylistUiAction
-    data class CreateLocal(val name: String, val artwork: PlaylistArtwork? = null) :
-        PlaylistUiAction
+    data class CreateLocal(
+        val name: String,
+        val artwork: PlaylistArtwork? = null,
+        val videoUris: List<String> = emptyList(),
+    ) : PlaylistUiAction
     data class CreateM3UUrl(val url: String) : PlaylistUiAction
     data class Rename(val playlistId: Long, val name: String) : PlaylistUiAction
     data class Delete(val playlistId: Long) : PlaylistUiAction

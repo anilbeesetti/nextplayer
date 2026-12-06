@@ -99,6 +99,7 @@ fun NextFilledTextField(
     enabled: Boolean = true,
     shape: Shape = TextFieldDefaults.roundedShape,
     trailingIcon: @Composable (() -> Unit)? = null,
+    leadingIcon: @Composable (() -> Unit)? = null,
 ) {
     val (inputModifier, readOnly) = tvTextFieldInput(enabled)
     TextField(
@@ -110,6 +111,7 @@ fun NextFilledTextField(
         readOnly = readOnly,
         label = { Text(text = label) },
         trailingIcon = trailingIcon,
+        leadingIcon = leadingIcon,
         lineLimits = TextFieldLineLimits.SingleLine,
         shape = shape,
         colors = TextFieldDefaults.tonalColors(),
@@ -117,12 +119,27 @@ fun NextFilledTextField(
 }
 
 @Composable
-fun NextSearchTextField(state: TextFieldState, label: String, modifier: Modifier = Modifier) {
+fun NextSearchTextField(
+    state: TextFieldState,
+    label: String,
+    modifier: Modifier = Modifier,
+    showSearchIcon: Boolean = false,
+) {
     NextFilledTextField(
         state = state,
         label = label,
         modifier = modifier,
         shape = CircleShape,
+        leadingIcon = if (showSearchIcon) {
+            {
+                Icon(
+                    NextIcons.Search,
+                    contentDescription = null,
+                )
+            }
+        } else {
+            null
+        },
         trailingIcon = {
             if (state.text.isNotEmpty()) {
                 IconButton(onClick = state::clearText) {

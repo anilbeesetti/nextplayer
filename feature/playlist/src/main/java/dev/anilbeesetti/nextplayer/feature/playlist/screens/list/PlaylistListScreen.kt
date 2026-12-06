@@ -214,11 +214,13 @@ internal fun PlaylistListScreenContent(
             isSaving = state.saveActionState.isRunning,
             error = state.saveActionState.errorMessage,
             onDismissRequest = { onAction(PlaylistUiAction.DismissCreation) },
-            onCreate = { name, artwork ->
+            videos = state.playlistVideos,
+            onCreate = { name, artwork, videoUris ->
                 onAction(
                     PlaylistUiAction.CreateLocal(
                         name = name,
                         artwork = artwork,
+                        videoUris = videoUris,
                     ),
                 )
             },

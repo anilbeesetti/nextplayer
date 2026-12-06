@@ -78,7 +78,7 @@ internal fun PlaylistTargetSheet(
     state: AddToPlaylistState,
     onDismissRequest: () -> Unit,
     onPlaylistSelected: (Long) -> Unit,
-    onCreatePlaylist: (String, PlaylistArtwork?) -> Unit,
+    onCreatePlaylist: (String, PlaylistArtwork?, List<String>) -> Unit,
 ) {
     val searchState = rememberTextFieldState()
     var showCreateScreen by rememberSaveable { mutableStateOf(value = false) }
@@ -271,6 +271,8 @@ internal fun PlaylistTargetSheet(
             error = state.errorRes?.let { stringResource(it) },
             onDismissRequest = { showCreateScreen = false },
             onCreate = onCreatePlaylist,
+            videos = state.playlistVideos,
+            initialVideoUris = state.initialVideoUris,
         )
     }
 }

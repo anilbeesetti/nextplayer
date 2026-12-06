@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -22,14 +24,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -51,6 +56,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -68,6 +74,7 @@ import androidx.core.view.WindowCompat
 import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistIcon
 import dev.anilbeesetti.nextplayer.core.model.PlaylistIconShape
+import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import kotlinx.coroutines.CancellationException
@@ -77,11 +84,19 @@ fun CreatePlaylistScreen(
     title: String,
     isSaving: Boolean,
     onDismissRequest: () -> Unit,
-    onCreate: (String, PlaylistArtwork?) -> Unit,
+    onCreate: (String, PlaylistArtwork?, List<String>) -> Unit,
+    videos: List<Video>,
+    initialVideoUris: List<String> = emptyList(),
     error: String? = null,
     canCreate: Boolean = true,
     collageVideoUris: List<String> = emptyList(),
 ) {
+    var pickingVideos by rememberSaveable { mutableStateOf(false) }
+    var selectedUris by rememberSaveable {
+        mutableStateOf(ArrayList(initialVideoUris.distinct()))
+    }
+    val searchState = rememberTextFieldState()
+    val formScrollState = rememberScrollState()
     var name by rememberSaveable { mutableStateOf("") }
     var mode by rememberSaveable { mutableStateOf(ArtworkMode.DEFAULT) }
     var thumbnail by rememberSaveable { mutableStateOf<String?>(null) }
@@ -104,6 +119,9 @@ fun CreatePlaylistScreen(
     }
     val canSubmit = canCreate && !isSaving && !isReadingImage &&
         name.isNotBlank() && (mode == ArtworkMode.DEFAULT || artwork != null)
+    val goBack = {
+        if (pickingVideos) pickingVideos = false else onDismissRequest()
+    }
     val resolver = LocalContext.current.contentResolver
     val imagePicker =
         rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -132,7 +150,7 @@ fun CreatePlaylistScreen(
             if (pendingImage != null) {
                 pendingImage = null
             } else if (!isSaving) {
-                onDismissRequest()
+                goBack()
             }
         },
         properties = DialogProperties(
@@ -166,13 +184,26 @@ fun CreatePlaylistScreen(
             )
             return@Dialog
         }
+        val focusManager = LocalFocusManager.current
+        val advance = {
+            if (canSubmit) {
+                focusManager.clearFocus(force = true)
+                pickingVideos = true
+            }
+        }
         Scaffold(
             modifier = Modifier.fillMaxSize().imePadding(),
             topBar = {
                 NextTopAppBar(
                     title = {
                         Text(
-                            text = title,
+                            text = if (pickingVideos) {
+                                stringResource(
+                                    R.string.playlist_add_videos,
+                                )
+                            } else {
+                                title
+                            },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             fontWeight = FontWeight.Bold,
@@ -181,33 +212,116 @@ fun CreatePlaylistScreen(
                     },
                     navigationIcon = {
                         FilledTonalIconButton(
-                            onClick = onDismissRequest,
+                            onClick = goBack,
                             enabled = !isSaving,
                             modifier = Modifier.tvFocusRing(),
                         ) {
                             Icon(
-                                imageVector = NextIcons.Close,
-                                contentDescription = stringResource(R.string.cancel),
+                                imageVector = if (pickingVideos) {
+                                    NextIcons.ArrowBack
+                                } else {
+                                    NextIcons.Close
+                                },
+                                contentDescription = stringResource(
+                                    if (pickingVideos) R.string.navigate_up else R.string.cancel,
+                                ),
                             )
                         }
                     },
                 )
             },
+            bottomBar = {
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(
+                            horizontal = 24.dp,
+                            vertical = 8.dp,
+                        ),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    val colors = MaterialTheme.colorScheme
+                    if (pickingVideos) {
+                        FilledIconButton(
+                            onClick = {
+                                onCreate(
+                                    name.trim(),
+                                    artwork,
+                                    selectedUris.toList(),
+                                )
+                            },
+                            enabled = canSubmit,
+                            modifier = Modifier.size(56.dp).tvFocusRing(),
+                            shape = MaterialTheme.shapes.large,
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = colors.tertiaryContainer,
+                                contentColor = colors.onTertiaryContainer,
+                            ),
+                        ) {
+                            Icon(
+                                imageVector = NextIcons.Check,
+                                contentDescription = stringResource(
+                                    if (isSaving) R.string.saving_playlist else R.string.create,
+                                ),
+                            )
+                        }
+                    } else {
+                        Button(
+                            onClick = advance,
+                            enabled = canSubmit,
+                            modifier = Modifier.heightIn(min = 56.dp).tvFocusRing(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = colors.tertiaryContainer,
+                                contentColor = colors.onTertiaryContainer,
+                            ),
+                        ) {
+                            Icon(
+                                NextIcons.ArrowForward,
+                                contentDescription = null,
+                            )
+                            Text(
+                                text = stringResource(R.string.playlist_next),
+                                modifier = Modifier.padding(start = 8.dp),
+                            )
+                        }
+                    }
+                }
+            },
         ) { padding ->
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
                     .consumeWindowInsets(padding),
                 contentAlignment = Alignment.TopCenter,
             ) {
+                val contentModifier = Modifier.widthIn(max = 520.dp).fillMaxWidth()
+                if (pickingVideos) {
+                    PlaylistVideoPicker(
+                        videos = videos,
+                        selectedUris = selectedUris,
+                        onToggle = { uri ->
+                            selectedUris = ArrayList(selectedUris).apply {
+                                if (!remove(uri)) add(uri)
+                            }
+                        },
+                        searchState = searchState,
+                        enabled = !isSaving,
+                        error = error,
+                        modifier = contentModifier,
+                    )
+                    return@BoxWithConstraints
+                }
+                val previewSize = minOf(
+                    180.dp,
+                    maxHeight * 0.32f,
+                )
                 Column(
-                    modifier = Modifier
-                        .widthIn(max = 520.dp)
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                    modifier = contentModifier.padding(
+                        horizontal = 24.dp,
+                        vertical = 12.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     val previewShape = when (mode) {
                         ArtworkMode.DEFAULT -> MaterialTheme.shapes.extraLarge
@@ -227,7 +341,7 @@ fun CreatePlaylistScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(180.dp)
+                                .size(previewSize)
                                 .clip(previewShape)
                                 .then(
                                     if (mode == ArtworkMode.IMAGE && thumbnail == null) {
@@ -264,7 +378,12 @@ fun CreatePlaylistScreen(
                                         Icon(
                                             imageVector = Icons.Rounded.AddPhotoAlternate,
                                             contentDescription = null,
-                                            modifier = Modifier.size(56.dp),
+                                            modifier = Modifier.size(
+                                                minOf(
+                                                    56.dp,
+                                                    previewSize * 0.3f,
+                                                ),
+                                            ),
                                             tint = MaterialTheme.colorScheme.primary,
                                         )
                                         Text(
@@ -345,87 +464,64 @@ fun CreatePlaylistScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    NextOutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(text = stringResource(R.string.playlist_name)) },
-                        singleLine = true,
-                        enabled = !isSaving,
-                        shape = MaterialTheme.shapes.large,
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Sentences,
-                            imeAction = ImeAction.Done,
-                        ),
-                        keyboardActions = KeyboardActions(
-                            onDone = {
-                                if (canSubmit) {
-                                    onCreate(
-                                        name.trim(),
-                                        artwork,
-                                    )
-                                }
-                            },
-                        ),
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = stringResource(R.string.playlist_artwork),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        ConnectedSingleChoiceButtonGroup(
-                            options = ArtworkMode.entries,
-                            selectedOption = mode,
-                            onSelect = { mode = it },
-                            label = { stringResource(it.labelRes) },
-                            enabled = !isSaving && !isReadingImage,
-                        )
-                    }
-                    when (mode) {
-                        ArtworkMode.DEFAULT -> Unit
-
-                        ArtworkMode.IMAGE -> {
-                            if (isReadingImage) {
-                                LinearProgressIndicator(
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                            if (imageFailed) {
-                                Text(
-                                    text = stringResource(R.string.playlist_image_load_failed),
-                                    color = MaterialTheme.colorScheme.error,
-                                )
-                            }
-                        }
-
-                        ArtworkMode.ICON -> PlaylistIconOptions(
-                            artwork = iconArtwork,
-                            enabled = !isSaving,
-                            onChange = { iconArtwork = it },
-                        )
-                    }
-                    if (error != null) {
-                        Text(
-                            text = error,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                    Button(
-                        onClick = {
-                            onCreate(
-                                name.trim(),
-                                artwork,
-                            )
-                        },
-                        enabled = canSubmit,
-                        modifier = Modifier.fillMaxWidth().tvFocusRing(),
+                    Column(
+                        modifier = Modifier.weight(1f).verticalScroll(formScrollState)
+                            .padding(vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp),
                     ) {
-                        Text(
-                            text = stringResource(
-                                if (isSaving) R.string.saving_playlist else R.string.create,
+                        NextOutlinedTextField(
+                            value = name,
+                            onValueChange = { name = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text(text = stringResource(R.string.playlist_name)) },
+                            singleLine = true,
+                            enabled = !isSaving,
+                            shape = MaterialTheme.shapes.large,
+                            keyboardOptions = KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Sentences,
+                                imeAction = ImeAction.Next,
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onNext = { advance() },
                             ),
                         )
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = stringResource(R.string.playlist_artwork),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            ConnectedSingleChoiceButtonGroup(
+                                options = ArtworkMode.entries,
+                                selectedOption = mode,
+                                onSelect = { mode = it },
+                                label = { stringResource(it.labelRes) },
+                                enabled = !isSaving && !isReadingImage,
+                            )
+                        }
+                        when (mode) {
+                            ArtworkMode.DEFAULT -> Unit
+
+                            ArtworkMode.IMAGE -> {
+                                if (isReadingImage) {
+                                    LinearProgressIndicator(
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                                if (imageFailed) {
+                                    Text(
+                                        text = stringResource(R.string.playlist_image_load_failed),
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                }
+                            }
+
+                            ArtworkMode.ICON -> PlaylistIconOptions(
+                                artwork = iconArtwork,
+                                enabled = !isSaving,
+                                onChange = { iconArtwork = it },
+                            )
+                        }
                     }
                 }
             }
