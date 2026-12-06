@@ -129,7 +129,7 @@ private fun FolderListItem(
         onClick = onClick,
         onLongClick = onLongClick,
         leadingContent = {
-            Box(modifier = Modifier.padding(horizontal = 8.dp)) {
+            Box {
                 FolderThumbnail(
                     selected = selectionNumber != null,
                     duration = folder.totalDuration.takeIf { preferences.showFolderDurationField },
