@@ -24,7 +24,6 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ClosedCaption
-import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.DarkMode
@@ -33,7 +32,6 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Deselect
 import androidx.compose.material.icons.rounded.DeveloperBoard
-import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.DoubleArrow
 import androidx.compose.material.icons.rounded.DragIndicator
@@ -45,6 +43,7 @@ import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.FlipToBack
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FolderOff
+import androidx.compose.material.icons.rounded.FolderShared
 import androidx.compose.material.icons.rounded.FontDownload
 import androidx.compose.material.icons.rounded.FormatBold
 import androidx.compose.material.icons.rounded.FormatSize
@@ -71,6 +70,7 @@ import androidx.compose.material.icons.rounded.Pinch
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.PriorityHigh
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Replay10
 import androidx.compose.material.icons.rounded.ResetTv
@@ -122,6 +122,7 @@ object NextIcons {
     val Focus = Icons.Rounded.CenterFocusStrong
     val Folder = Icons.Rounded.Folder
     val FolderOff = Icons.Rounded.FolderOff
+    val FolderShared = Icons.Rounded.FolderShared
     val Font = Icons.Rounded.FontDownload
     val FontSize = Icons.Rounded.FormatSize
     val Headset = Icons.Rounded.Headset
@@ -130,8 +131,8 @@ object NextIcons {
     val Home = Icons.Rounded.Home
     val HomeOutline = Icons.Outlined.Home
     val Network = Icons.Rounded.Lan
-    val Cloud = Icons.Rounded.Cloud
-    val Dns = Icons.Rounded.Dns
+    val Globe = Icons.Rounded.Public
+    val Transfer = Icons.AutoMirrored.Rounded.CompareArrows
     val Storage = Icons.Rounded.Storage
     val Language = Icons.Rounded.Translate
     val Length = Icons.Rounded.Straighten

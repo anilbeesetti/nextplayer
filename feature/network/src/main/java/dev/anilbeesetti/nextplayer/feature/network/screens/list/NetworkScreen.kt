@@ -531,10 +531,10 @@ private fun NetworkEmptyState(modifier: Modifier = Modifier) {
 }
 
 internal fun NetworkProtocol.icon(): ImageVector = when (this) {
-    NetworkProtocol.SMB -> NextIcons.Folder
-    NetworkProtocol.FTP -> NextIcons.Dns
+    NetworkProtocol.SMB -> NextIcons.FolderShared
+    NetworkProtocol.FTP -> NextIcons.Transfer
     NetworkProtocol.SFTP -> NextIcons.Lock
-    NetworkProtocol.WEBDAV -> NextIcons.Cloud
+    NetworkProtocol.WEBDAV -> NextIcons.Globe
 }
 
 @PreviewLightDark
