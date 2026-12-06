@@ -26,6 +26,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -45,6 +46,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -232,16 +236,16 @@ internal fun PlaylistListScreenContent(
             },
         )
 
-        PlaylistCreationDialog.M3U_FILE_LOADING -> NextDialog(
+        PlaylistCreationDialog.M3U_FILE_LOADING -> PlaylistDialog(
+            title = stringResource(R.string.playlist_loading_m3u),
             onDismissRequest = { onAction(PlaylistUiAction.DismissCreation) },
-            title = { Text(text = stringResource(R.string.playlist_loading_m3u)) },
-            content = { CircularProgressIndicator() },
-            confirmButton = {
-                TextButton(onClick = { onAction(PlaylistUiAction.DismissCreation) }) {
-                    Text(text = stringResource(R.string.cancel))
-                }
-            },
-        )
+        ) {
+            M3ULoadingStatus(text = stringResource(R.string.playlist_reading_m3u_file))
+            FilledTonalButton(
+                onClick = { onAction(PlaylistUiAction.DismissCreation) },
+                modifier = Modifier.align(Alignment.End).tvFocusRing(),
+            ) { Text(text = stringResource(R.string.cancel)) }
+        }
 
         PlaylistCreationDialog.M3U_REVIEW -> state.importedM3U?.let { imported ->
             CreatePlaylistScreen(
@@ -423,38 +427,26 @@ private fun M3UUrlDialog(
         title = stringResource(R.string.add_m3u_url_playlist),
         onDismissRequest = onDismissRequest,
     ) {
-        NextOutlinedTextField(
-            value = url,
-            onValueChange = { url = it },
-            modifier = Modifier.fillMaxWidth().tvFocusRing(shape = fieldShape),
-            label = { Text(text = stringResource(R.string.playlist_url)) },
-            enabled = !isSaving,
-            singleLine = true,
-            shape = fieldShape,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            isError = error != null || (trimmedUrl.isNotEmpty() && !isValid),
-            supportingText = {
-                when {
-                    error != null -> Text(text = error)
-                    trimmedUrl.isEmpty() -> Text(text = stringResource(R.string.url_required))
-                    !isValid -> Text(text = stringResource(R.string.invalid_url))
-                }
-            },
-        )
         if (isSaving) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(16.dp),
-                    strokeWidth = 2.dp,
-                )
-                Text(
-                    text = stringResource(R.string.playlist_loading_m3u),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
+            M3ULoadingStatus(text = stringResource(R.string.playlist_reading_m3u_url))
+        } else {
+            NextOutlinedTextField(
+                value = url,
+                onValueChange = { url = it },
+                modifier = Modifier.fillMaxWidth().tvFocusRing(shape = fieldShape),
+                label = { Text(text = stringResource(R.string.playlist_url)) },
+                singleLine = true,
+                shape = fieldShape,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                isError = error != null || (trimmedUrl.isNotEmpty() && !isValid),
+                supportingText = {
+                    when {
+                        error != null -> Text(text = error)
+                        trimmedUrl.isEmpty() -> Text(text = stringResource(R.string.url_required))
+                        !isValid -> Text(text = stringResource(R.string.invalid_url))
+                    }
+                },
+            )
         }
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
@@ -465,17 +457,36 @@ private fun M3UUrlDialog(
         ) {
             FilledTonalButton(
                 onClick = onDismissRequest,
-                enabled = !isSaving,
                 shapes = actionShapes,
                 modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
             ) { Text(text = stringResource(R.string.cancel)) }
-            Button(
-                onClick = { if (isValid) onConfirm(trimmedUrl) },
-                enabled = !isSaving && isValid,
-                shapes = actionShapes,
-                modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
-            ) { Text(text = stringResource(R.string.playlist_load)) }
+            if (!isSaving) {
+                Button(
+                    onClick = { if (isValid) onConfirm(trimmedUrl) },
+                    enabled = isValid,
+                    shapes = actionShapes,
+                    modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
+                ) { Text(text = stringResource(R.string.playlist_load)) }
+            }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun M3ULoadingStatus(text: String) {
+    Column(
+        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        LoadingIndicator()
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

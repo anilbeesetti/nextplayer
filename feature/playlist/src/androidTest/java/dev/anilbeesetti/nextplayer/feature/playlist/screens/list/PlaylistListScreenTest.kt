@@ -3,6 +3,8 @@ package dev.anilbeesetti.nextplayer.feature.playlist.screens.list
 import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -19,6 +21,7 @@ import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.model.Video
+import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalTopLevelFabSetter
 import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabKey
@@ -138,6 +141,35 @@ class PlaylistListScreenTest {
         composeRule.onNodeWithText(text = "Create local playlist").assertIsDisplayed()
         composeRule.onNodeWithText(text = "Add M3U playlist from URL").assertIsDisplayed()
         composeRule.onNodeWithText(text = "Add M3U playlist from file").assertIsDisplayed()
+    }
+
+    @Test
+    fun loadingM3UUrlShowsProgressAndCanBeCancelled() {
+        val actions = mutableListOf<PlaylistUiAction>()
+        composeRule.setContent {
+            NextPlayerTheme {
+                PlaylistListScreenContent(
+                    state = PlaylistListUiState(
+                        playlistsDataState = DataState.Success(value = emptyList()),
+                        creationDialog = PlaylistCreationDialog.M3U_URL,
+                        saveActionState = ActionState.Running,
+                    ),
+                    onAction = actions::add,
+                )
+            }
+        }
+
+        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
+            .assertIsDisplayed()
+        composeRule.onNodeWithText(
+            text = "Fetching the playlist and reading its video entries…",
+        ).assertIsDisplayed()
+        composeRule.onAllNodesWithText("Load").assertCountEquals(0)
+        composeRule.onNodeWithText("Cancel").performClick()
+        assertEquals(
+            listOf(PlaylistUiAction.DismissCreation),
+            actions,
+        )
     }
 
     @Test

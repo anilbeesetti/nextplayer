@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
+import android.content.ContentResolver
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -143,7 +144,7 @@ internal fun PlaylistVideoPicker(
                         onClick = { onToggle(video.uriString) },
                         leadingContent = {
                             PlaylistVideoThumbnail(
-                                uri = video.uriString,
+                                model = video.uriString,
                                 selected = checked,
                             )
                         },
@@ -165,7 +166,11 @@ internal fun PlaylistVideoPicker(
 }
 
 @Composable
-private fun PlaylistVideoThumbnail(uri: String, selected: Boolean) {
+private fun PlaylistVideoThumbnail(
+    model: String?,
+    selected: Boolean = false,
+    contentScale: ContentScale = ContentScale.Crop,
+) {
     Box(
         modifier = Modifier
             .size(
@@ -182,12 +187,14 @@ private fun PlaylistVideoThumbnail(uri: String, selected: Boolean) {
             tint = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.size(20.dp),
         )
-        AsyncImage(
-            model = uri,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
+        if (model != null) {
+            AsyncImage(
+                model = model,
+                contentDescription = null,
+                contentScale = contentScale,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         AnimatedVisibility(
             visible = selected,
             enter = fadeIn(),
@@ -269,9 +276,17 @@ internal fun ImportedPlaylistPreview(
                     null
                 },
                 leadingContent = {
-                    Icon(
-                        NextIcons.Video,
-                        contentDescription = null,
+                    // shortcut: Use a placeholder for streams without artwork until bounded
+                    // remote frame extraction is available.
+                    val localVideo = uri.scheme == ContentResolver.SCHEME_CONTENT ||
+                        uri.scheme == ContentResolver.SCHEME_FILE
+                    PlaylistVideoThumbnail(
+                        model = entry.tvgLogo ?: entry.uri.takeIf { localVideo },
+                        contentScale = if (entry.tvgLogo != null) {
+                            ContentScale.Fit
+                        } else {
+                            ContentScale.Crop
+                        },
                     )
                 },
             )
