@@ -17,12 +17,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -54,7 +51,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -70,13 +66,11 @@ import dev.anilbeesetti.nextplayer.core.media.services.MediaOperationsService
 import dev.anilbeesetti.nextplayer.core.media.services.TransferMode
 import dev.anilbeesetti.nextplayer.core.media.services.TransferProgress
 import dev.anilbeesetti.nextplayer.core.model.Folder
-import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.CancelButton
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaInfoSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
-import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.RenameDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
@@ -370,7 +364,7 @@ internal fun MediaSelectionScaffold(
     }
 
     if (state.addToPlaylistState.isVisible) {
-        PlaylistTargetDialog(
+        PlaylistTargetSheet(
             playlists = state.playlists,
             state = state.addToPlaylistState,
             onDismissRequest = { onAction(MediaPickerAction.DismissAddToPlaylist) },
@@ -797,158 +791,4 @@ private fun SetupPinHeader(
             )
         }
     }
-}
-
-@Composable
-private fun PlaylistTargetDialog(
-    playlists: List<PlaylistSummary>,
-    state: AddToPlaylistState,
-    onDismissRequest: () -> Unit,
-    onPlaylistSelected: (Long) -> Unit,
-    onCreatePlaylist: (String) -> Unit,
-) {
-    var showCreateDialog by rememberSaveable { mutableStateOf(value = false) }
-
-    if (showCreateDialog) {
-        var name by rememberSaveable { mutableStateOf(value = "") }
-        val trimmedName = name.trim()
-        NextDialog(
-            onDismissRequest = {
-                if (!state.isSaving) showCreateDialog = false
-            },
-            title = { Text(text = stringResource(R.string.create_new_playlist)) },
-            content = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NextOutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it },
-                        label = { Text(text = stringResource(R.string.playlist_name)) },
-                        enabled = !state.isSaving,
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    state.errorRes?.let { errorRes ->
-                        Text(
-                            text = stringResource(id = errorRes),
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = { onCreatePlaylist(trimmedName) },
-                    enabled = !state.isSaving && state.hasVideos && trimmedName.isNotEmpty(),
-                    modifier = Modifier.tvFocusRing(),
-                ) { Text(text = stringResource(R.string.create)) }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { if (!state.isSaving) showCreateDialog = false },
-                    enabled = !state.isSaving,
-                    modifier = Modifier.tvFocusRing(),
-                ) { Text(text = stringResource(R.string.cancel)) }
-            },
-        )
-        return
-    }
-
-    NextDialog(
-        onDismissRequest = {
-            if (!state.isSaving) onDismissRequest()
-        },
-        title = { Text(text = stringResource(R.string.choose_playlist)) },
-        content = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(
-                    onClick = { showCreateDialog = true },
-                    enabled = !state.isSaving,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .tvFocusRing(),
-                ) {
-                    Icon(
-                        NextIcons.Add,
-                        contentDescription = null,
-                    )
-                    Spacer(Modifier.size(8.dp))
-                    Text(
-                        text = stringResource(R.string.create_new_playlist),
-                        modifier = Modifier.weight(weight = 1f),
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.existing_playlists),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-                LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
-                    if (playlists.isEmpty()) {
-                        item {
-                            Text(
-                                text = stringResource(R.string.no_playlists),
-                                modifier = Modifier.padding(12.dp),
-                            )
-                        }
-                    }
-                    items(
-                        items = playlists,
-                        key = PlaylistSummary::id,
-                    ) { playlist ->
-                        TextButton(
-                            onClick = { onPlaylistSelected(playlist.id) },
-                            enabled = !state.isSaving && state.hasVideos,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .tvFocusRing(),
-                        ) {
-                            Icon(
-                                imageVector = NextIcons.Playlist,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                            Spacer(Modifier.size(8.dp))
-                            Column(
-                                modifier = Modifier.weight(weight = 1f),
-                                horizontalAlignment = Alignment.Start,
-                            ) {
-                                Text(
-                                    text = playlist.name,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = pluralStringResource(
-                                        R.plurals.playlist_video_count,
-                                        playlist.itemCount,
-                                        playlist.itemCount,
-                                    ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-                state.errorRes?.let { errorRes ->
-                    Text(
-                        text = stringResource(id = errorRes),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                if (state.isSaving) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(
-                onClick = onDismissRequest,
-                enabled = !state.isSaving,
-                modifier = Modifier.tvFocusRing(),
-            ) { Text(text = stringResource(R.string.cancel)) }
-        },
-    )
 }

@@ -581,6 +581,9 @@
     <string name="no_matching_videos">No matching videos</string>
     <string name="add_to_playlist">Add to playlist</string>
     <string name="choose_playlist">Choose a playlist</string>
+    <string name="search_playlists">Search playlists</string>
+    <string name="clear_search">Clear search</string>
+    <string name="playlist_picker_empty_hint">Create a playlist to add your selected videos.</string>
     <string name="create_new_playlist">Create new playlist</string>
     <string name="existing_playlists">Existing playlists</string>
     <string name="no_playlists">No playlists yet.</string>

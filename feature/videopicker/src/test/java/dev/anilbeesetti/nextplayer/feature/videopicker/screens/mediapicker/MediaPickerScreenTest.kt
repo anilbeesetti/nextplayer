@@ -13,6 +13,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
@@ -21,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
@@ -303,6 +308,7 @@ class MediaPickerScreenTest {
         val application = ApplicationProvider.getApplicationContext<Application>()
         shadowOf(application).grantPermissions(Manifest.permission.READ_MEDIA_VIDEO)
         var showPlaylistDialog by mutableStateOf(value = false)
+        var isSavingPlaylist by mutableStateOf(value = false)
         val video = Video.sample.copy(
             nameWithExtension = "Video.mp4",
             uriString = "content://video/1",
@@ -329,6 +335,7 @@ class MediaPickerScreenTest {
                         ),
                         addToPlaylistState = AddToPlaylistState(
                             isVisible = showPlaylistDialog,
+                            isSaving = isSavingPlaylist,
                             hasVideos = true,
                         ),
                     ),
@@ -343,6 +350,20 @@ class MediaPickerScreenTest {
 
         composeRule.onNodeWithText(text = "Choose a playlist").assertIsDisplayed()
         composeRule.onNodeWithText(text = "Create new playlist").assertIsDisplayed()
+        composeRule.runOnIdle { isSavingPlaylist = true }
+        composeRule.onNodeWithText(text = "Movies").assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription(label = "Drag handle").performTouchInput {
+            click()
+        }
+        composeRule.onNodeWithText(text = "Choose a playlist").assertIsDisplayed()
+        composeRule.runOnIdle { isSavingPlaylist = false }
+
+        val search = composeRule.onNode(hasText("Search playlists") and hasSetTextAction())
+        search.performTextReplacement("missing")
+        composeRule.onNodeWithText(text = "No results found").assertIsDisplayed()
+        composeRule.onNodeWithText(text = "Movies").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(label = "Clear search").performClick()
+        search.performTextReplacement(" movies ")
         composeRule.onNodeWithText(text = "Movies").performClick()
 
         assertTrue(MediaPickerAction.AddSelectionToPlaylist(playlistId = 7) in actions)
