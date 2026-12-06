@@ -990,7 +990,7 @@ private fun PlaylistOverviewActions(
                 start = 20.dp,
                 top = 4.dp,
                 end = 20.dp,
-                bottom = if (isEditable) 4.dp else 8.dp,
+                bottom = 12.dp,
             ),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
