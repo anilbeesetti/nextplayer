@@ -227,7 +227,6 @@ private fun FolderThumbnail(selected: Boolean, duration: Long?) {
                     .align(Alignment.BottomEnd),
                 backgroundColor = scrim.compositeOver(Color.Black).copy(alpha = 0.6f),
                 contentColor = scrim.compositeOver(Color.White),
-                shape = MaterialTheme.shapes.extraSmall,
             )
         }
     }
