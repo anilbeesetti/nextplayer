@@ -168,8 +168,8 @@ private fun PlaylistVideoThumbnail(uri: String, selected: Boolean) {
     Box(
         modifier = Modifier
             .size(
-                width = 64.dp,
-                height = 40.dp,
+                width = 80.dp,
+                height = 50.dp,
             )
             .clip(MaterialTheme.shapes.small)
             .background(MaterialTheme.colorScheme.secondaryContainer),
