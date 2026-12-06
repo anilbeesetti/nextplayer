@@ -1,10 +1,17 @@
 package dev.anilbeesetti.nextplayer.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -13,15 +20,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.ClickablePreferenceItem
+import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
 import dev.anilbeesetti.nextplayer.core.ui.components.restorableFocusGroup
@@ -52,13 +62,13 @@ fun SettingsScreen(output: SettingsOutput) {
 )
 @Composable
 private fun SettingsScreenContent(onAction: (SettingsAction) -> Unit) {
-    val settingRows = remember { SettingRow.entries }
     val focusState = rememberRestorableFocusState()
 
     Scaffold(
         topBar = {
             NextTopAppBar(
                 title = stringResource(id = R.string.settings),
+                fontWeight = FontWeight.Bold,
                 navigationIcon = {
                     FilledTonalIconButton(
                         onClick = { onAction(SettingsAction.NavigateUp) },
@@ -72,36 +82,113 @@ private fun SettingsScreenContent(onAction: (SettingsAction) -> Unit) {
                 },
             )
         },
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = MaterialTheme.colorScheme.background,
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(state = rememberScrollState())
-                .restorableFocusGroup(state = focusState)
-                .padding(paddingValues = innerPadding)
-                .padding(horizontal = 16.dp)
-                .padding(vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                .padding(innerPadding),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            settingRows.forEachIndexed { index, row ->
-                key(row) {
-                    ClickablePreferenceItem(
-                        modifier = Modifier.restorableFocusItem(
-                            state = focusState,
-                            row.name,
-                        ),
-                        title = stringResource(id = row.titleResId),
-                        description = stringResource(id = row.descriptionResId),
-                        icon = row.icon,
-                        onClick = { onAction(SettingsAction.OpenSetting(row.setting)) },
-                        isFirstItem = index == 0,
-                        isLastItem = index == settingRows.lastIndex,
-                    )
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 640.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .restorableFocusGroup(state = focusState)
+                    .padding(
+                        horizontal = 16.dp,
+                        vertical = 12.dp,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                SettingRow.entries.forEachIndexed { index, row ->
+                    key(row) {
+                        SettingsCategoryRow(
+                            row = row,
+                            modifier = Modifier.restorableFocusItem(
+                                state = focusState,
+                                row.name,
+                            ),
+                            isFirstItem = index == 0,
+                            isLastItem = index == SettingRow.entries.lastIndex,
+                            onClick = { onAction(SettingsAction.OpenSetting(row.setting)) },
+                        )
+                    }
                 }
             }
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SettingsCategoryRow(
+    row: SettingRow,
+    modifier: Modifier,
+    isFirstItem: Boolean,
+    isLastItem: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val (badgeColor, iconColor) = when (row.setting) {
+        Setting.APPEARANCE, Setting.GESTURES ->
+            colors.tertiaryContainer to
+                colors.onTertiaryContainer
+
+        Setting.SUBTITLE, Setting.GENERAL, Setting.ABOUT ->
+            colors.secondaryContainer to colors.onSecondaryContainer
+
+        else -> colors.primaryContainer to colors.onPrimaryContainer
+    }
+    NextSegmentedListItem(
+        modifier = modifier,
+        isFirstItem = isFirstItem,
+        isLastItem = isLastItem,
+        contentPadding = PaddingValues(16.dp),
+        colors = ListItemDefaults.segmentedColors(containerColor = colors.surfaceContainerLow),
+        leadingContent = {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .background(
+                        color = badgeColor,
+                        shape = CircleShape,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = row.icon,
+                    contentDescription = null,
+                    tint = iconColor,
+                )
+            }
+        },
+        trailingContent = {
+            Icon(
+                imageVector = NextIcons.ArrowForward,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = colors.onSurfaceVariant,
+            )
+        },
+        supportingContent = {
+            Text(
+                text = stringResource(row.descriptionResId),
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        content = {
+            Text(
+                text = stringResource(row.titleResId),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+        },
+        onClick = onClick,
+    )
 }
 
 enum class Setting {
