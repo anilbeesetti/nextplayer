@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -134,9 +135,10 @@ internal fun MediaPickerScreenContent(
         Modifier
     }
     val permissionState = rememberPermissionState(permission = storagePermission)
-    val showListActions = permissionState.status.isGranted && !selectionManager.isInSelectionMode
     val quickSettingsFocusRequester = remember { FocusRequester() }
-    val headerDownModifier = if (isTv && showListActions) {
+    val headerDownModifier = if (isTv && permissionState.status.isGranted &&
+        !selectionManager.isInSelectionMode
+    ) {
         Modifier.focusProperties { down = quickSettingsFocusRequester }
     } else {
         topBarDownModifier
@@ -237,6 +239,17 @@ internal fun MediaPickerScreenContent(
                 },
             )
         },
+        listActions = {
+            MediaPickerListActions(
+                onResume = resumeAction?.let { action -> { onAction(action) } },
+                canShuffle = hasMedia,
+                onShuffle = { onAction(MediaPickerAction.Shuffle) },
+                onQuickSettings = { showQuickSettings = true },
+                quickSettingsFocusRequester = quickSettingsFocusRequester,
+                focusModifier = topBarDownModifier,
+                isTv = isTv,
+            )
+        },
         floatingActionButton = {
             if (state.folderName != null && !selectionManager.isInSelectionMode) {
                 FloatingActionButton(
@@ -253,7 +266,7 @@ internal fun MediaPickerScreenContent(
                 }
             }
         },
-    ) { scaffoldPadding ->
+    ) { scaffoldPadding, listActions ->
         val panelPadding = scaffoldPadding.copy(bottom = 0.dp)
         Column(
             Modifier
@@ -272,16 +285,17 @@ internal fun MediaPickerScreenContent(
                 ) {}
                 return@MediaSelectionScaffold
             }
-            if (showListActions) {
-                MediaPickerListActions(
-                    onResume = resumeAction?.let { action -> { onAction(action) } },
-                    canShuffle = hasMedia,
-                    onShuffle = { onAction(MediaPickerAction.Shuffle) },
-                    onQuickSettings = { showQuickSettings = true },
-                    focusModifier = topBarDownModifier,
-                    quickSettingsFocusRequester = quickSettingsFocusRequester,
-                    isTv = isTv,
-                )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        top = 13.dp,
+                        bottom = 8.dp,
+                    )
+                    .heightIn(min = 48.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                listActions()
             }
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 when (state.mediaDataState) {
@@ -370,12 +384,7 @@ private fun MediaPickerListActions(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(
-                start = 14.dp,
-                top = 13.dp,
-                end = 14.dp,
-                bottom = 8.dp,
-            ),
+            .padding(horizontal = MediaPickerActionsHorizontalPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

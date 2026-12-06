@@ -221,7 +221,7 @@ internal fun SearchScreenContent(
                 },
             )
         },
-    ) { scaffoldPadding ->
+    ) { scaffoldPadding, _ ->
         val panelPadding = scaffoldPadding.copy(bottom = 0.dp)
         Box(
             modifier = Modifier

@@ -83,6 +83,8 @@ import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionManager
 import kotlin.math.roundToInt
 
+internal val MediaPickerActionsHorizontalPadding = 14.dp
+
 @OptIn(
     ExperimentalMaterial3Api::class,
     ExperimentalMaterial3ExpressiveApi::class,
@@ -96,7 +98,8 @@ internal fun MediaSelectionScaffold(
     topBar: @Composable () -> Unit,
     topBarDownModifier: Modifier = Modifier,
     floatingActionButton: @Composable () -> Unit = {},
-    content: @Composable (PaddingValues) -> Unit,
+    listActions: (@Composable () -> Unit)? = null,
+    content: @Composable (PaddingValues, @Composable () -> Unit) -> Unit,
 ) {
     var showRenameActionFor: Video? by rememberSaveable { mutableStateOf(value = null) }
     var showDeleteVideosConfirmation by rememberSaveable { mutableStateOf(value = false) }
@@ -105,31 +108,35 @@ internal fun MediaSelectionScaffold(
     var showSelectionActions by rememberSaveable(hasSelection) { mutableStateOf(false) }
     val totalItemsSize = mediaHolder?.run { folders.size + videos.size } ?: 0
 
-    Scaffold(
-        topBar = {
-            val slideDirection = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
-            AnimatedContent(
-                targetState = selectedItemsSize.takeIf { selectionManager.isInSelectionMode },
-                modifier = Modifier.clipToBounds(),
-                contentKey = { it != null },
-                transitionSpec = {
-                    (slideInHorizontally { -it * slideDirection } + fadeIn()) togetherWith
-                        (slideOutHorizontally { it * slideDirection } + fadeOut())
-                },
-                label = "Media selection toolbar",
-            ) { selectionCount ->
-                if (selectionCount == null) {
-                    topBar()
-                    return@AnimatedContent
-                }
-                NextTopAppBar(
-                    title = {},
-                    actions = {
-                        val allSelected = selectionCount == totalItemsSize
-                        Box(
-                            // Align with the visible edge of the back button inside its touch target.
-                            modifier = Modifier.weight(1f).padding(start = 24.dp),
-                        ) {
+    val animatedActions: @Composable (@Composable () -> Unit) -> Unit = { normalActions ->
+        val slideDirection = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
+        AnimatedContent(
+            targetState = selectedItemsSize.takeIf { selectionManager.isInSelectionMode },
+            modifier = Modifier.clipToBounds(),
+            contentKey = { it != null },
+            transitionSpec = {
+                (slideInHorizontally { -it * slideDirection } + fadeIn()) togetherWith
+                    (slideOutHorizontally { it * slideDirection } + fadeOut())
+            },
+            label = "Media selection toolbar",
+        ) { selectionCount ->
+            if (selectionCount == null) {
+                normalActions()
+            } else {
+                val selectionActions: @Composable () -> Unit = {
+                    val allSelected = selectionCount == totalItemsSize
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(
+                            horizontal = if (listActions == null) {
+                                0.dp
+                            } else {
+                                MediaPickerActionsHorizontalPadding
+                            },
+                        ),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) {
                             SplitButtonLayout(
                                 leadingButton = {
                                     SplitButtonDefaults.TonalLeadingButton(
@@ -220,14 +227,35 @@ internal fun MediaSelectionScaffold(
                                 contentDescription = stringResource(R.string.more),
                             )
                         }
-                    },
-                )
+                    }
+                }
+
+                if (listActions == null) {
+                    NextTopAppBar(
+                        title = {},
+                        actions = {
+                            Box(modifier = Modifier.weight(1f).padding(start = 24.dp)) {
+                                selectionActions()
+                            }
+                        },
+                    )
+                } else {
+                    selectionActions()
+                }
             }
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            if (listActions == null) animatedActions(topBar) else topBar()
         },
         floatingActionButton = floatingActionButton,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { padding ->
-        content(padding)
+        content(padding) {
+            if (listActions != null) animatedActions(listActions)
+        }
     }
 
     if (showSelectionActions && hasSelection) {
