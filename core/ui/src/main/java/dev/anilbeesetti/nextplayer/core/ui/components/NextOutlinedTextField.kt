@@ -92,15 +92,37 @@ fun NextOutlinedTextField(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun NextSearchTextField(state: TextFieldState, label: String, modifier: Modifier = Modifier) {
-    val (inputModifier, readOnly) = tvTextFieldInput(enabled = true)
+fun NextFilledTextField(
+    state: TextFieldState,
+    label: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    shape: Shape = TextFieldDefaults.roundedShape,
+    trailingIcon: @Composable (() -> Unit)? = null,
+) {
+    val (inputModifier, readOnly) = tvTextFieldInput(enabled)
     TextField(
         state = state,
         modifier = modifier
-            .tvFocusRing(shape = CircleShape)
+            .tvFocusRing(shape = shape)
             .then(inputModifier),
+        enabled = enabled,
         readOnly = readOnly,
         label = { Text(text = label) },
+        trailingIcon = trailingIcon,
+        lineLimits = TextFieldLineLimits.SingleLine,
+        shape = shape,
+        colors = TextFieldDefaults.tonalColors(),
+    )
+}
+
+@Composable
+fun NextSearchTextField(state: TextFieldState, label: String, modifier: Modifier = Modifier) {
+    NextFilledTextField(
+        state = state,
+        label = label,
+        modifier = modifier,
+        shape = CircleShape,
         trailingIcon = {
             if (state.text.isNotEmpty()) {
                 IconButton(onClick = state::clearText) {
@@ -111,9 +133,6 @@ fun NextSearchTextField(state: TextFieldState, label: String, modifier: Modifier
                 }
             }
         },
-        lineLimits = TextFieldLineLimits.SingleLine,
-        shape = CircleShape,
-        colors = TextFieldDefaults.tonalColors(),
     )
 }
 

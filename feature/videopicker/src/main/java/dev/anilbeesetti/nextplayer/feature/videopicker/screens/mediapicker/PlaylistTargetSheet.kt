@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -36,7 +37,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,7 +59,7 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
-import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
+import dev.anilbeesetti.nextplayer.core.ui.components.NextFilledTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSearchTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.PickerEmptyState
@@ -262,21 +262,25 @@ internal fun PlaylistTargetSheet(
     }
 
     if (showCreateDialog) {
-        var name by rememberSaveable { mutableStateOf(value = "") }
-        val trimmedName = name.trim()
+        val name = rememberTextFieldState()
+        val trimmedName = name.text.toString().trim()
+        val actionShapes = ButtonDefaults.shapes()
         NextDialog(
             onDismissRequest = {
                 if (!state.isSaving) showCreateDialog = false
             },
-            title = { Text(text = stringResource(R.string.create_new_playlist)) },
+            title = {
+                Text(
+                    text = stringResource(R.string.create_new_playlist),
+                    style = MaterialTheme.typography.headlineSmallEmphasized,
+                )
+            },
             content = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NextOutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it },
-                        label = { Text(text = stringResource(R.string.playlist_name)) },
+                    NextFilledTextField(
+                        state = name,
+                        label = stringResource(R.string.playlist_name),
                         enabled = !state.isSaving,
-                        singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     state.errorRes?.let { errorRes ->
@@ -289,17 +293,19 @@ internal fun PlaylistTargetSheet(
                 }
             },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = { onCreatePlaylist(trimmedName) },
                     enabled = !state.isSaving && state.hasVideos && trimmedName.isNotEmpty(),
-                    modifier = Modifier.tvFocusRing(),
+                    shapes = actionShapes,
+                    modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
                 ) { Text(text = stringResource(R.string.create)) }
             },
             dismissButton = {
-                TextButton(
+                FilledTonalButton(
                     onClick = { if (!state.isSaving) showCreateDialog = false },
                     enabled = !state.isSaving,
-                    modifier = Modifier.tvFocusRing(),
+                    shapes = actionShapes,
+                    modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
                 ) { Text(text = stringResource(R.string.cancel)) }
             },
         )
