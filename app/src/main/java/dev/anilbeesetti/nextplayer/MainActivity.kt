@@ -187,9 +187,8 @@ class MainActivity : FragmentActivity() {
                         state = navState,
                         showBottomBar = showTopLevelBottomBar,
                     ) { layoutPaddingValues ->
-                        val railPadding = layoutPaddingValues.calculateStartPadding(
-                            LocalLayoutDirection.current,
-                        )
+                        val layoutDirection = LocalLayoutDirection.current
+                        val railPadding = layoutPaddingValues.calculateStartPadding(layoutDirection)
                         val navigationInsetsDecorator = remember(
                             navState,
                             railPadding,
@@ -222,18 +221,21 @@ class MainActivity : FragmentActivity() {
                                     navState.navigationTransition(
                                         initialState = initialState,
                                         targetState = targetState,
+                                        layoutDirection = layoutDirection,
                                     )
                                 },
                                 popTransitionSpec = {
                                     navState.navigationTransition(
                                         initialState = initialState,
                                         targetState = targetState,
+                                        layoutDirection = layoutDirection,
                                     )
                                 },
                                 predictivePopTransitionSpec = {
                                     navState.navigationTransition(
                                         initialState = initialState,
                                         targetState = targetState,
+                                        layoutDirection = layoutDirection,
                                         isPredictive = true,
                                     )
                                 },

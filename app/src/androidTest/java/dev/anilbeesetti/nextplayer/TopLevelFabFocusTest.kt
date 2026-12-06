@@ -6,6 +6,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -22,6 +24,7 @@ import androidx.test.rule.GrantPermissionRule
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.common.storagePermission
 import dev.anilbeesetti.nextplayer.core.ui.R
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -90,6 +93,31 @@ class TopLevelFabFocusTest {
             )
         }
         network.assertIsSelected()
+    }
+
+    @Test
+    fun tabScreensSlideInFromTheDirectionOfTheDestination() {
+        val video = composeRule.activity.getString(R.string.video)
+        val more = composeRule.activity.getString(R.string.more)
+        val videoHeading = composeRule.onNode(hasText(video) and !hasClickAction())
+        val moreHeading = composeRule.onNode(hasText(more) and !hasClickAction())
+        val restingLeft = videoHeading.getUnclippedBoundsInRoot().left
+
+        composeRule.mainClock.autoAdvance = false
+        try {
+            composeRule.onNode(tab and (hasText(more) or hasContentDescription(more)))
+                .performClick()
+            composeRule.mainClock.advanceTimeBy(160)
+            assertTrue(moreHeading.getUnclippedBoundsInRoot().left > restingLeft)
+            composeRule.mainClock.advanceTimeBy(400)
+
+            composeRule.onNode(tab and (hasText(video) or hasContentDescription(video)))
+                .performClick()
+            composeRule.mainClock.advanceTimeBy(160)
+            assertTrue(videoHeading.getUnclippedBoundsInRoot().left < restingLeft)
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+        }
     }
 
     @Test

@@ -6,14 +6,13 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -195,13 +194,20 @@ class TopLevelNavState(
             )
         }
 
-    /** Raw routes and Navigation 3 content keys for the top-level destinations. */
-    val topLevelContentKeys: Set<Any> = destinations.flatMap { dest ->
-        listOf(
-            dest.route,
-            NavEntry(key = dest.route) {}.contentKey,
-        )
-    }.toSet()
+    /** Raw routes and Navigation 3 content keys mapped to their position in the tab bar. */
+    internal val topLevelIndices: Map<Any, Int> = buildMap {
+        destinations.forEachIndexed { index, destination ->
+            put(
+                destination.route,
+                index,
+            )
+            put(
+                NavEntry(key = destination.route) {}.contentKey,
+                index,
+            )
+        }
+    }
+    val topLevelContentKeys: Set<Any> = topLevelIndices.keys
 
     fun switchTo(route: NavKey) {
         val index = destinations.indexOfFirst { it.route == route }
@@ -249,6 +255,7 @@ fun TopLevelNavState.isNavigationBetweenTopLevelDestinations(
 // borrow directly for in-activity navigation.
 private const val PUSH_DURATION_MILLIS = 320
 private const val POP_DURATION_MILLIS = 360
+private const val TAB_SLIDE_DURATION_MILLIS = 300
 private val PushEasing = CubicBezierEasing(
     0.3f,
     0.7f,
@@ -274,25 +281,25 @@ private fun Scene<NavKey>.isPoppingTo(targetState: Scene<NavKey>): Boolean = pre
 internal fun TopLevelNavState.navigationTransition(
     initialState: Scene<NavKey>,
     targetState: Scene<NavKey>,
+    layoutDirection: LayoutDirection,
     isPredictive: Boolean = false,
 ): ContentTransform {
-    if (isNavigationBetweenTopLevelDestinations(
-            initialState = initialState,
-            targetState = targetState,
+    val fromTab = topLevelIndices[initialState.entries.lastOrNull()?.contentKey]
+    val toTab = topLevelIndices[targetState.entries.lastOrNull()?.contentKey]
+    if (fromTab != null && toTab != null) {
+        val towardEnd = toTab > fromTab
+        val direction = if (towardEnd == (layoutDirection == LayoutDirection.Ltr)) 1 else -1
+        val tabSlide = tween<IntOffset>(
+            durationMillis = TAB_SLIDE_DURATION_MILLIS,
+            easing = if (isPredictive) LinearEasing else EaseInOut,
         )
-    ) {
-        return fadeIn(
-            animationSpec = tween(
-                durationMillis = 200,
-                easing = LinearEasing,
-            ),
-        ) togetherWith
-            fadeOut(
-                animationSpec = tween(
-                    durationMillis = 200,
-                    easing = LinearEasing,
-                ),
-            )
+        return slideInHorizontally(
+            initialOffsetX = { direction * it },
+            animationSpec = tabSlide,
+        ) togetherWith slideOutHorizontally(
+            targetOffsetX = { -direction * it },
+            animationSpec = tabSlide,
+        )
     }
 
     val isPop = initialState.isPoppingTo(targetState)
