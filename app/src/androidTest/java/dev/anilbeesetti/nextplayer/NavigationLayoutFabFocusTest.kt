@@ -33,9 +33,9 @@ import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabKey
 import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabState
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.navigation.TopLevelNavState
 import dev.anilbeesetti.nextplayer.navigation.rememberTopLevelNavState
 import org.junit.Assume.assumeTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,9 +45,15 @@ class NavigationLayoutFabFocusTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
-    @Before
-    fun requireTv() {
-        assumeTrue(composeRule.activity.isTelevision)
+    @Test
+    fun switchingToATabWithoutAFabHidesThePreviousButton() {
+        val navState = showScreen(requireTv = false)
+        val fab = composeRule.onNodeWithTag(testTag = "top_level_fab")
+        fab.assertExists()
+        composeRule.runOnIdle { navState.switchTo(navState.destinations[1].route) }
+        fab.assertDoesNotExist()
+        composeRule.runOnIdle { navState.switchTo(navState.destinations[0].route) }
+        composeRule.onNodeWithTag(testTag = "top_level_fab").assertExists()
     }
 
     @Test
@@ -96,10 +102,13 @@ class NavigationLayoutFabFocusTest {
         ).assertExists()
     }
 
-    private fun showScreen(empty: Boolean = false) {
+    private fun showScreen(empty: Boolean = false, requireTv: Boolean = true): TopLevelNavState {
+        assumeTrue(!requireTv || composeRule.activity.isTelevision)
+        lateinit var navState: TopLevelNavState
         composeRule.setContent {
             NextPlayerTheme {
                 val state = rememberTopLevelNavState()
+                navState = state
                 val fabs = remember {
                     mutableStateMapOf(
                         TopLevelFabKey.MEDIA to TopLevelFabState(
@@ -131,6 +140,7 @@ class NavigationLayoutFabFocusTest {
                 }
             }
         }
+        return composeRule.runOnIdle { navState }
     }
 
     private fun upFromFab() {

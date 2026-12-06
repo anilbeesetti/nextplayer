@@ -162,8 +162,7 @@ internal fun MediaPickerScreenContent(
         MediaPickerAction.OnPlayVideo(it.uriString.toUri())
     }
     val onFabClick = {
-        val selectedItem = state.recentlyPlayedVideo?.toSelectedVideo()
-            ?: mediaHolder?.folders?.firstOrNull()?.toSelectedFolder()
+        val selectedItem = mediaHolder?.folders?.firstOrNull()?.toSelectedFolder()
             ?: mediaHolder?.videos?.firstOrNull()?.toSelectedVideo()
 
         when (selectedItem) {
@@ -184,7 +183,7 @@ internal fun MediaPickerScreenContent(
             state.folderName != null || !selectionManager.isInSelectionMode,
     )
 
-    if (state.folderName == null) {
+    if (state.folderName == null && resumeAction == null) {
         BindTopLevelFab(
             key = TopLevelFabKey.MEDIA,
             icon = NextIcons.Play,
@@ -249,7 +248,10 @@ internal fun MediaPickerScreenContent(
             )
         },
         floatingActionButton = {
-            if (state.folderName != null && !selectionManager.isInSelectionMode) {
+            if (state.folderName != null &&
+                resumeAction == null &&
+                !selectionManager.isInSelectionMode
+            ) {
                 FloatingActionButton(
                     onClick = onFabClick,
                     modifier = Modifier

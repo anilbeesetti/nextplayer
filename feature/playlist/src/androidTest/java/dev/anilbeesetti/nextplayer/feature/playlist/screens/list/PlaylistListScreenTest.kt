@@ -1,7 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.playlist.screens.list
 
 import android.content.Context
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -26,9 +25,6 @@ import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
-import dev.anilbeesetti.nextplayer.core.ui.components.LocalTopLevelFabSetter
-import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabKey
-import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabState
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -38,36 +34,6 @@ import org.junit.Test
 class PlaylistListScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
-
-    @Test
-    fun createFabEmitsShowCreateDialogAction() {
-        val actions = mutableListOf<PlaylistUiAction>()
-        var fabState: TopLevelFabState? = null
-
-        composeRule.setContent {
-            NextPlayerTheme {
-                CompositionLocalProvider(
-                    value = LocalTopLevelFabSetter provides { key, state ->
-                        if (key == TopLevelFabKey.PLAYLISTS) fabState = state
-                    },
-                ) {
-                    PlaylistListScreenContent(
-                        state = PlaylistListUiState(
-                            playlistsDataState = DataState.Success(value = emptyList()),
-                        ),
-                        onAction = actions::add,
-                    )
-                }
-            }
-        }
-
-        composeRule.runOnIdle { checkNotNull(value = fabState).onClick() }
-
-        assertEquals(
-            listOf(element = PlaylistUiAction.ShowCreationChooser),
-            actions,
-        )
-    }
 
     @Test
     fun toolbarAddAndImportOpenTheirOwnFlows() {
@@ -229,24 +195,6 @@ class PlaylistListScreenTest {
             actions,
         )
         composeRule.onAllNodesWithText(text = "M3U URL").assertCountEquals(expectedSize = 0)
-    }
-
-    @Test
-    fun creationChooserOffersLocalUrlAndFileSources() {
-        composeRule.setContent {
-            NextPlayerTheme {
-                PlaylistListScreenContent(
-                    state = PlaylistListUiState(
-                        playlistsDataState = DataState.Success(value = emptyList()),
-                        creationDialog = PlaylistCreationDialog.CHOOSER,
-                    ),
-                )
-            }
-        }
-
-        composeRule.onNodeWithText(text = "Create local playlist").assertIsDisplayed()
-        composeRule.onNodeWithText(text = "Add M3U playlist from URL").assertIsDisplayed()
-        composeRule.onNodeWithText(text = "Add M3U playlist from file").assertIsDisplayed()
     }
 
     @Test

@@ -5,7 +5,6 @@ import android.content.pm.PackageManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.core.content.ContextCompat
@@ -43,7 +42,8 @@ class LocalNetworkPermissionTest {
         composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.network),
         ).performClick()
-        composeRule.onNodeWithTag(testTag = "top_level_fab").performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.new_connection_action))
+            .performClick()
         val host = composeRule.activity.getString(R.string.host)
         composeRule.onNodeWithText(text = host).assertIsDisplayed()
 

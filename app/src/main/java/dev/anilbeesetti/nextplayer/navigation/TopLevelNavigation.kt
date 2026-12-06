@@ -128,19 +128,16 @@ enum class TopLevelDestination(
         PlaylistListRoute,
         NextIcons.Playlist,
         R.string.playlists,
-        TopLevelFabKey.PLAYLISTS,
     ),
     NETWORK(
         NetworkRoute,
         NextIcons.Network,
         R.string.network,
-        TopLevelFabKey.NETWORK,
     ),
     MORE(
         MoreRoute,
         NextIcons.More,
         R.string.more,
-        TopLevelFabKey.MORE,
     ),
 }
 

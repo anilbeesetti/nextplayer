@@ -52,6 +52,8 @@ import dev.anilbeesetti.nextplayer.core.ui.components.LocalTopLevelFabSetter
 import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabState
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -269,21 +271,22 @@ class MediaPickerScreenTest {
     }
 
     @Test
-    fun rootResumeFabUsesAutomaticPlaylistInEveryViewMode() {
-        assertResumeFabUsesAutomaticPlaylist(folderName = null)
+    fun rootResumeButtonUsesAutomaticPlaylistInEveryViewMode() {
+        assertResumeButtonUsesAutomaticPlaylist(folderName = null)
     }
 
     @Test
-    fun folderResumeFabUsesAutomaticPlaylistInEveryViewMode() {
-        assertResumeFabUsesAutomaticPlaylist(folderName = "Movies")
+    fun folderResumeButtonUsesAutomaticPlaylistInEveryViewMode() {
+        assertResumeButtonUsesAutomaticPlaylist(folderName = "Movies")
     }
 
-    private fun assertResumeFabUsesAutomaticPlaylist(folderName: String?) {
+    private fun assertResumeButtonUsesAutomaticPlaylist(folderName: String?) {
         val application = ApplicationProvider.getApplicationContext<Application>()
         shadowOf(application).grantPermissions(Manifest.permission.READ_MEDIA_VIDEO)
         val actions = mutableListOf<MediaPickerAction>()
         val video = Video.sample.copy(uriString = "content://media/external/video/media/2")
         var viewMode by mutableStateOf(MediaViewMode.FOLDERS)
+        var recentlyPlayedVideo by mutableStateOf<Video?>(null)
         var rootFab: TopLevelFabState? = null
         val setFab: (String, TopLevelFabState?) -> Unit = { _, fab -> rootFab = fab }
         composeRule.setContent {
@@ -292,7 +295,7 @@ class MediaPickerScreenTest {
                     MediaPickerScreenContent(
                         state = MediaPickerUiState(
                             folderName = folderName,
-                            recentlyPlayedVideo = video,
+                            recentlyPlayedVideo = recentlyPlayedVideo,
                             preferences = ApplicationPreferences(mediaViewMode = viewMode),
                             mediaDataState = DataState.Success(
                                 value = MediaHolder(
@@ -325,16 +328,24 @@ class MediaPickerScreenTest {
             }
         }
 
+        if (folderName == null) {
+            composeRule.runOnIdle { assertNotNull(rootFab) }
+        } else {
+            composeRule.onNodeWithContentDescription(label = "Play").assertExists()
+        }
+        composeRule.runOnIdle { recentlyPlayedVideo = video }
+        if (folderName == null) {
+            composeRule.runOnIdle { assertNull(rootFab) }
+        } else {
+            composeRule.onNodeWithContentDescription(label = "Play").assertDoesNotExist()
+        }
+
         for (mode in MediaViewMode.entries) {
             composeRule.runOnIdle {
                 viewMode = mode
                 actions.clear()
             }
-            if (folderName == null) {
-                composeRule.runOnIdle { checkNotNull(value = rootFab).onClick() }
-            } else {
-                composeRule.onNodeWithContentDescription(label = "Play").performClick()
-            }
+            composeRule.onNodeWithText(text = "Resume").performClick()
             // A single-video launch lets the player build the sorted queue; an explicit
             // one-item PlaySelectedItems queue disables that behavior.
             composeRule.runOnIdle {

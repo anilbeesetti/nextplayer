@@ -57,7 +57,6 @@ import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.model.reversedCompat
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelFab
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.ListActionsWithSort
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
@@ -71,7 +70,6 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
-import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabKey
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
@@ -119,15 +117,8 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
         state.connections.sortedWith(comparator)
     }
     val trimmedStreamUrl = streamUrl.trim()
-    val streamFocusRequester = remember { FocusRequester() }
 
     val showEmptyState = state.connections.isEmpty() && !state.isLoading
-    BindTopLevelFab(
-        key = TopLevelFabKey.NETWORK,
-        icon = NextIcons.Add,
-        upFocusRequester = streamFocusRequester,
-        onClick = { onAction(NetworkAction.AddConnection) },
-    )
     val navigationBottomPadding = LocalNavigationBottomPadding.current
 
     Scaffold(
@@ -167,7 +158,6 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
                 trailingIcon = NextIcons.Link,
                 onTrailingClick = { showStreamDialog = true },
                 onSort = { showSortSheet = true },
-                trailingModifier = Modifier.focusRequester(streamFocusRequester),
             )
             LazyColumn(
                 state = connectionListState,

@@ -37,7 +37,6 @@ fun ListActionsWithSort(
     trailingIcon: ImageVector,
     onTrailingClick: () -> Unit,
     onSort: () -> Unit,
-    trailingModifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
@@ -86,7 +85,7 @@ fun ListActionsWithSort(
                 trailingButton = {
                     SplitButtonDefaults.TrailingButton(
                         onClick = onTrailingClick,
-                        modifier = trailingModifier.tvFocusRing(
+                        modifier = Modifier.tvFocusRing(
                             shape = SplitButtonDefaults.trailingButtonShapesFor(
                                 SplitButtonDefaults.SmallContainerHeight,
                             ).shape,

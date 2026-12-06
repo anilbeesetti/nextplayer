@@ -43,8 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
@@ -65,7 +63,6 @@ import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.model.reversedCompat
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
-import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelFab
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.ListActionsWithSort
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
@@ -78,7 +75,6 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistEditorScreen
-import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabKey
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -109,14 +105,6 @@ internal fun PlaylistListScreenContent(
     var sortBy by rememberSaveable { mutableStateOf(Sort.By.DATE) }
     var sortOrder by rememberSaveable { mutableStateOf(Sort.Order.ASCENDING) }
     val playlistListState = rememberLazyListState()
-    val importFocusRequester = remember { FocusRequester() }
-
-    BindTopLevelFab(
-        key = TopLevelFabKey.PLAYLISTS,
-        icon = NextIcons.Add,
-        upFocusRequester = importFocusRequester,
-        onClick = { onAction(PlaylistUiAction.ShowCreationChooser) },
-    )
 
     val navigationBottomPadding = LocalNavigationBottomPadding.current
 
@@ -155,7 +143,6 @@ internal fun PlaylistListScreenContent(
                 trailingIcon = NextIcons.FileOpen,
                 onTrailingClick = { onAction(PlaylistUiAction.ShowImportChooser) },
                 onSort = { showSortSheet = true },
-                trailingModifier = Modifier.focusRequester(importFocusRequester),
             )
             when (state.playlistsDataState) {
                 is DataState.Loading -> Box(
@@ -247,12 +234,8 @@ internal fun PlaylistListScreenContent(
     when (state.creationDialog) {
         PlaylistCreationDialog.NONE -> Unit
 
-        PlaylistCreationDialog.CHOOSER,
-        PlaylistCreationDialog.IMPORT_CHOOSER,
-        -> CreationChooserDialog(
-            importOnly = state.creationDialog == PlaylistCreationDialog.IMPORT_CHOOSER,
+        PlaylistCreationDialog.IMPORT_CHOOSER -> ImportChooserDialog(
             onDismissRequest = { onAction(PlaylistUiAction.DismissCreation) },
-            onCreateLocal = { onAction(PlaylistUiAction.ChooseLocalPlaylist) },
             onCreateUrl = { onAction(PlaylistUiAction.ChooseM3UUrl) },
             onCreateFile = {
                 onAction(PlaylistUiAction.DismissCreation)
@@ -317,29 +300,17 @@ internal fun PlaylistListScreenContent(
 }
 
 @Composable
-private fun CreationChooserDialog(
-    importOnly: Boolean,
+private fun ImportChooserDialog(
     onDismissRequest: () -> Unit,
-    onCreateLocal: () -> Unit,
     onCreateUrl: () -> Unit,
     onCreateFile: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val titleRes = if (importOnly) R.string.import_action else R.string.choose_playlist_type
     ExpressiveDialog(
-        title = stringResource(titleRes),
+        title = stringResource(R.string.import_action),
         onDismissRequest = onDismissRequest,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!importOnly) {
-                CreationChoice(
-                    label = stringResource(R.string.create_local_playlist),
-                    icon = NextIcons.Add,
-                    containerColor = colors.primaryContainer,
-                    contentColor = colors.onPrimaryContainer,
-                    onClick = onCreateLocal,
-                )
-            }
             CreationChoice(
                 label = stringResource(R.string.add_m3u_url_playlist),
                 icon = NextIcons.Link,

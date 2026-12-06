@@ -23,7 +23,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.test.requestFocus
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -36,7 +35,6 @@ import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
 import dev.anilbeesetti.nextplayer.core.ui.R
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -75,6 +73,7 @@ class NetworkFabFocusTest {
 
     @Test
     fun newOpensAddConnection() {
+        composeRule.onNodeWithTag(testTag = "top_level_fab").assertDoesNotExist()
         composeRule.onNodeWithText(text = text(R.string.new_connection_action)).performClick()
         composeRule.onNodeWithText(text = text(R.string.add_connection)).assertExists()
     }
@@ -230,18 +229,6 @@ class NetworkFabFocusTest {
         openStream.assertIsNotEnabled()
         composeRule.onNodeWithText(text = text(R.string.cancel)).performClick()
         openStream.assertDoesNotExist()
-    }
-
-    @Test
-    fun upFromFabFocusesStreamActionAfterReturningFromAddConnection() {
-        assumeTrue(composeRule.activity.isTelevision)
-        val fab = composeRule.onNodeWithTag(testTag = "top_level_fab")
-        fab.performClick()
-        composeRule.onNodeWithText(text = text(R.string.add_connection)).assertExists()
-        pressBack()
-        fab.requestFocus()
-        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionUp) }
-        composeRule.onNodeWithText(text = text(R.string.stream_action)).assertIsFocused()
     }
 
     private fun text(id: Int) = composeRule.activity.getString(id)

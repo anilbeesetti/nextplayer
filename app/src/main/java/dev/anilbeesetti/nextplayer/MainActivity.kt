@@ -291,21 +291,21 @@ fun NavigationLayout(
     val selectedFabState = state.destinations[state.selectedIndex].fabKey?.let(
         block = fabStates::get,
     )
-    var displayedFabState by remember { mutableStateOf<TopLevelFabState?>(value = null) }
-    LaunchedEffect(key1 = selectedFabState) { selectedFabState?.let { displayedFabState = it } }
+    val showNavigationBar = showNavigation && showBottomBar
+    val showBottomControls = showNavigationBar && (!showNavRail || selectedFabState != null)
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             modifier = modifier,
             bottomBar = {
                 AnimatedVisibility(
-                    visible = showNavigation && showBottomBar,
+                    visible = showBottomControls,
                     enter = fadeIn() + slideInVertically { it },
                     exit = fadeOut() + slideOutVertically { it },
                 ) {
                     NextNavigationBar(
                         state = state,
-                        fabState = displayedFabState,
+                        fabState = selectedFabState,
                         contentFocusRequester = contentFocusRequester,
                         fabFocusRequester = fabFocusRequester,
                         showFabOnly = showNavRail,
@@ -325,8 +325,8 @@ fun NavigationLayout(
                                 .focusProperties {
                                     onExit = {
                                         if (requestedFocusDirection == FocusDirection.Down &&
-                                            showNavigation && showBottomBar &&
-                                            displayedFabState != null
+                                            showBottomControls &&
+                                            selectedFabState != null
                                         ) {
                                             fabFocusRequester.requestFocus()
                                         }
