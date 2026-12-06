@@ -34,7 +34,7 @@ import androidx.compose.material.icons.rounded.DeveloperBoard
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.DoubleArrow
-import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FileOpen
@@ -184,6 +184,6 @@ object NextIcons {
     val Frame = Icons.Rounded.FilterFrames
     val Lock = Icons.Rounded.Lock
     val Fingerprint = Icons.Rounded.Fingerprint
-    val DragHandle = Icons.Rounded.DragHandle
+    val DragHandle = Icons.Rounded.DragIndicator
     val Reorder = Icons.Rounded.SwapVert
 }
