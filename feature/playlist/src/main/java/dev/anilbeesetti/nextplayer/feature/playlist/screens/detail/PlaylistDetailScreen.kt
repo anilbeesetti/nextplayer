@@ -792,7 +792,7 @@ private fun PlaylistDetailContent(
                                     ),
                                     reorderHandle = {
                                         Box(
-                                            modifier = Modifier.size(48.dp),
+                                            modifier = Modifier.size(40.dp),
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             Icon(
@@ -1124,8 +1124,10 @@ private fun PlaylistVideoRow(
                 if (isTv) right = overflowFocusRequester
             },
         contentPadding = PaddingValues(
-            horizontal = 12.dp,
-            vertical = 8.dp,
+            start = if (reorderHandle == null) 12.dp else 4.dp,
+            top = 8.dp,
+            end = 12.dp,
+            bottom = 8.dp,
         ),
         isFirstItem = !isTv || isFirstItem,
         isLastItem = !isTv || isLastItem,
