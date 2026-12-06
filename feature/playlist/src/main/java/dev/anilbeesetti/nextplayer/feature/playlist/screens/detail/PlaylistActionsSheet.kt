@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,15 +15,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,8 +43,8 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.Playlist
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
-import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
+import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistEditorScreen
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
@@ -190,37 +193,47 @@ internal fun PlaylistManagementConfirmation(
             },
         )
 
-        PlaylistManagementDialog.Delete -> NextDialog(
-            title = { Text(text = stringResource(R.string.delete_playlist)) },
-            content = {
-                Text(
-                    text = stringResource(
-                        R.string.delete_playlist_confirmation,
-                        playlist.name,
-                    ),
-                )
-                updateState.errorMessage?.let {
-                    Text(
-                        text = it,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            },
+        PlaylistManagementDialog.Delete -> PlaylistDialog(
+            title = stringResource(R.string.delete_playlist),
             onDismissRequest = dismiss,
-            confirmButton = {
-                TextButton(
-                    onClick = { onAction(PlaylistDetailUiAction.DeletePlaylist) },
-                    enabled = !updateState.isRunning,
-                    modifier = Modifier.tvFocusRing(),
-                ) { Text(text = stringResource(R.string.delete)) }
-            },
-            dismissButton = {
-                TextButton(
+        ) {
+            Text(
+                text = stringResource(
+                    R.string.delete_playlist_confirmation,
+                    playlist.name,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            updateState.errorMessage?.let {
+                Text(
+                    text = it,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(
+                    8.dp,
+                    Alignment.End,
+                ),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilledTonalButton(
                     onClick = dismiss,
                     enabled = !updateState.isRunning,
                     modifier = Modifier.tvFocusRing(),
                 ) { Text(text = stringResource(R.string.cancel)) }
-            },
-        )
+                Button(
+                    onClick = { onAction(PlaylistDetailUiAction.DeletePlaylist) },
+                    enabled = !updateState.isRunning,
+                    modifier = Modifier.tvFocusRing(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                ) { Text(text = stringResource(R.string.delete)) }
+            }
+        }
     }
 }
