@@ -443,7 +443,7 @@ class MediaPickerScreenTest {
         composeRule.runOnIdle { showPlaylistDialog = true }
 
         composeRule.onNodeWithText(text = "Choose a playlist").assertIsDisplayed()
-        composeRule.onNodeWithText(text = "Create new playlist").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(label = "Create new playlist").assertIsDisplayed()
         composeRule.runOnIdle { isSavingPlaylist = true }
         composeRule.onNodeWithText(text = "Movies").assertIsNotEnabled()
         composeRule.onNodeWithContentDescription(label = "Drag handle").performTouchInput {
@@ -456,7 +456,7 @@ class MediaPickerScreenTest {
         search.performTextReplacement("missing")
         composeRule.onNodeWithText(text = "No results found").assertIsDisplayed()
         composeRule.onNodeWithText(text = "Movies").assertDoesNotExist()
-        composeRule.onNodeWithText(text = "Create new playlist").performClick()
+        composeRule.onNodeWithContentDescription(label = "Create new playlist").performClick()
         composeRule.onNodeWithText(text = "Playlist name").assertIsDisplayed()
         composeRule.onNodeWithText(text = "Choose a playlist").assertExists()
         composeRule.onNodeWithText(text = "Cancel").performClick()
