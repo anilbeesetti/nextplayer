@@ -382,7 +382,7 @@ private fun MediaPickerListActions(
     ) {
         Row(
             modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             MediaPickerPlaybackButton(
                 text = stringResource(R.string.resume),
