@@ -362,11 +362,13 @@ private fun MediaPickerListActions(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                horizontal = 16.dp,
-                vertical = 8.dp,
+                start = 16.dp,
+                top = 16.dp,
+                end = 16.dp,
+                bottom = 8.dp,
             ),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
     ) {
         FilledTonalButton(
             onClick = onShuffle,
@@ -402,7 +404,8 @@ private fun MediaPickerListActions(
             onClick = onQuickSettings,
             modifier = Modifier.focusRequester(quickSettingsFocusRequester)
                 .then(focusModifier)
-                .tvFocusRing(isTv = isTv),
+                .tvFocusRing(isTv = isTv)
+                .size(48.dp),
         ) {
             Icon(
                 imageVector = NextIcons.Sort,
