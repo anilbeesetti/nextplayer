@@ -181,10 +181,7 @@ internal fun PlaylistTargetSheet(
                         containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                     ),
-                    elevation = ButtonDefaults.filledTonalButtonElevation(
-                        defaultElevation = 4.dp,
-                        pressedElevation = 6.dp,
-                    ),
+                    elevation = null,
                     contentPadding = PaddingValues(
                         horizontal = 16.dp,
                         vertical = 10.dp,
