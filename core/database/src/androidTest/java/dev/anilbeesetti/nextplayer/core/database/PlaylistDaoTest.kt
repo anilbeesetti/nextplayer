@@ -143,9 +143,9 @@ class PlaylistDaoTest {
             playlistId = playlistId,
             name = "After",
         )
-        dao.removeItem(
+        dao.removeItems(
             playlistId = playlistId,
-            uri = "content://two",
+            uris = setOf("content://two"),
         )
         dao.replaceOrder(
             playlistId = playlistId,
@@ -253,13 +253,38 @@ class PlaylistDaoTest {
             dao.getItems(playlistId = playlistId).map { it.lastPlayedAt },
         )
 
-        dao.removeItem(
+        dao.removeItems(
             playlistId = playlistId,
-            uri = "content://two",
+            uris = setOf("content://two"),
         )
         assertEquals(
             listOf(element = "content://one" to 100L),
             dao.getItems(playlistId = playlistId).map { it.uri to it.lastPlayedAt },
+        )
+    }
+
+    @Test
+    fun bulkRemovalKeepsSurvivorIdsAndCompactsSparsePositions() = runTest {
+        val uris = (0..3).map { "content://video/$it" }
+        val playlistId = dao.createPlaylist(
+            name = "Movies",
+            uris = uris,
+        )
+        val originalItems = dao.getItems(playlistId)
+        dao.removeItems(
+            playlistId = playlistId,
+            uris = uris.subList(
+                1,
+                3,
+            ).toSet(),
+        )
+
+        assertEquals(
+            listOf(
+                originalItems.first(),
+                originalItems.last().copy(position = 1),
+            ),
+            dao.getItems(playlistId),
         )
     }
 

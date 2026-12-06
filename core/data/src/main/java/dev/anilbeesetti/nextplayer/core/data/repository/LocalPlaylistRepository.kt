@@ -89,11 +89,10 @@ class LocalPlaylistRepository(private val playlistDao: PlaylistDao) : PlaylistRe
         )
     }
 
-    override suspend fun removeVideo(playlistId: Long, videoUri: String) {
-        playlistDao.requireLocalPlaylist(playlistId = playlistId)
-        playlistDao.removeItem(
+    override suspend fun removeVideos(playlistId: Long, videoUris: Set<String>) {
+        playlistDao.removeItems(
             playlistId = playlistId,
-            uri = videoUri,
+            uris = videoUris,
         )
     }
 

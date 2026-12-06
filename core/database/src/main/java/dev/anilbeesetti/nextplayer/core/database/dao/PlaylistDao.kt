@@ -66,9 +66,6 @@ interface PlaylistDao {
     @Query("DELETE FROM playlist WHERE id = :playlistId")
     suspend fun deletePlaylist(playlistId: Long)
 
-    @Query("DELETE FROM playlist_item WHERE playlist_id = :playlistId AND uri = :uri")
-    suspend fun deleteItem(playlistId: Long, uri: String)
-
     @Query("DELETE FROM playlist_item WHERE playlist_id = :playlistId")
     suspend fun deleteItemsForPlaylist(playlistId: Long)
 
@@ -186,11 +183,12 @@ interface PlaylistDao {
     }
 
     @Transaction
-    suspend fun removeItem(playlistId: Long, uri: String) {
-        deleteItem(
-            playlistId = playlistId,
-            uri = uri,
-        )
+    suspend fun removeItems(playlistId: Long, uris: Set<String>) {
+        requireLocalPlaylist(playlistId)
+        val itemsToDelete = getItems(playlistId).filter { it.uri in uris }
+        if (itemsToDelete.isEmpty()) return
+
+        deleteItems(itemsToDelete)
         normalizePositions(playlistId = playlistId)
     }
 
@@ -250,7 +248,7 @@ interface PlaylistDao {
 
         shiftPositions(
             playlistId = playlistId,
-            offset = items.size + 1,
+            offset = items.last().position + 1,
         )
         updateItems(items.mapIndexed { position, item -> item.copy(position = position) })
     }

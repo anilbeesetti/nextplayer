@@ -11,7 +11,6 @@ import dev.anilbeesetti.nextplayer.core.domain.GetSortedVideosUseCase
 import dev.anilbeesetti.nextplayer.core.domain.ObservePlaylistUseCase
 import dev.anilbeesetti.nextplayer.core.model.M3UPlaylist
 import dev.anilbeesetti.nextplayer.core.model.Playlist
-import dev.anilbeesetti.nextplayer.core.model.PlaylistItem
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
@@ -79,8 +78,18 @@ class PlaylistDetailViewModel(
         viewModelScope.launch {
             observePlaylist(input.playlistId).collect { playlist ->
                 stateInternal.update { currentState ->
+                    val pendingRemovals = currentState.pendingRemovalUris
                     currentState.copy(
                         playlistDataState = DataState.Success(value = playlist),
+                        isRemoving = currentState.isRemoving &&
+                            playlist?.type == PlaylistType.LOCAL,
+                        pendingRemovalUris = if (pendingRemovals.isEmpty()) {
+                            pendingRemovals
+                        } else {
+                            playlist?.items.orEmpty().mapNotNullTo(mutableSetOf()) {
+                                it.uri.takeIf(pendingRemovals::contains)
+                            }
+                        },
                         isReordering = currentState.isReordering &&
                             playlist?.type == PlaylistType.LOCAL &&
                             playlist.items.size > 1,
@@ -174,15 +183,28 @@ class PlaylistDetailViewModel(
 
             is PlaylistDetailUiAction.Refresh -> refreshM3U()
 
-            is PlaylistDetailUiAction.ShowRemoveDialogFor -> stateInternal.update {
-                it.copy(showRemoveDialogFor = action.item)
+            PlaylistDetailUiAction.EnterRemoveMode -> {
+                if (currentPlaylist()?.type == PlaylistType.LOCAL &&
+                    !state.value.updateActionState.isRunning
+                ) {
+                    stateInternal.update { it.copy(isRemoving = true) }
+                }
             }
 
-            is PlaylistDetailUiAction.DismissRemoveDialog -> stateInternal.update {
-                it.copy(showRemoveDialogFor = null)
-            }
+            is PlaylistDetailUiAction.StageVideoRemoval -> stageVideoRemoval(action.videoUri)
 
-            is PlaylistDetailUiAction.RemoveVideo -> removeVideo(action.videoUri)
+            PlaylistDetailUiAction.SaveVideoRemovals -> saveVideoRemovals()
+
+            PlaylistDetailUiAction.DiscardVideoRemovals -> {
+                if (!state.value.updateActionState.isRunning) {
+                    stateInternal.update {
+                        it.copy(
+                            isRemoving = false,
+                            pendingRemovalUris = emptySet(),
+                        )
+                    }
+                }
+            }
 
             is PlaylistDetailUiAction.ReplaceOrder -> replaceOrder(action.orderedUris)
         }
@@ -239,15 +261,50 @@ class PlaylistDetailViewModel(
         }
     }
 
-    private fun removeVideo(videoUri: String) {
+    private fun stageVideoRemoval(videoUri: String) {
+        val playlist = currentPlaylist() ?: return
+        if (state.value.updateActionState.isRunning || playlist.type != PlaylistType.LOCAL ||
+            playlist.items.none { it.uri == videoUri }
+        ) {
+            return
+        }
+        stateInternal.update {
+            it.copy(
+                isRemoving = true,
+                isSearching = false,
+                searchQuery = "",
+                pendingRemovalUris = it.pendingRemovalUris + videoUri,
+            )
+        }
+    }
+
+    private fun saveVideoRemovals() {
+        val state = state.value
+        if (!state.isRemoving || state.updateActionState.isRunning) return
+        val videoUris = state.pendingRemovalUris
+        if (videoUris.isEmpty()) {
+            stateInternal.update { it.copy(isRemoving = false) }
+            return
+        }
         updatePlaylist(
             block = {
-                playlistRepository.removeVideo(
+                playlistRepository.removeVideos(
                     input.playlistId,
-                    videoUri = videoUri,
+                    videoUris,
                 )
             },
-            onSuccess = { stateInternal.update { it.copy(showRemoveDialogFor = null) } },
+            onSuccess = {
+                val playlist = currentPlaylist()?.let { playlist ->
+                    playlist.copy(items = playlist.items.filterNot { it.uri in videoUris })
+                }
+                stateInternal.update {
+                    it.copy(
+                        playlistDataState = DataState.Success(value = playlist),
+                        isRemoving = false,
+                        pendingRemovalUris = emptySet(),
+                    )
+                }
+            },
         )
     }
 
@@ -279,8 +336,8 @@ class PlaylistDetailViewModel(
 
     private fun updatePlaylist(block: suspend () -> Unit, onSuccess: () -> Unit = {}) {
         if (state.value.updateActionState.isRunning) return
+        stateInternal.update { it.copy(updateActionState = ActionState.Running) }
         viewModelScope.launch {
-            stateInternal.update { it.copy(updateActionState = ActionState.Running) }
             try {
                 block()
                 onSuccess()
@@ -324,7 +381,8 @@ data class PlaylistDetailUiState(
     val isAddingVideos: Boolean = false,
     val searchQuery: String = "",
     val isReordering: Boolean = false,
-    val showRemoveDialogFor: PlaylistItem? = null,
+    val isRemoving: Boolean = false,
+    val pendingRemovalUris: Set<String> = emptySet(),
 )
 
 sealed interface PlaylistDetailUiAction {
@@ -340,8 +398,9 @@ sealed interface PlaylistDetailUiAction {
     data object HideAddVideos : PlaylistDetailUiAction
     data class AddVideos(val uris: List<String>) : PlaylistDetailUiAction
     data object Refresh : PlaylistDetailUiAction
-    data class ShowRemoveDialogFor(val item: PlaylistItem) : PlaylistDetailUiAction
-    data object DismissRemoveDialog : PlaylistDetailUiAction
-    data class RemoveVideo(val videoUri: String) : PlaylistDetailUiAction
+    data object EnterRemoveMode : PlaylistDetailUiAction
+    data class StageVideoRemoval(val videoUri: String) : PlaylistDetailUiAction
+    data object SaveVideoRemovals : PlaylistDetailUiAction
+    data object DiscardVideoRemovals : PlaylistDetailUiAction
     data class ReplaceOrder(val orderedUris: List<String>) : PlaylistDetailUiAction
 }

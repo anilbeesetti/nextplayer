@@ -10,6 +10,7 @@ import dev.anilbeesetti.nextplayer.core.domain.ObservePlaylistUseCase
 import dev.anilbeesetti.nextplayer.core.model.PlaylistItemRecord
 import dev.anilbeesetti.nextplayer.core.model.PlaylistRecord
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
+import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.feature.playlist.FakePlaylistRepository
 import dev.anilbeesetti.nextplayer.feature.playlist.FakeSystemService
@@ -119,6 +120,74 @@ class PlaylistDetailViewModelTest {
 
         assertTrue(repository.replacementCalls.isEmpty())
         assertTrue(systemService.toasts.isEmpty())
+    }
+
+    @Test
+    fun stagedRemovalsAreOnlyWrittenWhenSaved() = runTest(context = dispatcher) {
+        val firstUri = "content://one"
+        val secondUri = "content://two"
+        mediaRepository.videos.add(Video.sample.copy(uriString = firstUri))
+        mediaRepository.videos.add(Video.sample.copy(uriString = secondUri))
+        val record = linkedRecord(source = null)
+        val item = record.items.single()
+        repository.playlist.value = record.copy(
+            type = PlaylistType.LOCAL,
+            items = listOf(
+                item.copy(uri = firstUri),
+                item.copy(
+                    id = 2,
+                    position = 1,
+                    uri = secondUri,
+                ),
+            ),
+        )
+        val viewModel = viewModel()
+        runCurrent()
+        viewModel.onAction(PlaylistDetailUiAction.StageVideoRemoval(firstUri))
+        assertTrue(viewModel.state.value.isRemoving)
+        assertEquals(
+            setOf(firstUri),
+            viewModel.state.value.pendingRemovalUris,
+        )
+        viewModel.onAction(PlaylistDetailUiAction.DiscardVideoRemovals)
+        assertFalse(viewModel.state.value.isRemoving)
+        assertTrue(viewModel.state.value.pendingRemovalUris.isEmpty())
+        assertTrue(repository.removalCalls.isEmpty())
+
+        viewModel.onAction(PlaylistDetailUiAction.StageVideoRemoval(firstUri))
+        viewModel.onAction(PlaylistDetailUiAction.StageVideoRemoval(secondUri))
+        runCurrent()
+        assertTrue(repository.removalCalls.isEmpty())
+
+        repository.removalFailure = IllegalStateException("Save failed")
+        viewModel.onAction(PlaylistDetailUiAction.SaveVideoRemovals)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.isRemoving)
+        assertEquals(
+            setOf(
+                firstUri,
+                secondUri,
+            ),
+            viewModel.state.value.pendingRemovalUris,
+        )
+        assertEquals(
+            2,
+            repository.playlist.value?.items?.size,
+        )
+
+        repository.removalFailure = null
+        viewModel.onAction(PlaylistDetailUiAction.SaveVideoRemovals)
+        advanceUntilIdle()
+        assertEquals(
+            setOf(
+                firstUri,
+                secondUri,
+            ),
+            repository.removalCalls.single(),
+        )
+        assertFalse(viewModel.state.value.isRemoving)
+        assertTrue(viewModel.state.value.pendingRemovalUris.isEmpty())
+        assertTrue(repository.playlist.value?.items.orEmpty().isEmpty())
     }
 
     private fun viewModel() = PlaylistDetailViewModel(

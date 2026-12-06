@@ -37,7 +37,7 @@ interface PlaylistRepository {
 
     suspend fun addVideos(playlistId: Long, videoUris: List<String>): Int
 
-    suspend fun removeVideo(playlistId: Long, videoUri: String)
+    suspend fun removeVideos(playlistId: Long, videoUris: Set<String>)
 
     suspend fun replaceOrder(playlistId: Long, orderedUris: List<String>)
 

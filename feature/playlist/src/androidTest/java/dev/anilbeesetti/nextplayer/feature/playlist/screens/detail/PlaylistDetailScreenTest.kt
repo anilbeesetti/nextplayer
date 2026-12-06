@@ -266,7 +266,7 @@ class PlaylistDetailScreenTest {
     }
 
     @Test
-    fun removeMenuRequestsConfirmation() {
+    fun removeMenuStagesVideoRemoval() {
         val actions = mutableListOf<PlaylistDetailUiAction>()
         val item = item(
             uri = "content://one",
@@ -283,31 +283,7 @@ class PlaylistDetailScreenTest {
         composeRule.onNodeWithText(text = "Remove").performClick()
 
         assertEquals(
-            listOf(PlaylistDetailUiAction.ShowRemoveDialogFor(item = item)),
-            actions,
-        )
-    }
-
-    @Test
-    fun removeDialogEmitsRemoveActionAfterConfirmation() {
-        val actions = mutableListOf<PlaylistDetailUiAction>()
-        val item = item(
-            uri = "content://one",
-            name = "One.mp4",
-            parentPath = "/Movies",
-            position = 0,
-        )
-        setContent(
-            playlist = playlist(item),
-            showRemoveDialogFor = item,
-            onAction = actions::add,
-        )
-
-        composeRule.onNodeWithText(text = "Remove “One” from this playlist?").assertIsDisplayed()
-        composeRule.onNodeWithText(text = "Remove").performClick()
-
-        assertEquals(
-            listOf(PlaylistDetailUiAction.RemoveVideo(videoUri = "content://one")),
+            listOf(PlaylistDetailUiAction.StageVideoRemoval(videoUri = item.uri)),
             actions,
         )
     }
@@ -549,6 +525,21 @@ class PlaylistDetailScreenTest {
                     state = state.value,
                     onAction = { action ->
                         when (action) {
+                            PlaylistDetailUiAction.EnterRemoveMode ->
+                                state.value = state.value.copy(isRemoving = true)
+
+                            is PlaylistDetailUiAction.StageVideoRemoval ->
+                                state.value = state.value.copy(
+                                    pendingRemovalUris =
+                                        state.value.pendingRemovalUris + action.videoUri,
+                                )
+
+                            PlaylistDetailUiAction.DiscardVideoRemovals ->
+                                state.value = state.value.copy(
+                                    isRemoving = false,
+                                    pendingRemovalUris = emptySet(),
+                                )
+
                             PlaylistDetailUiAction.OnReorderClick ->
                                 state.value = state.value.copy(isReordering = true)
 
@@ -567,8 +558,17 @@ class PlaylistDetailScreenTest {
         composeRule.onNodeWithContentDescription("Remove").performClick()
         video.assertIsDisplayed()
         composeRule.onAllNodesWithContentDescription("Play").assertCountEquals(0)
-        composeRule.onNodeWithContentDescription("Done").performClick()
+        composeRule.onAllNodesWithContentDescription("Remove video")[0].performClick()
+        video.assertDoesNotExist()
+        composeRule.onNodeWithText("Discard changes?").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Navigate up").performClick()
+        composeRule.onNodeWithText("Discard changes?").assertIsDisplayed()
+        composeRule.onNodeWithText("Keep editing").performClick()
+        video.assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Navigate up").performClick()
+        composeRule.onNodeWithText("Discard").performClick()
         play.assertIsDisplayed()
+        video.assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription("Reorder playlist").performClick()
         video.assertIsDisplayed()
@@ -630,7 +630,6 @@ class PlaylistDetailScreenTest {
         isSearching: Boolean = false,
         searchQuery: String = "",
         isReordering: Boolean = false,
-        showRemoveDialogFor: PlaylistItem? = null,
         onAction: (PlaylistDetailUiAction) -> Unit = {},
     ) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -647,7 +646,6 @@ class PlaylistDetailScreenTest {
                         isSearching = isSearching,
                         searchQuery = searchQuery,
                         isReordering = isReordering,
-                        showRemoveDialogFor = showRemoveDialogFor,
                     ),
                     onAction = onAction,
                 )

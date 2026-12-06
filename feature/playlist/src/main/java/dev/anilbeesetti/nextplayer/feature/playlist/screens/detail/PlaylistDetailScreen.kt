@@ -17,6 +17,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -53,6 +54,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -122,7 +124,6 @@ import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
-import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextMoreButton
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
@@ -131,6 +132,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarHorizontalPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
+import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistVideoPicker
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
@@ -180,7 +182,8 @@ internal fun PlaylistDetailScreenContent(
     val isReordering = state.isReordering &&
         playlist?.type == PlaylistType.LOCAL &&
         !isTv
-    var isRemoving by rememberSaveable(playlist?.id) { mutableStateOf(false) }
+    val isRemoving = state.isRemoving
+    var showDiscardRemovalsDialog by rememberSaveable(playlist?.id) { mutableStateOf(false) }
     val isEditing = isReordering || isRemoving
     val useCompactHeader = state.isSearching || isEditing
     val listState = rememberLazyListState()
@@ -188,7 +191,13 @@ internal fun PlaylistDetailScreenContent(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val exitEditing: () -> Unit = {
         if (isRemoving) {
-            isRemoving = false
+            if (!state.updateActionState.isRunning) {
+                if (state.pendingRemovalUris.isEmpty()) {
+                    onAction(PlaylistDetailUiAction.DiscardVideoRemovals)
+                } else {
+                    showDiscardRemovalsDialog = true
+                }
+            }
         } else {
             onAction(
                 PlaylistDetailUiAction.OnFinishReorderingClick,
@@ -273,7 +282,13 @@ internal fun PlaylistDetailScreenContent(
         } else {
             if (isEditing) {
                 IconButton(
-                    onClick = exitEditing,
+                    onClick = {
+                        if (isRemoving) {
+                            onAction(PlaylistDetailUiAction.SaveVideoRemovals)
+                        } else {
+                            exitEditing()
+                        }
+                    },
                     enabled = !state.updateActionState.isRunning,
                     modifier = Modifier.tvFocusRing(),
                 ) {
@@ -420,7 +435,7 @@ internal fun PlaylistDetailScreenContent(
                             playlist = playlist,
                             playbackStart = playbackStart,
                             actionsEnabled = !state.updateActionState.isRunning,
-                            onRemove = { isRemoving = true },
+                            onRemove = { onAction(PlaylistDetailUiAction.EnterRemoveMode) },
                             onAction = onAction,
                         )
                     }
@@ -556,6 +571,7 @@ internal fun PlaylistDetailScreenContent(
                                 isTv = isTv,
                                 isReordering = isReordering,
                                 isRemoving = isRemoving,
+                                pendingRemovalUris = state.pendingRemovalUris,
                                 searchQuery = state.searchQuery,
                                 showPlayFab = isTv && !state.isSearching && playbackStart != null,
                                 actionsEnabled = !state.updateActionState.isRunning,
@@ -590,12 +606,37 @@ internal fun PlaylistDetailScreenContent(
         }
     }
 
-    state.showRemoveDialogFor?.let { item ->
-        RemoveVideoDialog(
-            item = item,
-            onConfirm = { onAction(PlaylistDetailUiAction.RemoveVideo(item.uri)) },
-            onDismissRequest = { onAction(PlaylistDetailUiAction.DismissRemoveDialog) },
-        )
+    if (isRemoving && showDiscardRemovalsDialog) {
+        val dismiss = { showDiscardRemovalsDialog = false }
+        PlaylistDialog(
+            title = stringResource(R.string.discard_playlist_changes),
+            onDismissRequest = dismiss,
+        ) {
+            Text(
+                text = stringResource(R.string.discard_playlist_removals_description),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(
+                    8.dp,
+                    Alignment.End,
+                ),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilledTonalButton(onClick = dismiss) {
+                    Text(stringResource(R.string.keep_editing_playlist))
+                }
+                Button(
+                    onClick = {
+                        dismiss()
+                        onAction(PlaylistDetailUiAction.DiscardVideoRemovals)
+                    },
+                ) {
+                    Text(stringResource(R.string.discard_playlist_removals))
+                }
+            }
+        }
     }
 }
 
@@ -608,6 +649,7 @@ private fun PlaylistDetailContent(
     isTv: Boolean,
     isReordering: Boolean,
     isRemoving: Boolean,
+    pendingRemovalUris: Set<String>,
     searchQuery: String,
     showPlayFab: Boolean,
     actionsEnabled: Boolean,
@@ -618,15 +660,22 @@ private fun PlaylistDetailContent(
     var displayedItems by remember { mutableStateOf(playlist.items) }
     var isDragging by remember { mutableStateOf(value = false) }
     val hapticFeedback = LocalHapticFeedback.current
+    val orderedItems = if (isReordering) displayedItems else playlist.items
+    val remainingItems = remember(
+        orderedItems,
+        pendingRemovalUris,
+    ) {
+        orderedItems.filterNot { it.uri in pendingRemovalUris }
+    }
     val visibleItems = remember(
-        displayedItems,
+        remainingItems,
         searchQuery,
     ) {
         val query = searchQuery.trim()
         if (query.isEmpty()) {
-            displayedItems
+            remainingItems
         } else {
-            displayedItems.filter { item ->
+            remainingItems.filter { item ->
                 item.displayTitle.contains(
                     other = query,
                     ignoreCase = true,
@@ -671,9 +720,10 @@ private fun PlaylistDetailContent(
             }
         }
         Box(modifier = Modifier.weight(weight = 1f)) {
-            if (displayedItems.isEmpty()) {
+            if (remainingItems.isEmpty()) {
                 PlaylistEmptyState(
                     playlistType = playlist.type,
+                    isRemoving = isRemoving,
                     modifier = Modifier.fillMaxSize(),
                 )
             } else if (visibleItems.isEmpty()) {
@@ -757,7 +807,9 @@ private fun PlaylistDetailContent(
                                     onClick = onPlay,
                                     onRemove = {
                                         onAction(
-                                            PlaylistDetailUiAction.ShowRemoveDialogFor(item = item),
+                                            PlaylistDetailUiAction.StageVideoRemoval(
+                                                videoUri = item.uri,
+                                            ),
                                         )
                                     },
                                 )
@@ -775,7 +827,9 @@ private fun PlaylistDetailContent(
                                 onClick = onPlay,
                                 onRemove = {
                                     onAction(
-                                        PlaylistDetailUiAction.ShowRemoveDialogFor(item = item),
+                                        PlaylistDetailUiAction.StageVideoRemoval(
+                                            videoUri = item.uri,
+                                        ),
                                     )
                                 },
                             )
@@ -1041,38 +1095,6 @@ private fun PlaylistOverviewButton(
     }
 }
 
-@Composable
-private fun RemoveVideoDialog(
-    item: PlaylistItem,
-    onConfirm: () -> Unit,
-    onDismissRequest: () -> Unit,
-) {
-    NextDialog(
-        onDismissRequest = onDismissRequest,
-        title = { Text(text = stringResource(R.string.remove_video)) },
-        content = {
-            Text(
-                text = stringResource(
-                    R.string.remove_video_confirmation,
-                    item.displayTitle,
-                ),
-            )
-        },
-        confirmButton = {
-            TextButton(
-                onClick = onConfirm,
-                modifier = Modifier.tvFocusRing(),
-            ) { Text(text = stringResource(R.string.remove)) }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismissRequest,
-                modifier = Modifier.tvFocusRing(),
-            ) { Text(text = stringResource(R.string.cancel)) }
-        },
-    )
-}
-
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PlaylistVideoRow(
@@ -1231,7 +1253,11 @@ private fun PlaylistVideoRow(
 }
 
 @Composable
-private fun PlaylistEmptyState(playlistType: PlaylistType, modifier: Modifier = Modifier) {
+private fun PlaylistEmptyState(
+    playlistType: PlaylistType,
+    isRemoving: Boolean,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier.padding(horizontal = 32.dp),
         verticalArrangement = Arrangement.Center,
@@ -1253,10 +1279,10 @@ private fun PlaylistEmptyState(playlistType: PlaylistType, modifier: Modifier = 
         Spacer(Modifier.size(8.dp))
         Text(
             text = stringResource(
-                if (playlistType == PlaylistType.LOCAL) {
-                    R.string.empty_playlist_description
-                } else {
-                    R.string.empty_m3u_playlist_description
+                when {
+                    isRemoving -> R.string.playlist_save_removals_hint
+                    playlistType == PlaylistType.LOCAL -> R.string.empty_playlist_description
+                    else -> R.string.empty_m3u_playlist_description
                 },
             ),
             style = MaterialTheme.typography.bodyMedium,

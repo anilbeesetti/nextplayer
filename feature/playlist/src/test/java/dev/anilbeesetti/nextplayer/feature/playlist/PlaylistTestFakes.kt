@@ -68,7 +68,16 @@ internal class FakePlaylistRepository : PlaylistRepository {
 
     override suspend fun addVideos(playlistId: Long, videoUris: List<String>): Int = 0
 
-    override suspend fun removeVideo(playlistId: Long, videoUri: String) = Unit
+    val removalCalls = mutableListOf<Set<String>>()
+    var removalFailure: Throwable? = null
+
+    override suspend fun removeVideos(playlistId: Long, videoUris: Set<String>) {
+        removalFailure?.let { throw it }
+        removalCalls.add(videoUris)
+        playlist.value = playlist.value?.let { record ->
+            record.copy(items = record.items.filterNot { it.uri in videoUris })
+        }
+    }
 
     override suspend fun replaceOrder(playlistId: Long, orderedUris: List<String>) = Unit
 
