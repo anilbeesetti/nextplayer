@@ -25,7 +25,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -66,6 +65,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPaddi
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
+import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistEditorScreen
@@ -109,7 +109,7 @@ internal fun PlaylistListScreenContent(
             NextTopAppBar(
                 title = stringResource(R.string.playlists),
                 actions = {
-                    IconButton(
+                    NextTopAppBarAction(
                         onClick = { onAction(PlaylistUiAction.OnSettingsClick) },
                         modifier = Modifier.tvFocusRing(),
                     ) {

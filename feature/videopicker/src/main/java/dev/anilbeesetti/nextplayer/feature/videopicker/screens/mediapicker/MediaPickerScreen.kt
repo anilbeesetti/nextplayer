@@ -15,7 +15,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -60,6 +59,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelBottomBarVisib
 import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelFab
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
+import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.TextIconToggleButton
 import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabKey
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
@@ -187,7 +187,7 @@ internal fun MediaPickerScreenContent(
                     }
                 },
                 actions = {
-                    IconButton(
+                    NextTopAppBarAction(
                         onClick = { onAction(MediaPickerAction.OnSearchClick) },
                         modifier = topBarDownModifier.tvFocusRing(isTv = isTv),
                     ) {
@@ -196,7 +196,7 @@ internal fun MediaPickerScreenContent(
                             contentDescription = stringResource(id = R.string.search),
                         )
                     }
-                    IconButton(
+                    NextTopAppBarAction(
                         onClick = { showQuickSettings = true },
                         modifier = topBarDownModifier.tvFocusRing(isTv = isTv),
                     ) {
@@ -205,7 +205,7 @@ internal fun MediaPickerScreenContent(
                             contentDescription = stringResource(id = R.string.menu),
                         )
                     }
-                    IconButton(
+                    NextTopAppBarAction(
                         onClick = { onAction(MediaPickerAction.OnSettingsClick) },
                         modifier = topBarDownModifier.tvFocusRing(isTv = isTv),
                     ) {

@@ -30,7 +30,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -68,6 +67,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.MediaInfoSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaQuickSettingsSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
+import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
 import dev.anilbeesetti.nextplayer.core.ui.components.restorableFocusGroup
 import dev.anilbeesetti.nextplayer.core.ui.components.restorableFocusItem
@@ -444,7 +444,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                 },
                 actions = {
                     if (selectionManager.isInSelectionMode) {
-                        FilledTonalIconButton(
+                        NextTopAppBarAction(
                             onClick = {
                                 if (selectedCount != totalCount) {
                                     state.hiddenVideos.forEach {
@@ -470,7 +470,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                             )
                         }
                     } else {
-                        IconButton(
+                        NextTopAppBarAction(
                             onClick = { showQuickSettings = true },
                             modifier = Modifier.tvFocusRing(),
                         ) {
@@ -479,7 +479,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                                 contentDescription = stringResource(R.string.quick_settings),
                             )
                         }
-                        IconButton(
+                        NextTopAppBarAction(
                             onClick = { showSettings = true },
                             modifier = Modifier.tvFocusRing(),
                         ) {

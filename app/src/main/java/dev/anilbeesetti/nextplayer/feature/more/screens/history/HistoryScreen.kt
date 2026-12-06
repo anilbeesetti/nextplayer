@@ -32,10 +32,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
-import dev.anilbeesetti.nextplayer.core.ui.components.NextMoreButton
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
+import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.WatchHistoryConfirmationDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -120,10 +120,15 @@ internal fun HistoryScreenContent(state: HistoryUiState, onAction: (HistoryActio
                         ) { Text(text = stringResource(R.string.remove_from_history)) }
                     } else {
                         Box {
-                            NextMoreButton(
-                                contentDescription = stringResource(R.string.menu),
+                            NextTopAppBarAction(
                                 onClick = { menuExpanded = true },
-                            )
+                                modifier = Modifier.tvFocusRing(),
+                            ) {
+                                Icon(
+                                    imageVector = NextIcons.MoreVert,
+                                    contentDescription = stringResource(R.string.menu),
+                                )
+                            }
                             NextOverflowMenu(
                                 expanded = menuExpanded,
                                 onDismissRequest = { menuExpanded = false },

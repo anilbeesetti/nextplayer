@@ -66,6 +66,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaQuickSettingsSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
+import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -111,7 +112,7 @@ internal fun NetworkBrowseScreenContent(
                     }
                 },
                 actions = {
-                    FilledTonalIconButton(
+                    NextTopAppBarAction(
                         onClick = { showQuickSettings = true },
                         modifier = Modifier.tvFocusRing(),
                     ) {
@@ -124,7 +125,7 @@ internal fun NetworkBrowseScreenContent(
                     if (!state.isLoading && state.error == null &&
                         state.files.any { !it.isDirectory }
                     ) {
-                        FilledTonalIconButton(
+                        NextTopAppBarAction(
                             onClick = { onAction(NetworkBrowseAction.PlayAll) },
                             modifier = Modifier.tvFocusRing(),
                         ) {

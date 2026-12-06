@@ -69,8 +69,8 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.CancelButton
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaInfoSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
-import dev.anilbeesetti.nextplayer.core.ui.components.NextMoreButton
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
+import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.RenameDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -210,12 +210,16 @@ internal fun MediaSelectionScaffold(
                                 },
                             )
                         }
-                        NextMoreButton(
-                            contentDescription = stringResource(R.string.more),
+                        NextTopAppBarAction(
                             onClick = { showSelectionActions = true },
+                            modifier = topBarDownModifier.tvFocusRing(),
                             enabled = hasSelection,
-                            modifier = topBarDownModifier,
-                        )
+                        ) {
+                            Icon(
+                                imageVector = NextIcons.MoreVert,
+                                contentDescription = stringResource(R.string.more),
+                            )
+                        }
                     },
                 )
             }

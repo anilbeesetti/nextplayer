@@ -127,6 +127,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.CapturePlaylistShortcutArt
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
+import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarHorizontalPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistDialog
@@ -257,7 +258,7 @@ internal fun PlaylistDetailScreenContent(
     }
     val topBarActions: @Composable RowScope.() -> Unit = {
         if (isEditing) {
-            IconButton(
+            NextTopAppBarAction(
                 onClick = {
                     if (isRemoving) {
                         onAction(PlaylistDetailUiAction.SaveVideoRemovals)
@@ -279,7 +280,7 @@ internal fun PlaylistDetailScreenContent(
             }
         } else {
             if (isTv && playlist?.type == PlaylistType.LOCAL && playlistItems.isNotEmpty()) {
-                IconButton(
+                NextTopAppBarAction(
                     onClick = { onAction(PlaylistDetailUiAction.EnterRemoveMode) },
                     enabled = !state.updateActionState.isRunning,
                     modifier = Modifier.tvFocusRing(),
@@ -299,7 +300,7 @@ internal fun PlaylistDetailScreenContent(
                         strokeWidth = 2.dp,
                     )
                 } else {
-                    IconButton(
+                    NextTopAppBarAction(
                         onClick = { onAction(PlaylistDetailUiAction.Refresh) },
                         modifier = Modifier.tvFocusRing(),
                     ) {
@@ -312,7 +313,7 @@ internal fun PlaylistDetailScreenContent(
                     }
                 }
             }
-            IconButton(
+            NextTopAppBarAction(
                 onClick = { onAction(PlaylistDetailUiAction.OnSearchClick) },
                 enabled = playlist != null,
                 modifier = Modifier.tvFocusRing(),
@@ -323,15 +324,10 @@ internal fun PlaylistDetailScreenContent(
                 )
             }
             if (playlist != null) {
-                FilledTonalIconButton(
+                NextTopAppBarAction(
                     onClick = { showPlaylistActions = true },
                     enabled = !state.updateActionState.isRunning,
                     modifier = Modifier.tvFocusRing(),
-                    shapes = IconButtonDefaults.shapes(),
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
                 ) {
                     Icon(
                         imageVector = NextIcons.MoreVert,
