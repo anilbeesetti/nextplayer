@@ -675,15 +675,16 @@ private fun PlaylistDetailContent(
             } else if (visibleItems.isEmpty()) {
                 PlaylistSearchEmptyState(Modifier.fillMaxSize())
             } else {
+                val listPadding = if (isTv) 8.dp else 12.dp
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
                         .tvListFocus(focusRequester = contentFocusRequester),
                     state = listState,
                     contentPadding = PaddingValues(
-                        start = if (isTv) 8.dp else 12.dp,
-                        top = 8.dp,
-                        end = if (isTv) 8.dp else 12.dp,
+                        start = listPadding,
+                        top = listPadding,
+                        end = listPadding,
                         bottom = scaffoldPadding.calculateBottomPadding() +
                             if (showPlayFab) 96.dp else 16.dp,
                     ),
