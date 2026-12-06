@@ -20,14 +20,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -58,8 +55,8 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
-import dev.anilbeesetti.nextplayer.core.ui.components.NextFilledTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
+import dev.anilbeesetti.nextplayer.core.ui.components.NextSearchTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
@@ -175,24 +172,13 @@ internal fun PlaylistTargetSheet(
                 .padding(bottom = 12.dp)
                 .semantics { heading() },
         )
-        NextFilledTextField(
+        NextSearchTextField(
             state = searchState,
             label = stringResource(R.string.search_playlists),
-            shape = CircleShape,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 12.dp),
-            trailingIcon = {
-                if (searchState.text.isNotEmpty()) {
-                    IconButton(onClick = searchState::clearText) {
-                        Icon(
-                            imageVector = NextIcons.Close,
-                            contentDescription = stringResource(R.string.clear_search),
-                        )
-                    }
-                }
-            },
         )
         state.errorRes?.let { errorRes ->
             Text(

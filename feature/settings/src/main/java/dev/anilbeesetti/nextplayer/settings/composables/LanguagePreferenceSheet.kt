@@ -20,7 +20,7 @@ internal fun LanguagePreferenceSheet(
 
     SearchablePreferenceSheet(
         title = stringResource(R.string.preferred_language),
-        searchPlaceholder = stringResource(R.string.search_languages),
+        searchLabel = stringResource(R.string.search_languages),
         options = languages,
         selectedValue = selectedLanguage,
         onDismiss = onDismiss,

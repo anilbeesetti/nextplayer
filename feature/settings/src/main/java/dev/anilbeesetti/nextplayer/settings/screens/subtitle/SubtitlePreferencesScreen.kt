@@ -284,7 +284,7 @@ private fun SubtitlePreferencesScreenContent(
                     }
                     SearchablePreferenceSheet(
                         title = stringResource(R.string.subtitle_text_encoding),
-                        searchPlaceholder = stringResource(R.string.search_encodings),
+                        searchLabel = stringResource(R.string.search_encodings),
                         options = encodings,
                         selectedValue = state.preferences.subtitleTextEncoding,
                         onDismiss = {

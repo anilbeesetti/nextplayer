@@ -56,7 +56,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun SearchablePreferenceSheet(
     title: String,
-    searchPlaceholder: String,
+    searchLabel: String,
     options: List<Pair<String, String>>,
     selectedValue: String,
     onDismiss: () -> Unit,
@@ -117,7 +117,7 @@ internal fun SearchablePreferenceSheet(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 12.dp),
-            placeholder = searchPlaceholder,
+            label = searchLabel,
         )
         LazyColumn(
             state = listState,

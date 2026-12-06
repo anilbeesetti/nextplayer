@@ -3,12 +3,15 @@ package dev.anilbeesetti.nextplayer.core.ui.components
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -33,12 +36,11 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
+import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 
 /** On TV, focus selects the field; a remote click starts editing. */
@@ -90,56 +92,27 @@ fun NextOutlinedTextField(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun NextSearchTextField(
-    state: TextFieldState,
-    placeholder: String,
-    modifier: Modifier = Modifier,
-) {
-    val (inputModifier, readOnly) = tvTextFieldInput(enabled = true)
-    OutlinedTextField(
-        state = state,
-        modifier = modifier
-            .then(other = inputModifier)
-            .semantics { contentDescription = placeholder },
-        readOnly = readOnly,
-        placeholder = {
-            Text(
-                text = placeholder,
-                modifier = Modifier.clearAndSetSemantics {},
-            )
-        },
-        leadingIcon = {
-            Icon(
-                imageVector = NextIcons.Search,
-                contentDescription = null,
-            )
-        },
-        lineLimits = TextFieldLineLimits.SingleLine,
-        shape = OutlinedTextFieldDefaults.roundedShape,
-        colors = OutlinedTextFieldDefaults.tonalColors(),
-    )
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun NextFilledTextField(
-    state: TextFieldState,
-    label: String,
-    modifier: Modifier = Modifier,
-    shape: Shape = TextFieldDefaults.roundedShape,
-    trailingIcon: @Composable (() -> Unit)? = null,
-) {
+fun NextSearchTextField(state: TextFieldState, label: String, modifier: Modifier = Modifier) {
     val (inputModifier, readOnly) = tvTextFieldInput(enabled = true)
     TextField(
         state = state,
         modifier = modifier
-            .tvFocusRing(shape = shape)
+            .tvFocusRing(shape = CircleShape)
             .then(inputModifier),
         readOnly = readOnly,
         label = { Text(text = label) },
-        trailingIcon = trailingIcon,
+        trailingIcon = {
+            if (state.text.isNotEmpty()) {
+                IconButton(onClick = state::clearText) {
+                    Icon(
+                        imageVector = NextIcons.Close,
+                        contentDescription = stringResource(R.string.clear_search),
+                    )
+                }
+            }
+        },
         lineLimits = TextFieldLineLimits.SingleLine,
-        shape = shape,
+        shape = CircleShape,
         colors = TextFieldDefaults.tonalColors(),
     )
 }

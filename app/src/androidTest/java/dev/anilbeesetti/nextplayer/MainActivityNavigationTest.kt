@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -105,10 +106,13 @@ class MainActivityNavigationTest {
         val sheetTitle = activity.getString(R.string.preferred_language)
         composeRule.onNodeWithText(text = sheetTitle).assertIsDisplayed()
         val searchLabel = activity.getString(R.string.search_languages)
-        val search = composeRule.onNodeWithContentDescription(label = searchLabel)
+        val search = composeRule.onNode(hasText(searchLabel) and hasSetTextAction())
         search.performTextReplacement("zzzz")
         composeRule.onNodeWithText(text = activity.getString(R.string.no_results_found))
             .assertIsDisplayed()
+        val clearSearch = activity.getString(R.string.clear_search)
+        composeRule.onNodeWithContentDescription(label = clearSearch).performClick()
+        composeRule.onNodeWithText(text = activity.getString(R.string.none)).assertIsDisplayed()
         search.performTextReplacement(" ${language.uppercase()} ")
         composeRule.onNodeWithText(text = activity.getString(R.string.none)).assertDoesNotExist()
         composeRule.mainClock.autoAdvance = false
@@ -142,7 +146,7 @@ class MainActivityNavigationTest {
 
         val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
         composeRule.onNode(hasText(preference) and heading).assertIsDisplayed()
-        composeRule.onNodeWithContentDescription(label = searchLabel)
+        composeRule.onNode(hasText(searchLabel) and hasSetTextAction())
             .performTextReplacement("utf-8")
         composeRule.onNodeWithText(text = "Unicode (UTF-8)").assertIsDisplayed()
         composeRule.onNode(hasText("Auto detect") and !hasText(preference)).assertDoesNotExist()
