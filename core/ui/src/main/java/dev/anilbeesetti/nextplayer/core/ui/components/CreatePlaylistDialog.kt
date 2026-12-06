@@ -117,8 +117,7 @@ fun CreatePlaylistDialog(
                     Button(
                         onClick = { onCreate(trimmedName) },
                         enabled = canSubmit,
-                        shape = fieldShape,
-                        modifier = Modifier.weight(1f).tvFocusRing(shape = fieldShape),
+                        modifier = Modifier.weight(1f).tvFocusRing(),
                     ) {
                         Text(text = stringResource(R.string.create))
                     }
