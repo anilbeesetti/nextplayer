@@ -123,6 +123,7 @@ import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.CapturePlaylistShortcutArtwork
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
+import dev.anilbeesetti.nextplayer.core.ui.components.NextListViewportShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
@@ -762,7 +763,7 @@ private fun PlaylistDetailContent(
                     listPadding,
                     scaffoldPadding,
                 ) {
-                    object : PaddingValues by PaddingValues(listPadding) {
+                    object : PaddingValues by PaddingValues(top = listPadding) {
                         override fun calculateBottomPadding() =
                             scaffoldPadding.calculateBottomPadding() + 16.dp
                     }
@@ -770,6 +771,8 @@ private fun PlaylistDetailContent(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
+                        .padding(horizontal = listPadding)
+                        .clip(NextListViewportShape)
                         .tvListFocus(focusRequester = contentFocusRequester),
                     state = listState,
                     contentPadding = contentPadding,
@@ -1171,7 +1174,7 @@ private fun PlaylistVideoRow(
                             ),
                         )
                         .aspectRatio(ratio = 16f / 10f)
-                        .clip(MaterialTheme.shapes.medium),
+                        .clip(MaterialTheme.shapes.small),
                 ) {
                     val source = item.tvgLogo ?: item.video?.uriString ?: item.uri
                     PlaylistThumbnailImage(
