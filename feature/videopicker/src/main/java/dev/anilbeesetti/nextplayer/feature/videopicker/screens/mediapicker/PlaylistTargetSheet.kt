@@ -1,7 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,7 +23,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -58,8 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
-import dev.anilbeesetti.nextplayer.core.ui.components.NextFilledTextField
+import dev.anilbeesetti.nextplayer.core.ui.components.CreatePlaylistDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSearchTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.PickerEmptyState
@@ -262,52 +259,13 @@ internal fun PlaylistTargetSheet(
     }
 
     if (showCreateDialog) {
-        val name = rememberTextFieldState()
-        val trimmedName = name.text.toString().trim()
-        val actionShapes = ButtonDefaults.shapes()
-        NextDialog(
-            onDismissRequest = {
-                if (!state.isSaving) showCreateDialog = false
-            },
-            title = {
-                Text(
-                    text = stringResource(R.string.create_new_playlist),
-                    style = MaterialTheme.typography.headlineSmallEmphasized,
-                )
-            },
-            content = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NextFilledTextField(
-                        state = name,
-                        label = stringResource(R.string.playlist_name),
-                        enabled = !state.isSaving,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    state.errorRes?.let { errorRes ->
-                        Text(
-                            text = stringResource(id = errorRes),
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = { onCreatePlaylist(trimmedName) },
-                    enabled = !state.isSaving && state.hasVideos && trimmedName.isNotEmpty(),
-                    shapes = actionShapes,
-                    modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
-                ) { Text(text = stringResource(R.string.create)) }
-            },
-            dismissButton = {
-                FilledTonalButton(
-                    onClick = { if (!state.isSaving) showCreateDialog = false },
-                    enabled = !state.isSaving,
-                    shapes = actionShapes,
-                    modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
-                ) { Text(text = stringResource(R.string.cancel)) }
-            },
+        CreatePlaylistDialog(
+            title = stringResource(R.string.create_new_playlist),
+            isSaving = state.isSaving,
+            canCreate = state.hasVideos,
+            error = state.errorRes?.let { stringResource(it) },
+            onDismissRequest = { showCreateDialog = false },
+            onCreate = onCreatePlaylist,
         )
     }
 }

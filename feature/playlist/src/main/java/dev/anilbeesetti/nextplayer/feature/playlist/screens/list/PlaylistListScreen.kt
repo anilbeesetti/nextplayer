@@ -46,6 +46,7 @@ import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelFab
+import dev.anilbeesetti.nextplayer.core.ui.components.CreatePlaylistDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextMoreButton
@@ -202,13 +203,12 @@ internal fun PlaylistListScreenContent(
             },
         )
 
-        PlaylistCreationDialog.LOCAL_NAME -> PlaylistNameDialog(
+        PlaylistCreationDialog.LOCAL_NAME -> CreatePlaylistDialog(
             title = stringResource(R.string.create_local_playlist),
-            confirmLabel = stringResource(R.string.create),
             isSaving = state.saveActionState.isRunning,
             error = state.saveActionState.errorMessage,
             onDismissRequest = { onAction(PlaylistUiAction.DismissCreation) },
-            onConfirm = { onAction(PlaylistUiAction.CreateLocal(name = it)) },
+            onCreate = { onAction(PlaylistUiAction.CreateLocal(name = it)) },
         )
 
         PlaylistCreationDialog.M3U_URL -> M3UUrlDialog(
