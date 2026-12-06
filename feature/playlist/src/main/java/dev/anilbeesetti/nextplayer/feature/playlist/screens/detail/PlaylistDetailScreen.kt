@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -370,12 +371,18 @@ internal fun PlaylistDetailScreenContent(
             AnimatedContent(
                 targetState = (playlist != null) to state.isSearching,
                 transitionSpec = {
-                    val enter = if (targetState.second) {
+                    val searchModeChanged = initialState.second != targetState.second
+                    val enter = if (searchModeChanged) {
                         EnterTransition.None
                     } else {
                         fadeIn(animationSpec = tween(220))
                     }
-                    (enter togetherWith fadeOut(animationSpec = tween(90))).using(
+                    val exit = if (searchModeChanged && !targetState.second) {
+                        ExitTransition.None
+                    } else {
+                        fadeOut(animationSpec = tween(90))
+                    }
+                    (enter togetherWith exit).using(
                         SizeTransform { _, _ ->
                             tween(
                                 durationMillis = 260,
