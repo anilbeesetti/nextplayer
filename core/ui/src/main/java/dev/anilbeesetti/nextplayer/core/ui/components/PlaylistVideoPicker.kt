@@ -1,7 +1,6 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -11,22 +10,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +33,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -44,6 +46,7 @@ import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PlaylistVideoPicker(
     videos: List<Video>,
@@ -69,6 +72,13 @@ internal fun PlaylistVideoPicker(
     }
     val selected = remember(selectedUris) { selectedUris.toHashSet() }
     val listState = rememberLazyListState()
+    val colors = MaterialTheme.colorScheme
+    val itemColors = ListItemDefaults.segmentedColors(
+        containerColor = colors.surfaceContainerLowest,
+        selectedContainerColor = colors.tertiaryContainer,
+        selectedContentColor = colors.onTertiaryContainer,
+    )
+    val itemShapes = ListItemDefaults.shapes().copy(shape = MaterialTheme.shapes.small)
     LaunchedEffect(query) { listState.requestScrollToItem(0) }
     Column(modifier = modifier) {
         NextSearchTextField(
@@ -107,68 +117,46 @@ internal fun PlaylistVideoPicker(
                     end = 16.dp,
                     bottom = bottomContentPadding,
                 ),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
-                items(
+                itemsIndexed(
                     matches,
-                    key = Video::uriString,
-                ) { video ->
+                    key = { _, video -> video.uriString },
+                ) { index, video ->
                     val checked = video.uriString in selected
-                    val shape = MaterialTheme.shapes.small
-                    val colors = MaterialTheme.colorScheme
-                    val background by animateColorAsState(
-                        targetValue = if (checked) {
-                            colors.tertiaryContainer
-                        } else {
-                            colors.surfaceContainerLowest
+                    NextSegmentedListItem(
+                        modifier = Modifier.fillMaxWidth().semantics {
+                            role = Role.Checkbox
+                            toggleableState = ToggleableState(checked)
                         },
-                        label = "Video selection background",
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .tvFocusRing(shape = shape)
-                            .clip(shape)
-                            .background(background)
-                            .toggleable(
-                                value = checked,
-                                enabled = enabled,
-                                role = Role.Checkbox,
-                                onValueChange = { onToggle(video.uriString) },
+                        selected = checked,
+                        enabled = enabled,
+                        isFirstItem = index == 0,
+                        isLastItem = index == matches.lastIndex,
+                        colors = itemColors,
+                        shapes = itemShapes,
+                        contentPadding = PaddingValues(
+                            horizontal = 12.dp,
+                            vertical = 8.dp,
+                        ),
+                        onClick = { onToggle(video.uriString) },
+                        leadingContent = {
+                            PlaylistVideoThumbnail(
+                                uri = video.uriString,
+                                selected = checked,
                             )
-                            .padding(
-                                horizontal = 12.dp,
-                                vertical = 8.dp,
-                            ),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        PlaylistVideoThumbnail(
-                            uri = video.uriString,
-                            selected = checked,
-                        )
-                        Column {
+                        },
+                        supportingContent = {
+                            Text(text = Utils.formatDurationMillis(video.duration))
+                        },
+                        content = {
                             Text(
                                 text = video.displayName,
-                                color = if (checked) {
-                                    colors.onTertiaryContainer
-                                } else {
-                                    colors.onSurface
-                                },
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            Text(
-                                text = Utils.formatDurationMillis(video.duration),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (checked) {
-                                    colors.onTertiaryContainer
-                                } else {
-                                    colors.onSurfaceVariant
-                                },
-                            )
-                        }
-                    }
+                        },
+                    )
                 }
             }
         }
