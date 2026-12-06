@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -138,13 +139,24 @@ private fun SettingsCategoryRow(
     val colors = MaterialTheme.colorScheme
     val (badgeColor, iconColor) = when (row.setting) {
         Setting.APPEARANCE -> colors.tertiaryContainer to colors.onTertiaryContainer
+
         Setting.MEDIA_LIBRARY -> colors.primaryContainer to colors.onPrimaryContainer
+
         Setting.PLAYER -> colors.primary to colors.onPrimary
-        Setting.GESTURES -> colors.secondaryContainer to colors.onSecondaryContainer
+
+        Setting.GESTURES -> lerp(
+            start = colors.tertiaryContainer,
+            stop = colors.onTertiaryContainer,
+            fraction = 0.20f,
+        ) to colors.onTertiaryContainer
+
         Setting.AUDIO -> colors.tertiary to colors.onTertiary
+
         Setting.SUBTITLE -> colors.secondary to colors.onSecondary
-        Setting.GENERAL -> colors.surfaceVariant to colors.onSurfaceVariant
-        Setting.ABOUT -> colors.inverseSurface to colors.inverseOnSurface
+
+        Setting.GENERAL -> colors.secondaryContainer to colors.onSecondaryContainer
+
+        Setting.ABOUT -> colors.outlineVariant to colors.onSurface
     }
     NextSegmentedListItem(
         modifier = modifier,
