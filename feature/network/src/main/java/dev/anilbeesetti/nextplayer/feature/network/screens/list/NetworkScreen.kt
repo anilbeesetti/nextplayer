@@ -30,7 +30,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,7 +65,6 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelFab
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
-import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextMoreButton
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
@@ -283,31 +281,42 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
     }
 
     connectionToDelete?.let { connection ->
-        NextDialog(
+        ExpressiveDialog(
+            title = stringResource(R.string.delete_connection),
             onDismissRequest = { connectionToDelete = null },
-            title = { Text(text = stringResource(R.string.delete_connection)) },
-            content = {
-                Text(
-                    text = stringResource(
-                        R.string.delete_connection_confirmation,
-                        connection.name,
-                    ),
-                )
-            },
-            confirmButton = {
-                TextButton(
+        ) {
+            Text(
+                text = stringResource(
+                    R.string.delete_connection_confirmation,
+                    connection.name,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(
+                    space = 8.dp,
+                    alignment = Alignment.End,
+                ),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilledTonalButton(
+                    onClick = { connectionToDelete = null },
+                    modifier = Modifier.tvFocusRing(),
+                ) { Text(text = stringResource(R.string.cancel)) }
+                Button(
                     onClick = {
                         onAction(NetworkAction.DeleteConnection(connection.id))
                         connectionToDelete = null
                     },
+                    modifier = Modifier.tvFocusRing(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
                 ) { Text(text = stringResource(R.string.delete)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { connectionToDelete = null }) {
-                    Text(text = stringResource(R.string.cancel))
-                }
-            },
-        )
+            }
+        }
     }
 }
 

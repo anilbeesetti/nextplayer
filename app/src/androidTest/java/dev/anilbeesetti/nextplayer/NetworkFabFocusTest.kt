@@ -9,7 +9,10 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -168,6 +171,45 @@ class NetworkFabFocusTest {
             )
         } finally {
             runBlocking { connectionIds.forEach { repository.delete(it) } }
+        }
+    }
+
+    @Test
+    fun deleteConnectionDialogConfirmsOnlyWithDelete() {
+        val repository = GlobalContext.get().get<NetworkConnectionRepository>()
+        val connection = NetworkConnection(
+            name = "Delete dialog test connection",
+            protocol = NetworkProtocol.SMB,
+            host = "example.invalid",
+        )
+        val id = runBlocking { repository.upsert(connection) }
+        try {
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.onAllNodesWithText(connection.name).fetchSemanticsNodes().isNotEmpty()
+            }
+            val connectionRow = hasAnyAncestor(hasText(connection.name))
+            val moreButton = hasContentDescription(text(R.string.more))
+            val more = composeRule.onNode(moreButton and connectionRow)
+            val delete = composeRule.onNodeWithText(text(R.string.delete))
+            val title = composeRule.onNodeWithText(text(R.string.delete_connection))
+
+            more.performClick()
+            delete.performClick()
+            title.assertExists()
+            composeRule.onNodeWithText(text(R.string.cancel)).performClick()
+            title.assertDoesNotExist()
+            composeRule.onNodeWithText(connection.name).assertExists()
+
+            more.performClick()
+            delete.performClick()
+            title.assertExists()
+            delete.performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.onAllNodesWithText(connection.name).fetchSemanticsNodes().isEmpty()
+            }
+            title.assertDoesNotExist()
+        } finally {
+            runBlocking { repository.delete(id) }
         }
     }
 
