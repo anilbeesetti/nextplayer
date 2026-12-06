@@ -80,6 +80,7 @@ import dev.anilbeesetti.nextplayer.core.model.PlaylistIconShape
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import kotlinx.coroutines.CancellationException
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -237,13 +238,16 @@ fun CreatePlaylistScreen(
             },
             floatingActionButton = {
                 if (!pickingVideos && !keyboardVisible) {
+                    val colors = MaterialTheme.colorScheme
                     Button(
                         onClick = advance,
                         enabled = canSubmit,
                         modifier = Modifier.padding(end = 8.dp).heightIn(min = 56.dp).tvFocusRing(),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            containerColor = colors.tertiaryContainer,
+                            contentColor = colors.onTertiaryContainer,
+                            disabledContainerColor = colors.surfaceContainerHighest,
+                            disabledContentColor = colors.onSurfaceVariant.copy(alpha = 0.38f),
                         ),
                     ) {
                         Icon(
@@ -296,11 +300,12 @@ fun CreatePlaylistScreen(
                 }
             },
         ) { padding ->
+            val contentPadding = if (pickingVideos) padding else padding.copy(bottom = 0.dp)
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding)
-                    .consumeWindowInsets(padding),
+                    .padding(contentPadding)
+                    .consumeWindowInsets(contentPadding),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 val contentModifier = Modifier.widthIn(max = 520.dp).fillMaxWidth()
@@ -326,8 +331,9 @@ fun CreatePlaylistScreen(
                 )
                 Column(
                     modifier = contentModifier.padding(
-                        horizontal = 24.dp,
-                        vertical = 12.dp,
+                        start = 24.dp,
+                        top = 12.dp,
+                        end = 24.dp,
                     ),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -476,7 +482,11 @@ fun CreatePlaylistScreen(
                         modifier = Modifier.weight(1f).verticalScroll(formScrollState)
                             .padding(
                                 top = 4.dp,
-                                bottom = if (keyboardVisible) 4.dp else 80.dp,
+                                bottom = if (keyboardVisible) {
+                                    4.dp
+                                } else {
+                                    80.dp + padding.calculateBottomPadding()
+                                },
                             ),
                         verticalArrangement = Arrangement.spacedBy(20.dp),
                     ) {
