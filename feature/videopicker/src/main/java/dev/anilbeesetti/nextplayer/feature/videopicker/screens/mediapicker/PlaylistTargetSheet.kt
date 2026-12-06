@@ -77,51 +77,6 @@ internal fun PlaylistTargetSheet(
     val searchState = rememberTextFieldState()
     var showCreateDialog by rememberSaveable { mutableStateOf(value = false) }
 
-    if (showCreateDialog) {
-        var name by rememberSaveable { mutableStateOf(value = "") }
-        val trimmedName = name.trim()
-        NextDialog(
-            onDismissRequest = {
-                if (!state.isSaving) showCreateDialog = false
-            },
-            title = { Text(text = stringResource(R.string.create_new_playlist)) },
-            content = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    NextOutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it },
-                        label = { Text(text = stringResource(R.string.playlist_name)) },
-                        enabled = !state.isSaving,
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    state.errorRes?.let { errorRes ->
-                        Text(
-                            text = stringResource(id = errorRes),
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = { onCreatePlaylist(trimmedName) },
-                    enabled = !state.isSaving && state.hasVideos && trimmedName.isNotEmpty(),
-                    modifier = Modifier.tvFocusRing(),
-                ) { Text(text = stringResource(R.string.create)) }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { if (!state.isSaving) showCreateDialog = false },
-                    enabled = !state.isSaving,
-                    modifier = Modifier.tvFocusRing(),
-                ) { Text(text = stringResource(R.string.cancel)) }
-            },
-        )
-        return
-    }
-
     val query = searchState.text.toString().trim()
     val matchingPlaylists = remember(
         playlists,
@@ -274,5 +229,49 @@ internal fun PlaylistTargetSheet(
                 )
             }
         }
+    }
+
+    if (showCreateDialog) {
+        var name by rememberSaveable { mutableStateOf(value = "") }
+        val trimmedName = name.trim()
+        NextDialog(
+            onDismissRequest = {
+                if (!state.isSaving) showCreateDialog = false
+            },
+            title = { Text(text = stringResource(R.string.create_new_playlist)) },
+            content = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NextOutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text(text = stringResource(R.string.playlist_name)) },
+                        enabled = !state.isSaving,
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    state.errorRes?.let { errorRes ->
+                        Text(
+                            text = stringResource(id = errorRes),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { onCreatePlaylist(trimmedName) },
+                    enabled = !state.isSaving && state.hasVideos && trimmedName.isNotEmpty(),
+                    modifier = Modifier.tvFocusRing(),
+                ) { Text(text = stringResource(R.string.create)) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { if (!state.isSaving) showCreateDialog = false },
+                    enabled = !state.isSaving,
+                    modifier = Modifier.tvFocusRing(),
+                ) { Text(text = stringResource(R.string.cancel)) }
+            },
+        )
     }
 }
