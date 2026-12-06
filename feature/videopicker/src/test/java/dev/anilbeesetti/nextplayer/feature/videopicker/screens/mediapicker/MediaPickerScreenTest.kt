@@ -153,6 +153,30 @@ class MediaPickerScreenTest {
     }
 
     @Test
+    fun creatingPlaylistFromSelectionHidesAutoCollageLabel() {
+        composeRule.setContent {
+            NextPlayerTheme {
+                PlaylistTargetSheet(
+                    playlists = emptyList(),
+                    state = AddToPlaylistState(
+                        isVisible = true,
+                        hasVideos = true,
+                        playlistVideos = listOf(Video.sample),
+                        initialVideoUris = listOf(Video.sample.uriString),
+                    ),
+                    onDismissRequest = {},
+                    onPlaylistSelected = {},
+                    onCreatePlaylist = { _, _, _ -> },
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Create new playlist").performClick()
+        composeRule.onNodeWithText("Playlist name").assertIsDisplayed()
+        composeRule.onNodeWithText("Auto-generated collage").assertDoesNotExist()
+    }
+
+    @Test
     @Config(qualifiers = "w840dp-h400dp-land")
     fun centeredPlaylistSheetPadsOnlyCutoutsThatReachItsContent() {
         composeRule.setContent {

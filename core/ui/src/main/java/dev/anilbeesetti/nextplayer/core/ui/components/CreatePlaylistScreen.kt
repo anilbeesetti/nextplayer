@@ -30,6 +30,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -91,7 +92,7 @@ fun CreatePlaylistScreen(
     initialVideoUris: List<String> = emptyList(),
     error: String? = null,
     canCreate: Boolean = true,
-    collageVideoUris: List<String> = emptyList(),
+    showAutoCollageLabel: Boolean = true,
     initialName: String = "",
     importedItems: List<M3UPlaylistItem>? = null,
 ) {
@@ -368,9 +369,11 @@ fun CreatePlaylistScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             when (mode) {
-                                ArtworkMode.DEFAULT -> PlaylistCollage(
-                                    videoUris = collageVideoUris,
-                                    modifier = Modifier.fillMaxSize(),
+                                ArtworkMode.DEFAULT -> Icon(
+                                    imageVector = Icons.Rounded.GridView,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.fillMaxSize(0.45f),
                                 )
 
                                 ArtworkMode.IMAGE -> if (thumbnail != null) {
@@ -464,7 +467,7 @@ fun CreatePlaylistScreen(
                             }
                         }
                     }
-                    if (mode == ArtworkMode.DEFAULT) {
+                    if (mode == ArtworkMode.DEFAULT && showAutoCollageLabel) {
                         Text(
                             text = stringResource(R.string.playlist_auto_collage),
                             modifier = Modifier.align(Alignment.CenterHorizontally),
