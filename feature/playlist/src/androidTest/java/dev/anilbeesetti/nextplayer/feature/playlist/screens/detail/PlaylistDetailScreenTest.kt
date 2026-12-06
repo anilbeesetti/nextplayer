@@ -6,7 +6,10 @@ import android.graphics.Color
 import android.net.Uri
 import android.util.Base64
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -473,13 +476,22 @@ class PlaylistDetailScreenTest {
     }
 
     @Test
-    fun shortcutArtworkCapturesSavedCoverAndCollageThumbnail() {
+    fun shortcutArtworkPreservesTransparencyWithoutShowingTheThumbnailPlaceholder() {
         val image = Bitmap.createBitmap(
             8,
             8,
             Bitmap.Config.ARGB_8888,
         ).apply {
             eraseColor(Color.MAGENTA)
+            setPixels(
+                IntArray(16),
+                0,
+                4,
+                2,
+                2,
+                4,
+                4,
+            )
         }
         val png = ByteArrayOutputStream().also {
             image.compress(
@@ -505,8 +517,11 @@ class PlaylistDetailScreenTest {
             )
             var savedCover: Bitmap? = null
             var collage: Bitmap? = null
+            var collageBackground = Color.TRANSPARENT
             composeRule.setContent {
                 NextPlayerTheme {
+                    val background = MaterialTheme.colorScheme.secondaryContainer.toArgb()
+                    SideEffect { collageBackground = background }
                     Box {
                         CapturePlaylistShortcutArtwork(
                             playlist = playlist.copy(
@@ -530,12 +545,19 @@ class PlaylistDetailScreenTest {
             }
 
             composeRule.waitUntil(timeoutMillis = 5_000) { savedCover != null && collage != null }
-            for (artwork in listOf(
-                checkNotNull(savedCover),
-                checkNotNull(collage),
+            for ((artwork, background) in listOf(
+                checkNotNull(savedCover) to 0x99FFFFFF.toInt(),
+                checkNotNull(collage) to collageBackground,
             )) {
                 assertEquals(
                     Color.MAGENTA,
+                    artwork.getPixel(
+                        artwork.width / 8,
+                        artwork.height / 2,
+                    ),
+                )
+                assertEquals(
+                    background,
                     artwork.getPixel(
                         artwork.width / 2,
                         artwork.height / 2,

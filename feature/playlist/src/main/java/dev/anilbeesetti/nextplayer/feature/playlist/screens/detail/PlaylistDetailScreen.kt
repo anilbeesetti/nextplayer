@@ -113,7 +113,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import dev.anilbeesetti.nextplayer.core.common.Utils
@@ -133,6 +132,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarHorizontalPad
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistOverviewArtworkSize
+import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistThumbnailImage
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
@@ -1212,27 +1212,32 @@ private fun PlaylistVideoRow(
                         .clip(MaterialTheme.shapes.small)
                         .background(MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)),
                 ) {
-                    Icon(
-                        imageVector = NextIcons.Video,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.surfaceColorAtElevation(100.dp),
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .fillMaxSize(fraction = 0.5f),
-                    )
-                    AsyncImage(
-                        model = ImageRequest.Builder(context = context)
-                            .data(data = item.tvgLogo ?: item.video?.uriString ?: item.uri)
-                            .crossfade(enable = true)
-                            .build(),
-                        contentDescription = null,
+                    val source = item.tvgLogo ?: item.video?.uriString ?: item.uri
+                    PlaylistThumbnailImage(
+                        model = remember(
+                            context,
+                            source,
+                        ) {
+                            ImageRequest.Builder(context = context)
+                                .data(data = source)
+                                .crossfade(enable = true)
+                                .build()
+                        },
                         contentScale = if (item.video != null) {
                             ContentScale.Crop
                         } else {
                             ContentScale.Fit
                         },
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                    ) {
+                        Icon(
+                            imageVector = NextIcons.Video,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.surfaceColorAtElevation(100.dp),
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .fillMaxSize(fraction = 0.5f),
+                        )
+                    }
                 }
             }
         },

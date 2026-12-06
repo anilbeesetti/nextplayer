@@ -44,7 +44,6 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import dev.anilbeesetti.nextplayer.core.common.Utils
 import dev.anilbeesetti.nextplayer.core.model.M3UPlaylistItem
 import dev.anilbeesetti.nextplayer.core.model.Video
@@ -181,18 +180,15 @@ private fun PlaylistVideoThumbnail(
             .background(MaterialTheme.colorScheme.secondaryContainer),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = NextIcons.Video,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = Modifier.size(20.dp),
-        )
-        if (model != null) {
-            AsyncImage(
-                model = model,
+        PlaylistThumbnailImage(
+            model = model,
+            contentScale = contentScale,
+        ) {
+            Icon(
+                imageVector = NextIcons.Video,
                 contentDescription = null,
-                contentScale = contentScale,
-                modifier = Modifier.fillMaxSize(),
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.size(20.dp),
             )
         }
         AnimatedVisibility(

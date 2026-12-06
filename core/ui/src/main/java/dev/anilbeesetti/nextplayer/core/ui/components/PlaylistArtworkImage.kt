@@ -63,7 +63,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.request.crossfade
@@ -320,13 +319,7 @@ private fun PlaylistCollage(
                                     .background(MaterialTheme.colorScheme.secondaryContainer),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Icon(
-                                    imageVector = NextIcons.Video,
-                                    contentDescription = null,
-                                    modifier = Modifier.fillMaxSize(0.45f),
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                )
-                                AsyncImage(
+                                PlaylistThumbnailImage(
                                     model = remember(
                                         context,
                                         uri,
@@ -338,12 +331,16 @@ private fun PlaylistCollage(
                                             .crossfade(if (onSettled == null) 180 else 0)
                                             .build()
                                     },
-                                    contentDescription = null,
                                     contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize(),
-                                    onSuccess = { if (onSettled != null) finished[uri] = Unit },
-                                    onError = { if (onSettled != null) finished[uri] = Unit },
-                                )
+                                    onSettled = { if (onSettled != null) finished[uri] = Unit },
+                                ) {
+                                    Icon(
+                                        imageVector = NextIcons.Video,
+                                        contentDescription = null,
+                                        modifier = Modifier.fillMaxSize(0.45f),
+                                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    )
+                                }
                             }
                         }
                     }
