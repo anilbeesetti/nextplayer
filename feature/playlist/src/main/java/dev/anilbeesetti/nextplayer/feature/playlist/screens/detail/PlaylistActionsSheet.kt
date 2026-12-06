@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -47,6 +46,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistEditorScreen
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
+import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import kotlinx.coroutines.launch
@@ -228,10 +228,7 @@ internal fun PlaylistManagementConfirmation(
                     onClick = { onAction(PlaylistDetailUiAction.DeletePlaylist) },
                     enabled = !updateState.isRunning,
                     modifier = Modifier.tvFocusRing(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    ),
+                    colors = destructiveButtonColors(),
                 ) { Text(text = stringResource(R.string.delete)) }
             }
         }

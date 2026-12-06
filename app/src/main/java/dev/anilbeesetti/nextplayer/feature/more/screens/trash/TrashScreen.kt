@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +38,7 @@ import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
+import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
@@ -176,7 +178,8 @@ internal fun TrashScreenContent(state: TrashUiState, onAction: (TrashAction) -> 
             onDismissRequest = { showDeleteConfirmation = false },
             title = { Text(text = stringResource(R.string.delete_permanently)) },
             confirmButton = {
-                TextButton(
+                Button(
+                    colors = destructiveButtonColors(),
                     onClick = {
                         onAction(TrashAction.DeletePermanently(selectionManager.selectionItems))
                         selectionManager.exitSelectionMode()

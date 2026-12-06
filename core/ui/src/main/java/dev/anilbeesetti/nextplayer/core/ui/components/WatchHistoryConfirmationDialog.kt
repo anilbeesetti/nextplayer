@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,7 +34,16 @@ fun WatchHistoryConfirmationDialog(
                 ),
             )
         },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(text = title) } },
+        confirmButton = {
+            if (enableHistory) {
+                TextButton(onClick = onConfirm) { Text(text = title) }
+            } else {
+                Button(
+                    onClick = onConfirm,
+                    colors = destructiveButtonColors(),
+                ) { Text(text = title) }
+            }
+        },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.cancel)) }
         },

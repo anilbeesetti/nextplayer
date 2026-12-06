@@ -38,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -72,6 +71,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabKey
+import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -283,10 +283,6 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
     }
 
     connectionToDelete?.let { connection ->
-        val colors = MaterialTheme.colorScheme
-        val useErrorContainer = colors.surface.luminance() < 0.5f
-        val deleteContainerColor = if (useErrorContainer) colors.errorContainer else colors.error
-        val deleteContentColor = if (useErrorContainer) colors.onErrorContainer else colors.onError
         ExpressiveDialog(
             title = stringResource(R.string.delete_connection),
             onDismissRequest = { connectionToDelete = null },
@@ -316,10 +312,7 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
                         connectionToDelete = null
                     },
                     modifier = Modifier.tvFocusRing(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = deleteContainerColor,
-                        contentColor = deleteContentColor,
-                    ),
+                    colors = destructiveButtonColors(),
                 ) { Text(text = stringResource(R.string.delete)) }
             }
         }
