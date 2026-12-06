@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,8 +18,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +46,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -399,6 +405,7 @@ private fun CreationChoice(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun M3UUrlDialog(
     isSaving: Boolean,
@@ -409,54 +416,67 @@ private fun M3UUrlDialog(
     var url by rememberSaveable { mutableStateOf(value = "") }
     val trimmedUrl = url.trim()
     val isValid = remember(trimmedUrl) { trimmedUrl.isHttpUrl() }
+    val fieldShape = MaterialTheme.shapes.large
+    val actionShapes = ButtonDefaults.shapes()
 
-    NextDialog(
+    PlaylistDialog(
+        title = stringResource(R.string.add_m3u_url_playlist),
         onDismissRequest = onDismissRequest,
-        title = { Text(text = stringResource(R.string.add_m3u_url_playlist)) },
-        content = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                NextOutlinedTextField(
-                    value = url,
-                    onValueChange = { url = it },
-                    label = { Text(text = stringResource(R.string.playlist_url)) },
-                    enabled = !isSaving,
-                    singleLine = true,
-                    isError = error != null || (trimmedUrl.isNotEmpty() && !isValid),
-                    supportingText = {
-                        when {
-                            error != null -> Text(text = error)
-
-                            trimmedUrl.isEmpty() -> Text(
-                                text = stringResource(R.string.url_required),
-                            )
-
-                            !isValid -> Text(text = stringResource(R.string.invalid_url))
-                        }
-                    },
-                )
-                if (isSaving) {
-                    Text(
-                        text = stringResource(R.string.playlist_loading_m3u),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+    ) {
+        NextOutlinedTextField(
+            value = url,
+            onValueChange = { url = it },
+            modifier = Modifier.fillMaxWidth().tvFocusRing(shape = fieldShape),
+            label = { Text(text = stringResource(R.string.playlist_url)) },
+            enabled = !isSaving,
+            singleLine = true,
+            shape = fieldShape,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            isError = error != null || (trimmedUrl.isNotEmpty() && !isValid),
+            supportingText = {
+                when {
+                    error != null -> Text(text = error)
+                    trimmedUrl.isEmpty() -> Text(text = stringResource(R.string.url_required))
+                    !isValid -> Text(text = stringResource(R.string.invalid_url))
                 }
+            },
+        )
+        if (isSaving) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    strokeWidth = 2.dp,
+                )
+                Text(
+                    text = stringResource(R.string.playlist_loading_m3u),
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { if (isValid) onConfirm(trimmedUrl) },
-                enabled = !isSaving && isValid,
-                modifier = Modifier.tvFocusRing(),
-            ) { Text(text = stringResource(R.string.playlist_load)) }
-        },
-        dismissButton = {
-            TextButton(
+        }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(
+                space = 8.dp,
+                alignment = Alignment.End,
+            ),
+        ) {
+            FilledTonalButton(
                 onClick = onDismissRequest,
                 enabled = !isSaving,
-                modifier = Modifier.tvFocusRing(),
+                shapes = actionShapes,
+                modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
             ) { Text(text = stringResource(R.string.cancel)) }
-        },
-    )
+            Button(
+                onClick = { if (isValid) onConfirm(trimmedUrl) },
+                enabled = !isSaving && isValid,
+                shapes = actionShapes,
+                modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
+            ) { Text(text = stringResource(R.string.playlist_load)) }
+        }
+    }
 }
 
 @Composable
