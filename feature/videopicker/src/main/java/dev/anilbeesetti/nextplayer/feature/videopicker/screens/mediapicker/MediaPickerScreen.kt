@@ -8,26 +8,25 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SplitButtonDefaults
+import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -46,8 +45,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -369,6 +366,7 @@ internal fun MediaPickerScreenContent(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MediaPickerListActions(
     onResume: (() -> Unit)?,
@@ -388,51 +386,66 @@ private fun MediaPickerListActions(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            MediaPickerPlaybackButton(
-                text = stringResource(R.string.resume),
-                icon = NextIcons.Play,
-                shape = RoundedCornerShape(
-                    topStart = 24.dp,
-                    topEnd = 8.dp,
-                    bottomEnd = 8.dp,
-                    bottomStart = 24.dp,
-                ),
-                onClick = { onResume?.invoke() },
-                enabled = onResume != null,
-                modifier = focusModifier.weight(
-                    1f,
-                    fill = false,
-                ).height(buttonHeight),
-                isTv = isTv,
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = colors.tertiaryContainer,
-                    contentColor = colors.onTertiaryContainer,
-                ),
-            )
-            MediaPickerPlaybackButton(
-                text = stringResource(R.string.playlist_shuffle),
-                icon = Icons.Rounded.Shuffle,
-                shape = RoundedCornerShape(
-                    topStart = 8.dp,
-                    topEnd = 24.dp,
-                    bottomEnd = 24.dp,
-                    bottomStart = 8.dp,
-                ),
-                onClick = onShuffle,
-                enabled = canShuffle,
-                modifier = focusModifier.weight(
-                    1f,
-                    fill = false,
-                ).height(buttonHeight),
-                isTv = isTv,
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = colors.secondaryContainer,
-                    contentColor = colors.onSecondaryContainer,
-                ),
+        Box(modifier = Modifier.weight(1f)) {
+            SplitButtonLayout(
+                leadingButton = {
+                    SplitButtonDefaults.TonalLeadingButton(
+                        onClick = { onResume?.invoke() },
+                        enabled = onResume != null,
+                        modifier = focusModifier.tvFocusRing(
+                            isTv = isTv,
+                            shape = SplitButtonDefaults.leadingButtonShapesFor(
+                                SplitButtonDefaults.SmallContainerHeight,
+                            ).shape,
+                        ),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = colors.tertiaryContainer,
+                            contentColor = colors.onTertiaryContainer,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 14.dp),
+                    ) {
+                        Icon(
+                            imageVector = NextIcons.Play,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.size(6.dp))
+                        Text(
+                            text = stringResource(R.string.resume),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                },
+                trailingButton = {
+                    SplitButtonDefaults.TrailingButton(
+                        onClick = onShuffle,
+                        enabled = canShuffle,
+                        modifier = focusModifier.tvFocusRing(
+                            isTv = isTv,
+                            shape = SplitButtonDefaults.trailingButtonShapesFor(
+                                SplitButtonDefaults.SmallContainerHeight,
+                            ).shape,
+                        ),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = colors.secondaryContainer,
+                            contentColor = colors.onSecondaryContainer,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 14.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Shuffle,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.size(6.dp))
+                        Text(
+                            text = stringResource(R.string.playlist_shuffle),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                },
             )
         }
         FilledTonalIconButton(
@@ -447,45 +460,6 @@ private fun MediaPickerListActions(
                 contentDescription = stringResource(R.string.quick_settings),
             )
         }
-    }
-}
-
-@Composable
-private fun MediaPickerPlaybackButton(
-    text: String,
-    icon: ImageVector,
-    shape: Shape,
-    onClick: () -> Unit,
-    enabled: Boolean,
-    modifier: Modifier,
-    isTv: Boolean,
-    colors: ButtonColors,
-) {
-    FilledTonalButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.tvFocusRing(
-            isTv = isTv,
-            shape = shape,
-        ),
-        shape = shape,
-        colors = colors,
-        contentPadding = PaddingValues(
-            horizontal = 12.dp,
-            vertical = 4.dp,
-        ),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(20.dp),
-        )
-        Text(
-            text = text,
-            modifier = Modifier.padding(start = 8.dp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
