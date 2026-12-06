@@ -637,7 +637,8 @@
     <string name="finish_reordering">Finish reordering</string>
     <string name="reorder_playlist_item">Reorder playlist item</string>
     <string name="empty_playlist_title">This playlist is empty</string>
-    <string name="empty_playlist_description">Select videos in Home and choose Add to playlist.</string>
+    <string name="empty_playlist_description">Choose Add to pick videos for this playlist.</string>
+    <string name="empty_m3u_playlist_description">Refresh the playlist to check for new videos from its source.</string>
     <string name="playlist_unavailable">This playlist is no longer available.</string>
     <string name="add_to_home_screen">Add to home screen</string>
     <string name="playlist_shortcut_failed">Couldn\'t add the playlist shortcut. Try again.</string>

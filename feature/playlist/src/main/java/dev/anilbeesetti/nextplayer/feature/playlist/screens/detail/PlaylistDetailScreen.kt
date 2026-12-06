@@ -639,7 +639,10 @@ private fun PlaylistDetailContent(
         }
         Box(modifier = Modifier.weight(weight = 1f)) {
             if (displayedItems.isEmpty()) {
-                PlaylistEmptyState(Modifier.fillMaxSize())
+                PlaylistEmptyState(
+                    playlistType = playlist.type,
+                    modifier = Modifier.fillMaxSize(),
+                )
             } else if (visibleItems.isEmpty()) {
                 PlaylistSearchEmptyState(Modifier.fillMaxSize())
             } else {
@@ -1174,12 +1177,19 @@ private fun PlaylistVideoRow(
 }
 
 @Composable
-private fun PlaylistEmptyState(modifier: Modifier = Modifier) {
+private fun PlaylistEmptyState(playlistType: PlaylistType, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.padding(horizontal = 32.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Icon(
+            imageVector = NextIcons.Playlist,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(48.dp),
+        )
+        Spacer(Modifier.size(16.dp))
         Text(
             text = stringResource(R.string.empty_playlist_title),
             style = MaterialTheme.typography.titleLarge,
@@ -1188,7 +1198,13 @@ private fun PlaylistEmptyState(modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.size(8.dp))
         Text(
-            text = stringResource(R.string.empty_playlist_description),
+            text = stringResource(
+                if (playlistType == PlaylistType.LOCAL) {
+                    R.string.empty_playlist_description
+                } else {
+                    R.string.empty_m3u_playlist_description
+                },
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
