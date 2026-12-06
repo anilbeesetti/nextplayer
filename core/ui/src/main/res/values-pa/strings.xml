@@ -241,7 +241,7 @@
     <string name="brightness_gesture_description">ਖੜ੍ਹਵੇਂ ਤੌਰ \'ਤੇ ਸਵਾਈਪ ਕਰਕੇ ਚਮਕ ਵਿਵਸਥਿਤ ਕਰੋ</string>
     <string name="pan_gesture">ਪੈਨ ਸੰਕੇਤ</string>
     <string name="pan_gesture_description">ਵੀਡੀਓ ਨੂੰ ਜ਼ੂਮ ਅਤੇ ਪੈਨ ਕਰੋ</string>
-    <string name="m_n_selected">%1$d / %2$d ਚੁਣਿਆ ਗਿਆ</string>
+    <string name="m_n_selected">%1$d/%2$d ਚੁਣਿਆ ਗਿਆ</string>
     <string name="select_all">ਸਾਰੇ ਚੁਣੋ</string>
     <string name="deselect_all">ਸਭ ਨੂੰ ਅਣਚੁਣਿਆ ਕਰੋ</string>
     <string name="reset_seek_increment">ਸੀਕ ਇਨਕਰੀਮੈਂਟ ਰੀਸੈਟ ਕਰੋ</string>

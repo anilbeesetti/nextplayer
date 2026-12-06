@@ -239,7 +239,7 @@
     <string name="brightness_gesture_description">Rregulloni ndriçimin duke rrëshqitur vertikalisht</string>
     <string name="pan_gesture">Gjest lëvizjeje</string>
     <string name="pan_gesture_description">Zmadho dhe lëviz videon</string>
-    <string name="m_n_selected">%1$d / %2$d Zgjedhun</string>
+    <string name="m_n_selected">%1$d/%2$d Zgjedhun</string>
     <string name="select_all">Zgjidh krejt</string>
     <string name="deselect_all">Çzgjidh krejt</string>
     <string name="reset_seek_increment">Rivendos rritjen e kërkimit</string>

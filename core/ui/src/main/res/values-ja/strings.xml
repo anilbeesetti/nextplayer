@@ -238,7 +238,7 @@
     <string name="volume_gesture_description">縦方向にスワイプして音量を調整します</string>
     <string name="brightness_gesture">輝度ジェスチャー</string>
     <string name="brightness_gesture_description">縦方向にスワイプして明るさを調整します</string>
-    <string name="m_n_selected">%1$d / %2$d が選択されています</string>
+    <string name="m_n_selected">%1$d/%2$d が選択されています</string>
     <string name="pan_gesture">パンジェスチャー</string>
     <string name="pan_gesture_description">動画を拡大、縮小、パンします</string>
     <string name="select_all">すべて選択</string>

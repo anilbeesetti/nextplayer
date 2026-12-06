@@ -241,7 +241,7 @@
     <string name="brightness_gesture_description">Regola la luminosità scorrendo verticalmente</string>
     <string name="pan_gesture_description">Ingrandisci e sposta l\'immagine del video</string>
     <string name="pan_gesture">Gesto di movimento</string>
-    <string name="m_n_selected">%1$d / %2$d Selezionati</string>
+    <string name="m_n_selected">%1$d/%2$d Selezionati</string>
     <string name="select_all">Seleziona tutto</string>
     <string name="deselect_all">Deseleziona tutto</string>
     <string name="reset_seek_increment">Reimposta l\'incremento di ricerca</string>

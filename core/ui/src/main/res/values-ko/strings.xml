@@ -241,7 +241,7 @@
     <string name="brightness_gesture_description">위아래로 화면을 쓸어 밝기 조절</string>
     <string name="pan_gesture">화면 이동 제스처</string>
     <string name="pan_gesture_description">동영상을 확대하고 화면 이동</string>
-    <string name="m_n_selected">%1$d / %2$d개 선택됨</string>
+    <string name="m_n_selected">%1$d/%2$d개 선택됨</string>
     <string name="select_all">모두 선택</string>
     <string name="deselect_all">모두 선택 해제</string>
     <string name="reset_seek_increment">탐색 시간 초기화</string>

@@ -187,13 +187,13 @@ class HistoryScreenTest {
         }
 
         composeRule.onNodeWithText(first.displayName).performTouchInput { longClick() }
-        composeRule.onNodeWithText(text = "1 / 3 Selected").assertExists()
+        composeRule.onNodeWithText(text = "1/3 Selected").assertExists()
         composeRule.onNodeWithContentDescription(label = "Cancel").performClick()
         composeRule.onNodeWithText(text = "Remove from history").assertDoesNotExist()
 
         composeRule.onNodeWithText(first.displayName).performTouchInput { longClick() }
         composeRule.onNodeWithText(second.displayName).performClick()
-        composeRule.onNodeWithText(text = "2 / 3 Selected").assertExists()
+        composeRule.onNodeWithText(text = "2/3 Selected").assertExists()
         composeRule.onNodeWithText(text = "Remove from history").performClick()
 
         composeRule.onNodeWithText(first.displayName).assertDoesNotExist()

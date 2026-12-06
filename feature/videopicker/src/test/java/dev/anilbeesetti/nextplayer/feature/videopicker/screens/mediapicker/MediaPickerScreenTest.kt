@@ -338,7 +338,7 @@ class MediaPickerScreenTest {
         }
 
         composeRule.onNodeWithText(text = "Video").performTouchInput { longClick() }
-        composeRule.onNodeWithText(text = "1 / 1 Selected").assertIsDisplayed()
+        composeRule.onNodeWithText(text = "1/1").assertIsDisplayed()
         composeRule.runOnIdle { showPlaylistDialog = true }
 
         composeRule.onNodeWithText(text = "Choose a playlist").assertIsDisplayed()
@@ -347,6 +347,6 @@ class MediaPickerScreenTest {
 
         assertTrue(MediaPickerAction.AddSelectionToPlaylist(playlistId = 7) in actions)
         composeRule.runOnIdle { showPlaylistDialog = false }
-        composeRule.onNodeWithText(text = "1 / 1 Selected").assertDoesNotExist()
+        composeRule.onNodeWithText(text = "1/1").assertDoesNotExist()
     }
 }

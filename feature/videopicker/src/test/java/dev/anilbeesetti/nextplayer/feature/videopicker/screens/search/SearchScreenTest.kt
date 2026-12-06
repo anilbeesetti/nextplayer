@@ -65,7 +65,7 @@ class SearchScreenTest {
         }
 
         composeRule.onNodeWithText(videos.first().displayName).performTouchInput { longClick() }
-        composeRule.onNodeWithText("01 / 12").assertIsDisplayed()
+        composeRule.onNodeWithText("01/12").assertIsDisplayed()
         composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.selection_all),
         )
@@ -108,11 +108,11 @@ class SearchScreenTest {
         }
 
         composeRule.onNodeWithText(videos.first().displayName).performTouchInput { longClick() }
-        val firstCount = composeRule.onNodeWithText("001 / 120")
+        val firstCount = composeRule.onNodeWithText("001/120")
         val firstWidth = firstCount.fetchSemanticsNode().boundsInRoot.width
 
         composeRule.onNodeWithText(videos[1].displayName).performScrollTo().performClick()
-        val secondCount = composeRule.onNodeWithText("002 / 120")
+        val secondCount = composeRule.onNodeWithText("002/120")
         assertEquals(
             firstWidth,
             secondCount.fetchSemanticsNode().boundsInRoot.width,
