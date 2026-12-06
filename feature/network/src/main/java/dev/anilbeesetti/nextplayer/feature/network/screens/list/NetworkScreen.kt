@@ -174,7 +174,13 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
                 onValueChange = { streamUrl = it },
                 modifier = Modifier.fillMaxWidth().tvFocusRing(shape = fieldShape),
                 label = { Text(text = stringResource(R.string.enter_a_network_url)) },
-                placeholder = { Text(text = stringResource(R.string.example_url)) },
+                placeholder = {
+                    Text(
+                        text = stringResource(R.string.example_url),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 singleLine = true,
                 shape = fieldShape,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),

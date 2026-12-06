@@ -133,7 +133,7 @@
     <string name="date">Date</string>
     <string name="default_playback_speed">Default playback speed</string>
     <string name="enter_a_network_url">Enter a network URL:</string>
-    <string name="example_url" translatable="false">http://example.com/example.mp4</string>
+    <string name="example_url" translatable="false">https://example.com/v.mp4</string>
     <string name="network_stream">Network Stream</string>
     <string name="stream_action">Stream</string>
     <string name="play_file">Open video file to play</string>
