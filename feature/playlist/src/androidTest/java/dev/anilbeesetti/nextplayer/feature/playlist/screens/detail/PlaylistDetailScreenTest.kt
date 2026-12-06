@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.feature.playlist.screens.detail
 
 import android.content.Context
 import android.net.Uri
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -37,6 +38,40 @@ import org.junit.Test
 class PlaylistDetailScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun playlistListMovesIntoPlaceWhenLoadingFinishes() {
+        assumeTrue(!InstrumentationRegistry.getInstrumentation().targetContext.isTelevision)
+        val state = mutableStateOf(PlaylistDetailUiState())
+        val loadedPlaylist = playlist(
+            item(
+                uri = "content://one",
+                name = "One.mp4",
+                parentPath = "/Movies",
+                position = 0,
+            ),
+        )
+        composeRule.setContent {
+            NextPlayerTheme {
+                PlaylistDetailScreenContent(state = state.value)
+            }
+        }
+
+        composeRule.mainClock.autoAdvance = false
+        composeRule.runOnIdle {
+            state.value = PlaylistDetailUiState(
+                playlistDataState = DataState.Success(value = loadedPlaylist),
+            )
+        }
+        composeRule.mainClock.advanceTimeBy(128)
+        val video = composeRule.onNodeWithText("One")
+        val enteringTop = video.fetchSemanticsNode().boundsInRoot.top
+
+        composeRule.mainClock.autoAdvance = true
+        video.assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Play").assertIsDisplayed()
+        assertTrue(video.fetchSemanticsNode().boundsInRoot.top > enteringTop)
+    }
 
     @Test
     fun playlistActionsStayPinnedAfterTheTitleCollapses() {

@@ -12,6 +12,8 @@ import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.util.Base64
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -48,9 +50,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistIcon
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -106,21 +111,27 @@ fun PlaylistArtworkImage(
         }
     }
 
-    val image = bitmap
-    if (thumbnail != null && image != null) {
-        Image(
-            bitmap = image,
-            contentDescription = null,
-            modifier = modifier,
-            contentScale = ContentScale.Crop,
-        )
-    } else {
-        Icon(
-            imageVector = NextIcons.Playlist,
-            contentDescription = null,
-            modifier = modifier,
-            tint = tint,
-        )
+    Crossfade(
+        targetState = if (thumbnail == null) null else bitmap,
+        modifier = modifier,
+        animationSpec = tween(180),
+        label = "Playlist cover",
+    ) { image ->
+        if (image != null) {
+            Image(
+                bitmap = image,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        } else {
+            Icon(
+                imageVector = NextIcons.Playlist,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                tint = tint,
+            )
+        }
     }
 }
 
@@ -142,6 +153,7 @@ internal val PlaylistIcon.imageVector
 
 @Composable
 private fun PlaylistCollage(artworkUris: List<String>, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
     val covers = remember(artworkUris) {
         artworkUris.asSequence()
             .map { Uri.parse(it).normalizeScheme() }
@@ -205,7 +217,15 @@ private fun PlaylistCollage(artworkUris: List<String>, modifier: Modifier = Modi
                                     tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 )
                                 AsyncImage(
-                                    model = uri,
+                                    model = remember(
+                                        context,
+                                        uri,
+                                    ) {
+                                        ImageRequest.Builder(context)
+                                            .data(uri)
+                                            .crossfade(180)
+                                            .build()
+                                    },
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize(),
