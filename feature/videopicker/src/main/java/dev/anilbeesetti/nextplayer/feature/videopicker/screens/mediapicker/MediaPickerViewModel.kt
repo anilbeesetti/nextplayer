@@ -256,6 +256,7 @@ class MediaPickerViewModel(
                         addToPlaylistState = AddToPlaylistState(
                             isVisible = true,
                             hasVideos = videos.isNotEmpty(),
+                            collageVideoUris = videos.take(4).map(transform = Video::uriString),
                             errorRes = if (videos.isEmpty()) {
                                 R.string.playlist_selection_empty
                             } else {
@@ -618,6 +619,7 @@ data class AddToPlaylistState(
     val isSaving: Boolean = false,
     val hasVideos: Boolean = false,
     val errorRes: Int? = null,
+    val collageVideoUris: List<String> = emptyList(),
 )
 
 sealed interface TransferFlowState {

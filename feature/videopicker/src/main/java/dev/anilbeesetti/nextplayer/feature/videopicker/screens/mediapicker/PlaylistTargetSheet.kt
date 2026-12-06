@@ -237,6 +237,7 @@ internal fun PlaylistTargetSheet(
                     leadingContent = {
                         PlaylistArtworkImage(
                             artwork = playlist.artwork,
+                            collageVideoUris = playlist.collageVideoUris,
                             modifier = Modifier.size(24.dp).clip(MaterialTheme.shapes.extraSmall),
                         )
                     },
@@ -266,6 +267,7 @@ internal fun PlaylistTargetSheet(
             title = stringResource(R.string.create_new_playlist),
             isSaving = state.isSaving,
             canCreate = state.hasVideos,
+            collageVideoUris = state.collageVideoUris,
             error = state.errorRes?.let { stringResource(it) },
             onDismissRequest = { showCreateScreen = false },
             onCreate = onCreatePlaylist,

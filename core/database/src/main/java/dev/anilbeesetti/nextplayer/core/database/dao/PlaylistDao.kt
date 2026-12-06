@@ -19,7 +19,16 @@ interface PlaylistDao {
     @Query(
         """
         SELECT playlist.id, playlist.name, playlist.type, playlist.last_refreshed_at, playlist.artwork,
-            COUNT(playlist_item.uri) AS item_count
+            COUNT(playlist_item.uri) AS item_count,
+            CASE WHEN playlist.artwork IS NULL THEN (
+                SELECT group_concat(uri, char(10)) FROM (
+                    SELECT uri FROM playlist_item
+                    WHERE playlist_id = playlist.id
+                        AND (uri LIKE 'content://%' OR uri LIKE 'file://%')
+                    ORDER BY position
+                    LIMIT 4
+                )
+            ) END AS collage_video_uris
         FROM playlist
         LEFT JOIN playlist_item ON playlist.id = playlist_item.playlist_id
         GROUP BY playlist.id

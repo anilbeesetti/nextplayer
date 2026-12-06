@@ -187,9 +187,12 @@ internal fun PlaylistDetailScreenContent(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            playlist?.artwork?.let { artwork ->
+                            if (playlist != null &&
+                                (playlist.artwork != null || playlist.items.isNotEmpty())
+                            ) {
                                 PlaylistArtworkImage(
-                                    artwork = artwork,
+                                    artwork = playlist.artwork,
+                                    collageVideoUris = playlist.items.map { it.uri },
                                     modifier = Modifier.size(
                                         28.dp,
                                     ).clip(MaterialTheme.shapes.small),

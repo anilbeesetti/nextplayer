@@ -34,6 +34,28 @@ class PlaylistDaoTest {
     }
 
     @Test
+    fun summariesUseFirstFourLocalVideosForAutomaticArtwork() = runTest {
+        val videos = (1..5).map { "content://videos/$it" }
+        val playlistId = dao.createPlaylist(
+            name = "Movies",
+            uris = videos,
+        )
+
+        assertEquals(
+            videos.take(4),
+            dao.observeSummaries().first().single().collageVideoUris?.lines(),
+        )
+        dao.replaceOrder(
+            playlistId = playlistId,
+            orderedUris = videos.reversed(),
+        )
+        assertEquals(
+            videos.reversed().take(4),
+            dao.observeSummaries().first().single().collageVideoUris?.lines(),
+        )
+    }
+
+    @Test
     fun createAllowsDuplicateNamesAndDeduplicatesVideos() = runTest {
         val firstId = dao.createPlaylist(
             name = "Movies",

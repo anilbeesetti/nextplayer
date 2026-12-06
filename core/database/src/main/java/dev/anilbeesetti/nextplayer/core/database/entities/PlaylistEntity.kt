@@ -29,6 +29,8 @@ data class PlaylistSummaryEntity(
     @ColumnInfo(name = "last_refreshed_at")
     val lastRefreshedAt: Long?,
     val artwork: String?,
+    @ColumnInfo(name = "collage_video_uris")
+    val collageVideoUris: String?,
 )
 
 data class PlaylistWithItems(

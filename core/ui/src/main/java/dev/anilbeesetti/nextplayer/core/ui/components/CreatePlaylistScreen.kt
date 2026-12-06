@@ -2,10 +2,10 @@ package dev.anilbeesetti.nextplayer.core.ui.components
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,15 +18,14 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -34,14 +33,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -53,6 +57,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistIcon
+import dev.anilbeesetti.nextplayer.core.model.PlaylistIconShape
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import kotlinx.coroutines.CancellationException
@@ -66,17 +71,25 @@ fun CreatePlaylistScreen(
     onCreate: (String, PlaylistArtwork?) -> Unit,
     error: String? = null,
     canCreate: Boolean = true,
+    collageVideoUris: List<String> = emptyList(),
 ) {
     var name by rememberSaveable { mutableStateOf("") }
     var mode by rememberSaveable { mutableStateOf(ArtworkMode.DEFAULT) }
     var thumbnail by rememberSaveable { mutableStateOf<String?>(null) }
-    var icon by rememberSaveable { mutableStateOf<PlaylistIcon?>(null) }
+    var iconArtwork by rememberSerializable {
+        mutableStateOf(
+            PlaylistArtwork.Icon(
+                icon = PlaylistIcon.MUSIC,
+                shape = PlaylistIconShape.CIRCLE,
+            ),
+        )
+    }
     var imageFailed by rememberSaveable { mutableStateOf(false) }
     var isReadingImage by remember { mutableStateOf(false) }
     val artwork = when (mode) {
         ArtworkMode.DEFAULT -> null
         ArtworkMode.IMAGE -> thumbnail?.let { PlaylistArtwork.Image(it) }
-        ArtworkMode.ICON -> icon?.let { PlaylistArtwork.Icon(it) }
+        ArtworkMode.ICON -> iconArtwork
     }
     val canSubmit = canCreate && !isSaving && !isReadingImage &&
         name.isNotBlank() && (mode == ArtworkMode.DEFAULT || artwork != null)
@@ -168,25 +181,84 @@ fun CreatePlaylistScreen(
                         .padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
+                    val previewShape = MaterialTheme.shapes.extraLarge
+                    val imageAction = stringResource(
+                        if (thumbnail ==
+                            null
+                        ) {
+                            R.string.playlist_choose_image
+                        } else {
+                            R.string.playlist_change_image
+                        },
+                    )
                     Surface(
                         modifier = Modifier.align(Alignment.CenterHorizontally),
-                        shape = MaterialTheme.shapes.extraLarge,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        shape = previewShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     ) {
                         Box(
-                            modifier = Modifier.size(112.dp),
+                            modifier = Modifier
+                                .size(180.dp)
+                                .clip(previewShape)
+                                .then(
+                                    if (mode == ArtworkMode.IMAGE) {
+                                        Modifier
+                                            .semantics { contentDescription = imageAction }
+                                            .tvFocusRing(shape = previewShape)
+                                            .clickable(
+                                                enabled = !isSaving && !isReadingImage,
+                                                onClickLabel = imageAction,
+                                                role = Role.Button,
+                                            ) { imagePicker.launch("image/*") }
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
                             contentAlignment = Alignment.Center,
                         ) {
-                            PlaylistArtworkImage(
-                                artwork = artwork,
-                                modifier = if (artwork is PlaylistArtwork.Image) {
-                                    Modifier.fillMaxSize()
+                            when (mode) {
+                                ArtworkMode.DEFAULT -> PlaylistCollage(
+                                    videoUris = collageVideoUris,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+
+                                ArtworkMode.IMAGE -> if (thumbnail != null) {
+                                    PlaylistArtworkImage(
+                                        artwork = artwork,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
                                 } else {
-                                    Modifier.size(48.dp)
-                                },
-                            )
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = NextIcons.Image,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(48.dp),
+                                            tint = MaterialTheme.colorScheme.primary,
+                                        )
+                                        Text(
+                                            text = imageAction,
+                                            style = MaterialTheme.typography.titleSmall,
+                                        )
+                                    }
+                                }
+
+                                ArtworkMode.ICON -> PlaylistIconArtwork(
+                                    artwork = iconArtwork,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
                         }
+                    }
+                    if (mode == ArtworkMode.DEFAULT) {
+                        Text(
+                            text = stringResource(R.string.playlist_auto_collage),
+                            modifier = Modifier.align(Alignment.CenterHorizontally),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     NextOutlinedTextField(
                         value = name,
@@ -229,12 +301,19 @@ fun CreatePlaylistScreen(
                         ArtworkMode.DEFAULT -> Unit
 
                         ArtworkMode.IMAGE -> {
-                            FilledTonalButton(
-                                onClick = { imagePicker.launch("image/*") },
-                                enabled = !isSaving && !isReadingImage,
-                                modifier = Modifier.fillMaxWidth().tvFocusRing(),
-                            ) {
-                                Text(text = stringResource(R.string.playlist_choose_image))
+                            if (thumbnail != null) {
+                                TextButton(
+                                    onClick = {
+                                        thumbnail = null
+                                        imageFailed = false
+                                    },
+                                    enabled = !isSaving && !isReadingImage,
+                                    modifier = Modifier.align(
+                                        Alignment.CenterHorizontally,
+                                    ).tvFocusRing(),
+                                ) {
+                                    Text(text = stringResource(R.string.playlist_remove_image))
+                                }
                             }
                             if (isReadingImage) {
                                 LinearProgressIndicator(
@@ -249,10 +328,10 @@ fun CreatePlaylistScreen(
                             }
                         }
 
-                        ArtworkMode.ICON -> PlaylistIconPicker(
-                            selected = icon,
+                        ArtworkMode.ICON -> PlaylistIconOptions(
+                            artwork = iconArtwork,
                             enabled = !isSaving,
-                            onSelect = { icon = it },
+                            onChange = { iconArtwork = it },
                         )
                     }
                     if (error != null) {
@@ -283,45 +362,8 @@ fun CreatePlaylistScreen(
     }
 }
 
-@Composable
-private fun PlaylistIconPicker(
-    selected: PlaylistIcon?,
-    enabled: Boolean,
-    onSelect: (PlaylistIcon) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PlaylistIcon.entries.chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { option ->
-                    FilledTonalIconToggleButton(
-                        checked = option == selected,
-                        onCheckedChange = { onSelect(option) },
-                        enabled = enabled,
-                        modifier = Modifier.weight(1f).tvFocusRing(),
-                    ) {
-                        Icon(
-                            imageVector = option.imageVector,
-                            contentDescription = stringResource(option.labelRes),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
 private enum class ArtworkMode(val labelRes: Int) {
     DEFAULT(R.string.playlist_artwork_default),
     IMAGE(R.string.playlist_artwork_image),
     ICON(R.string.playlist_artwork_icon),
 }
-
-private val PlaylistIcon.labelRes
-    get() = when (this) {
-        PlaylistIcon.MOVIE -> R.string.playlist_icon_movie
-        PlaylistIcon.FOLDER -> R.string.playlist_icon_folder
-        PlaylistIcon.CAMERA -> R.string.playlist_icon_camera
-        PlaylistIcon.MUSIC -> R.string.playlist_icon_music
-        PlaylistIcon.STAR -> R.string.playlist_icon_star
-        PlaylistIcon.HEART -> R.string.playlist_icon_heart
-    }

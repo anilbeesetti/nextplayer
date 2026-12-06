@@ -5,7 +5,17 @@ import kotlinx.serialization.Serializable
 @Serializable
 sealed interface PlaylistArtwork {
     @Serializable
-    data class Icon(val icon: PlaylistIcon) : PlaylistArtwork
+    data class Icon(
+        val icon: PlaylistIcon,
+        val color: PlaylistIconColor = PlaylistIconColor.PRIMARY_CONTAINER,
+        val shape: PlaylistIconShape = PlaylistIconShape.ROUNDED_RECTANGLE,
+        val cornerRadius: Float = 20f,
+        val smoothness: Float = 0.6f,
+        val starSides: Int = 5,
+        val starCurve: Float = 0.15f,
+        val starRotation: Float = 0f,
+        val starScale: Float = 1f,
+    ) : PlaylistArtwork
 
     @Serializable
     data class Image(val thumbnail: String) : PlaylistArtwork
@@ -19,6 +29,34 @@ enum class PlaylistIcon {
     MUSIC,
     STAR,
     HEART,
+    HEADPHONES,
+    ALBUM,
+    MICROPHONE,
+    SPEAKER,
+    PIANO,
+    QUEUE,
+}
+
+@Serializable
+enum class PlaylistIconColor {
+    PRIMARY,
+    PRIMARY_CONTAINER,
+    SECONDARY,
+    SECONDARY_CONTAINER,
+    TERTIARY,
+    TERTIARY_CONTAINER,
+    ERROR,
+    ERROR_CONTAINER,
+    SURFACE,
+    INVERSE_SURFACE,
+}
+
+@Serializable
+enum class PlaylistIconShape {
+    CIRCLE,
+    ROUNDED_RECTANGLE,
+    ROTATED_PILL,
+    STAR,
 }
 
 enum class PlaylistType {
@@ -34,6 +72,7 @@ data class PlaylistSummary(
     val itemCount: Int,
     val lastRefreshedAt: Long?,
     val artwork: PlaylistArtwork? = null,
+    val collageVideoUris: List<String> = emptyList(),
 )
 
 data class PlaylistRecord(

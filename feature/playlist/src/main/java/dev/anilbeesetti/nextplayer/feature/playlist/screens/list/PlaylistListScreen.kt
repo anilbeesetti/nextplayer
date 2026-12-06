@@ -513,6 +513,7 @@ private fun PlaylistRow(
         leadingContent = {
             PlaylistArtworkImage(
                 artwork = playlist.artwork,
+                collageVideoUris = playlist.collageVideoUris,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .padding(horizontal = 8.dp)
