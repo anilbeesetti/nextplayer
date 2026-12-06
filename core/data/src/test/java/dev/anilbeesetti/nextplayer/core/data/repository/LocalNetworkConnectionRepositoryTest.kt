@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LocalNetworkConnectionRepositoryTest {
@@ -26,6 +27,7 @@ class LocalNetworkConnectionRepositoryTest {
             privateKeyFileName = "123.key",
             privateKeyPassphrase = "passphrase",
             hostKeyFingerprint = "SHA256:abc",
+            createdAt = 123L,
         )
 
         assertEquals(
@@ -35,6 +37,25 @@ class LocalNetworkConnectionRepositoryTest {
         assertEquals(
             connection.copy(id = 1),
             repository.getConnection(id = 1),
+        )
+    }
+
+    @Test
+    fun `editing a connection preserves its creation date`() = runTest {
+        val id = repository.upsert(NetworkConnection.sample.copy(id = 0))
+        val saved = requireNotNull(repository.getConnection(id))
+        assertTrue(saved.createdAt > 0L)
+
+        repository.upsert(
+            saved.copy(
+                name = "Renamed NAS",
+                createdAt = 0,
+            ),
+        )
+
+        assertEquals(
+            saved.copy(name = "Renamed NAS"),
+            repository.getConnection(id),
         )
     }
 

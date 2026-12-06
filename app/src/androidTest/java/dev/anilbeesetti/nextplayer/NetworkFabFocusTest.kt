@@ -8,9 +8,11 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -30,6 +32,7 @@ import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
 import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
 import dev.anilbeesetti.nextplayer.core.ui.R
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
@@ -102,6 +105,67 @@ class NetworkFabFocusTest {
                 }
                 composeRule.onNodeWithText(text = "Test $label connection").assertExists()
             }
+        } finally {
+            runBlocking { connectionIds.forEach { repository.delete(it) } }
+        }
+    }
+
+    @Test
+    fun networkSortAppliesOrderAndDismissesOnlyForSortField() {
+        val repository = GlobalContext.get().get<NetworkConnectionRepository>()
+        val newest = "Alpha sort test"
+        val oldest = "Zulu sort test"
+        val connectionIds = mutableListOf<Long>()
+        fun assertRowOrder(first: String, second: String) {
+            val firstBounds = composeRule.onNodeWithText(first).getUnclippedBoundsInRoot()
+            val secondBounds = composeRule.onNodeWithText(second).getUnclippedBoundsInRoot()
+            assertTrue(firstBounds.top < secondBounds.top)
+        }
+
+        try {
+            runBlocking {
+                val connection = NetworkConnection.sample.copy(
+                    id = 0,
+                    name = oldest,
+                    createdAt = 100L,
+                )
+                connectionIds += repository.upsert(connection)
+                connectionIds += repository.upsert(
+                    connection.copy(
+                        name = newest,
+                        createdAt = 200L,
+                    ),
+                )
+            }
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.onAllNodesWithText(newest).fetchSemanticsNodes().isNotEmpty() &&
+                    composeRule.onAllNodesWithText(oldest).fetchSemanticsNodes().isNotEmpty()
+            }
+            assertRowOrder(
+                newest,
+                oldest,
+            )
+
+            val sortButton = composeRule.onNodeWithContentDescription(text(R.string.sort_by))
+            val sheetTitle = composeRule.onNodeWithText(text(R.string.sort_by))
+            sortButton.performClick()
+            composeRule.onNodeWithText(text(R.string.ascending)).performClick()
+            sheetTitle.assertExists()
+            composeRule.onNodeWithText(text(R.string.descending)).assertExists()
+            pressBack()
+            sheetTitle.assertDoesNotExist()
+            assertRowOrder(
+                oldest,
+                newest,
+            )
+
+            sortButton.performClick()
+            composeRule.onNodeWithText(text(R.string.created_date)).performClick()
+            sheetTitle.assertDoesNotExist()
+            assertRowOrder(
+                newest,
+                oldest,
+            )
         } finally {
             runBlocking { connectionIds.forEach { repository.delete(it) } }
         }

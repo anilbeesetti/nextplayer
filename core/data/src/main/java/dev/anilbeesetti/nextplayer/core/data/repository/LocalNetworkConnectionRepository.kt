@@ -20,7 +20,7 @@ class LocalNetworkConnectionRepository(private val networkConnectionDao: Network
         networkConnectionDao.getById(id = id)?.toModel()
 
     override suspend fun upsert(connection: NetworkConnection): Long =
-        networkConnectionDao.upsert(connection.toEntity())
+        networkConnectionDao.upsertPreservingCreatedAt(connection.toEntity())
 
     override suspend fun delete(id: Long) = networkConnectionDao.deleteById(id = id)
 
@@ -41,6 +41,7 @@ class LocalNetworkConnectionRepository(private val networkConnectionDao: Network
         privateKeyFileName = privateKeyFileName,
         privateKeyPassphrase = privateKeyPassphrase,
         hostKeyFingerprint = hostKeyFingerprint,
+        createdAt = createdAt,
     )
 
     private fun NetworkConnection.toEntity() = NetworkConnectionEntity(
@@ -57,5 +58,6 @@ class LocalNetworkConnectionRepository(private val networkConnectionDao: Network
         privateKeyFileName = privateKeyFileName,
         privateKeyPassphrase = privateKeyPassphrase,
         hostKeyFingerprint = hostKeyFingerprint,
+        createdAt = createdAt.takeIf { it > 0 } ?: System.currentTimeMillis(),
     )
 }

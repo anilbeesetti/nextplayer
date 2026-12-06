@@ -36,6 +36,7 @@ data class NetworkConnection(
     val privateKeyFileName: String = "",
     val privateKeyPassphrase: String = "",
     val hostKeyFingerprint: String = "",
+    val createdAt: Long = 0,
 ) : Serializable {
 
     val effectivePort: Int get() = port ?: protocol.defaultPort

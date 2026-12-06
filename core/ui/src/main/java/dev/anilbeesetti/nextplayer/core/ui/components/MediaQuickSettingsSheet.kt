@@ -267,6 +267,25 @@ fun MediaLayoutAndSortSettings(
         },
     )
     QuickSettingsSectionTitle(text = stringResource(R.string.sort))
+    SortSettings(
+        sort = sort,
+        sortOptions = sortOptions,
+        onOrderChange = { onSortChange(sort.copy(order = it)) },
+        onSortByChange = { onSortChange(sort.copy(by = it)) },
+        dateLabel = dateLabel,
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun SortSettings(
+    sort: Sort,
+    sortOptions: List<Sort.By>,
+    onOrderChange: (Sort.Order) -> Unit,
+    onSortByChange: (Sort.By) -> Unit,
+    titleLabel: Int = R.string.title,
+    dateLabel: Int = R.string.date,
+) {
     val ascending = sort.order == Sort.Order.ASCENDING
     val colors = MaterialTheme.colorScheme
     val orderShapes = ButtonDefaults.shapes(
@@ -284,11 +303,7 @@ fun MediaLayoutAndSortSettings(
     )
     FilledTonalButton(
         onClick = {
-            onSortChange(
-                sort.copy(
-                    order = if (ascending) Sort.Order.DESCENDING else Sort.Order.ASCENDING,
-                ),
-            )
+            onOrderChange(if (ascending) Sort.Order.DESCENDING else Sort.Order.ASCENDING)
         },
         modifier = Modifier
             .fillMaxWidth()
@@ -335,10 +350,10 @@ fun MediaLayoutAndSortSettings(
     QuickSettingsChoiceList(
         options = sortOptions,
         selectedOption = sort.by,
-        onSelect = { onSortChange(sort.copy(by = it)) },
+        onSelect = onSortByChange,
     ) { by ->
         when (by) {
-            Sort.By.TITLE -> R.string.title to NextIcons.Title
+            Sort.By.TITLE -> titleLabel to NextIcons.Title
             Sort.By.LENGTH -> R.string.duration to NextIcons.Length
             Sort.By.DATE -> dateLabel to NextIcons.Calendar
             Sort.By.SIZE -> R.string.size to NextIcons.Size

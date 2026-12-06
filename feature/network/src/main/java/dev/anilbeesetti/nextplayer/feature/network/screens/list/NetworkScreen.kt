@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,11 +15,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -56,6 +59,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
 import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
+import dev.anilbeesetti.nextplayer.core.model.Sort
+import dev.anilbeesetti.nextplayer.core.model.reversedCompat
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelFab
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
@@ -93,6 +98,28 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
     var connectionToDelete by remember { mutableStateOf<NetworkConnection?>(value = null) }
     var streamUrl by rememberSaveable { mutableStateOf(value = "") }
     var showStreamDialog by rememberSaveable { mutableStateOf(false) }
+    var showSortSheet by rememberSaveable { mutableStateOf(false) }
+    var sortBy by rememberSaveable { mutableStateOf(Sort.By.TITLE) }
+    var sortOrder by rememberSaveable { mutableStateOf(Sort.Order.ASCENDING) }
+    val connectionListState = rememberLazyListState()
+    val connections = remember(
+        state.connections,
+        sortBy,
+        sortOrder,
+    ) {
+        val ascendingComparator = if (sortBy == Sort.By.DATE) {
+            compareBy<NetworkConnection> { it.createdAt }.thenBy { it.id }
+        } else {
+            compareBy<NetworkConnection, String>(String.CASE_INSENSITIVE_ORDER) { it.name }
+                .thenBy { it.id }
+        }
+        val comparator = if (sortOrder == Sort.Order.ASCENDING) {
+            ascendingComparator
+        } else {
+            ascendingComparator.reversedCompat()
+        }
+        state.connections.sortedWith(comparator)
+    }
     val trimmedStreamUrl = streamUrl.trim()
     val streamFocusRequester = remember { FocusRequester() }
 
@@ -137,9 +164,11 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
             NetworkListActions(
                 onNew = { onAction(NetworkAction.AddConnection) },
                 onStream = { showStreamDialog = true },
+                onSort = { showSortSheet = true },
                 streamFocusRequester = streamFocusRequester,
             )
             LazyColumn(
+                state = connectionListState,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
@@ -155,13 +184,13 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
                     item { NetworkEmptyState() }
                 } else {
                     itemsIndexed(
-                        items = state.connections,
+                        items = connections,
                         key = { _, connection -> connection.id },
                     ) { index, connection ->
                         ConnectionItem(
                             connection = connection,
                             isFirstItem = index == 0,
-                            isLastItem = index == state.connections.lastIndex,
+                            isLastItem = index == connections.lastIndex,
                             onClick = { onAction(NetworkAction.OpenConnection(connection.id)) },
                             onEdit = { onAction(NetworkAction.EditConnection(connection.id)) },
                             onDelete = { connectionToDelete = connection },
@@ -170,6 +199,24 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
                 }
             }
         }
+    }
+
+    if (showSortSheet) {
+        NetworkSortSheet(
+            sort = Sort(
+                by = sortBy,
+                order = sortOrder,
+            ),
+            onSortByChange = {
+                if (sortBy != it) connectionListState.requestScrollToItem(0)
+                sortBy = it
+            },
+            onOrderChange = {
+                connectionListState.requestScrollToItem(0)
+                sortOrder = it
+            },
+            onDismiss = { showSortSheet = false },
+        )
     }
 
     if (showStreamDialog) {
@@ -268,10 +315,11 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
 private fun NetworkListActions(
     onNew: () -> Unit,
     onStream: () -> Unit,
+    onSort: () -> Unit,
     streamFocusRequester: FocusRequester,
 ) {
     val colors = MaterialTheme.colorScheme
-    Box(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
@@ -281,65 +329,77 @@ private fun NetworkListActions(
                 bottom = 8.dp,
             )
             .heightIn(min = 48.dp),
-        contentAlignment = Alignment.CenterStart,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        SplitButtonLayout(
-            spacing = 4.dp,
-            leadingButton = {
-                SplitButtonDefaults.TonalLeadingButton(
-                    onClick = onNew,
-                    modifier = Modifier.tvFocusRing(
-                        shape = SplitButtonDefaults.leadingButtonShapesFor(
-                            SplitButtonDefaults.SmallContainerHeight,
-                        ).shape,
-                    ),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = colors.tertiaryContainer,
-                        contentColor = colors.onTertiaryContainer,
-                    ),
-                    contentPadding = PaddingValues(horizontal = 14.dp),
-                ) {
-                    Icon(
-                        imageVector = NextIcons.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.size(6.dp))
-                    Text(
-                        text = stringResource(R.string.new_connection_action),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            },
-            trailingButton = {
-                SplitButtonDefaults.TrailingButton(
-                    onClick = onStream,
-                    modifier = Modifier.focusRequester(streamFocusRequester).tvFocusRing(
-                        shape = SplitButtonDefaults.trailingButtonShapesFor(
-                            SplitButtonDefaults.SmallContainerHeight,
-                        ).shape,
-                    ),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = colors.secondaryContainer,
-                        contentColor = colors.onSecondaryContainer,
-                    ),
-                    contentPadding = PaddingValues(horizontal = 14.dp),
-                ) {
-                    Icon(
-                        imageVector = NextIcons.Link,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.size(6.dp))
-                    Text(
-                        text = stringResource(R.string.stream_action),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            },
-        )
+        Box(modifier = Modifier.weight(1f)) {
+            SplitButtonLayout(
+                spacing = 4.dp,
+                leadingButton = {
+                    SplitButtonDefaults.TonalLeadingButton(
+                        onClick = onNew,
+                        modifier = Modifier.tvFocusRing(
+                            shape = SplitButtonDefaults.leadingButtonShapesFor(
+                                SplitButtonDefaults.SmallContainerHeight,
+                            ).shape,
+                        ),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = colors.tertiaryContainer,
+                            contentColor = colors.onTertiaryContainer,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 14.dp),
+                    ) {
+                        Icon(
+                            imageVector = NextIcons.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.size(6.dp))
+                        Text(
+                            text = stringResource(R.string.new_connection_action),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                },
+                trailingButton = {
+                    SplitButtonDefaults.TrailingButton(
+                        onClick = onStream,
+                        modifier = Modifier.focusRequester(streamFocusRequester).tvFocusRing(
+                            shape = SplitButtonDefaults.trailingButtonShapesFor(
+                                SplitButtonDefaults.SmallContainerHeight,
+                            ).shape,
+                        ),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = colors.secondaryContainer,
+                            contentColor = colors.onSecondaryContainer,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 14.dp),
+                    ) {
+                        Icon(
+                            imageVector = NextIcons.Link,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.size(6.dp))
+                        Text(
+                            text = stringResource(R.string.stream_action),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                },
+            )
+        }
+        FilledTonalIconButton(
+            onClick = onSort,
+            modifier = Modifier.tvFocusRing().size(42.dp),
+        ) {
+            Icon(
+                imageVector = NextIcons.Sort,
+                contentDescription = stringResource(R.string.sort_by),
+            )
+        }
     }
 }
 
