@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dev.anilbeesetti.nextplayer.core.common.service.system.SystemService
 import dev.anilbeesetti.nextplayer.core.data.playlist.M3UDocumentPermissionManager
 import dev.anilbeesetti.nextplayer.core.data.playlist.M3UParser
+import dev.anilbeesetti.nextplayer.core.data.playlist.M3UUrlProgress
 import dev.anilbeesetti.nextplayer.core.data.repository.PlaylistRepository
 import dev.anilbeesetti.nextplayer.core.domain.GetSortedVideosUseCase
 import dev.anilbeesetti.nextplayer.core.media.sync.MediaSynchronizer
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.core.annotation.InjectedParam
@@ -163,6 +165,7 @@ class PlaylistListViewModel(
             it.copy(
                 creationDialog = dialog,
                 importedM3U = null,
+                m3uUrlProgress = null,
                 saveActionState = ActionState.Idle,
             )
         }
@@ -185,19 +188,29 @@ class PlaylistListViewModel(
         loadM3U(
             PlaylistType.M3U_URL,
             source,
-        ) { m3uParser.parseUrl(source) }
+        ) { onProgress ->
+            m3uParser.parseUrl(
+                url = source,
+                onProgress = onProgress,
+            )
+        }
     }
 
     private fun loadM3U(
         type: PlaylistType,
         source: String,
-        parse: suspend () -> Result<M3UPlaylist>,
+        parse: suspend ((M3UUrlProgress) -> Unit) -> Result<M3UPlaylist>,
     ) {
         if (linkedLoadJob?.isActive == true) return
         stateInternal.update { it.copy(saveActionState = ActionState.Running) }
         linkedLoadJob = viewModelScope.launch {
+            val job = coroutineContext.job
             try {
-                val playlist = parse().getOrThrow()
+                val playlist = parse { progress ->
+                    stateInternal.update {
+                        if (job.isActive) it.copy(m3uUrlProgress = progress) else it
+                    }
+                }.getOrThrow()
                 stateInternal.update {
                     it.copy(
                         creationDialog = PlaylistCreationDialog.M3U_REVIEW,
@@ -206,6 +219,7 @@ class PlaylistListViewModel(
                             source,
                             playlist,
                         ),
+                        m3uUrlProgress = null,
                         saveActionState = ActionState.Idle,
                     )
                 }
@@ -217,6 +231,7 @@ class PlaylistListViewModel(
                 if (type == PlaylistType.M3U_URL) {
                     stateInternal.update {
                         it.copy(
+                            m3uUrlProgress = null,
                             saveActionState = ActionState.Failed(
                                 Error(
                                     message,
@@ -365,6 +380,7 @@ data class PlaylistListUiState(
     val saveActionState: ActionState = ActionState.Idle,
     val creationDialog: PlaylistCreationDialog = PlaylistCreationDialog.NONE,
     val importedM3U: ImportedM3U? = null,
+    val m3uUrlProgress: M3UUrlProgress? = null,
     val playlistVideos: List<Video> = emptyList(),
     val showRenameDialogFor: PlaylistSummary? = null,
     val showDeleteDialogFor: PlaylistSummary? = null,

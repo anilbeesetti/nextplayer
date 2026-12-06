@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
+import dev.anilbeesetti.nextplayer.core.data.playlist.M3UUrlProgress
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.model.Video
@@ -153,6 +154,7 @@ class PlaylistListScreenTest {
                         playlistsDataState = DataState.Success(value = emptyList()),
                         creationDialog = PlaylistCreationDialog.M3U_URL,
                         saveActionState = ActionState.Running,
+                        m3uUrlProgress = M3UUrlProgress.Downloading(42),
                     ),
                     onAction = actions::add,
                 )
@@ -161,9 +163,9 @@ class PlaylistListScreenTest {
 
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
             .assertIsDisplayed()
-        composeRule.onNodeWithText(
-            text = "Fetching the playlist and reading its video entries…",
-        ).assertIsDisplayed()
+        composeRule.onNodeWithText("New M3U playlist").assertIsDisplayed()
+        composeRule.onNodeWithText("Downloading playlist…").assertIsDisplayed()
+        composeRule.onNodeWithText("42%").assertIsDisplayed()
         composeRule.onAllNodesWithText("Load").assertCountEquals(0)
         composeRule.onNodeWithText("Cancel").performClick()
         assertEquals(

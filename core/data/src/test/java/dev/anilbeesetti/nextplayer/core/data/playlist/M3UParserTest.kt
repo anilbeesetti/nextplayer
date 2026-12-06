@@ -277,15 +277,44 @@ class M3UParserTest {
             val body = "https://media.example/live".encodeToByteArray()
             exchange.sendResponseHeaders(
                 200,
-                body.size.toLong(),
+                if (exchange.requestURI.query == "chunked") 0 else body.size.toLong(),
             )
             exchange.responseBody.use { it.write(body) }
         }
         server.start()
         try {
+            val url = "http://127.0.0.1:${server.address.port}/My_List.m3u"
+            val progress = mutableListOf<M3UUrlProgress>()
             val result = runBlocking {
-                parser.parseUrl(url = "http://127.0.0.1:${server.address.port}/My_List.m3u")
+                parser.parseUrl(
+                    url = url,
+                    onProgress = progress::add,
+                )
             }.getOrThrow()
+            assertEquals(
+                listOf(
+                    M3UUrlProgress.Connecting,
+                    M3UUrlProgress.Downloading(0),
+                    M3UUrlProgress.Downloading(100),
+                    M3UUrlProgress.ReadingEntries,
+                ),
+                progress,
+            )
+            progress.clear()
+            runBlocking {
+                parser.parseUrl(
+                    url = "$url?chunked",
+                    onProgress = progress::add,
+                )
+            }.getOrThrow()
+            assertEquals(
+                listOf(
+                    M3UUrlProgress.Connecting,
+                    M3UUrlProgress.Downloading(null),
+                    M3UUrlProgress.ReadingEntries,
+                ),
+                progress,
+            )
 
             assertEquals(
                 "My List",

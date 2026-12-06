@@ -7,7 +7,9 @@ import android.provider.OpenableColumns
 import dev.anilbeesetti.nextplayer.core.common.di.DiQualifiers
 import dev.anilbeesetti.nextplayer.core.model.M3UPlaylist
 import dev.anilbeesetti.nextplayer.core.model.M3UPlaylistItem
+import java.io.FilterInputStream
 import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
@@ -15,6 +17,8 @@ import java.net.URLDecoder
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.koin.core.annotation.Factory
 import org.koin.core.annotation.Named
@@ -34,13 +38,22 @@ private data class PendingEntryMetadata(
     val groupTitle: String? = null,
 )
 
+sealed interface M3UUrlProgress {
+    data object Connecting : M3UUrlProgress
+    data class Downloading(val percent: Int?) : M3UUrlProgress
+    data object ReadingEntries : M3UUrlProgress
+}
+
 @Factory
 class M3UParser(
     private val context: Context,
     @Named(DiQualifiers.IO_DISPATCHER)
     private val ioDispatcher: CoroutineDispatcher,
 ) {
-    suspend fun parseUrl(url: String): Result<M3UPlaylist> = withContext(context = ioDispatcher) {
+    suspend fun parseUrl(
+        url: String,
+        onProgress: ((M3UUrlProgress) -> Unit)? = null,
+    ): Result<M3UPlaylist> = withContext(context = ioDispatcher) {
         resultCatching {
             val sourceUri = URI(url).takeIf { it.isValidNetworkUri(schemes = HTTP_SCHEMES) }
                 ?: throw IllegalArgumentException("M3U URL must use HTTP or HTTPS")
@@ -49,14 +62,28 @@ class M3UParser(
                 connection.connectTimeout = NETWORK_TIMEOUT_MILLIS
                 connection.readTimeout = NETWORK_TIMEOUT_MILLIS
                 connection.instanceFollowRedirects = true
+                onProgress?.invoke(M3UUrlProgress.Connecting)
                 val status = connection.responseCode
                 if (status !in 200..299) {
                     throw IOException("HTTP $status while reading M3U playlist")
                 }
                 val finalUri = connection.url.toURI()
-                val content = connection.inputStream.bufferedReader(Charsets.UTF_8).use {
-                    it.readText()
+                val input = connection.inputStream
+                val trackedInput = if (onProgress != null) {
+                    ensureActive()
+                    val length = connection.getHeaderField("Content-Length")?.toLongOrNull()
+                        ?.takeIf { it > 0 && connection.contentEncoding == null }
+                    val initialPercent = if (length == null) null else 0
+                    onProgress(M3UUrlProgress.Downloading(initialPercent))
+                    input.withDownloadProgress(length) { percent ->
+                        onProgress(M3UUrlProgress.Downloading(percent))
+                    }
+                } else {
+                    input
                 }
+                val content = trackedInput.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                ensureActive()
+                onProgress?.invoke(M3UUrlProgress.ReadingEntries)
                 parseContent(
                     content = content,
                     source = M3USource.Remote(
@@ -182,6 +209,36 @@ class M3UParser(
             "http",
             "https",
         )
+    }
+}
+
+private suspend fun InputStream.withDownloadProgress(
+    contentLength: Long?,
+    onProgress: (Int) -> Unit,
+): InputStream {
+    val context = currentCoroutineContext()
+    return object : FilterInputStream(this) {
+        private var bytesRead = 0L
+        private var lastPercent = 0
+
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+            context.ensureActive()
+            val count = super.read(
+                buffer,
+                offset,
+                length,
+            )
+            context.ensureActive()
+            if (count > 0 && contentLength != null) {
+                bytesRead += count
+                val percent = (bytesRead.toDouble() / contentLength * 100).toInt().coerceAtMost(100)
+                if (percent != lastPercent) {
+                    lastPercent = percent
+                    onProgress(percent)
+                }
+            }
+            return count
+        }
     }
 }
 

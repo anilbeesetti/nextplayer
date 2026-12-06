@@ -26,6 +26,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -55,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.anilbeesetti.nextplayer.core.data.playlist.M3UUrlProgress
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -269,6 +271,7 @@ internal fun PlaylistListScreenContent(
 
         PlaylistCreationDialog.M3U_URL -> M3UUrlDialog(
             isSaving = state.saveActionState.isRunning,
+            progress = state.m3uUrlProgress,
             error = state.saveActionState.errorMessage,
             onDismissRequest = { onAction(PlaylistUiAction.DismissCreation) },
             onConfirm = { onAction(PlaylistUiAction.LoadM3UUrl(url = it)) },
@@ -413,6 +416,7 @@ private fun CreationChoice(
 @Composable
 private fun M3UUrlDialog(
     isSaving: Boolean,
+    progress: M3UUrlProgress?,
     error: String?,
     onDismissRequest: () -> Unit,
     onConfirm: (String) -> Unit,
@@ -424,11 +428,11 @@ private fun M3UUrlDialog(
     val actionShapes = ButtonDefaults.shapes()
 
     PlaylistDialog(
-        title = stringResource(R.string.add_m3u_url_playlist),
+        title = stringResource(R.string.new_m3u_playlist),
         onDismissRequest = onDismissRequest,
     ) {
         if (isSaving) {
-            M3ULoadingStatus(text = stringResource(R.string.playlist_reading_m3u_url))
+            M3UUrlLoadingStatus(progress)
         } else {
             NextOutlinedTextField(
                 value = url,
@@ -467,6 +471,47 @@ private fun M3UUrlDialog(
                     shapes = actionShapes,
                     modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
                 ) { Text(text = stringResource(R.string.playlist_load)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun M3UUrlLoadingStatus(progress: M3UUrlProgress?) {
+    val percent = (progress as? M3UUrlProgress.Downloading)?.percent
+    val status = when (progress) {
+        null, M3UUrlProgress.Connecting -> R.string.playlist_connecting_m3u_url
+        is M3UUrlProgress.Downloading -> R.string.playlist_downloading_m3u_url
+        M3UUrlProgress.ReadingEntries -> R.string.playlist_reading_m3u_url
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (percent != null) {
+            LinearProgressIndicator(
+                progress = { percent / 100f },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(status),
+                modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (percent != null) {
+                Text(
+                    text = stringResource(
+                        R.string.playlist_download_percent,
+                        percent,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
