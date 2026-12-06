@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.core.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -46,16 +47,73 @@ fun CreatePlaylistDialog(
     var name by rememberSaveable { mutableStateOf("") }
     val trimmedName = name.trim()
     val canSubmit = canCreate && !isSaving && trimmedName.isNotEmpty()
+    val fieldShape = RoundedCornerShape(16.dp)
+
+    PlaylistDialog(
+        title = title,
+        onDismissRequest = { if (!isSaving) onDismissRequest() },
+    ) {
+        NextOutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(text = stringResource(R.string.playlist_name)) },
+            enabled = !isSaving,
+            shape = fieldShape,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences,
+                imeAction = ImeAction.Done,
+            ),
+            keyboardActions = KeyboardActions(
+                onDone = { if (canSubmit) onCreate(trimmedName) },
+            ),
+            isError = error != null,
+            supportingText = error?.let { message -> { Text(text = message) } },
+        )
+        if (isSaving) {
+            Text(
+                text = stringResource(R.string.saving_playlist),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            TextButton(
+                onClick = onDismissRequest,
+                enabled = !isSaving,
+                modifier = Modifier.weight(1f).tvFocusRing(),
+            ) {
+                Text(text = stringResource(R.string.cancel))
+            }
+            Button(
+                onClick = { onCreate(trimmedName) },
+                enabled = canSubmit,
+                modifier = Modifier.weight(1f).tvFocusRing(),
+            ) {
+                Text(text = stringResource(R.string.create))
+            }
+        }
+    }
+}
+
+@Composable
+fun PlaylistDialog(
+    title: String,
+    onDismissRequest: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val titleColor = if (containerColor.luminance() > 0.5f) {
         Color.Black
     } else {
         MaterialTheme.colorScheme.onSurface
     }
-    val fieldShape = RoundedCornerShape(16.dp)
 
     Dialog(
-        onDismissRequest = { if (!isSaving) onDismissRequest() },
+        onDismissRequest = onDismissRequest,
         properties = NextDialogDefaults.dialogProperties,
     ) {
         Surface(
@@ -79,49 +137,7 @@ fun CreatePlaylistDialog(
                     fontWeight = FontWeight.Bold,
                     color = titleColor,
                 )
-                NextOutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(text = stringResource(R.string.playlist_name)) },
-                    enabled = !isSaving,
-                    shape = fieldShape,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Sentences,
-                        imeAction = ImeAction.Done,
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onDone = { if (canSubmit) onCreate(trimmedName) },
-                    ),
-                    isError = error != null,
-                    supportingText = error?.let { message -> { Text(text = message) } },
-                )
-                if (isSaving) {
-                    Text(
-                        text = stringResource(R.string.saving_playlist),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    TextButton(
-                        onClick = onDismissRequest,
-                        enabled = !isSaving,
-                        modifier = Modifier.weight(1f).tvFocusRing(),
-                    ) {
-                        Text(text = stringResource(R.string.cancel))
-                    }
-                    Button(
-                        onClick = { onCreate(trimmedName) },
-                        enabled = canSubmit,
-                        modifier = Modifier.weight(1f).tvFocusRing(),
-                    ) {
-                        Text(text = stringResource(R.string.create))
-                    }
-                }
+                content()
             }
         }
     }
