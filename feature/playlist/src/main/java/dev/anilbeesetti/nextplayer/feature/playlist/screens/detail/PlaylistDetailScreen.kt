@@ -181,10 +181,7 @@ internal fun PlaylistDetailScreenContent(
     val listState = rememberLazyListState()
     val showOverview = playlist != null &&
         !isTv && !state.isAddingVideos && !isReordering && !isRemoving
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(
-        snapAnimationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-        flingAnimationSpec = null,
-    )
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val exitEditing: () -> Unit = {
         if (isRemoving) {
             isRemoving = false
