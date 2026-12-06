@@ -115,10 +115,10 @@ class ControlsTopViewTest {
     }
 
     @Test
-    @Config(qualifiers = "w411dp-h915dp-port")
+    @Config(qualifiers = "w420dp-h915dp-port")
     fun portraitMoreShowsOnlyActionsThatDidNotFitInTopBar() {
         var showMore by mutableStateOf(false)
-        var width by mutableStateOf(411.dp)
+        var width by mutableStateOf(420.dp)
         composeRule.setContent {
             NextPlayerTheme {
                 BoxWithConstraints(modifier = Modifier.requiredWidth(width)) {

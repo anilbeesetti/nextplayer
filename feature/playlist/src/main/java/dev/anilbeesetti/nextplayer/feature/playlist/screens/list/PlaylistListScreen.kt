@@ -15,20 +15,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,8 +48,10 @@ import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelFab
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.NextMoreButton
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
+import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabKey
@@ -316,16 +313,10 @@ private fun CreationChoice(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     onClick: () -> Unit,
 ) {
-    DropdownMenuItem(
-        text = { Text(text = label) },
-        leadingIcon = {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-            )
-        },
+    NextOverflowMenuItem(
+        label = label,
+        icon = icon,
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
     )
 }
 
@@ -497,69 +488,35 @@ private fun PlaylistRow(
         },
         trailingContent = {
             Box {
-                FilledIconButton(
+                NextMoreButton(
+                    contentDescription = stringResource(R.string.playlist_actions),
                     onClick = { menuExpanded = true },
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .size(36.dp)
-                        .padding(end = 4.dp)
-                        .tvFocusRing(),
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
-                ) {
-                    Icon(
-                        imageVector = NextIcons.MoreVert,
-                        contentDescription = stringResource(R.string.playlist_actions),
-                    )
-                }
+                )
                 NextOverflowMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
                 ) {
                     onAddToHomeScreen?.let { addShortcut ->
-                        DropdownMenuItem(
-                            shape = CircleShape,
-                            text = { Text(text = stringResource(R.string.add_to_home_screen)) },
-                            leadingIcon = {
-                                Icon(
-                                    NextIcons.Home,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            },
+                        NextOverflowMenuItem(
+                            label = stringResource(R.string.add_to_home_screen),
+                            icon = NextIcons.Home,
                             onClick = {
                                 menuExpanded = false
                                 addShortcut()
                             },
                         )
                     }
-                    DropdownMenuItem(
-                        shape = CircleShape,
-                        text = { Text(text = stringResource(R.string.rename_playlist)) },
-                        leadingIcon = {
-                            Icon(
-                                NextIcons.Edit,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        },
+                    NextOverflowMenuItem(
+                        label = stringResource(R.string.rename_playlist),
+                        icon = NextIcons.Edit,
                         onClick = {
                             menuExpanded = false
                             onRename()
                         },
                     )
-                    DropdownMenuItem(
-                        shape = CircleShape,
-                        text = { Text(text = stringResource(R.string.delete)) },
-                        leadingIcon = {
-                            Icon(
-                                NextIcons.Delete,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        },
+                    NextOverflowMenuItem(
+                        label = stringResource(R.string.delete),
+                        icon = NextIcons.Delete,
                         onClick = {
                             menuExpanded = false
                             onDelete()

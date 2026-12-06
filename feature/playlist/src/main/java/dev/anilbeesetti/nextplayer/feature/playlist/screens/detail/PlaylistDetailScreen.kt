@@ -22,8 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButton
@@ -77,7 +75,10 @@ import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.NextMoreButton
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
+import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
+import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
@@ -682,33 +683,23 @@ private fun PlaylistVideoRow(
             ) {
                 if (!isReordering && isEditable) {
                     Box {
-                        IconButton(
+                        NextMoreButton(
+                            contentDescription = stringResource(R.string.playlist_actions),
                             onClick = { menuExpanded = true },
                             enabled = actionsEnabled,
                             modifier = Modifier
                                 .focusRequester(focusRequester = overflowFocusRequester)
                                 .focusProperties {
                                     if (isTv) left = rowFocusRequester
-                                }
-                                .tvFocusRing(),
-                        ) {
-                            Icon(
-                                imageVector = NextIcons.MoreVert,
-                                contentDescription = stringResource(R.string.playlist_actions),
-                            )
-                        }
-                        DropdownMenu(
+                                },
+                        )
+                        NextOverflowMenu(
                             expanded = menuExpanded,
                             onDismissRequest = { menuExpanded = false },
                         ) {
-                            DropdownMenuItem(
-                                text = { Text(text = stringResource(R.string.remove)) },
-                                leadingIcon = {
-                                    Icon(
-                                        NextIcons.Delete,
-                                        contentDescription = null,
-                                    )
-                                },
+                            NextOverflowMenuItem(
+                                label = stringResource(R.string.remove),
+                                icon = NextIcons.Delete,
                                 onClick = {
                                     menuExpanded = false
                                     onRemove()

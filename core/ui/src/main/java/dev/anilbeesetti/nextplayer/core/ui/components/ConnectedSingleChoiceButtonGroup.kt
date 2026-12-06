@@ -5,15 +5,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonColors
 import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -27,6 +31,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun <T> ConnectedSingleChoiceButtonGroup(
@@ -53,6 +58,15 @@ fun <T> ConnectedSingleChoiceButtonGroup(
             ButtonGroupDefaults.OverflowIndicator(
                 menuState = it,
                 enabled = enabled,
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .size(36.dp)
+                    .padding(end = 4.dp)
+                    .tvFocusRing(),
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ),
             )
         },
         modifier = Modifier
@@ -121,8 +135,9 @@ fun <T> ConnectedSingleChoiceButtonGroup(
                     }
                 },
                 menuContent = { menu ->
-                    DropdownMenuItem(
-                        text = { Text(optionLabel) },
+                    NextOverflowMenuItem(
+                        label = optionLabel,
+                        icon = icon?.invoke(option),
                         enabled = enabled,
                         onClick = {
                             onSelect(option)

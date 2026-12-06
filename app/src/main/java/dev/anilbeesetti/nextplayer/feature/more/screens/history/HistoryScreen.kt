@@ -12,11 +12,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -35,6 +32,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.NextMoreButton
+import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
+import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.WatchHistoryConfirmationDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
@@ -120,39 +120,32 @@ internal fun HistoryScreenContent(state: HistoryUiState, onAction: (HistoryActio
                         ) { Text(text = stringResource(R.string.remove_from_history)) }
                     } else {
                         Box {
-                            IconButton(
+                            NextMoreButton(
+                                contentDescription = stringResource(R.string.menu),
                                 onClick = { menuExpanded = true },
-                                modifier = Modifier.tvFocusRing(),
-                            ) {
-                                Icon(
-                                    imageVector = NextIcons.MoreVert,
-                                    contentDescription = stringResource(R.string.menu),
-                                )
-                            }
-                            DropdownMenu(
+                            )
+                            NextOverflowMenu(
                                 expanded = menuExpanded,
                                 onDismissRequest = { menuExpanded = false },
                             ) {
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = stringResource(
-                                                id = if (state.preferences.isHistoryPaused) {
-                                                    R.string.turn_on_watch_history
-                                                } else {
-                                                    R.string.turn_off_watch_history
-                                                },
-                                            ),
-                                        )
-                                    },
+                                NextOverflowMenuItem(
+                                    label = stringResource(
+                                        id = if (state.preferences.isHistoryPaused) {
+                                            R.string.turn_on_watch_history
+                                        } else {
+                                            R.string.turn_off_watch_history
+                                        },
+                                    ),
+                                    icon = NextIcons.History,
                                     onClick = {
                                         menuExpanded = false
                                         enableHistoryConfirmation =
                                             state.preferences.isHistoryPaused
                                     },
                                 )
-                                DropdownMenuItem(
-                                    text = { Text(text = stringResource(R.string.clear_history)) },
+                                NextOverflowMenuItem(
+                                    label = stringResource(R.string.clear_history),
+                                    icon = NextIcons.DeleteSweep,
                                     enabled = state.history.result.orEmpty().isNotEmpty(),
                                     onClick = {
                                         menuExpanded = false
