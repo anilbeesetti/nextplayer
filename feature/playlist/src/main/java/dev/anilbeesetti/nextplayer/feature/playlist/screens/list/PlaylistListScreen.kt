@@ -17,14 +17,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -513,51 +515,56 @@ private fun PlaylistRow(
                         contentDescription = stringResource(R.string.playlist_actions),
                     )
                 }
-                DropdownMenu(
+                DropdownMenuPopup(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
                 ) {
-                    onAddToHomeScreen?.let { addShortcut ->
+                    DropdownMenuGroup(shapes = MenuDefaults.groupShapes()) {
+                        onAddToHomeScreen?.let { addShortcut ->
+                            DropdownMenuItem(
+                                shape = MaterialTheme.shapes.medium,
+                                text = { Text(text = stringResource(R.string.add_to_home_screen)) },
+                                leadingIcon = {
+                                    Icon(
+                                        NextIcons.Home,
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = {
+                                    menuExpanded = false
+                                    addShortcut()
+                                },
+                            )
+                        }
                         DropdownMenuItem(
-                            text = { Text(text = stringResource(R.string.add_to_home_screen)) },
+                            shape = MaterialTheme.shapes.medium,
+                            text = { Text(text = stringResource(R.string.rename_playlist)) },
                             leadingIcon = {
                                 Icon(
-                                    NextIcons.Home,
+                                    NextIcons.Edit,
                                     contentDescription = null,
                                 )
                             },
                             onClick = {
                                 menuExpanded = false
-                                addShortcut()
+                                onRename()
+                            },
+                        )
+                        DropdownMenuItem(
+                            shape = MaterialTheme.shapes.medium,
+                            text = { Text(text = stringResource(R.string.delete)) },
+                            leadingIcon = {
+                                Icon(
+                                    NextIcons.Delete,
+                                    contentDescription = null,
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                onDelete()
                             },
                         )
                     }
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(R.string.rename_playlist)) },
-                        leadingIcon = {
-                            Icon(
-                                NextIcons.Edit,
-                                contentDescription = null,
-                            )
-                        },
-                        onClick = {
-                            menuExpanded = false
-                            onRename()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(R.string.delete)) },
-                        leadingIcon = {
-                            Icon(
-                                NextIcons.Delete,
-                                contentDescription = null,
-                            )
-                        },
-                        onClick = {
-                            menuExpanded = false
-                            onDelete()
-                        },
-                    )
                 }
             }
         },
