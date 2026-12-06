@@ -1,32 +1,43 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistIcon
@@ -43,67 +54,158 @@ internal fun PlaylistIconOptions(
 ) {
     val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ArtworkOptions(
-            title = stringResource(R.string.playlist_icon_color),
-            options = PlaylistIconColor.entries,
-            selected = artwork.color,
-            enabled = enabled,
-            label = { stringResource(it.labelRes) },
-            onSelect = { onChange(artwork.copy(color = it)) },
-        ) { color, shape ->
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .background(
-                        color.background(colors),
-                        shape,
-                    )
-                    .border(
-                        1.dp,
-                        colors.outlineVariant,
-                        shape,
-                    ),
-            )
-        }
-        ArtworkOptions(
-            title = stringResource(R.string.playlist_icon_symbol),
-            options = PlaylistIcon.entries,
-            selected = artwork.icon,
-            enabled = enabled,
-            label = { stringResource(it.labelRes) },
-            onSelect = { onChange(artwork.copy(icon = it)) },
-        ) { icon, _ ->
-            Icon(
-                imageVector = icon.imageVector,
-                contentDescription = null,
-                tint = if (icon == artwork.icon) colors.onPrimaryContainer else colors.onSurface,
-            )
-        }
-        ArtworkOptions(
-            title = stringResource(R.string.playlist_icon_shape),
-            options = PlaylistIconShape.entries,
-            selected = artwork.shape,
-            enabled = enabled,
-            label = { stringResource(it.labelRes) },
-            onSelect = { onChange(artwork.copy(shape = it)) },
-        ) { shape, _ ->
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .background(
-                        color = if (shape ==
-                            artwork.shape
-                        ) {
-                            colors.primary
-                        } else {
-                            colors.onSurfaceVariant
-                        },
-                        shape = PlaylistArtwork.Icon(
-                            icon = artwork.icon,
+        ArtworkOptionTitle(stringResource(R.string.playlist_icon_color))
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            PlaylistIconColor.entries.forEach { color ->
+                val selected = color == artwork.color
+                val swatch = color.background(colors)
+                val radius by animateDpAsState(
+                    targetValue = if (selected) 12.dp else 24.dp,
+                    label = "Swatch corners",
+                )
+                val size by animateDpAsState(
+                    targetValue = if (selected) 42.dp else 48.dp,
+                    label = "Swatch size",
+                )
+                val shape = RoundedCornerShape(radius)
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(shape)
+                        .background(if (selected) swatch else Color.Transparent)
+                        .artworkChoice(
+                            selected = selected,
+                            enabled = enabled,
+                            label = stringResource(color.labelRes),
                             shape = shape,
-                        ).coverShape(),
-                    ),
-            )
+                            onClick = { onChange(artwork.copy(color = color)) },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(size)
+                            .background(
+                                color = swatch,
+                                shape = RoundedCornerShape(if (selected) 8.dp else radius),
+                            ),
+                    )
+                }
+            }
+        }
+        ArtworkOptionTitle(stringResource(R.string.playlist_icon_symbol))
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            PlaylistIcon.entries.forEach { icon ->
+                val selected = icon == artwork.icon
+                val backgroundColor =
+                    if (selected) colors.primaryContainer else colors.surfaceContainer
+                val background by animateColorAsState(
+                    targetValue = backgroundColor,
+                    label = "Symbol background",
+                )
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(CircleShape)
+                        .background(background)
+                        .artworkChoice(
+                            selected = selected,
+                            enabled = enabled,
+                            label = stringResource(icon.labelRes),
+                            shape = CircleShape,
+                            onClick = { onChange(artwork.copy(icon = icon)) },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = icon.imageVector,
+                        contentDescription = null,
+                        tint = if (selected) colors.onPrimaryContainer else colors.onSurface,
+                    )
+                }
+            }
+        }
+        ArtworkOptionTitle(stringResource(R.string.playlist_icon_shape))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .selectableGroup()
+                .padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            PlaylistIconShape.entries.forEach { option ->
+                val selected = option == artwork.shape
+                val rotation = if (option == PlaylistIconShape.ROTATED_PILL) 45f else 0f
+                val radius by animateDpAsState(
+                    targetValue = if (selected) 12.dp else 24.dp,
+                    label = "Shape tile corners",
+                )
+                val tileShape = RoundedCornerShape(radius)
+                val silhouette = when (option) {
+                    PlaylistIconShape.CIRCLE -> CircleShape
+
+                    PlaylistIconShape.ROUNDED_RECTANGLE ->
+                        PlaylistArtwork.Icon(
+                            icon = artwork.icon,
+                            shape = option,
+                            cornerRadius = 43.2f,
+                        ).coverShape()
+
+                    PlaylistIconShape.ROTATED_PILL -> GenericShape { size, _ ->
+                        addRoundRect(
+                            RoundRect(
+                                left = size.width * 0.125f,
+                                top = 0f,
+                                right = size.width * 0.875f,
+                                bottom = size.height,
+                                cornerRadius = CornerRadius(size.width * 0.375f),
+                            ),
+                        )
+                    }
+
+                    PlaylistIconShape.STAR ->
+                        PlaylistArtwork.Icon(
+                            icon = artwork.icon,
+                            shape = option,
+                            starScale = 1.45f,
+                        ).coverShape()
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(tileShape)
+                        .background(
+                            if (selected) colors.primaryContainer else colors.surfaceContainer,
+                        )
+                        .artworkChoice(
+                            selected = selected,
+                            enabled = enabled,
+                            label = stringResource(option.labelRes),
+                            shape = tileShape,
+                            onClick = { onChange(artwork.copy(shape = option)) },
+                        )
+                        .padding(12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(50.dp)
+                            .graphicsLayer(rotationZ = rotation)
+                            .background(
+                                color = if (selected) colors.primary else colors.onSurfaceVariant,
+                                shape = silhouette,
+                            ),
+                    )
+                }
+            }
         }
 
         when (artwork.shape) {
@@ -168,62 +270,29 @@ internal fun PlaylistIconOptions(
 }
 
 @Composable
-private fun <T> ArtworkOptions(
-    title: String,
-    options: List<T>,
-    selected: T,
-    enabled: Boolean,
-    label: @Composable (T) -> String,
-    onSelect: (T) -> Unit,
-    content: @Composable (T, Shape) -> Unit,
-) {
+private fun ArtworkOptionTitle(title: String) {
     Text(
         text = title,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    FlowRow(
-        modifier = Modifier.fillMaxWidth().selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        options.forEach { option ->
-            val checked = option == selected
-            val rounded by animateDpAsState(
-                targetValue = if (checked) 12.dp else 26.dp,
-                label = "Artwork option corners",
-            )
-            val shape = RoundedCornerShape(rounded)
-            val description = label(option)
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(shape)
-                    .background(
-                        if (checked) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHigh
-                        },
-                    )
-                    .tvFocusRing(shape = shape)
-                    .selectable(
-                        selected = checked,
-                        enabled = enabled,
-                        role = Role.RadioButton,
-                        onClick = { onSelect(option) },
-                    )
-                    .semantics { contentDescription = description },
-                contentAlignment = Alignment.Center,
-            ) {
-                content(
-                    option,
-                    shape,
-                )
-            }
-        }
-    }
 }
+
+@Composable
+private fun Modifier.artworkChoice(
+    selected: Boolean,
+    enabled: Boolean,
+    label: String,
+    shape: Shape,
+    onClick: () -> Unit,
+): Modifier = tvFocusRing(shape = shape)
+    .selectable(
+        selected = selected,
+        enabled = enabled,
+        role = Role.RadioButton,
+        onClick = onClick,
+    )
+    .semantics { contentDescription = label }
 
 @Composable
 private fun ArtworkSlider(
@@ -235,28 +304,37 @@ private fun ArtworkSlider(
     display: (Float) -> String,
     steps: Int = 0,
 ) {
-    Column {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                text = display(value),
-                style = MaterialTheme.typography.bodyMedium,
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = display(value),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            Slider(
+                value = value,
+                onValueChange = onChange,
+                valueRange = range,
+                enabled = enabled,
+                steps = steps,
+                modifier = Modifier.semantics { contentDescription = title },
             )
         }
-        Slider(
-            value = value,
-            onValueChange = onChange,
-            valueRange = range,
-            enabled = enabled,
-            steps = steps,
-            modifier = Modifier.semantics { contentDescription = title },
-        )
     }
 }
 
