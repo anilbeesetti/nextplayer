@@ -43,8 +43,8 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.Playlist
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
+import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
-import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistEditorScreen
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
@@ -193,7 +193,7 @@ internal fun PlaylistManagementConfirmation(
             },
         )
 
-        PlaylistManagementDialog.Delete -> PlaylistDialog(
+        PlaylistManagementDialog.Delete -> ExpressiveDialog(
             title = stringResource(R.string.delete_playlist),
             onDismissRequest = dismiss,
         ) {

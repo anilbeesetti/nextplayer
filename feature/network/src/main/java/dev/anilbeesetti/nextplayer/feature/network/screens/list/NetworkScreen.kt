@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,9 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -38,6 +41,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -48,6 +52,7 @@ import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
 import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelFab
+import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
@@ -75,6 +80,7 @@ fun NetworkScreen(viewModel: NetworkViewModel) {
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkAction) -> Unit) {
     var connectionToDelete by remember { mutableStateOf<NetworkConnection?>(value = null) }
@@ -157,37 +163,45 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
     }
 
     if (showStreamDialog) {
-        NextDialog(
+        val fieldShape = MaterialTheme.shapes.large
+        val actionShapes = ButtonDefaults.shapes()
+        ExpressiveDialog(
+            title = stringResource(R.string.network_stream),
             onDismissRequest = { showStreamDialog = false },
-            title = { Text(text = stringResource(R.string.network_stream)) },
-            content = {
-                NextOutlinedTextField(
-                    value = streamUrl,
-                    onValueChange = { streamUrl = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(text = stringResource(R.string.enter_a_network_url)) },
-                    placeholder = { Text(text = stringResource(R.string.example_url)) },
-                    singleLine = true,
-                )
-            },
-            confirmButton = {
+        ) {
+            NextOutlinedTextField(
+                value = streamUrl,
+                onValueChange = { streamUrl = it },
+                modifier = Modifier.fillMaxWidth().tvFocusRing(shape = fieldShape),
+                label = { Text(text = stringResource(R.string.enter_a_network_url)) },
+                placeholder = { Text(text = stringResource(R.string.example_url)) },
+                singleLine = true,
+                shape = fieldShape,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(
+                    space = 8.dp,
+                    alignment = Alignment.End,
+                ),
+            ) {
+                FilledTonalButton(
+                    onClick = { showStreamDialog = false },
+                    shapes = actionShapes,
+                    modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
+                ) { Text(text = stringResource(R.string.cancel)) }
                 Button(
                     onClick = {
                         showStreamDialog = false
                         onAction(NetworkAction.OpenStream(trimmedStreamUrl.toUri()))
                     },
                     enabled = trimmedStreamUrl.isNotEmpty(),
-                    modifier = Modifier.tvFocusRing(),
-                ) {
-                    Text(text = stringResource(R.string.open_network_stream))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showStreamDialog = false }) {
-                    Text(text = stringResource(R.string.cancel))
-                }
-            },
-        )
+                    shapes = actionShapes,
+                    modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
+                ) { Text(text = stringResource(R.string.open_network_stream)) }
+            }
+        }
     }
 
     connectionToDelete?.let { connection ->

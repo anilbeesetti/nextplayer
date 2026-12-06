@@ -61,6 +61,7 @@ import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelFab
+import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
@@ -68,7 +69,6 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
-import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistEditorScreen
 import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabKey
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
@@ -208,7 +208,7 @@ internal fun PlaylistListScreenContent(
             },
         )
 
-        PlaylistCreationDialog.M3U_FILE_LOADING -> PlaylistDialog(
+        PlaylistCreationDialog.M3U_FILE_LOADING -> ExpressiveDialog(
             title = stringResource(R.string.playlist_loading_m3u),
             onDismissRequest = { onAction(PlaylistUiAction.DismissCreation) },
         ) {
@@ -256,7 +256,7 @@ private fun CreationChooserDialog(
     onCreateFile: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    PlaylistDialog(
+    ExpressiveDialog(
         title = stringResource(R.string.choose_playlist_type),
         onDismissRequest = onDismissRequest,
     ) {
@@ -350,7 +350,7 @@ private fun M3UUrlDialog(
     val fieldShape = MaterialTheme.shapes.large
     val actionShapes = ButtonDefaults.shapes()
 
-    PlaylistDialog(
+    ExpressiveDialog(
         title = stringResource(R.string.new_m3u_playlist),
         onDismissRequest = onDismissRequest,
     ) {

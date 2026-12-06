@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer
 
+import android.content.pm.PackageManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -19,17 +20,34 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.rule.GrantPermissionRule
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
+import dev.anilbeesetti.nextplayer.core.common.storagePermission
 import dev.anilbeesetti.nextplayer.core.ui.R
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestRule
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class NetworkFabFocusTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val permissionRule = TestRule { base, description ->
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        if (context.checkSelfPermission(storagePermission) == PackageManager.PERMISSION_GRANTED) {
+            base
+        } else {
+            GrantPermissionRule.grant(storagePermission).apply(
+                base,
+                description,
+            )
+        }
+    }
+
+    @get:Rule(order = 1)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Before

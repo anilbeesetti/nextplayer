@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 
 @Composable
-fun PlaylistDialog(
+fun ExpressiveDialog(
     title: String,
     onDismissRequest: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
