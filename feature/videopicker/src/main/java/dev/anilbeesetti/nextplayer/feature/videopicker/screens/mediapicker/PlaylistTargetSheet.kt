@@ -211,10 +211,7 @@ internal fun PlaylistTargetSheet(
             state = listState,
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(
-                    weight = 1f,
-                    fill = false,
-                )
+                .weight(1f)
                 .tvListFocus(),
             contentPadding = PaddingValues(
                 start = 16.dp,
