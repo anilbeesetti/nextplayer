@@ -281,6 +281,7 @@ private fun NetworkListActions(
         contentAlignment = Alignment.CenterStart,
     ) {
         SplitButtonLayout(
+            spacing = 4.dp,
             leadingButton = {
                 SplitButtonDefaults.TonalLeadingButton(
                     onClick = onNew,

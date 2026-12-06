@@ -388,6 +388,7 @@ private fun MediaPickerListActions(
     ) {
         Box(modifier = Modifier.weight(1f)) {
             SplitButtonLayout(
+                spacing = 4.dp,
                 leadingButton = {
                     SplitButtonDefaults.TonalLeadingButton(
                         onClick = { onResume?.invoke() },
