@@ -3,7 +3,12 @@ package dev.anilbeesetti.nextplayer.core.ui.components
 import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.ImageDecoder
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Rect
+import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.util.Base64
@@ -43,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
@@ -211,10 +217,10 @@ internal fun PlaylistCollage(videoUris: List<String>, modifier: Modifier = Modif
     }
 }
 
-internal suspend fun loadPlaylistThumbnail(resolver: ContentResolver, uri: Uri): String =
+internal suspend fun loadPlaylistCover(resolver: ContentResolver, uri: Uri): Bitmap =
     withContext(Dispatchers.IO) {
         require(uri.scheme == ContentResolver.SCHEME_CONTENT)
-        val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             ImageDecoder.decodeBitmap(
                 ImageDecoder.createSource(
                     resolver,
@@ -226,7 +232,7 @@ internal suspend fun loadPlaylistThumbnail(resolver: ContentResolver, uri: Uri):
                     _,
                 ->
                 val scale = (
-                    ThumbnailSize.toFloat() / maxOf(
+                    CoverDecodeSize.toFloat() / maxOf(
                         info.size.width,
                         info.size.height,
                     )
@@ -238,47 +244,120 @@ internal suspend fun loadPlaylistThumbnail(resolver: ContentResolver, uri: Uri):
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             }
         } else {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            resolver.openInputStream(uri)?.use {
-                BitmapFactory.decodeStream(
-                    it,
-                    null,
-                    bounds,
-                )
-            }
-            val largestSide = maxOf(
-                bounds.outWidth,
-                bounds.outHeight,
+            decodeLegacyCover(
+                resolver,
+                uri,
             )
-            if (largestSide <= 0) throw IOException("Invalid playlist image")
-            val options = BitmapFactory.Options().apply {
-                inSampleSize = Integer.highestOneBit((largestSide / ThumbnailSize).coerceAtLeast(1))
-            }
-            resolver.openInputStream(uri)?.use {
-                BitmapFactory.decodeStream(
-                    it,
-                    null,
-                    options,
-                )
-            }
-                ?: throw IOException("Could not read playlist image")
         }
-        val largestSide = maxOf(
-            bitmap.width,
-            bitmap.height,
+    }
+
+private fun decodeLegacyCover(resolver: ContentResolver, uri: Uri): Bitmap {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    resolver.openInputStream(uri)?.use {
+        BitmapFactory.decodeStream(
+            it,
+            null,
+            bounds,
         )
-        val thumbnail = if (largestSide > ThumbnailSize) {
-            val scale = ThumbnailSize.toFloat() / largestSide
-            Bitmap.createScaledBitmap(
-                bitmap,
-                (bitmap.width * scale).toInt().coerceAtLeast(1),
-                (bitmap.height * scale).toInt().coerceAtLeast(1),
-                true,
-            )
-        } else {
-            bitmap
-        }
+    }
+    val largestSide = maxOf(
+        bounds.outWidth,
+        bounds.outHeight,
+    )
+    if (largestSide <= 0) throw IOException("Invalid playlist image")
+    val options = BitmapFactory.Options().apply {
+        inSampleSize = (Integer.highestOneBit((largestSide - 1) / CoverDecodeSize) * 2)
+            .coerceAtLeast(1)
+    }
+    val bitmap = resolver.openInputStream(uri)?.use {
+        BitmapFactory.decodeStream(
+            it,
+            null,
+            options,
+        )
+    } ?: throw IOException("Could not read playlist image")
+    val orientation = resolver.openInputStream(uri)?.use { stream ->
         try {
+            ExifInterface(stream).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL,
+            )
+        } catch (_: IOException) {
+            ExifInterface.ORIENTATION_NORMAL
+        }
+    }
+    val matrix = Matrix()
+    when (orientation) {
+        ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(
+            -1f,
+            1f,
+        )
+
+        ExifInterface.ORIENTATION_ROTATE_180 -> matrix.setRotate(180f)
+
+        ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.setScale(
+            1f,
+            -1f,
+        )
+
+        ExifInterface.ORIENTATION_TRANSPOSE -> {
+            matrix.setRotate(90f)
+            matrix.postScale(
+                -1f,
+                1f,
+            )
+        }
+
+        ExifInterface.ORIENTATION_ROTATE_90 -> matrix.setRotate(90f)
+
+        ExifInterface.ORIENTATION_TRANSVERSE -> {
+            matrix.setRotate(270f)
+            matrix.postScale(
+                -1f,
+                1f,
+            )
+        }
+
+        ExifInterface.ORIENTATION_ROTATE_270 -> matrix.setRotate(270f)
+    }
+    if (matrix.isIdentity) return bitmap
+    return Bitmap.createBitmap(
+        bitmap,
+        0,
+        0,
+        bitmap.width,
+        bitmap.height,
+        matrix,
+        true,
+    )
+        .also { if (it !== bitmap) bitmap.recycle() }
+}
+
+internal suspend fun encodePlaylistCover(bitmap: Bitmap, crop: IntRect): String =
+    withContext(Dispatchers.Default) {
+        val size = crop.width.coerceAtMost(256)
+        val thumbnail = Bitmap.createBitmap(
+            size,
+            size,
+            Bitmap.Config.ARGB_8888,
+        )
+        try {
+            Canvas(thumbnail).drawBitmap(
+                bitmap,
+                Rect(
+                    crop.left,
+                    crop.top,
+                    crop.right,
+                    crop.bottom,
+                ),
+                Rect(
+                    0,
+                    0,
+                    size,
+                    size,
+                ),
+                Paint(Paint.FILTER_BITMAP_FLAG),
+            )
             val output = ByteArrayOutputStream()
             if (!thumbnail.compress(
                     Bitmap.CompressFormat.JPEG,
@@ -293,9 +372,8 @@ internal suspend fun loadPlaylistThumbnail(resolver: ContentResolver, uri: Uri):
                 Base64.NO_WRAP,
             )
         } finally {
-            if (thumbnail !== bitmap) thumbnail.recycle()
-            bitmap.recycle()
+            thumbnail.recycle()
         }
     }
 
-private const val ThumbnailSize = 256
+private const val CoverDecodeSize = 1536

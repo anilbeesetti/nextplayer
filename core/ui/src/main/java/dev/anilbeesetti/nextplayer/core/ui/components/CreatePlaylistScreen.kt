@@ -1,11 +1,14 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
+import android.graphics.Bitmap
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +21,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -25,13 +30,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
@@ -62,7 +66,6 @@ import dev.anilbeesetti.nextplayer.core.model.PlaylistIconShape
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 
 @Composable
 fun CreatePlaylistScreen(
@@ -86,7 +89,9 @@ fun CreatePlaylistScreen(
         )
     }
     var imageFailed by rememberSaveable { mutableStateOf(false) }
-    var isReadingImage by remember { mutableStateOf(false) }
+    var pendingImage by rememberSaveable { mutableStateOf<String?>(null) }
+    var coverBitmap by remember(pendingImage) { mutableStateOf<Bitmap?>(null) }
+    val isReadingImage = pendingImage != null && coverBitmap == null
     val artwork = when (mode) {
         ArtworkMode.DEFAULT -> null
         ArtworkMode.IMAGE -> thumbnail?.let { PlaylistArtwork.Image(it) }
@@ -95,31 +100,36 @@ fun CreatePlaylistScreen(
     val canSubmit = canCreate && !isSaving && !isReadingImage &&
         name.isNotBlank() && (mode == ArtworkMode.DEFAULT || artwork != null)
     val resolver = LocalContext.current.contentResolver
-    val scope = rememberCoroutineScope()
     val imagePicker =
         rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
             if (uri != null) {
-                isReadingImage = true
                 imageFailed = false
-                scope.launch {
-                    try {
-                        thumbnail = loadPlaylistThumbnail(
-                            resolver = resolver,
-                            uri = uri,
-                        )
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (_: Exception) {
-                        imageFailed = true
-                    } finally {
-                        isReadingImage = false
-                    }
-                }
+                pendingImage = uri.toString()
             }
         }
+    LaunchedEffect(pendingImage) {
+        val uri = pendingImage ?: return@LaunchedEffect
+        try {
+            coverBitmap = loadPlaylistCover(
+                resolver,
+                Uri.parse(uri),
+            )
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            imageFailed = true
+            pendingImage = null
+        }
+    }
 
     Dialog(
-        onDismissRequest = { if (!isSaving) onDismissRequest() },
+        onDismissRequest = {
+            if (pendingImage != null) {
+                pendingImage = null
+            } else if (!isSaving) {
+                onDismissRequest()
+            }
+        },
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
             decorFitsSystemWindows = false,
@@ -138,6 +148,18 @@ fun CreatePlaylistScreen(
                     isAppearanceLightNavigationBars = lightBars
                 }
             }
+        }
+        val bitmap = coverBitmap
+        if (bitmap != null) {
+            EditPlaylistCover(
+                bitmap = bitmap,
+                onBack = { pendingImage = null },
+                onDone = {
+                    thumbnail = it
+                    pendingImage = null
+                },
+            )
+            return@Dialog
         }
         Scaffold(
             modifier = Modifier.fillMaxSize().imePadding(),
@@ -192,15 +214,7 @@ fun CreatePlaylistScreen(
                     } else {
                         MaterialTheme.colorScheme.surfaceContainerHigh
                     }
-                    val imageAction = stringResource(
-                        if (thumbnail ==
-                            null
-                        ) {
-                            R.string.playlist_choose_image
-                        } else {
-                            R.string.playlist_change_image
-                        },
-                    )
+                    val imageAction = stringResource(R.string.playlist_choose_image)
                     Surface(
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                         shape = previewShape,
@@ -211,7 +225,7 @@ fun CreatePlaylistScreen(
                                 .size(180.dp)
                                 .clip(previewShape)
                                 .then(
-                                    if (mode == ArtworkMode.IMAGE) {
+                                    if (mode == ArtworkMode.IMAGE && thumbnail == null) {
                                         Modifier
                                             .semantics { contentDescription = imageAction }
                                             .tvFocusRing(shape = previewShape)
@@ -258,6 +272,48 @@ fun CreatePlaylistScreen(
                                 ArtworkMode.ICON -> PlaylistIconArtwork(
                                     artwork = iconArtwork,
                                     modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                        }
+                    }
+                    if (mode == ArtworkMode.IMAGE && thumbnail != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            FilledTonalButton(
+                                onClick = { imagePicker.launch("image/*") },
+                                enabled = !isSaving && !isReadingImage,
+                                modifier = Modifier.weight(1f).tvFocusRing(),
+                            ) {
+                                Icon(
+                                    NextIcons.Image,
+                                    contentDescription = null,
+                                )
+                                Text(
+                                    text = stringResource(R.string.playlist_change_image),
+                                    modifier = Modifier.padding(start = 8.dp),
+                                )
+                            }
+                            Button(
+                                onClick = {
+                                    thumbnail = null
+                                    imageFailed = false
+                                },
+                                enabled = !isSaving && !isReadingImage,
+                                modifier = Modifier.weight(1f).tvFocusRing(),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                ),
+                            ) {
+                                Icon(
+                                    NextIcons.Delete,
+                                    contentDescription = null,
+                                )
+                                Text(
+                                    text = stringResource(R.string.remove),
+                                    modifier = Modifier.padding(start = 8.dp),
                                 )
                             }
                         }
@@ -311,20 +367,6 @@ fun CreatePlaylistScreen(
                         ArtworkMode.DEFAULT -> Unit
 
                         ArtworkMode.IMAGE -> {
-                            if (thumbnail != null) {
-                                TextButton(
-                                    onClick = {
-                                        thumbnail = null
-                                        imageFailed = false
-                                    },
-                                    enabled = !isSaving && !isReadingImage,
-                                    modifier = Modifier.align(
-                                        Alignment.CenterHorizontally,
-                                    ).tvFocusRing(),
-                                ) {
-                                    Text(text = stringResource(R.string.playlist_remove_image))
-                                }
-                            }
                             if (isReadingImage) {
                                 LinearProgressIndicator(
                                     modifier = Modifier.fillMaxWidth(),

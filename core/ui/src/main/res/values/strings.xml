@@ -560,6 +560,9 @@
     <string name="playlist_artwork_image">Image</string>
     <string name="playlist_artwork_icon">Icon</string>
     <string name="playlist_choose_image">Choose image</string>
+    <string name="playlist_edit_cover">Edit cover</string>
+    <string name="playlist_cover_instructions">Drag to reposition. Pinch to zoom.</string>
+    <string name="playlist_cover_save_failed">Could not save the cover. Try again.</string>
     <string name="playlist_image_load_failed">Could not open this image. Choose another one.</string>
     <string name="playlist_icon_movie">Movie</string>
     <string name="playlist_icon_folder">Folder</string>
