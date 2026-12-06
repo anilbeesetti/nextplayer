@@ -442,14 +442,14 @@ class MediaPickerScreenTest {
         composeRule.onNodeWithText(text = "1/1").assertIsDisplayed()
         composeRule.runOnIdle { showPlaylistDialog = true }
 
-        composeRule.onNodeWithText(text = "Choose a playlist").assertIsDisplayed()
+        composeRule.onNodeWithText(text = "Add to").assertIsDisplayed()
         composeRule.onNodeWithContentDescription(label = "Create new playlist").assertIsDisplayed()
         composeRule.runOnIdle { isSavingPlaylist = true }
         composeRule.onNodeWithText(text = "Movies").assertIsNotEnabled()
         composeRule.onNodeWithContentDescription(label = "Drag handle").performTouchInput {
             click()
         }
-        composeRule.onNodeWithText(text = "Choose a playlist").assertIsDisplayed()
+        composeRule.onNodeWithText(text = "Add to").assertIsDisplayed()
         composeRule.runOnIdle { isSavingPlaylist = false }
 
         val search = composeRule.onNode(hasText("Search playlists") and hasSetTextAction())
@@ -458,7 +458,7 @@ class MediaPickerScreenTest {
         composeRule.onNodeWithText(text = "Movies").assertDoesNotExist()
         composeRule.onNodeWithContentDescription(label = "Create new playlist").performClick()
         composeRule.onNodeWithText(text = "Playlist name").assertIsDisplayed()
-        composeRule.onNodeWithText(text = "Choose a playlist").assertExists()
+        composeRule.onNodeWithText(text = "Add to").assertExists()
         composeRule.onNodeWithText(text = "Cancel").performClick()
         composeRule.onNodeWithText(text = "No results found").assertIsDisplayed()
         composeRule.onNodeWithContentDescription(label = "Clear search").performClick()

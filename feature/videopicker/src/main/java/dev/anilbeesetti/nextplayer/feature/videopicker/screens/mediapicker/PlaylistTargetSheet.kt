@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -45,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -121,15 +123,55 @@ internal fun PlaylistTargetSheet(
                 .union(WindowInsets.ime)
         },
     ) {
-        Text(
-            text = stringResource(R.string.choose_playlist),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
+        Row(
             modifier = Modifier
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 12.dp)
-                .semantics { heading() },
-        )
+                .fillMaxWidth()
+                .padding(
+                    start = 24.dp,
+                    end = 16.dp,
+                    bottom = 12.dp,
+                ),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.choose_playlist),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+            )
+            val shape = RoundedCornerShape(26.dp)
+            FilledTonalButton(
+                onClick = { showCreateDialog = true },
+                enabled = !state.isSaving && state.hasVideos,
+                modifier = Modifier
+                    .heightIn(min = 42.dp)
+                    .tvFocusRing(shape = shape),
+                shape = shape,
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                ),
+                elevation = null,
+                contentPadding = PaddingValues(
+                    horizontal = 16.dp,
+                    vertical = 10.dp,
+                ),
+            ) {
+                Icon(
+                    imageVector = NextIcons.PlaylistAdd,
+                    contentDescription = stringResource(R.string.create_new_playlist),
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.new_playlist_action),
+                    modifier = Modifier.clearAndSetSemantics {},
+                )
+            }
+        }
         NextSearchTextField(
             state = searchState,
             label = stringResource(R.string.search_playlists),
@@ -167,38 +209,6 @@ internal fun PlaylistTargetSheet(
             ),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
-            item {
-                val shape = RoundedCornerShape(26.dp)
-                FilledTonalButton(
-                    onClick = { showCreateDialog = true },
-                    enabled = !state.isSaving && state.hasVideos,
-                    modifier = Modifier
-                        .padding(bottom = 8.dp)
-                        .heightIn(min = 42.dp)
-                        .tvFocusRing(shape = shape),
-                    shape = shape,
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                    ),
-                    elevation = null,
-                    contentPadding = PaddingValues(
-                        horizontal = 16.dp,
-                        vertical = 10.dp,
-                    ),
-                ) {
-                    Icon(
-                        imageVector = NextIcons.PlaylistAdd,
-                        contentDescription = stringResource(R.string.create_new_playlist),
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.new_playlist_action),
-                        modifier = Modifier.clearAndSetSemantics {},
-                    )
-                }
-            }
             if (matchingPlaylists.isEmpty() && !state.isSaving) {
                 item {
                     if (playlists.isEmpty()) {
