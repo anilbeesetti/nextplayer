@@ -138,6 +138,7 @@ internal fun MediaSelectionScaffold(
                     ) {
                         Box(modifier = Modifier.weight(1f)) {
                             SplitButtonLayout(
+                                spacing = 4.dp,
                                 leadingButton = {
                                     SplitButtonDefaults.TonalLeadingButton(
                                         onClick = selectionManager::exitSelectionMode,
