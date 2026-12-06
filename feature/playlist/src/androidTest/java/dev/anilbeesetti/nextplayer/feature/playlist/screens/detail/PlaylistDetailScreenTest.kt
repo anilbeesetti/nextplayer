@@ -287,6 +287,42 @@ class PlaylistDetailScreenTest {
     }
 
     @Test
+    fun searchKeepsThePlaylistHeaderAndRestoresActionsOnClose() {
+        assumeTrue(!InstrumentationRegistry.getInstrumentation().targetContext.isTelevision)
+        val state = mutableStateOf(
+            PlaylistDetailUiState(playlistDataState = DataState.Success(value = playlist())),
+        )
+        composeRule.setContent {
+            NextPlayerTheme {
+                PlaylistDetailScreenContent(
+                    state = state.value,
+                    onAction = {
+                        when (it) {
+                            PlaylistDetailUiAction.OnSearchClick ->
+                                state.value = state.value.copy(isSearching = true)
+
+                            PlaylistDetailUiAction.OnCloseSearchClick ->
+                                state.value = state.value.copy(isSearching = false)
+
+                            else -> Unit
+                        }
+                    },
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Play").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Search").performClick()
+
+        composeRule.onNodeWithText("Movies").assertIsDisplayed()
+        composeRule.onNodeWithText("Search playlist").assertIsDisplayed()
+        composeRule.onAllNodesWithContentDescription("Play").assertCountEquals(0)
+
+        composeRule.onNodeWithContentDescription("Close search").performClick()
+        composeRule.onNodeWithContentDescription("Play").assertIsDisplayed()
+    }
+
+    @Test
     fun inPlaceSearchFiltersMetadataAndEmitsPlaybackAction() {
         val actions = mutableListOf<PlaylistDetailUiAction>()
         val playlist = playlist(

@@ -3,11 +3,14 @@ package dev.anilbeesetti.nextplayer.feature.playlist.screens.detail
 import android.content.ContentResolver
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -175,7 +178,7 @@ internal fun PlaylistDetailScreenContent(
     var isRemoving by rememberSaveable(playlist?.id) { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val showOverview = playlist != null &&
-        !isTv && !state.isSearching && !state.isAddingVideos && !isReordering && !isRemoving
+        !isTv && !state.isAddingVideos && !isReordering && !isRemoving
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val exitEditing: () -> Unit = {
         if (isRemoving) {
@@ -235,6 +238,7 @@ internal fun PlaylistDetailScreenContent(
             onClick = {
                 when {
                     state.isAddingVideos -> exitAddVideos()
+                    state.isSearching -> exitSearch()
                     isRemoving || isReordering -> exitEditing()
                     else -> onAction(PlaylistDetailUiAction.OnNavigateUpClick)
                 }
@@ -313,6 +317,51 @@ internal fun PlaylistDetailScreenContent(
         }
     }
 
+    val searchField: @Composable () -> Unit = {
+        LaunchedEffect(Unit) { searchFocusRequester.requestFocus() }
+        NextOutlinedTextField(
+            value = state.searchQuery,
+            onValueChange = {
+                onAction(
+                    PlaylistDetailUiAction.OnSearchQueryChange(query = it),
+                )
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(focusRequester = searchFocusRequester)
+                .tvFocusRing(shape = CircleShape),
+            placeholder = {
+                Text(
+                    text = stringResource(R.string.search_playlist),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            trailingIcon = {
+                IconButton(onClick = exitSearch) {
+                    Icon(
+                        imageVector = NextIcons.Close,
+                        contentDescription = stringResource(
+                            R.string.close_search,
+                        ),
+                    )
+                }
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(
+                onSearch = { keyboardController?.hide() },
+            ),
+            shape = CircleShape,
+            colors = OutlinedTextFieldDefaults.colors(
+                unfocusedBorderColor = Color.Transparent,
+                focusedBorderColor = Color.Transparent,
+                errorBorderColor = Color.Transparent,
+                disabledBorderColor = Color.Transparent,
+            ),
+        )
+    }
+
     Scaffold(
         modifier = if (showOverview) {
             Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
@@ -339,20 +388,35 @@ internal fun PlaylistDetailScreenContent(
             ) { hasPlaylist ->
                 if (hasPlaylist && showOverview) {
                     Column {
-                        PlaylistOverviewAppBar(
-                            playlist = playlist,
-                            coverUris = coverUris,
-                            navigationIcon = navigationIcon,
-                            actions = topBarActions,
-                            scrollBehavior = scrollBehavior,
-                        )
-                        PlaylistOverviewActions(
-                            playlist = playlist,
-                            playbackStart = playbackStart,
-                            actionsEnabled = !state.updateActionState.isRunning,
-                            onRemove = { isRemoving = true },
-                            onAction = onAction,
-                        )
+                        Box {
+                            PlaylistOverviewAppBar(
+                                playlist = playlist,
+                                coverUris = coverUris,
+                                navigationIcon = { if (!state.isSearching) navigationIcon() },
+                                actions = topBarActions,
+                                isSearching = state.isSearching,
+                                scrollBehavior = scrollBehavior,
+                            )
+                            if (state.isSearching) {
+                                NextTopAppBar(
+                                    title = searchField,
+                                    navigationIcon = navigationIcon,
+                                )
+                            }
+                        }
+                        AnimatedVisibility(
+                            visible = !state.isSearching,
+                            enter = fadeIn() + expandVertically(expandFrom = Alignment.Top),
+                            exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top),
+                        ) {
+                            PlaylistOverviewActions(
+                                playlist = playlist,
+                                playbackStart = playbackStart,
+                                actionsEnabled = !state.updateActionState.isRunning,
+                                onRemove = { isRemoving = true },
+                                onAction = onAction,
+                            )
+                        }
                     }
                 } else {
                     NextTopAppBar(
@@ -360,47 +424,7 @@ internal fun PlaylistDetailScreenContent(
                             if (state.isAddingVideos) {
                                 Text(text = stringResource(R.string.playlist_add_videos))
                             } else if (state.isSearching) {
-                                NextOutlinedTextField(
-                                    value = state.searchQuery,
-                                    onValueChange = {
-                                        onAction(
-                                            PlaylistDetailUiAction.OnSearchQueryChange(query = it),
-                                        )
-                                    },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .focusRequester(focusRequester = searchFocusRequester)
-                                        .tvFocusRing(shape = CircleShape),
-                                    placeholder = {
-                                        Text(
-                                            text = stringResource(R.string.search_playlist),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    },
-                                    trailingIcon = {
-                                        IconButton(onClick = exitSearch) {
-                                            Icon(
-                                                imageVector = NextIcons.Close,
-                                                contentDescription = stringResource(
-                                                    R.string.close_search,
-                                                ),
-                                            )
-                                        }
-                                    },
-                                    singleLine = true,
-                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                    keyboardActions = KeyboardActions(
-                                        onSearch = { keyboardController?.hide() },
-                                    ),
-                                    shape = CircleShape,
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        unfocusedBorderColor = Color.Transparent,
-                                        focusedBorderColor = Color.Transparent,
-                                        errorBorderColor = Color.Transparent,
-                                        disabledBorderColor = Color.Transparent,
-                                    ),
-                                )
+                                searchField()
                             } else {
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -764,6 +788,7 @@ private fun PlaylistOverviewAppBar(
     coverUris: List<String>,
     navigationIcon: @Composable () -> Unit,
     actions: @Composable RowScope.() -> Unit,
+    isSearching: Boolean,
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -788,7 +813,8 @@ private fun PlaylistOverviewAppBar(
         count
     }
     TwoRowsTopAppBar(
-        title = { expanded ->
+        title = title@{ expanded ->
+            if (isSearching && !expanded) return@title
             Column(modifier = if (expanded) Modifier.fillMaxWidth() else Modifier) {
                 if (expanded && showCover) {
                     PlaylistArtworkImage(
@@ -819,7 +845,8 @@ private fun PlaylistOverviewAppBar(
                 )
             }
         },
-        subtitle = { expanded ->
+        subtitle = subtitle@{ expanded ->
+            if (isSearching && !expanded) return@subtitle
             Column(
                 modifier = if (expanded) {
                     Modifier.fillMaxWidth().paddingFromBaseline(bottom = 24.dp)
