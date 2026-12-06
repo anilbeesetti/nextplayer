@@ -8,16 +8,19 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SplitButtonDefaults
+import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.surfaceColorAtElevation
@@ -56,7 +59,6 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabKey
-import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -77,14 +79,15 @@ fun NetworkScreen(viewModel: NetworkViewModel) {
 internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkAction) -> Unit) {
     var connectionToDelete by remember { mutableStateOf<NetworkConnection?>(value = null) }
     var streamUrl by rememberSaveable { mutableStateOf(value = "") }
+    var showStreamDialog by rememberSaveable { mutableStateOf(false) }
     val trimmedStreamUrl = streamUrl.trim()
-    val fabUpFocusRequester = remember { FocusRequester() }
+    val streamFocusRequester = remember { FocusRequester() }
 
     val showEmptyState = state.connections.isEmpty() && !state.isLoading
     BindTopLevelFab(
         key = TopLevelFabKey.NETWORK,
         icon = NextIcons.Add,
-        upFocusRequester = fabUpFocusRequester,
+        upFocusRequester = streamFocusRequester,
         onClick = { onAction(NetworkAction.AddConnection) },
     )
     val navigationBottomPadding = LocalNavigationBottomPadding.current
@@ -110,33 +113,28 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { scaffoldPadding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(scaffoldPadding.copy(bottom = 0.dp))
                 .clip(NextListBackgroundShape)
-                .background(MaterialTheme.colorScheme.background),
+                .background(MaterialTheme.colorScheme.background)
+                .tvListFocus(),
         ) {
+            NetworkListActions(
+                onNew = { onAction(NetworkAction.AddConnection) },
+                onStream = { showStreamDialog = true },
+                streamFocusRequester = streamFocusRequester,
+            )
             LazyColumn(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .tvListFocus(),
+                    .weight(1f)
+                    .fillMaxWidth(),
                 contentPadding = PaddingValues(8.dp).copy(
                     bottom = scaffoldPadding.calculateBottomPadding() + navigationBottomPadding,
                 ),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                item {
-                    NetworkStreamCard(
-                        url = streamUrl,
-                        onUrlChange = { streamUrl = it },
-                        onOpenStream = {
-                            onAction(NetworkAction.OpenStream(trimmedStreamUrl.toUri()))
-                        },
-                        enabled = trimmedStreamUrl.isNotEmpty(),
-                        fabUpFocusRequester = fabUpFocusRequester,
-                    )
-                }
                 if (showEmptyState) {
                     item { NetworkEmptyState() }
                 } else {
@@ -156,6 +154,40 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
                 }
             }
         }
+    }
+
+    if (showStreamDialog) {
+        NextDialog(
+            onDismissRequest = { showStreamDialog = false },
+            title = { Text(text = stringResource(R.string.network_stream)) },
+            content = {
+                NextOutlinedTextField(
+                    value = streamUrl,
+                    onValueChange = { streamUrl = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(text = stringResource(R.string.enter_a_network_url)) },
+                    placeholder = { Text(text = stringResource(R.string.example_url)) },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showStreamDialog = false
+                        onAction(NetworkAction.OpenStream(trimmedStreamUrl.toUri()))
+                    },
+                    enabled = trimmedStreamUrl.isNotEmpty(),
+                    modifier = Modifier.tvFocusRing(),
+                ) {
+                    Text(text = stringResource(R.string.open_network_stream))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showStreamDialog = false }) {
+                    Text(text = stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 
     connectionToDelete?.let { connection ->
@@ -187,52 +219,82 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun NetworkStreamCard(
-    modifier: Modifier = Modifier,
-    url: String,
-    onUrlChange: (String) -> Unit,
-    onOpenStream: () -> Unit,
-    enabled: Boolean,
-    fabUpFocusRequester: FocusRequester,
+private fun NetworkListActions(
+    onNew: () -> Unit,
+    onStream: () -> Unit,
+    streamFocusRequester: FocusRequester,
 ) {
-    Column(
-        modifier = modifier
-            .clip(shape = RoundedCornerShape(24.dp))
-            .background(MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp))
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                start = 14.dp,
+                top = 13.dp,
+                end = 14.dp,
+                bottom = 8.dp,
+            )
+            .heightIn(min = 48.dp),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        Text(
-            text = stringResource(R.string.network_stream),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
+        SplitButtonLayout(
+            leadingButton = {
+                SplitButtonDefaults.TonalLeadingButton(
+                    onClick = onNew,
+                    modifier = Modifier.tvFocusRing(
+                        shape = SplitButtonDefaults.leadingButtonShapesFor(
+                            SplitButtonDefaults.SmallContainerHeight,
+                        ).shape,
+                    ),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = colors.tertiaryContainer,
+                        contentColor = colors.onTertiaryContainer,
+                    ),
+                    contentPadding = PaddingValues(horizontal = 14.dp),
+                ) {
+                    Icon(
+                        imageVector = NextIcons.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.size(6.dp))
+                    Text(
+                        text = stringResource(R.string.new_connection_action),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            },
+            trailingButton = {
+                SplitButtonDefaults.TrailingButton(
+                    onClick = onStream,
+                    modifier = Modifier.focusRequester(streamFocusRequester).tvFocusRing(
+                        shape = SplitButtonDefaults.trailingButtonShapesFor(
+                            SplitButtonDefaults.SmallContainerHeight,
+                        ).shape,
+                    ),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = colors.secondaryContainer,
+                        contentColor = colors.onSecondaryContainer,
+                    ),
+                    contentPadding = PaddingValues(horizontal = 14.dp),
+                ) {
+                    Icon(
+                        imageVector = NextIcons.Link,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.size(6.dp))
+                    Text(
+                        text = stringResource(R.string.stream_action),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            },
         )
-        Text(
-            text = stringResource(R.string.enter_a_network_url),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        NextOutlinedTextField(
-            value = url,
-            onValueChange = onUrlChange,
-            modifier = Modifier
-                .fillMaxWidth()
-                .thenIf(condition = !enabled) {
-                    focusRequester(focusRequester = fabUpFocusRequester)
-                },
-            placeholder = { Text(text = stringResource(R.string.example_url)) },
-            singleLine = true,
-        )
-        Button(
-            onClick = onOpenStream,
-            enabled = enabled,
-            modifier = Modifier
-                .align(Alignment.End)
-                .thenIf(condition = enabled) {
-                    focusRequester(focusRequester = fabUpFocusRequester)
-                },
-        ) { Text(text = stringResource(R.string.open_network_stream)) }
     }
 }
 
