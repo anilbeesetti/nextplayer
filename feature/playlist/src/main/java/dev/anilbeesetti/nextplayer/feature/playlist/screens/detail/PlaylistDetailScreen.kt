@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.playlist.screens.detail
 
 import android.content.ContentResolver
+import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
@@ -124,12 +125,14 @@ import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
+import dev.anilbeesetti.nextplayer.core.ui.components.CapturePlaylistShortcutArtwork
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarHorizontalPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistOverviewArtworkSize
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
@@ -143,7 +146,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 @Composable
 fun PlaylistDetailScreen(
     viewModel: PlaylistDetailViewModel,
-    onAddToHomeScreen: ((PlaylistSummary) -> Unit)? = null,
+    onAddToHomeScreen: ((PlaylistSummary, Bitmap?) -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val videosToAdd by viewModel.videosToAdd.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -164,7 +167,7 @@ fun PlaylistDetailScreen(
 internal fun PlaylistDetailScreenContent(
     state: PlaylistDetailUiState,
     videosToAdd: List<Video> = emptyList(),
-    onAddToHomeScreen: ((PlaylistSummary) -> Unit)? = null,
+    onAddToHomeScreen: ((PlaylistSummary, Bitmap?) -> Unit)? = null,
     onAction: (PlaylistDetailUiAction) -> Unit = {},
 ) {
     val isTv = LocalContext.current.isTelevision
@@ -184,6 +187,7 @@ internal fun PlaylistDetailScreenContent(
         !isTv
     val isRemoving = state.isRemoving
     var showPlaylistActions by rememberSaveable(playlist?.id) { mutableStateOf(false) }
+    var pendingShortcut by remember(playlist?.id) { mutableStateOf<PlaylistSummary?>(null) }
     var showDiscardRemovalsDialog by rememberSaveable(playlist?.id) { mutableStateOf(false) }
     val isEditing = isReordering || isRemoving
     val useCompactHeader = state.isSearching || isEditing
@@ -610,22 +614,32 @@ internal fun PlaylistDetailScreenContent(
                     PlaylistDetailUiAction.ShowManagementDialog(PlaylistManagementDialog.Delete),
                 )
             },
-            onAddToHomeScreen = onAddToHomeScreen?.let { pinShortcut ->
+            onAddToHomeScreen = if (onAddToHomeScreen != null && pendingShortcut == null) {
                 {
-                    pinShortcut(
-                        PlaylistSummary(
-                            id = playlist.id,
-                            name = playlist.name,
-                            type = playlist.type,
-                            itemCount = playlist.items.size,
-                            lastRefreshedAt = playlist.lastRefreshedAt,
-                            artwork = playlist.artwork,
-                            collageVideoUris = coverUris,
-                        ),
+                    pendingShortcut = PlaylistSummary(
+                        id = playlist.id,
+                        name = playlist.name,
+                        type = playlist.type,
+                        itemCount = playlist.items.size,
+                        lastRefreshedAt = playlist.lastRefreshedAt,
+                        artwork = playlist.artwork,
+                        collageVideoUris = coverUris,
                     )
                 }
+            } else {
+                null
             },
         )
+    }
+
+    pendingShortcut?.let { shortcut ->
+        CapturePlaylistShortcutArtwork(playlist = shortcut) { artwork ->
+            pendingShortcut = null
+            onAddToHomeScreen?.invoke(
+                shortcut,
+                artwork,
+            )
+        }
     }
 
     if (playlist != null) {
@@ -939,7 +953,7 @@ private fun PlaylistOverviewAppBar(
                         showCollagePlaceholder = playlist.type != PlaylistType.LOCAL,
                         modifier = Modifier.align(Alignment.CenterHorizontally)
                             .padding(bottom = 16.dp)
-                            .size(156.dp)
+                            .size(PlaylistOverviewArtworkSize)
                             .clip(MaterialTheme.shapes.extraLarge),
                         tint = colors.onSurfaceVariant,
                     )

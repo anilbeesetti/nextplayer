@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.playlist.navigation
 
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.runtime.SideEffect
 import androidx.navigation3.runtime.EntryProviderScope
@@ -44,7 +45,7 @@ fun EntryProviderScope<NavKey>.playlistListEntry(
 fun EntryProviderScope<NavKey>.playlistDetailEntry(
     onNavigateUp: () -> Unit,
     onPlayPlaylist: (playlistId: Long, startUri: Uri, itemId: Long, shuffled: Boolean) -> Unit,
-    onAddToHomeScreen: ((PlaylistSummary) -> Unit)? = null,
+    onAddToHomeScreen: ((PlaylistSummary, Bitmap?) -> Unit)? = null,
 ) {
     entry<PlaylistDetailRoute> { route ->
         val output = PlaylistDetailViewModel.Output(

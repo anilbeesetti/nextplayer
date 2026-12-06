@@ -1,7 +1,11 @@
 package dev.anilbeesetti.nextplayer.feature.playlist.screens.detail
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.net.Uri
+import android.util.Base64
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertCountEquals
@@ -29,12 +33,17 @@ import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.Playlist
 import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistIcon
+import dev.anilbeesetti.nextplayer.core.model.PlaylistIconShape
 import dev.anilbeesetti.nextplayer.core.model.PlaylistItem
+import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
+import dev.anilbeesetti.nextplayer.core.ui.components.CapturePlaylistShortcutArtwork
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import java.io.ByteArrayOutputStream
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -406,13 +415,23 @@ class PlaylistDetailScreenTest {
     fun shortcutActionUsesTheCurrentPlaylist() {
         assumeTrue(!InstrumentationRegistry.getInstrumentation().targetContext.isTelevision)
         var shortcutId: Long? = null
+        var shortcutArtwork: Bitmap? = null
+        val playlist = playlist().copy(
+            artwork = PlaylistArtwork.Icon(
+                icon = PlaylistIcon.STAR,
+                shape = PlaylistIconShape.CIRCLE,
+            ),
+        )
         composeRule.setContent {
             NextPlayerTheme {
                 PlaylistDetailScreenContent(
                     state = PlaylistDetailUiState(
-                        playlistDataState = DataState.Success(value = playlist()),
+                        playlistDataState = DataState.Success(value = playlist),
                     ),
-                    onAddToHomeScreen = { shortcutId = it.id },
+                    onAddToHomeScreen = { summary, artwork ->
+                        shortcutId = summary.id
+                        shortcutArtwork = artwork
+                    },
                 )
             }
         }
@@ -420,10 +439,105 @@ class PlaylistDetailScreenTest {
         composeRule.onNodeWithContentDescription("Playlist actions").performClick()
         composeRule.onNodeWithText("Add to home screen").performClick()
         composeRule.onNodeWithText("Add to home screen").assertDoesNotExist()
+        composeRule.waitUntil { shortcutId != null }
         assertEquals(
             7L,
             shortcutId,
         )
+        val artwork = checkNotNull(shortcutArtwork)
+        assertEquals(
+            0,
+            android.graphics.Color.alpha(
+                artwork.getPixel(
+                    0,
+                    0,
+                ),
+            ),
+        )
+        assertEquals(
+            255,
+            android.graphics.Color.alpha(
+                artwork.getPixel(
+                    artwork.width / 2,
+                    artwork.height / 2,
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun shortcutArtworkCapturesSavedCoverAndCollageThumbnail() {
+        val image = Bitmap.createBitmap(
+            8,
+            8,
+            Bitmap.Config.ARGB_8888,
+        ).apply {
+            eraseColor(Color.MAGENTA)
+        }
+        val png = ByteArrayOutputStream().also {
+            image.compress(
+                Bitmap.CompressFormat.PNG,
+                100,
+                it,
+            )
+        }.toByteArray()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val thumbnail = File.createTempFile(
+            "playlist-cover",
+            ".png",
+            context.cacheDir,
+        )
+        try {
+            thumbnail.writeBytes(png)
+            val playlist = PlaylistSummary(
+                id = 7,
+                name = "Movies",
+                type = PlaylistType.LOCAL,
+                itemCount = 1,
+                lastRefreshedAt = null,
+            )
+            var savedCover: Bitmap? = null
+            var collage: Bitmap? = null
+            composeRule.setContent {
+                NextPlayerTheme {
+                    Box {
+                        CapturePlaylistShortcutArtwork(
+                            playlist = playlist.copy(
+                                artwork = PlaylistArtwork.Image(
+                                    Base64.encodeToString(
+                                        png,
+                                        Base64.NO_WRAP,
+                                    ),
+                                ),
+                            ),
+                            onCaptured = { savedCover = it },
+                        )
+                        CapturePlaylistShortcutArtwork(
+                            playlist = playlist.copy(
+                                collageVideoUris = listOf(Uri.fromFile(thumbnail).toString()),
+                            ),
+                            onCaptured = { collage = it },
+                        )
+                    }
+                }
+            }
+
+            composeRule.waitUntil(timeoutMillis = 5_000) { savedCover != null && collage != null }
+            for (artwork in listOf(
+                checkNotNull(savedCover),
+                checkNotNull(collage),
+            )) {
+                assertEquals(
+                    Color.MAGENTA,
+                    artwork.getPixel(
+                        artwork.width / 2,
+                        artwork.height / 2,
+                    ),
+                )
+            }
+        } finally {
+            thumbnail.delete()
+        }
     }
 
     @Test

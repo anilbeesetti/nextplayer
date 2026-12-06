@@ -38,10 +38,11 @@ fun EntryProviderScope<NavKey>.playlistNavGraph(
             )
         },
         onAddToHomeScreen = if (PlaylistShortcut.isSupported(context = context)) {
-            { playlist ->
+            { playlist, artwork ->
                 if (!PlaylistShortcut.requestPin(
                         context = context,
                         playlist = playlist,
+                        artwork = artwork,
                     )
                 ) {
                     Toast.makeText(

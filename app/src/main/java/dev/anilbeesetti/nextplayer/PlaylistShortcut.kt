@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -14,44 +15,48 @@ internal object PlaylistShortcut {
     fun isSupported(context: Context): Boolean =
         ShortcutManagerCompat.isRequestPinShortcutSupported(context)
 
-    fun requestPin(context: Context, playlist: PlaylistSummary): Boolean =
+    fun requestPin(context: Context, playlist: PlaylistSummary, artwork: Bitmap? = null): Boolean =
         ShortcutManagerCompat.requestPinShortcut(
             context,
             create(
                 context = context,
                 playlist = playlist,
+                artwork = artwork,
             ),
             null,
         )
 
-    fun create(context: Context, playlist: PlaylistSummary): ShortcutInfoCompat =
-        ShortcutInfoCompat.Builder(
-            context,
-            "playlist_${playlist.id}",
+    fun create(
+        context: Context,
+        playlist: PlaylistSummary,
+        artwork: Bitmap? = null,
+    ): ShortcutInfoCompat = ShortcutInfoCompat.Builder(
+        context,
+        "playlist_${playlist.id}",
+    )
+        .setShortLabel(playlist.name)
+        .setLongLabel(playlist.name)
+        .setIcon(
+            artwork?.let(IconCompat::createWithBitmap) ?: IconCompat.createWithResource(
+                context,
+                R.mipmap.ic_launcher,
+            ),
         )
-            .setShortLabel(playlist.name)
-            .setLongLabel(playlist.name)
-            .setIcon(
-                IconCompat.createWithResource(
-                    context,
-                    R.mipmap.ic_launcher,
-                ),
-            )
-            .setIntent(
-                Intent(
-                    context,
-                    MainActivity::class.java,
-                ).apply {
-                    action = ACTION_OPEN_PLAYLIST
-                    putExtra(
-                        EXTRA_PLAYLIST_ID,
-                        playlist.id,
-                    )
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                        Intent.FLAG_ACTIVITY_SINGLE_TOP
-                },
-            )
-            .build()
+        .setIntent(
+            Intent(
+                context,
+                MainActivity::class.java,
+            ).apply {
+                action = ACTION_OPEN_PLAYLIST
+                putExtra(
+                    EXTRA_PLAYLIST_ID,
+                    playlist.id,
+                )
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+            },
+        )
+        .build()
 
     fun playlistId(intent: Intent): Long? = if (intent.action == ACTION_OPEN_PLAYLIST) {
         intent.getLongExtra(
