@@ -222,7 +222,7 @@ internal fun PlaylistListScreenContent(
         )
 
         PlaylistCreationDialog.LOCAL_NAME -> CreatePlaylistScreen(
-            title = stringResource(R.string.create_local_playlist),
+            title = stringResource(R.string.create_playlist),
             isSaving = state.saveActionState.isRunning,
             error = state.saveActionState.errorMessage,
             onDismissRequest = { onAction(PlaylistUiAction.DismissCreation) },
