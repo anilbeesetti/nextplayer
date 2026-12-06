@@ -427,7 +427,7 @@ private fun MediaPickerListActions(
                 ),
             )
         }
-        NextTopAppBarAction(
+        FilledTonalIconButton(
             onClick = onQuickSettings,
             modifier = Modifier.focusRequester(quickSettingsFocusRequester)
                 .then(focusModifier)
