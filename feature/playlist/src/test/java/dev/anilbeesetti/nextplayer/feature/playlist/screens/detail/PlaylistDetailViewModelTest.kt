@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.feature.playlist.screens.detail
 
 import android.content.Context
 import android.net.Uri
+import dev.anilbeesetti.nextplayer.core.data.playlist.M3UDocumentPermissionManager
 import dev.anilbeesetti.nextplayer.core.data.playlist.M3UParser
 import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakeMediaRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakePreferencesRepository
@@ -190,12 +191,49 @@ class PlaylistDetailViewModelTest {
         assertTrue(repository.playlist.value?.items.orEmpty().isEmpty())
     }
 
-    private fun viewModel() = PlaylistDetailViewModel(
+    @Test
+    fun renameAndDeleteOperateOnTheOpenPlaylist() = runTest(context = dispatcher) {
+        repository.playlist.value = linkedRecord(source = null).copy(type = PlaylistType.LOCAL)
+        var navigatedUp = false
+        val viewModel = viewModel { navigatedUp = true }
+        runCurrent()
+
+        viewModel.onAction(PlaylistDetailUiAction.RenamePlaylist(name = "Renamed"))
+        advanceUntilIdle()
+        assertEquals(
+            "Renamed",
+            repository.playlist.value?.name,
+        )
+        assertFalse(navigatedUp)
+
+        viewModel.onAction(PlaylistDetailUiAction.DeletePlaylist)
+        advanceUntilIdle()
+        assertTrue(repository.playlist.value == null)
+        assertTrue(navigatedUp)
+    }
+
+    @Test
+    fun filePlaylistDeletionSurvivesGrantCleanupFailure() = runTest(context = dispatcher) {
+        repository.playlist.value = linkedRecord(source = "content://playlist")
+        repository.countFilePlaylistsFailure = IllegalStateException("Cleanup failed")
+        var navigatedUp = false
+        val viewModel = viewModel { navigatedUp = true }
+        runCurrent()
+
+        viewModel.onAction(PlaylistDetailUiAction.DeletePlaylist)
+        advanceUntilIdle()
+
+        assertTrue(repository.playlist.value == null)
+        assertTrue(navigatedUp)
+    }
+
+    private fun viewModel(navigateUp: () -> Unit = {}) = PlaylistDetailViewModel(
         observePlaylist = ObservePlaylistUseCase(
             playlistRepository = repository,
             mediaRepository = mediaRepository,
         ),
         playlistRepository = repository,
+        documentPermissionManager = M3UDocumentPermissionManager(context),
         m3uParser = M3UParser(
             context = context,
             Dispatchers.Unconfined,
@@ -208,7 +246,7 @@ class PlaylistDetailViewModelTest {
         ),
         input = PlaylistDetailViewModel.Input(playlistId = 7),
         output = PlaylistDetailViewModel.Output(
-            navigateUp = {},
+            navigateUp = navigateUp,
             playPlaylist = { _, _, _, _ -> },
         ),
     )

@@ -119,10 +119,12 @@ import dev.anilbeesetti.nextplayer.core.common.Utils
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.Playlist
 import dev.anilbeesetti.nextplayer.core.model.PlaylistItem
+import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
+import dev.anilbeesetti.nextplayer.core.ui.components.NextMoreButton
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
@@ -140,13 +142,17 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 @Composable
-fun PlaylistDetailScreen(viewModel: PlaylistDetailViewModel) {
+fun PlaylistDetailScreen(
+    viewModel: PlaylistDetailViewModel,
+    onAddToHomeScreen: ((PlaylistSummary) -> Unit)? = null,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val videosToAdd by viewModel.videosToAdd.collectAsStateWithLifecycle(initialValue = emptyList())
 
     PlaylistDetailScreenContent(
         state = state,
         videosToAdd = videosToAdd,
+        onAddToHomeScreen = onAddToHomeScreen,
         onAction = viewModel::onAction,
     )
 }
@@ -159,6 +165,7 @@ fun PlaylistDetailScreen(viewModel: PlaylistDetailViewModel) {
 internal fun PlaylistDetailScreenContent(
     state: PlaylistDetailUiState,
     videosToAdd: List<Video> = emptyList(),
+    onAddToHomeScreen: ((PlaylistSummary) -> Unit)? = null,
     onAction: (PlaylistDetailUiAction) -> Unit = {},
 ) {
     val isTv = LocalContext.current.isTelevision
@@ -177,6 +184,7 @@ internal fun PlaylistDetailScreenContent(
         playlist?.type == PlaylistType.LOCAL &&
         !isTv
     val isRemoving = state.isRemoving
+    var showPlaylistActions by rememberSaveable(playlist?.id) { mutableStateOf(false) }
     var showDiscardRemovalsDialog by rememberSaveable(playlist?.id) { mutableStateOf(false) }
     val isEditing = isReordering || isRemoving
     val useCompactHeader = state.isSearching || isEditing
@@ -309,6 +317,13 @@ internal fun PlaylistDetailScreenContent(
                 Icon(
                     imageVector = NextIcons.Search,
                     contentDescription = stringResource(R.string.search),
+                )
+            }
+            if (playlist != null) {
+                NextMoreButton(
+                    onClick = { showPlaylistActions = true },
+                    enabled = !state.updateActionState.isRunning,
+                    contentDescription = stringResource(R.string.playlist_actions),
                 )
             }
         }
@@ -569,6 +584,49 @@ internal fun PlaylistDetailScreenContent(
                     }
                 }
             }
+        }
+    }
+
+    if (showPlaylistActions && playlist != null) {
+        PlaylistActionsSheet(
+            playlistName = playlist.name,
+            onDismiss = { showPlaylistActions = false },
+            onRename = {
+                onAction(
+                    PlaylistDetailUiAction.ShowManagementDialog(PlaylistManagementDialog.Rename),
+                )
+            },
+            onDelete = {
+                onAction(
+                    PlaylistDetailUiAction.ShowManagementDialog(PlaylistManagementDialog.Delete),
+                )
+            },
+            onAddToHomeScreen = onAddToHomeScreen?.let { pinShortcut ->
+                {
+                    pinShortcut(
+                        PlaylistSummary(
+                            id = playlist.id,
+                            name = playlist.name,
+                            type = playlist.type,
+                            itemCount = playlist.items.size,
+                            lastRefreshedAt = playlist.lastRefreshedAt,
+                            artwork = playlist.artwork,
+                            collageVideoUris = coverUris,
+                        ),
+                    )
+                }
+            },
+        )
+    }
+
+    if (playlist != null) {
+        state.managementDialog?.let { dialog ->
+            PlaylistManagementConfirmation(
+                dialog = dialog,
+                name = playlist.name,
+                updateState = state.updateActionState,
+                onAction = onAction,
+            )
         }
     }
 

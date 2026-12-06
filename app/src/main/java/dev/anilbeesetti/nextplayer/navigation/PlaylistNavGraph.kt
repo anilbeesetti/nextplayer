@@ -25,6 +25,18 @@ fun EntryProviderScope<NavKey>.playlistNavGraph(
     playlistListEntry(
         onPlaylistClick = backStack::navigateToPlaylistDetail,
         onSettingsClick = backStack::navigateToSettings,
+    )
+
+    playlistDetailEntry(
+        onNavigateUp = { backStack.removeLastIfNotRoot() },
+        onPlayPlaylist = { playlistId, startUri, itemId, shuffled ->
+            context.startPlaylistPlayback(
+                playlistId = playlistId,
+                startUri = startUri,
+                itemId = itemId,
+                shuffled = shuffled,
+            )
+        },
         onAddToHomeScreen = if (PlaylistShortcut.isSupported(context = context)) {
             { playlist ->
                 if (!PlaylistShortcut.requestPin(
@@ -41,18 +53,6 @@ fun EntryProviderScope<NavKey>.playlistNavGraph(
             }
         } else {
             null
-        },
-    )
-
-    playlistDetailEntry(
-        onNavigateUp = { backStack.removeLastIfNotRoot() },
-        onPlayPlaylist = { playlistId, startUri, itemId, shuffled ->
-            context.startPlaylistPlayback(
-                playlistId = playlistId,
-                startUri = startUri,
-                itemId = itemId,
-                shuffled = shuffled,
-            )
         },
     )
 }

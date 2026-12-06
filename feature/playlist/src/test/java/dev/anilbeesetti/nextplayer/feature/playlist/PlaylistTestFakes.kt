@@ -62,9 +62,14 @@ internal class FakePlaylistRepository : PlaylistRepository {
         replaceFailure?.let { throw it }
     }
 
-    override suspend fun rename(playlistId: Long, name: String) = Unit
+    override suspend fun rename(playlistId: Long, name: String) {
+        val current = playlist.value ?: return
+        if (current.id == playlistId) playlist.value = current.copy(name = name)
+    }
 
-    override suspend fun delete(playlistId: Long) = Unit
+    override suspend fun delete(playlistId: Long) {
+        if (playlist.value?.id == playlistId) playlist.value = null
+    }
 
     override suspend fun addVideos(playlistId: Long, videoUris: List<String>): Int = 0
 
@@ -83,7 +88,12 @@ internal class FakePlaylistRepository : PlaylistRepository {
 
     override suspend fun markVideoPlayed(playlistId: Long, itemId: Long) = Unit
 
-    override suspend fun countFilePlaylistsBySource(source: String): Int = 0
+    var countFilePlaylistsFailure: Exception? = null
+
+    override suspend fun countFilePlaylistsBySource(source: String): Int {
+        countFilePlaylistsFailure?.let { throw it }
+        return 0
+    }
 }
 
 internal class FakeSystemService : SystemService {

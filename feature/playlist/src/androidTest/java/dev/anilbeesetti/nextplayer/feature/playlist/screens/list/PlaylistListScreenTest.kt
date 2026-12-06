@@ -176,106 +176,19 @@ class PlaylistListScreenTest {
     }
 
     @Test
-    fun rowShowsLocalCountAndEmitsRenameAction() {
-        val playlist = playlistSummary()
-        val actions = mutableListOf<PlaylistUiAction>()
-
+    fun playlistRowShowsCountWithoutAnOverflowMenu() {
         composeRule.setContent {
             NextPlayerTheme {
                 PlaylistListScreenContent(
                     state = PlaylistListUiState(
-                        playlistsDataState = DataState.Success(value = listOf(element = playlist)),
-                    ),
-                    onAction = actions::add,
-                )
-            }
-        }
-
-        composeRule.onNodeWithText(text = "Local · 2 videos").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription(label = "Playlist actions").performClick()
-        composeRule.onNodeWithText(text = "Rename playlist").assertIsDisplayed()
-        composeRule.onNodeWithText(text = "Delete").assertIsDisplayed()
-        composeRule.onNodeWithText(text = "Rename playlist").performClick()
-
-        assertEquals(
-            listOf(PlaylistUiAction.ShowRenameDialogFor(playlist = playlist)),
-            actions,
-        )
-    }
-
-    @Test
-    fun shortcutActionUsesTheSelectedPlaylist() {
-        val playlist = playlistSummary()
-        var selectedPlaylist: PlaylistSummary? = null
-        composeRule.setContent {
-            NextPlayerTheme {
-                PlaylistListScreenContent(
-                    state = PlaylistListUiState(
-                        playlistsDataState = DataState.Success(value = listOf(element = playlist)),
-                    ),
-                    onAddToHomeScreen = { selectedPlaylist = it },
-                )
-            }
-        }
-
-        composeRule.onNodeWithContentDescription(label = "Playlist actions").performClick()
-        composeRule.onNodeWithText(text = "Add to home screen").performClick()
-
-        composeRule.runOnIdle {
-            assertEquals(
-                playlist,
-                selectedPlaylist,
-            )
-        }
-        composeRule.onAllNodesWithText(
-            text = "Add to home screen",
-        ).assertCountEquals(expectedSize = 0)
-    }
-
-    @Test
-    fun unsupportedLaunchersDoNotOfferShortcutAction() {
-        composeRule.setContent {
-            NextPlayerTheme {
-                PlaylistListScreenContent(
-                    state = PlaylistListUiState(
-                        playlistsDataState = DataState.Success(
-                            value = listOf(element = playlistSummary()),
-                        ),
+                        playlistsDataState = DataState.Success(value = listOf(playlistSummary())),
                     ),
                 )
             }
         }
 
-        composeRule.onNodeWithContentDescription(label = "Playlist actions").performClick()
-
-        composeRule.onAllNodesWithText(
-            text = "Add to home screen",
-        ).assertCountEquals(expectedSize = 0)
-    }
-
-    @Test
-    fun deleteDialogEmitsDeleteAction() {
-        val playlist = playlistSummary()
-        val actions = mutableListOf<PlaylistUiAction>()
-
-        composeRule.setContent {
-            NextPlayerTheme {
-                PlaylistListScreenContent(
-                    state = PlaylistListUiState(
-                        playlistsDataState = DataState.Success(value = listOf(element = playlist)),
-                        showDeleteDialogFor = playlist,
-                    ),
-                    onAction = actions::add,
-                )
-            }
-        }
-
-        composeRule.onNodeWithText(text = "Delete").performClick()
-
-        assertEquals(
-            listOf(PlaylistUiAction.Delete(playlist.id)),
-            actions,
-        )
+        composeRule.onNodeWithText("Local · 2 videos").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Playlist actions").assertDoesNotExist()
     }
 
     @Test

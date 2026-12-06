@@ -5,6 +5,7 @@ import android.widget.Toast
 import androidx.core.net.toUri
 import androidx.lifecycle.viewModelScope
 import dev.anilbeesetti.nextplayer.core.common.service.system.SystemService
+import dev.anilbeesetti.nextplayer.core.data.playlist.M3UDocumentPermissionManager
 import dev.anilbeesetti.nextplayer.core.data.playlist.M3UParser
 import dev.anilbeesetti.nextplayer.core.data.repository.PlaylistRepository
 import dev.anilbeesetti.nextplayer.core.domain.GetSortedVideosUseCase
@@ -36,6 +37,7 @@ class PlaylistDetailViewModel(
     observePlaylist: ObservePlaylistUseCase,
     private val playlistRepository: PlaylistRepository,
     private val m3uParser: M3UParser,
+    private val documentPermissionManager: M3UDocumentPermissionManager,
     private val systemService: SystemService,
     getSortedVideos: GetSortedVideosUseCase,
     @InjectedParam private val input: Input,
@@ -182,6 +184,34 @@ class PlaylistDetailViewModel(
 
             is PlaylistDetailUiAction.Refresh -> refreshM3U()
 
+            is PlaylistDetailUiAction.ShowManagementDialog -> {
+                if (!state.value.updateActionState.isRunning) {
+                    stateInternal.update {
+                        it.copy(
+                            managementDialog = action.dialog,
+                            updateActionState = ActionState.Idle,
+                        )
+                    }
+                }
+            }
+
+            PlaylistDetailUiAction.DismissManagementDialog -> {
+                if (!state.value.updateActionState.isRunning) closeManagementDialog()
+            }
+
+            is PlaylistDetailUiAction.RenamePlaylist -> updatePlaylist(
+                errorMessageRes = R.string.playlist_save_failed,
+                block = {
+                    playlistRepository.rename(
+                        input.playlistId,
+                        action.name,
+                    )
+                },
+                onSuccess = ::closeManagementDialog,
+            )
+
+            PlaylistDetailUiAction.DeletePlaylist -> deletePlaylist()
+
             PlaylistDetailUiAction.EnterRemoveMode -> {
                 if (currentPlaylist()?.type == PlaylistType.LOCAL &&
                     !state.value.updateActionState.isRunning
@@ -216,6 +246,36 @@ class PlaylistDetailViewModel(
             startUri,
             itemId,
             shuffled,
+        )
+    }
+
+    private fun closeManagementDialog() {
+        stateInternal.update { it.copy(managementDialog = null) }
+    }
+
+    private fun deletePlaylist() {
+        val playlist = currentPlaylist() ?: return
+        updatePlaylist(
+            errorMessageRes = R.string.playlist_delete_failed,
+            block = {
+                playlistRepository.delete(input.playlistId)
+                val source = playlist.source
+                if (playlist.type == PlaylistType.M3U_FILE && source != null) {
+                    try {
+                        if (playlistRepository.countFilePlaylistsBySource(source) == 0) {
+                            documentPermissionManager.release(source.toUri())
+                        }
+                    } catch (cancellation: CancellationException) {
+                        throw cancellation
+                    } catch (_: Exception) {
+                        // The playlist was deleted even if the grant could not be released.
+                    }
+                }
+            },
+            onSuccess = {
+                closeManagementDialog()
+                output.navigateUp()
+            },
         )
     }
 
@@ -333,7 +393,11 @@ class PlaylistDetailViewModel(
         }
     }
 
-    private fun updatePlaylist(block: suspend () -> Unit, onSuccess: () -> Unit = {}) {
+    private fun updatePlaylist(
+        block: suspend () -> Unit,
+        onSuccess: () -> Unit = {},
+        errorMessageRes: Int = R.string.playlist_update_failed,
+    ) {
         if (state.value.updateActionState.isRunning) return
         stateInternal.update { it.copy(updateActionState = ActionState.Running) }
         viewModelScope.launch {
@@ -345,7 +409,7 @@ class PlaylistDetailViewModel(
                 stateInternal.update { it.copy(updateActionState = ActionState.Idle) }
                 throw cancellation
             } catch (error: Throwable) {
-                val message = systemService.getString(R.string.playlist_update_failed)
+                val message = systemService.getString(errorMessageRes)
                 stateInternal.update {
                     it.copy(
                         updateActionState = ActionState.Failed(
@@ -382,7 +446,10 @@ data class PlaylistDetailUiState(
     val isReordering: Boolean = false,
     val isRemoving: Boolean = false,
     val pendingRemovalUris: Set<String> = emptySet(),
+    val managementDialog: PlaylistManagementDialog? = null,
 )
+
+enum class PlaylistManagementDialog { Rename, Delete }
 
 sealed interface PlaylistDetailUiAction {
     data object OnNavigateUpClick : PlaylistDetailUiAction
@@ -397,6 +464,10 @@ sealed interface PlaylistDetailUiAction {
     data object HideAddVideos : PlaylistDetailUiAction
     data class AddVideos(val uris: List<String>) : PlaylistDetailUiAction
     data object Refresh : PlaylistDetailUiAction
+    data class ShowManagementDialog(val dialog: PlaylistManagementDialog) : PlaylistDetailUiAction
+    data object DismissManagementDialog : PlaylistDetailUiAction
+    data class RenamePlaylist(val name: String) : PlaylistDetailUiAction
+    data object DeletePlaylist : PlaylistDetailUiAction
     data object EnterRemoveMode : PlaylistDetailUiAction
     data class StageVideoRemoval(val videoUri: String) : PlaylistDetailUiAction
     data object SaveVideoRemovals : PlaylistDetailUiAction

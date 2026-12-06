@@ -315,7 +315,7 @@ class PlaylistDetailScreenTest {
     }
 
     @Test
-    fun videoRowsDoNotShowAnOverflowMenu() {
+    fun playlistActionsAreOnlyOnTheToolbar() {
         setContent(
             playlist = playlist(
                 item(
@@ -328,7 +328,64 @@ class PlaylistDetailScreenTest {
         )
 
         composeRule.onNodeWithText("One").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Playlist actions").assertDoesNotExist()
+        composeRule.onAllNodesWithContentDescription("Playlist actions").assertCountEquals(1)
+    }
+
+    @Test
+    fun playlistActionSheetOpensDeleteConfirmation() {
+        assumeTrue(!InstrumentationRegistry.getInstrumentation().targetContext.isTelevision)
+        val state = mutableStateOf(
+            PlaylistDetailUiState(playlistDataState = DataState.Success(value = playlist())),
+        )
+        val actions = mutableListOf<PlaylistDetailUiAction>()
+        composeRule.setContent {
+            NextPlayerTheme {
+                PlaylistDetailScreenContent(
+                    state = state.value,
+                    onAction = { action ->
+                        if (action is PlaylistDetailUiAction.ShowManagementDialog) {
+                            state.value = state.value.copy(managementDialog = action.dialog)
+                        }
+                        actions.add(action)
+                    },
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Playlist actions").performClick()
+        composeRule.onNodeWithText("Rename playlist").assertIsDisplayed()
+        composeRule.onNodeWithText("Add to home screen").assertDoesNotExist()
+        composeRule.onNodeWithText("Delete playlist").performClick()
+        composeRule.onNodeWithText("Delete “Movies” and its saved order?").assertIsDisplayed()
+        composeRule.onNodeWithText("Delete").performClick()
+        assertEquals(
+            PlaylistDetailUiAction.DeletePlaylist,
+            actions.last(),
+        )
+    }
+
+    @Test
+    fun shortcutActionUsesTheCurrentPlaylist() {
+        assumeTrue(!InstrumentationRegistry.getInstrumentation().targetContext.isTelevision)
+        var shortcutId: Long? = null
+        composeRule.setContent {
+            NextPlayerTheme {
+                PlaylistDetailScreenContent(
+                    state = PlaylistDetailUiState(
+                        playlistDataState = DataState.Success(value = playlist()),
+                    ),
+                    onAddToHomeScreen = { shortcutId = it.id },
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Playlist actions").performClick()
+        composeRule.onNodeWithText("Add to home screen").performClick()
+        composeRule.onNodeWithText("Add to home screen").assertDoesNotExist()
+        assertEquals(
+            7L,
+            shortcutId,
+        )
     }
 
     @Test

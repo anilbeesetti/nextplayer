@@ -64,11 +64,7 @@ import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelFab
 import dev.anilbeesetti.nextplayer.core.ui.components.CreatePlaylistScreen
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
-import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
-import dev.anilbeesetti.nextplayer.core.ui.components.NextMoreButton
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
-import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
-import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
@@ -80,10 +76,7 @@ import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 
 @Composable
-fun PlaylistListScreen(
-    viewModel: PlaylistListViewModel,
-    onAddToHomeScreen: ((PlaylistSummary) -> Unit)? = null,
-) {
+fun PlaylistListScreen(viewModel: PlaylistListViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(key1 = viewModel) { viewModel.onAction(action = PlaylistUiAction.Synchronize) }
@@ -91,7 +84,6 @@ fun PlaylistListScreen(
     PlaylistListScreenContent(
         state = state,
         onAction = viewModel::onAction,
-        onAddToHomeScreen = onAddToHomeScreen,
     )
 }
 
@@ -99,7 +91,6 @@ fun PlaylistListScreen(
 internal fun PlaylistListScreenContent(
     state: PlaylistListUiState,
     onAction: (PlaylistUiAction) -> Unit = {},
-    onAddToHomeScreen: ((PlaylistSummary) -> Unit)? = null,
 ) {
     val openM3UFileLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -184,21 +175,6 @@ internal fun PlaylistListScreenContent(
                                             PlaylistUiAction.OnPlaylistClick(playlist = playlist),
                                         )
                                     },
-                                    onRename = {
-                                        onAction(
-                                            PlaylistUiAction.ShowRenameDialogFor(
-                                                playlist = playlist,
-                                            ),
-                                        )
-                                    },
-                                    onDelete = {
-                                        onAction(
-                                            PlaylistUiAction.ShowDeleteDialogFor(
-                                                playlist = playlist,
-                                            ),
-                                        )
-                                    },
-                                    onAddToHomeScreen = onAddToHomeScreen?.let { { it(playlist) } },
                                 )
                             }
                         }
@@ -273,52 +249,6 @@ internal fun PlaylistListScreenContent(
             error = state.saveActionState.errorMessage,
             onDismissRequest = { onAction(PlaylistUiAction.DismissCreation) },
             onConfirm = { onAction(PlaylistUiAction.LoadM3UUrl(url = it)) },
-        )
-    }
-
-    state.showRenameDialogFor?.let { playlist ->
-        PlaylistNameDialog(
-            title = stringResource(R.string.rename_playlist),
-            confirmLabel = stringResource(R.string.save),
-            initialName = playlist.name,
-            isSaving = state.saveActionState.isRunning,
-            error = state.saveActionState.errorMessage,
-            onDismissRequest = { onAction(PlaylistUiAction.DismissRenameDialog) },
-            onConfirm = {
-                onAction(
-                    PlaylistUiAction.Rename(
-                        playlist.id,
-                        name = it,
-                    ),
-                )
-            },
-        )
-    }
-
-    state.showDeleteDialogFor?.let { playlist ->
-        NextDialog(
-            title = { Text(text = stringResource(R.string.delete_playlist)) },
-            content = {
-                Text(
-                    text = stringResource(
-                        R.string.delete_playlist_confirmation,
-                        playlist.name,
-                    ),
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = { onAction(PlaylistUiAction.Delete(playlist.id)) },
-                    modifier = Modifier.tvFocusRing(),
-                ) { Text(text = stringResource(R.string.delete)) }
-            },
-            onDismissRequest = { onAction(PlaylistUiAction.DismissDeleteDialog) },
-            dismissButton = {
-                TextButton(
-                    onClick = { onAction(PlaylistUiAction.DismissDeleteDialog) },
-                    modifier = Modifier.tvFocusRing(),
-                ) { Text(text = stringResource(R.string.cancel)) }
-            },
         )
     }
 }
@@ -533,67 +463,6 @@ private fun M3ULoadingStatus(text: String) {
     }
 }
 
-@Composable
-private fun PlaylistNameDialog(
-    title: String,
-    confirmLabel: String,
-    isSaving: Boolean,
-    error: String?,
-    onDismissRequest: () -> Unit,
-    onConfirm: (String) -> Unit,
-    initialName: String = "",
-) {
-    var name by rememberSaveable(initialName) { mutableStateOf(value = initialName) }
-    val trimmedName = name.trim()
-
-    NextDialog(
-        onDismissRequest = onDismissRequest,
-        title = { Text(text = title) },
-        content = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                NextOutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(text = stringResource(R.string.playlist_name)) },
-                    enabled = !isSaving,
-                    singleLine = true,
-                    isError = error != null && trimmedName.isEmpty(),
-                    supportingText = {
-                        when {
-                            error != null -> Text(text = error)
-
-                            trimmedName.isEmpty() ->
-                                Text(text = stringResource(R.string.name_required))
-                        }
-                    },
-                )
-                if (isSaving) {
-                    Text(
-                        text = stringResource(R.string.saving_playlist),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    if (trimmedName.isNotEmpty()) onConfirm(trimmedName)
-                },
-                enabled = !isSaving && trimmedName.isNotEmpty(),
-                modifier = Modifier.tvFocusRing(),
-            ) { Text(text = confirmLabel) }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismissRequest,
-                enabled = !isSaving,
-                modifier = Modifier.tvFocusRing(),
-            ) { Text(text = stringResource(R.string.cancel)) }
-        },
-    )
-}
-
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PlaylistRow(
@@ -601,11 +470,7 @@ private fun PlaylistRow(
     isFirstItem: Boolean,
     isLastItem: Boolean,
     onClick: () -> Unit,
-    onRename: () -> Unit,
-    onDelete: () -> Unit,
-    onAddToHomeScreen: (() -> Unit)?,
 ) {
-    var menuExpanded by rememberSaveable { mutableStateOf(value = false) }
     val videoCount = pluralStringResource(
         R.plurals.playlist_video_count,
         playlist.itemCount,
@@ -642,45 +507,6 @@ private fun PlaylistRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-        },
-        trailingContent = {
-            Box {
-                NextMoreButton(
-                    contentDescription = stringResource(R.string.playlist_actions),
-                    onClick = { menuExpanded = true },
-                )
-                NextOverflowMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                ) {
-                    onAddToHomeScreen?.let { addShortcut ->
-                        NextOverflowMenuItem(
-                            label = stringResource(R.string.add_to_home_screen),
-                            icon = NextIcons.Home,
-                            onClick = {
-                                menuExpanded = false
-                                addShortcut()
-                            },
-                        )
-                    }
-                    NextOverflowMenuItem(
-                        label = stringResource(R.string.rename_playlist),
-                        icon = NextIcons.Edit,
-                        onClick = {
-                            menuExpanded = false
-                            onRename()
-                        },
-                    )
-                    NextOverflowMenuItem(
-                        label = stringResource(R.string.delete),
-                        icon = NextIcons.Delete,
-                        onClick = {
-                            menuExpanded = false
-                            onDelete()
-                        },
-                    )
-                }
-            }
         },
     )
 }

@@ -96,34 +96,6 @@ class PlaylistListViewModel(
 
             is PlaylistUiAction.DismissCreation -> showCreationDialog(PlaylistCreationDialog.NONE)
 
-            is PlaylistUiAction.ShowRenameDialogFor -> stateInternal.update {
-                it.copy(
-                    showRenameDialogFor = action.playlist,
-                    saveActionState = ActionState.Idle,
-                )
-            }
-
-            is PlaylistUiAction.DismissRenameDialog -> stateInternal.update {
-                it.copy(
-                    showRenameDialogFor = null,
-                    saveActionState = ActionState.Idle,
-                )
-            }
-
-            is PlaylistUiAction.ShowDeleteDialogFor -> stateInternal.update {
-                it.copy(
-                    showDeleteDialogFor = action.playlist,
-                    saveActionState = ActionState.Idle,
-                )
-            }
-
-            is PlaylistUiAction.DismissDeleteDialog -> stateInternal.update {
-                it.copy(
-                    showDeleteDialogFor = null,
-                    saveActionState = ActionState.Idle,
-                )
-            }
-
             is PlaylistUiAction.CreateLocal -> createLocal(
                 action.name,
                 action.artwork,
@@ -136,13 +108,6 @@ class PlaylistListViewModel(
                 action.name,
                 action.artwork,
             )
-
-            is PlaylistUiAction.Rename -> rename(
-                action.playlistId,
-                action.name,
-            )
-
-            is PlaylistUiAction.Delete -> delete(action.playlistId)
         }
     }
 
@@ -294,38 +259,6 @@ class PlaylistListViewModel(
         }
     }
 
-    private fun rename(playlistId: Long, name: String) {
-        save {
-            playlistRepository.rename(
-                playlistId = playlistId,
-                name = name,
-            )
-            stateInternal.update { it.copy(showRenameDialogFor = null) }
-        }
-    }
-
-    private fun delete(playlistId: Long) {
-        viewModelScope.launch {
-            try {
-                val playlist = playlistRepository.getPlaylist(playlistId = playlistId)
-                playlistRepository.delete(playlistId = playlistId)
-                if (
-                    playlist?.type == PlaylistType.M3U_FILE &&
-                    playlistRepository.countFilePlaylistsBySource(playlist.source.orEmpty()) == 0
-                ) {
-                    playlist.source?.let(
-                        block = Uri::parse,
-                    )?.let(block = documentPermissionManager::release)
-                }
-                stateInternal.update { it.copy(showDeleteDialogFor = null) }
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (_: Throwable) {
-                showToast(R.string.playlist_delete_failed)
-            }
-        }
-    }
-
     private fun save(
         errorMessage: (
             Throwable,
@@ -355,13 +288,6 @@ class PlaylistListViewModel(
             }
         }
     }
-
-    private fun showToast(messageRes: Int) {
-        systemService.showToast(
-            text = systemService.getString(stringResId = messageRes),
-            duration = Toast.LENGTH_SHORT,
-        )
-    }
 }
 
 enum class PlaylistCreationDialog {
@@ -382,8 +308,6 @@ data class PlaylistListUiState(
     val importedM3U: ImportedM3U? = null,
     val m3uUrlProgress: M3UUrlProgress? = null,
     val playlistVideos: List<Video> = emptyList(),
-    val showRenameDialogFor: PlaylistSummary? = null,
-    val showDeleteDialogFor: PlaylistSummary? = null,
 )
 
 sealed interface PlaylistUiAction {
@@ -396,10 +320,6 @@ sealed interface PlaylistUiAction {
     data object ChooseLocalPlaylist : PlaylistUiAction
     data object ChooseM3UUrl : PlaylistUiAction
     data object DismissCreation : PlaylistUiAction
-    data class ShowRenameDialogFor(val playlist: PlaylistSummary) : PlaylistUiAction
-    data object DismissRenameDialog : PlaylistUiAction
-    data class ShowDeleteDialogFor(val playlist: PlaylistSummary) : PlaylistUiAction
-    data object DismissDeleteDialog : PlaylistUiAction
     data class CreateLocal(
         val name: String,
         val artwork: PlaylistArtwork? = null,
@@ -407,6 +327,4 @@ sealed interface PlaylistUiAction {
     ) : PlaylistUiAction
     data class LoadM3UUrl(val url: String) : PlaylistUiAction
     data class CreateImportedM3U(val name: String, val artwork: PlaylistArtwork?) : PlaylistUiAction
-    data class Rename(val playlistId: Long, val name: String) : PlaylistUiAction
-    data class Delete(val playlistId: Long) : PlaylistUiAction
 }

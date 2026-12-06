@@ -27,7 +27,6 @@ fun NavBackStack<NavKey>.navigateToPlaylistDetail(playlistId: Long) {
 fun EntryProviderScope<NavKey>.playlistListEntry(
     onPlaylistClick: (Long) -> Unit,
     onSettingsClick: () -> Unit,
-    onAddToHomeScreen: ((PlaylistSummary) -> Unit)? = null,
 ) {
     entry<PlaylistListRoute> {
         val output = PlaylistListViewModel.Output(
@@ -38,16 +37,14 @@ fun EntryProviderScope<NavKey>.playlistListEntry(
             parameters = { parametersOf(output) },
         )
         SideEffect { viewModel.output = output }
-        PlaylistListScreen(
-            viewModel = viewModel,
-            onAddToHomeScreen = onAddToHomeScreen,
-        )
+        PlaylistListScreen(viewModel = viewModel)
     }
 }
 
 fun EntryProviderScope<NavKey>.playlistDetailEntry(
     onNavigateUp: () -> Unit,
     onPlayPlaylist: (playlistId: Long, startUri: Uri, itemId: Long, shuffled: Boolean) -> Unit,
+    onAddToHomeScreen: ((PlaylistSummary) -> Unit)? = null,
 ) {
     entry<PlaylistDetailRoute> { route ->
         val output = PlaylistDetailViewModel.Output(
@@ -63,6 +60,9 @@ fun EntryProviderScope<NavKey>.playlistDetailEntry(
             },
         )
         SideEffect { viewModel.output = output }
-        PlaylistDetailScreen(viewModel = viewModel)
+        PlaylistDetailScreen(
+            viewModel = viewModel,
+            onAddToHomeScreen = onAddToHomeScreen,
+        )
     }
 }
