@@ -13,7 +13,9 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldColors
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -115,6 +117,30 @@ fun NextSearchTextField(
         lineLimits = TextFieldLineLimits.SingleLine,
         shape = OutlinedTextFieldDefaults.roundedShape,
         colors = OutlinedTextFieldDefaults.tonalColors(),
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun NextFilledTextField(
+    state: TextFieldState,
+    label: String,
+    modifier: Modifier = Modifier,
+    shape: Shape = TextFieldDefaults.roundedShape,
+    trailingIcon: @Composable (() -> Unit)? = null,
+) {
+    val (inputModifier, readOnly) = tvTextFieldInput(enabled = true)
+    TextField(
+        state = state,
+        modifier = modifier
+            .tvFocusRing(shape = shape)
+            .then(inputModifier),
+        readOnly = readOnly,
+        label = { Text(text = label) },
+        trailingIcon = trailingIcon,
+        lineLimits = TextFieldLineLimits.SingleLine,
+        shape = shape,
+        colors = TextFieldDefaults.tonalColors(),
     )
 }
 

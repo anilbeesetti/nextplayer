@@ -23,6 +23,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -33,7 +35,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,7 +49,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.NextFilledTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
@@ -81,7 +82,7 @@ internal fun PlaylistTargetSheet(
     onPlaylistSelected: (Long) -> Unit,
     onCreatePlaylist: (String) -> Unit,
 ) {
-    var searchText by rememberSaveable { mutableStateOf("") }
+    val searchState = rememberTextFieldState()
     var showCreateDialog by rememberSaveable { mutableStateOf(value = false) }
 
     if (showCreateDialog) {
@@ -129,7 +130,7 @@ internal fun PlaylistTargetSheet(
         return
     }
 
-    val query = searchText.trim()
+    val query = searchState.text.toString().trim()
     val matchingPlaylists = remember(
         playlists,
         query,
@@ -177,26 +178,17 @@ internal fun PlaylistTargetSheet(
                 .padding(bottom = 12.dp)
                 .semantics { heading() },
         )
-        NextOutlinedTextField(
-            value = searchText,
-            onValueChange = { searchText = it },
-            label = { Text(text = stringResource(R.string.search_playlists)) },
-            singleLine = true,
+        NextFilledTextField(
+            state = searchState,
+            label = stringResource(R.string.search_playlists),
             shape = CircleShape,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                focusedBorderColor = Color.Transparent,
-                unfocusedBorderColor = Color.Transparent,
-            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .padding(bottom = 12.dp)
-                .tvFocusRing(shape = CircleShape),
+                .padding(bottom = 12.dp),
             trailingIcon = {
-                if (searchText.isNotEmpty()) {
-                    IconButton(onClick = { searchText = "" }) {
+                if (searchState.text.isNotEmpty()) {
+                    IconButton(onClick = searchState::clearText) {
                         Icon(
                             imageVector = NextIcons.Close,
                             contentDescription = stringResource(R.string.clear_search),
