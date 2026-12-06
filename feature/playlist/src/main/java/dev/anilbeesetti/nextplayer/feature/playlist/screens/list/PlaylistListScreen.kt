@@ -71,6 +71,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.ListActionsWithSort
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NameAndDateSortSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
+import dev.anilbeesetti.nextplayer.core.ui.components.NextListViewportShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
@@ -191,8 +192,12 @@ internal fun PlaylistListScreenContent(
                     } else {
                         LazyColumn(
                             state = playlistListState,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(8.dp).copy(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 8.dp)
+                                .clip(NextListViewportShape),
+                            contentPadding = PaddingValues(
+                                top = 8.dp,
                                 bottom =
                                     scaffoldPadding.calculateBottomPadding() +
                                         navigationBottomPadding + 96.dp,

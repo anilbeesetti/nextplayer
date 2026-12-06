@@ -63,6 +63,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.ListActionsWithSort
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NameAndDateSortSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
+import dev.anilbeesetti.nextplayer.core.ui.components.NextListViewportShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextMoreButton
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
@@ -172,11 +173,11 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
                 state = connectionListState,
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp)
+                    .clip(NextListViewportShape),
                 contentPadding = PaddingValues(
-                    start = 12.dp,
                     top = 8.dp,
-                    end = 12.dp,
                     bottom = scaffoldPadding.calculateBottomPadding() + navigationBottomPadding,
                 ),
                 verticalArrangement = Arrangement.spacedBy(4.dp),

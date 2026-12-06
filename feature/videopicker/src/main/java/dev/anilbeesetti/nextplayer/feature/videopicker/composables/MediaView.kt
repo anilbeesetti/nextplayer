@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -136,22 +137,20 @@ fun MediaView(
         }
 
         LazyVerticalGrid(
-            modifier = modifier.fillMaxSize().then(
-                dragSelection.gestureModifier(lazyGridState),
-            ).restorableFocusGroup(
-                state = focusState,
-                ready =
-                    autoFocus &&
-                        (mediaHolder.folders.isNotEmpty() || mediaHolder.videos.isNotEmpty()),
-            ),
+            modifier = Modifier
+                .padding(horizontal = contentHorizontalPadding)
+                .then(modifier)
+                .fillMaxSize()
+                .then(dragSelection.gestureModifier(lazyGridState))
+                .restorableFocusGroup(
+                    state = focusState,
+                    ready =
+                        autoFocus &&
+                            (mediaHolder.folders.isNotEmpty() || mediaHolder.videos.isNotEmpty()),
+                ),
             state = lazyGridState,
             columns = GridCells.Fixed(count = 1),
-            contentPadding =
-                contentPadding +
-                    PaddingValues(
-                        horizontal = contentHorizontalPadding,
-                        vertical = 8.dp,
-                    ),
+            contentPadding = contentPadding + PaddingValues(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(space = itemSpacing),
         ) {
             if (showFolderHeader) {

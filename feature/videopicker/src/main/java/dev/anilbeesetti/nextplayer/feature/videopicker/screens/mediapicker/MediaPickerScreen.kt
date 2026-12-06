@@ -74,6 +74,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelBottomBarVisib
 import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelFab
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
+import dev.anilbeesetti.nextplayer.core.ui.components.NextListViewportShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.TextIconToggleButton
@@ -317,6 +318,7 @@ internal fun MediaPickerScreenContent(
                                 NoVideosFound(contentPadding = updatedScaffoldPadding)
                             } else {
                                 MediaView(
+                                    modifier = Modifier.clip(NextListViewportShape),
                                     recentlyPlayedVideo = state.recentlyPlayedVideo,
                                     recentlyPlayedFolder = state.recentlyPlayedFolder,
                                     mediaHolder = mediaHolder,
