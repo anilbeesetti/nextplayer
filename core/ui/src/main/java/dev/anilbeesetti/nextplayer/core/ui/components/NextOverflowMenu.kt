@@ -46,7 +46,7 @@ fun NextOverflowMenu(
                     shadow = Shadow(
                         radius = 12.dp,
                         spread = 2.dp,
-                        color = Color.Black.copy(alpha = 0.14f),
+                        color = Color.Black.copy(alpha = 0.10f),
                         offset = DpOffset(
                             x = 0.dp,
                             y = 2.dp,
