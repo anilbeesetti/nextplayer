@@ -135,10 +135,7 @@ internal fun PlaylistVideoPicker(
                         isLastItem = index == matches.lastIndex,
                         colors = itemColors,
                         shapes = itemShapes,
-                        contentPadding = PaddingValues(
-                            horizontal = 12.dp,
-                            vertical = 8.dp,
-                        ),
+                        contentPadding = PaddingValues(8.dp),
                         onClick = { onToggle(video.uriString) },
                         leadingContent = {
                             PlaylistVideoThumbnail(
@@ -168,8 +165,8 @@ private fun PlaylistVideoThumbnail(uri: String, selected: Boolean) {
     Box(
         modifier = Modifier
             .size(
-                width = 80.dp,
-                height = 50.dp,
+                width = 88.dp,
+                height = 56.dp,
             )
             .clip(MaterialTheme.shapes.small)
             .background(MaterialTheme.colorScheme.secondaryContainer),
