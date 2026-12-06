@@ -74,8 +74,8 @@ class NetworkFabFocusTest {
         openStream.assertIsNotEnabled()
 
         val url = composeRule.onNode(matcher = hasSetTextAction())
+        url.assertIsFocused()
         if (composeRule.activity.isTelevision) {
-            url.requestFocus()
             composeRule.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
         }
         url.performTextReplacement(text = "https://example.invalid/video.mp4")

@@ -28,17 +28,22 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -48,6 +53,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
 import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -69,6 +75,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import kotlinx.coroutines.flow.first
 
 @Composable
 fun NetworkScreen(viewModel: NetworkViewModel) {
@@ -169,10 +176,24 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
             title = stringResource(R.string.network_stream),
             onDismissRequest = { showStreamDialog = false },
         ) {
+            val urlFocusRequester = remember { FocusRequester() }
+            val keyboardController = LocalSoftwareKeyboardController.current
+            val windowInfo = LocalWindowInfo.current
+            val isTv = LocalContext.current.isTelevision
+            LaunchedEffect(Unit) {
+                snapshotFlow { windowInfo.isWindowFocused }.first { it }
+                if (urlFocusRequester.requestFocus() && !isTv) {
+                    keyboardController?.show()
+                }
+            }
+
             NextOutlinedTextField(
                 value = streamUrl,
                 onValueChange = { streamUrl = it },
-                modifier = Modifier.fillMaxWidth().tvFocusRing(shape = fieldShape),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(urlFocusRequester)
+                    .tvFocusRing(shape = fieldShape),
                 label = { Text(text = stringResource(R.string.enter_a_network_url)) },
                 placeholder = {
                     Text(
