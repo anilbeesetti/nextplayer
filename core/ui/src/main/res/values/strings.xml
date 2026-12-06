@@ -541,6 +541,7 @@
     <!-- Playlists -->
     <string name="playlists">Playlists</string>
     <string name="create_playlist">Create playlist</string>
+    <string name="playlist_review">Review</string>
     <string name="choose_playlist_type">Create a playlist</string>
     <string name="create_local_playlist">Create local playlist</string>
     <string name="new_m3u_playlist">New M3U playlist</string>

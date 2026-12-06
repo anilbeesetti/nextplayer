@@ -224,7 +224,11 @@ fun PlaylistEditorScreen(
                     title = {
                         Text(
                             text = stringResource(
-                                if (isEditing) R.string.edit_playlist else R.string.create_playlist,
+                                when {
+                                    importedItems != null -> R.string.playlist_review
+                                    isEditing -> R.string.edit_playlist
+                                    else -> R.string.create_playlist
+                                },
                             ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
