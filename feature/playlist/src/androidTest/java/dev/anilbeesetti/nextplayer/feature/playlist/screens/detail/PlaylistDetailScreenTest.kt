@@ -18,7 +18,9 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
@@ -287,10 +289,18 @@ class PlaylistDetailScreenTest {
     }
 
     @Test
-    fun searchKeepsThePlaylistHeaderAndRestoresActionsOnClose() {
+    fun searchHidesThePlaylistOverviewAndRestoresItOnClose() {
         assumeTrue(!InstrumentationRegistry.getInstrumentation().targetContext.isTelevision)
+        val playlist = playlist(
+            item(
+                uri = "content://one",
+                name = "One.mp4",
+                parentPath = "/Movies",
+                position = 0,
+            ),
+        )
         val state = mutableStateOf(
-            PlaylistDetailUiState(playlistDataState = DataState.Success(value = playlist())),
+            PlaylistDetailUiState(playlistDataState = DataState.Success(value = playlist)),
         )
         composeRule.setContent {
             NextPlayerTheme {
@@ -314,12 +324,67 @@ class PlaylistDetailScreenTest {
         composeRule.onNodeWithContentDescription("Play").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Search").performClick()
 
-        composeRule.onNodeWithText("Movies").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Movies").assertCountEquals(0)
+        composeRule.onNodeWithText("One").assertIsDisplayed()
         composeRule.onNodeWithText("Search playlist").assertIsDisplayed()
         composeRule.onAllNodesWithContentDescription("Play").assertCountEquals(0)
 
         composeRule.onNodeWithContentDescription("Close search").performClick()
+        composeRule.onNodeWithText("Movies").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Play").assertIsDisplayed()
+    }
+
+    @Test
+    fun playlistPullToRefreshOnlyWorksOutsideSearch() {
+        assumeTrue(!InstrumentationRegistry.getInstrumentation().targetContext.isTelevision)
+        val actions = mutableListOf<PlaylistDetailUiAction>()
+        val playlist = playlist(
+            item(
+                uri = "content://one",
+                name = "One.mp4",
+                parentPath = "/Movies",
+                position = 0,
+            ),
+        ).copy(type = PlaylistType.M3U_URL)
+        val state = mutableStateOf(
+            PlaylistDetailUiState(
+                playlistDataState = DataState.Success(value = playlist),
+                isSearching = true,
+            ),
+        )
+        composeRule.setContent {
+            NextPlayerTheme {
+                PlaylistDetailScreenContent(
+                    state = state.value,
+                    onAction = actions::add,
+                )
+            }
+        }
+
+        val video = composeRule.onNodeWithText("One")
+        video.performTouchInput {
+            swipe(
+                start = center,
+                end = center.copy(y = center.y + 240.dp.toPx()),
+            )
+        }
+        composeRule.runOnIdle {
+            assertTrue(actions.isEmpty())
+            state.value = state.value.copy(isSearching = false)
+        }
+
+        video.performTouchInput {
+            swipe(
+                start = center,
+                end = center.copy(y = center.y + 240.dp.toPx()),
+            )
+        }
+        composeRule.runOnIdle {
+            assertEquals(
+                listOf(PlaylistDetailUiAction.Refresh),
+                actions,
+            )
+        }
     }
 
     @Test

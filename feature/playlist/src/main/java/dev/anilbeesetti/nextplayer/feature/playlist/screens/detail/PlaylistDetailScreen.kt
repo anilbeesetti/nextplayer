@@ -3,14 +3,11 @@ package dev.anilbeesetti.nextplayer.feature.playlist.screens.detail
 import android.content.ContentResolver
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -264,7 +261,7 @@ internal fun PlaylistDetailScreenContent(
             ) {
                 Text(text = stringResource(R.string.playlist_add))
             }
-        } else if (!state.isSearching) {
+        } else {
             if (isRemoving || isReordering) {
                 IconButton(
                     onClick = exitEditing,
@@ -363,14 +360,14 @@ internal fun PlaylistDetailScreenContent(
     }
 
     Scaffold(
-        modifier = if (showOverview) {
+        modifier = if (showOverview && !state.isSearching) {
             Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
         } else {
             Modifier
         },
         topBar = {
             AnimatedContent(
-                targetState = playlist != null,
+                targetState = (playlist != null) to state.isSearching,
                 transitionSpec = {
                     (
                         fadeIn(animationSpec = tween(220)) togetherWith
@@ -385,45 +382,30 @@ internal fun PlaylistDetailScreenContent(
                     )
                 },
                 label = "Playlist header",
-            ) { hasPlaylist ->
-                if (hasPlaylist && showOverview) {
+            ) { (hasPlaylist, isSearching) ->
+                if (hasPlaylist && showOverview && !isSearching) {
                     Column {
-                        Box {
-                            PlaylistOverviewAppBar(
-                                playlist = playlist,
-                                coverUris = coverUris,
-                                navigationIcon = { if (!state.isSearching) navigationIcon() },
-                                actions = topBarActions,
-                                isSearching = state.isSearching,
-                                scrollBehavior = scrollBehavior,
-                            )
-                            if (state.isSearching) {
-                                NextTopAppBar(
-                                    title = searchField,
-                                    navigationIcon = navigationIcon,
-                                )
-                            }
-                        }
-                        AnimatedVisibility(
-                            visible = !state.isSearching,
-                            enter = fadeIn() + expandVertically(expandFrom = Alignment.Top),
-                            exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top),
-                        ) {
-                            PlaylistOverviewActions(
-                                playlist = playlist,
-                                playbackStart = playbackStart,
-                                actionsEnabled = !state.updateActionState.isRunning,
-                                onRemove = { isRemoving = true },
-                                onAction = onAction,
-                            )
-                        }
+                        PlaylistOverviewAppBar(
+                            playlist = playlist,
+                            coverUris = coverUris,
+                            navigationIcon = navigationIcon,
+                            actions = topBarActions,
+                            scrollBehavior = scrollBehavior,
+                        )
+                        PlaylistOverviewActions(
+                            playlist = playlist,
+                            playbackStart = playbackStart,
+                            actionsEnabled = !state.updateActionState.isRunning,
+                            onRemove = { isRemoving = true },
+                            onAction = onAction,
+                        )
                     }
                 } else {
                     NextTopAppBar(
                         title = {
                             if (state.isAddingVideos) {
                                 Text(text = stringResource(R.string.playlist_add_videos))
-                            } else if (state.isSearching) {
+                            } else if (isSearching) {
                                 searchField()
                             } else {
                                 Row(
@@ -453,7 +435,7 @@ internal fun PlaylistDetailScreenContent(
                             }
                         },
                         navigationIcon = navigationIcon,
-                        actions = topBarActions,
+                        actions = { if (!isSearching) topBarActions() },
                     )
                 }
             }
@@ -544,7 +526,7 @@ internal fun PlaylistDetailScreenContent(
                         val content: @Composable (Modifier) -> Unit = { modifier ->
                             PlaylistDetailContent(
                                 playlist = loadedPlaylist,
-                                showLastRefreshed = !showOverview,
+                                showLastRefreshed = !showOverview && !state.isSearching,
                                 listState = listState,
                                 contentFocusRequester = contentFocusRequester,
                                 isTv = isTv,
@@ -565,6 +547,7 @@ internal fun PlaylistDetailScreenContent(
                             PullToRefreshBox(
                                 isRefreshing = state.isRefreshing,
                                 onRefresh = { onAction(PlaylistDetailUiAction.Refresh) },
+                                enabled = !state.isSearching,
                                 modifier = Modifier.fillMaxSize(),
                                 state = pullToRefreshState,
                                 indicator = {
@@ -788,7 +771,6 @@ private fun PlaylistOverviewAppBar(
     coverUris: List<String>,
     navigationIcon: @Composable () -> Unit,
     actions: @Composable RowScope.() -> Unit,
-    isSearching: Boolean,
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -813,8 +795,7 @@ private fun PlaylistOverviewAppBar(
         count
     }
     TwoRowsTopAppBar(
-        title = title@{ expanded ->
-            if (isSearching && !expanded) return@title
+        title = { expanded ->
             Column(modifier = if (expanded) Modifier.fillMaxWidth() else Modifier) {
                 if (expanded && showCover) {
                     PlaylistArtworkImage(
@@ -845,8 +826,7 @@ private fun PlaylistOverviewAppBar(
                 )
             }
         },
-        subtitle = subtitle@{ expanded ->
-            if (isSearching && !expanded) return@subtitle
+        subtitle = { expanded ->
             Column(
                 modifier = if (expanded) {
                     Modifier.fillMaxWidth().paddingFromBaseline(bottom = 24.dp)
