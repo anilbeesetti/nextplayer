@@ -71,7 +71,6 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -774,7 +773,7 @@ private fun PlaylistDetailContent(
                         .tvListFocus(focusRequester = contentFocusRequester),
                     state = listState,
                     contentPadding = contentPadding,
-                    verticalArrangement = Arrangement.spacedBy(if (isTv) 2.dp else 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     itemsIndexed(
                         items = visibleItems,
@@ -797,7 +796,6 @@ private fun PlaylistDetailContent(
                                     item = item,
                                     isFirstItem = index == 0,
                                     isLastItem = index == visibleItems.lastIndex,
-                                    isTv = false,
                                     isReordering = true,
                                     isEditable = true,
                                     actionsEnabled = actionsEnabled,
@@ -851,7 +849,6 @@ private fun PlaylistDetailContent(
                                 item = item,
                                 isFirstItem = index == 0,
                                 isLastItem = index == visibleItems.lastIndex,
-                                isTv = isTv,
                                 isReordering = isReordering,
                                 isRemoving = isRemoving,
                                 isEditable = playlist.type == PlaylistType.LOCAL,
@@ -1134,7 +1131,6 @@ private fun PlaylistVideoRow(
     item: PlaylistItem,
     isFirstItem: Boolean,
     isLastItem: Boolean,
-    isTv: Boolean,
     isReordering: Boolean,
     isEditable: Boolean,
     isRemoving: Boolean = false,
@@ -1145,15 +1141,17 @@ private fun PlaylistVideoRow(
     reorderHandle: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
 
     NextSegmentedListItem(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(8.dp),
-        isFirstItem = !isTv || isFirstItem,
-        isLastItem = !isTv || isLastItem,
+        isFirstItem = isFirstItem,
+        isLastItem = isLastItem,
         colors = ListItemDefaults.segmentedColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            containerColor = colors.surfaceContainerLow,
         ),
+        shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.small),
         onClick = {
             when {
                 isRemoving && actionsEnabled -> onRemove()
@@ -1173,7 +1171,7 @@ private fun PlaylistVideoRow(
                             ),
                         )
                         .aspectRatio(ratio = 16f / 10f)
-                        .clip(MaterialTheme.shapes.small),
+                        .clip(MaterialTheme.shapes.medium),
                 ) {
                     val source = item.tvgLogo ?: item.video?.uriString ?: item.uri
                     PlaylistThumbnailImage(
@@ -1195,15 +1193,13 @@ private fun PlaylistVideoRow(
                         Box(
                             modifier = Modifier
                                 .matchParentSize()
-                                .background(
-                                    MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp),
-                                ),
+                                .background(colors.surfaceContainerHigh),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 imageVector = NextIcons.Video,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.surfaceColorAtElevation(100.dp),
+                                tint = colors.onSurfaceVariant,
                                 modifier = Modifier.fillMaxSize(fraction = 0.5f),
                             )
                         }
@@ -1216,6 +1212,7 @@ private fun PlaylistVideoRow(
                 text = item.displayTitle,
                 maxLines = 2,
                 style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
                 overflow = TextOverflow.Ellipsis,
             )
         },
@@ -1224,7 +1221,7 @@ private fun PlaylistVideoRow(
                 text = item.supportingText,
                 maxLines = 1,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = colors.onSurfaceVariant,
                 overflow = TextOverflow.Ellipsis,
             )
         },
