@@ -71,7 +71,6 @@ private fun SettingsScreenContent(onAction: (SettingsAction) -> Unit) {
         topBar = {
             NextTopAppBar(
                 title = stringResource(id = R.string.settings),
-                fontWeight = FontWeight.Bold,
                 navigationIcon = {
                     FilledTonalIconButton(
                         onClick = { onAction(SettingsAction.NavigateUp) },

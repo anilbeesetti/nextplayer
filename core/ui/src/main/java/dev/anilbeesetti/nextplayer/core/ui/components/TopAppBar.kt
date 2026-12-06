@@ -10,11 +10,15 @@ import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 val NextTopAppBarHorizontalPadding = 8.dp
+
+val nextTopAppBarTitleStyle: TextStyle
+    @Composable get() = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,7 +46,6 @@ fun NextTopAppBar(
 fun NextTopAppBar(
     modifier: Modifier = Modifier,
     title: String,
-    fontWeight: FontWeight? = null,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     colors: TopAppBarColors = TopAppBarDefaults.topAppBarColors(
@@ -55,7 +58,7 @@ fun NextTopAppBar(
                 text = title,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                fontWeight = fontWeight,
+                style = nextTopAppBarTitleStyle,
             )
         },
         navigationIcon = navigationIcon,

@@ -108,7 +108,6 @@ internal fun PlaylistListScreenContent(
         topBar = {
             NextTopAppBar(
                 title = stringResource(R.string.playlists),
-                fontWeight = FontWeight.Bold,
                 actions = {
                     IconButton(
                         onClick = { onAction(PlaylistUiAction.OnSettingsClick) },

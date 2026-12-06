@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextMoreButton
+import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
@@ -97,7 +98,7 @@ fun ControlsTopView(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = displayTitle,
-                style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
+                style = nextTopAppBarTitleStyle.copy(lineBreak = LineBreak.Heading),
                 color = Color.White,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

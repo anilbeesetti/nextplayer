@@ -41,7 +41,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -86,7 +85,6 @@ internal fun EditPlaylistCover(bitmap: Bitmap, onBack: () -> Unit, onDone: (Stri
         topBar = {
             NextTopAppBar(
                 title = stringResource(R.string.playlist_edit_cover),
-                fontWeight = FontWeight.Bold,
                 navigationIcon = {
                     FilledTonalIconButton(
                         onClick = onBack,

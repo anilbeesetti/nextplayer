@@ -92,7 +92,6 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
         topBar = {
             NextTopAppBar(
                 title = stringResource(R.string.network),
-                fontWeight = FontWeight.Bold,
                 actions = {
                     IconButton(
                         onClick = {

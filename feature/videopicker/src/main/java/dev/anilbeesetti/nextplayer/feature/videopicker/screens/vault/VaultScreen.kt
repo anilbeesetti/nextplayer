@@ -400,18 +400,10 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
     Scaffold(
         topBar = {
             NextTopAppBar(
-                title = {
-                    val titleText =
-                        stringResource(R.string.hidden_videos).takeIf {
-                            !selectionManager.isInSelectionMode
-                        }
-                            ?: ""
-                    Text(
-                        text = titleText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        fontWeight = FontWeight.Bold,
-                    )
+                title = if (selectionManager.isInSelectionMode) {
+                    ""
+                } else {
+                    stringResource(R.string.hidden_videos)
                 },
                 navigationIcon = {
                     if (selectionManager.isInSelectionMode) {

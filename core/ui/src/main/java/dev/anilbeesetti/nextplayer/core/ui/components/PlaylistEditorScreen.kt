@@ -228,7 +228,7 @@ fun PlaylistEditorScreen(
                             ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            fontWeight = FontWeight.Bold,
+                            style = nextTopAppBarTitleStyle,
                             color = titleColor,
                         )
                     },

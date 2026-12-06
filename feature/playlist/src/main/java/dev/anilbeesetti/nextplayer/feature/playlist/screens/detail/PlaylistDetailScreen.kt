@@ -61,7 +61,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -133,6 +132,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistOverviewArtworkSize
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistThumbnailImage
+import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
@@ -470,7 +470,7 @@ internal fun PlaylistDetailScreenContent(
                                         text = if (hasPlaylist) playlist?.name.orEmpty() else "",
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
-                                        fontWeight = FontWeight.Bold,
+                                        style = nextTopAppBarTitleStyle,
                                     )
                                 }
                             }
@@ -964,11 +964,12 @@ private fun PlaylistOverviewAppBar(
                         if (expanded) Modifier.fillMaxWidth() else Modifier,
                     ),
                     style = if (expanded) {
-                        MaterialTheme.typography.headlineLarge
+                        MaterialTheme.typography.headlineLarge.copy(
+                            fontWeight = FontWeight.SemiBold,
+                        )
                     } else {
-                        LocalTextStyle.current
+                        nextTopAppBarTitleStyle
                     },
-                    fontWeight = FontWeight.SemiBold,
                     textAlign = if (expanded) TextAlign.Center else TextAlign.Start,
                     maxLines = if (expanded) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
