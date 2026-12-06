@@ -15,9 +15,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -44,8 +45,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -154,6 +158,9 @@ internal fun MediaPickerScreenContent(
 
     var showQuickSettings by rememberSaveable { mutableStateOf(value = false) }
     val mediaHolder = (state.mediaDataState as? DataState.Success)?.value
+    val resumeAction = state.recentlyPlayedVideo?.let {
+        MediaPickerAction.OnPlayVideo(it.uriString.toUri())
+    }
     val onFabClick = {
         val selectedItem = state.recentlyPlayedVideo?.toSelectedVideo()
             ?: mediaHolder?.folders?.firstOrNull()?.toSelectedFolder()
@@ -268,6 +275,7 @@ internal fun MediaPickerScreenContent(
             }
             if (showListActions) {
                 MediaPickerListActions(
+                    onResume = resumeAction?.let { action -> { onAction(action) } },
                     canShuffle = hasMedia,
                     onShuffle = { onAction(MediaPickerAction.Shuffle) },
                     onQuickSettings = { showQuickSettings = true },
@@ -350,6 +358,7 @@ internal fun MediaPickerScreenContent(
 
 @Composable
 private fun MediaPickerListActions(
+    onResume: (() -> Unit)?,
     canShuffle: Boolean,
     onShuffle: () -> Unit,
     onQuickSettings: () -> Unit,
@@ -368,37 +377,54 @@ private fun MediaPickerListActions(
                 end = 14.dp,
                 bottom = 8.dp,
             ),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        FilledTonalButton(
-            onClick = onShuffle,
-            enabled = canShuffle,
-            modifier = focusModifier.weight(
-                1f,
-                fill = false,
-            )
-                .tvFocusRing(isTv = isTv)
-                .height(buttonHeight),
-            shape = CircleShape,
-            colors = ButtonDefaults.filledTonalButtonColors(
-                containerColor = colors.tertiaryContainer,
-                contentColor = colors.onTertiaryContainer,
-            ),
-            elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
-            contentPadding = PaddingValues(
-                horizontal = 16.dp,
-                vertical = 4.dp,
-            ),
+        Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Shuffle,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
+            MediaPickerPlaybackButton(
+                text = stringResource(R.string.resume),
+                icon = NextIcons.Play,
+                shape = RoundedCornerShape(
+                    topStart = 24.dp,
+                    topEnd = 8.dp,
+                    bottomEnd = 8.dp,
+                    bottomStart = 24.dp,
+                ),
+                onClick = { onResume?.invoke() },
+                enabled = onResume != null,
+                modifier = focusModifier.weight(
+                    1f,
+                    fill = false,
+                ).height(buttonHeight),
+                isTv = isTv,
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = colors.tertiaryContainer,
+                    contentColor = colors.onTertiaryContainer,
+                ),
             )
-            Text(
+            MediaPickerPlaybackButton(
                 text = stringResource(R.string.playlist_shuffle),
-                modifier = Modifier.padding(start = 8.dp),
+                icon = Icons.Rounded.Shuffle,
+                shape = RoundedCornerShape(
+                    topStart = 8.dp,
+                    topEnd = 24.dp,
+                    bottomEnd = 24.dp,
+                    bottomStart = 8.dp,
+                ),
+                onClick = onShuffle,
+                enabled = canShuffle,
+                modifier = focusModifier.weight(
+                    1f,
+                    fill = false,
+                ).height(buttonHeight),
+                isTv = isTv,
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = colors.secondaryContainer,
+                    contentColor = colors.onSecondaryContainer,
+                ),
             )
         }
         NextTopAppBarAction(
@@ -413,6 +439,45 @@ private fun MediaPickerListActions(
                 contentDescription = stringResource(R.string.quick_settings),
             )
         }
+    }
+}
+
+@Composable
+private fun MediaPickerPlaybackButton(
+    text: String,
+    icon: ImageVector,
+    shape: Shape,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier,
+    isTv: Boolean,
+    colors: ButtonColors,
+) {
+    FilledTonalButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.tvFocusRing(
+            isTv = isTv,
+            shape = shape,
+        ),
+        shape = shape,
+        colors = colors,
+        contentPadding = PaddingValues(
+            horizontal = 12.dp,
+            vertical = 4.dp,
+        ),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+        )
+        Text(
+            text = text,
+            modifier = Modifier.padding(start = 8.dp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
