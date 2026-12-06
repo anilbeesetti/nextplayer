@@ -378,6 +378,58 @@ class PlaylistDetailScreenTest {
     }
 
     @Test
+    fun addVideosOpensASheetAndClosesAfterSaving() {
+        assumeTrue(!InstrumentationRegistry.getInstrumentation().targetContext.isTelevision)
+        val state = mutableStateOf(
+            PlaylistDetailUiState(playlistDataState = DataState.Success(value = playlist())),
+        )
+        val video = Video.sample.copy(
+            nameWithExtension = "Two.mp4",
+            uriString = "content://two",
+        )
+        val savedUris = mutableListOf<String>()
+        composeRule.setContent {
+            NextPlayerTheme {
+                PlaylistDetailScreenContent(
+                    state = state.value,
+                    videosToAdd = listOf(video),
+                    onAction = { action ->
+                        when (action) {
+                            PlaylistDetailUiAction.ShowAddVideos ->
+                                state.value = state.value.copy(isAddingVideos = true)
+
+                            PlaylistDetailUiAction.HideAddVideos ->
+                                state.value = state.value.copy(isAddingVideos = false)
+
+                            is PlaylistDetailUiAction.AddVideos -> {
+                                savedUris.addAll(action.uris)
+                                state.value =
+                                    state.value.copy(updateActionState = ActionState.Success)
+                            }
+
+                            else -> Unit
+                        }
+                    },
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Add").performClick()
+        composeRule.onNodeWithText("Add videos").assertIsDisplayed()
+        composeRule.onNodeWithText("Two").performClick()
+        composeRule.onNodeWithText(
+            "Add",
+            useUnmergedTree = false,
+        ).performClick()
+        composeRule.onNodeWithText("Add videos").assertDoesNotExist()
+        composeRule.onNodeWithText("Movies").assertIsDisplayed()
+        assertEquals(
+            listOf(video.uriString),
+            savedUris,
+        )
+    }
+
+    @Test
     fun playlistPullToRefreshOnlyWorksOutsideSearch() {
         assumeTrue(!InstrumentationRegistry.getInstrumentation().targetContext.isTelevision)
         val actions = mutableListOf<PlaylistDetailUiAction>()

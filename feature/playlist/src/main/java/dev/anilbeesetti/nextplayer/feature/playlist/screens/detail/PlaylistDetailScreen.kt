@@ -43,7 +43,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.Shuffle
@@ -66,7 +65,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.TwoRowsTopAppBar
@@ -131,7 +129,6 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarHorizontalPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistDialog
-import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistVideoPicker
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
@@ -184,7 +181,7 @@ internal fun PlaylistDetailScreenContent(
     val isEditing = isReordering || isRemoving
     val useCompactHeader = state.isSearching || isEditing
     val listState = rememberLazyListState()
-    val showOverview = playlist != null && !isTv && !state.isAddingVideos
+    val showOverview = playlist != null && !isTv
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val exitEditing: () -> Unit = {
         if (isRemoving) {
@@ -200,17 +197,6 @@ internal fun PlaylistDetailScreenContent(
                 PlaylistDetailUiAction.OnFinishReorderingClick,
             )
         }
-    }
-    val exitAddVideos: () -> Unit = { onAction(PlaylistDetailUiAction.HideAddVideos) }
-    var selectedToAdd by rememberSaveable(state.isAddingVideos) {
-        mutableStateOf(arrayListOf<String>())
-    }
-    val availableVideos = remember(
-        videosToAdd,
-        playlistItems,
-    ) {
-        val existingUris = playlistItems.mapTo(hashSetOf()) { it.uri }
-        videosToAdd.filterNot { it.uriString in existingUris }
     }
     val searchFocusRequester = remember { FocusRequester() }
     val contentFocusRequester = rememberTvListFocusRequester()
@@ -240,16 +226,11 @@ internal fun PlaylistDetailScreenContent(
         enabled = isEditing,
         onBack = exitEditing,
     )
-    BackHandler(
-        enabled = state.isAddingVideos,
-        onBack = exitAddVideos,
-    )
 
     val navigationIcon: @Composable () -> Unit = {
         FilledTonalIconButton(
             onClick = {
                 when {
-                    state.isAddingVideos -> exitAddVideos()
                     state.isSearching -> exitSearch()
                     isEditing -> exitEditing()
                     else -> onAction(PlaylistDetailUiAction.OnNavigateUpClick)
@@ -264,85 +245,71 @@ internal fun PlaylistDetailScreenContent(
         }
     }
     val topBarActions: @Composable RowScope.() -> Unit = {
-        if (state.isAddingVideos) {
-            val selectedUris = availableVideos.mapNotNull { video ->
-                video.uriString.takeIf { it in selectedToAdd }
-            }
-            TextButton(
-                onClick = { onAction(PlaylistDetailUiAction.AddVideos(selectedUris)) },
-                enabled =
-                    selectedUris.isNotEmpty() && !state.updateActionState.isRunning,
+        if (isEditing) {
+            IconButton(
+                onClick = {
+                    if (isRemoving) {
+                        onAction(PlaylistDetailUiAction.SaveVideoRemovals)
+                    } else {
+                        exitEditing()
+                    }
+                },
+                enabled = !state.updateActionState.isRunning,
                 modifier = Modifier.tvFocusRing(),
             ) {
-                Text(text = stringResource(R.string.playlist_add))
+                Icon(
+                    imageVector = NextIcons.Check,
+                    contentDescription = if (isReordering) {
+                        stringResource(R.string.finish_reordering)
+                    } else {
+                        stringResource(R.string.done)
+                    },
+                )
             }
         } else {
-            if (isEditing) {
+            if (isTv && playlist?.type == PlaylistType.LOCAL && playlistItems.isNotEmpty()) {
                 IconButton(
-                    onClick = {
-                        if (isRemoving) {
-                            onAction(PlaylistDetailUiAction.SaveVideoRemovals)
-                        } else {
-                            exitEditing()
-                        }
-                    },
+                    onClick = { onAction(PlaylistDetailUiAction.EnterRemoveMode) },
                     enabled = !state.updateActionState.isRunning,
                     modifier = Modifier.tvFocusRing(),
                 ) {
                     Icon(
-                        imageVector = NextIcons.Check,
-                        contentDescription = if (isReordering) {
-                            stringResource(R.string.finish_reordering)
-                        } else {
-                            stringResource(R.string.done)
-                        },
+                        imageVector = Icons.Rounded.RemoveCircleOutline,
+                        contentDescription = stringResource(R.string.remove),
                     )
                 }
-            } else {
-                if (isTv && playlist?.type == PlaylistType.LOCAL && playlistItems.isNotEmpty()) {
+            }
+            if (playlist?.type != null && playlist.type != PlaylistType.LOCAL) {
+                if (state.isRefreshing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .padding(12.dp)
+                            .size(24.dp),
+                        strokeWidth = 2.dp,
+                    )
+                } else {
                     IconButton(
-                        onClick = { onAction(PlaylistDetailUiAction.EnterRemoveMode) },
-                        enabled = !state.updateActionState.isRunning,
+                        onClick = { onAction(PlaylistDetailUiAction.Refresh) },
                         modifier = Modifier.tvFocusRing(),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.RemoveCircleOutline,
-                            contentDescription = stringResource(R.string.remove),
+                            imageVector = NextIcons.Update,
+                            contentDescription = stringResource(
+                                R.string.refresh_playlist,
+                            ),
                         )
                     }
                 }
-                if (playlist?.type != null && playlist.type != PlaylistType.LOCAL) {
-                    if (state.isRefreshing) {
-                        CircularProgressIndicator(
-                            modifier = Modifier
-                                .padding(12.dp)
-                                .size(24.dp),
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        IconButton(
-                            onClick = { onAction(PlaylistDetailUiAction.Refresh) },
-                            modifier = Modifier.tvFocusRing(),
-                        ) {
-                            Icon(
-                                imageVector = NextIcons.Update,
-                                contentDescription = stringResource(
-                                    R.string.refresh_playlist,
-                                ),
-                            )
-                        }
-                    }
-                }
-                IconButton(
-                    onClick = { onAction(PlaylistDetailUiAction.OnSearchClick) },
-                    enabled = playlist != null,
-                    modifier = Modifier.tvFocusRing(),
-                ) {
-                    Icon(
-                        imageVector = NextIcons.Search,
-                        contentDescription = stringResource(R.string.search),
-                    )
-                }
+            }
+            IconButton(
+                onClick = { onAction(PlaylistDetailUiAction.OnSearchClick) },
+                enabled = playlist != null,
+                modifier = Modifier.tvFocusRing(),
+            ) {
+                Icon(
+                    imageVector = NextIcons.Search,
+                    contentDescription = stringResource(R.string.search),
+                )
             }
         }
     }
@@ -451,9 +418,7 @@ internal fun PlaylistDetailScreenContent(
                 } else {
                     NextTopAppBar(
                         title = {
-                            if (state.isAddingVideos) {
-                                Text(text = stringResource(R.string.playlist_add_videos))
-                            } else if (compactHeader && state.isSearching) {
+                            if (compactHeader && state.isSearching) {
                                 searchField()
                             } else {
                                 Row(
@@ -489,7 +454,7 @@ internal fun PlaylistDetailScreenContent(
             }
         },
         floatingActionButton = {
-            if (isTv && !useCompactHeader && !state.isAddingVideos && playbackStart != null) {
+            if (isTv && !useCompactHeader && playbackStart != null) {
                 FloatingActionButton(
                     onClick = {
                         onAction(
@@ -518,22 +483,6 @@ internal fun PlaylistDetailScreenContent(
             object : PaddingValues by scaffoldPadding {
                 override fun calculateBottomPadding() = 0.dp
             }
-        }
-        if (state.isAddingVideos) {
-            PlaylistVideoPicker(
-                videos = availableVideos,
-                selectedUris = selectedToAdd,
-                onToggle = { uri ->
-                    selectedToAdd =
-                        ArrayList(selectedToAdd).apply { if (!remove(uri)) add(uri) }
-                },
-                searchState = rememberTextFieldState(),
-                enabled = !state.updateActionState.isRunning,
-                error = state.updateActionState.errorMessage,
-                bottomContentPadding = scaffoldPadding.calculateBottomPadding() + 8.dp,
-                modifier = Modifier.fillMaxSize().padding(contentPadding),
-            )
-            return@Scaffold
         }
         val containerModifier = Modifier
             .fillMaxSize()
@@ -621,6 +570,22 @@ internal fun PlaylistDetailScreenContent(
                 }
             }
         }
+    }
+
+    if (state.isAddingVideos) {
+        val availableVideos = remember(
+            videosToAdd,
+            playlistItems,
+        ) {
+            val existingUris = playlistItems.mapTo(hashSetOf()) { it.uri }
+            videosToAdd.filterNot { it.uriString in existingUris }
+        }
+        PlaylistAddVideosSheet(
+            videos = availableVideos,
+            updateState = state.updateActionState,
+            onAdd = { onAction(PlaylistDetailUiAction.AddVideos(it)) },
+            onDismiss = { onAction(PlaylistDetailUiAction.HideAddVideos) },
+        )
     }
 
     if (isRemoving && showDiscardRemovalsDialog) {

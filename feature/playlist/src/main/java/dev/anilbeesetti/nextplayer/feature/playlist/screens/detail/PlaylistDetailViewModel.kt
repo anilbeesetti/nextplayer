@@ -176,7 +176,6 @@ class PlaylistDetailViewModel(
                                 action.uris,
                             )
                         },
-                        onSuccess = { stateInternal.update { it.copy(isAddingVideos = false) } },
                     )
                 }
             }
