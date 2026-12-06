@@ -124,10 +124,7 @@ import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
-import dev.anilbeesetti.nextplayer.core.ui.components.NextMoreButton
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
-import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
-import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarHorizontalPadding
@@ -302,6 +299,18 @@ internal fun PlaylistDetailScreenContent(
                     )
                 }
             } else {
+                if (isTv && playlist?.type == PlaylistType.LOCAL && playlistItems.isNotEmpty()) {
+                    IconButton(
+                        onClick = { onAction(PlaylistDetailUiAction.EnterRemoveMode) },
+                        enabled = !state.updateActionState.isRunning,
+                        modifier = Modifier.tvFocusRing(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.RemoveCircleOutline,
+                            contentDescription = stringResource(R.string.remove),
+                        )
+                    }
+                }
                 if (playlist?.type != null && playlist.type != PlaylistType.LOCAL) {
                     if (state.isRefreshing) {
                         CircularProgressIndicator(
@@ -480,7 +489,7 @@ internal fun PlaylistDetailScreenContent(
             }
         },
         floatingActionButton = {
-            if (isTv && !state.isSearching && !state.isAddingVideos && playbackStart != null) {
+            if (isTv && !useCompactHeader && !state.isAddingVideos && playbackStart != null) {
                 FloatingActionButton(
                     onClick = {
                         onAction(
@@ -573,7 +582,7 @@ internal fun PlaylistDetailScreenContent(
                                 isRemoving = isRemoving,
                                 pendingRemovalUris = state.pendingRemovalUris,
                                 searchQuery = state.searchQuery,
-                                showPlayFab = isTv && !state.isSearching && playbackStart != null,
+                                showPlayFab = isTv && !useCompactHeader && playbackStart != null,
                                 actionsEnabled = !state.updateActionState.isRunning,
                                 scaffoldPadding = scaffoldPadding,
                                 onAction = onAction,
@@ -1111,18 +1120,10 @@ private fun PlaylistVideoRow(
     modifier: Modifier = Modifier,
     reorderHandle: (@Composable () -> Unit)? = null,
 ) {
-    var menuExpanded by rememberSaveable { mutableStateOf(value = false) }
     val context = LocalContext.current
-    val rowFocusRequester = remember { FocusRequester() }
-    val overflowFocusRequester = remember { FocusRequester() }
 
     NextSegmentedListItem(
-        modifier = modifier
-            .fillMaxWidth()
-            .focusRequester(focusRequester = rowFocusRequester)
-            .focusProperties {
-                if (isTv) right = overflowFocusRequester
-            },
+        modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(
             start = if (reorderHandle == null) 12.dp else 4.dp,
             top = 8.dp,
@@ -1197,59 +1198,30 @@ private fun PlaylistVideoRow(
                 overflow = TextOverflow.Ellipsis,
             )
         },
-        trailingContent = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (isRemoving && isEditable) {
-                    FilledIconButton(
-                        onClick = onRemove,
-                        enabled = actionsEnabled,
-                        modifier = Modifier.minimumInteractiveComponentSize()
-                            .size(
-                                width = 28.dp,
-                                height = 40.dp,
-                            ),
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
+        trailingContent = if (isRemoving && isEditable) {
+            {
+                FilledIconButton(
+                    onClick = onRemove,
+                    enabled = actionsEnabled,
+                    modifier = Modifier.minimumInteractiveComponentSize()
+                        .size(
+                            width = 28.dp,
+                            height = 40.dp,
                         ),
-                    ) {
-                        Icon(
-                            imageVector = NextIcons.Close,
-                            contentDescription = stringResource(R.string.remove_video),
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                } else if (!isReordering && isEditable) {
-                    Box {
-                        NextMoreButton(
-                            contentDescription = stringResource(R.string.playlist_actions),
-                            onClick = { menuExpanded = true },
-                            enabled = actionsEnabled,
-                            modifier = Modifier
-                                .focusRequester(focusRequester = overflowFocusRequester)
-                                .focusProperties {
-                                    if (isTv) left = rowFocusRequester
-                                },
-                        )
-                        NextOverflowMenu(
-                            expanded = menuExpanded,
-                            onDismissRequest = { menuExpanded = false },
-                        ) {
-                            NextOverflowMenuItem(
-                                label = stringResource(R.string.remove),
-                                icon = NextIcons.Delete,
-                                onClick = {
-                                    menuExpanded = false
-                                    onRemove()
-                                },
-                            )
-                        }
-                    }
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
+                ) {
+                    Icon(
+                        imageVector = NextIcons.Close,
+                        contentDescription = stringResource(R.string.remove_video),
+                        modifier = Modifier.size(18.dp),
+                    )
                 }
             }
+        } else {
+            null
         },
     )
 }

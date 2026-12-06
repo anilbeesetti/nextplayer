@@ -266,26 +266,20 @@ class PlaylistDetailScreenTest {
     }
 
     @Test
-    fun removeMenuStagesVideoRemoval() {
-        val actions = mutableListOf<PlaylistDetailUiAction>()
-        val item = item(
-            uri = "content://one",
-            name = "One.mp4",
-            parentPath = "/Movies",
-            position = 0,
-        )
+    fun videoRowsDoNotShowAnOverflowMenu() {
         setContent(
-            playlist = playlist(item),
-            onAction = actions::add,
+            playlist = playlist(
+                item(
+                    uri = "content://one",
+                    name = "One.mp4",
+                    parentPath = "/Movies",
+                    position = 0,
+                ),
+            ),
         )
 
-        composeRule.onNodeWithContentDescription(label = "Playlist actions").performClick()
-        composeRule.onNodeWithText(text = "Remove").performClick()
-
-        assertEquals(
-            listOf(PlaylistDetailUiAction.StageVideoRemoval(videoUri = item.uri)),
-            actions,
-        )
+        composeRule.onNodeWithText("One").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Playlist actions").assertDoesNotExist()
     }
 
     @Test
