@@ -3,19 +3,31 @@ package dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -29,7 +41,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -116,6 +130,13 @@ internal fun MediaPickerScreenContent(
         Modifier
     }
     val permissionState = rememberPermissionState(permission = storagePermission)
+    val showListActions = permissionState.status.isGranted && !selectionManager.isInSelectionMode
+    val quickSettingsFocusRequester = remember { FocusRequester() }
+    val headerDownModifier = if (isTv && showListActions) {
+        Modifier.focusProperties { down = quickSettingsFocusRequester }
+    } else {
+        topBarDownModifier
+    }
     var wasPermissionGranted by remember { mutableStateOf(permissionState.status.isGranted) }
 
     LaunchedEffect(permissionState.status.isGranted) {
@@ -179,7 +200,7 @@ internal fun MediaPickerScreenContent(
                     if (state.folderName != null) {
                         FilledTonalIconButton(
                             onClick = { onAction(MediaPickerAction.OnNavigateUpClick) },
-                            modifier = topBarDownModifier.tvFocusRing(isTv = isTv),
+                            modifier = headerDownModifier.tvFocusRing(isTv = isTv),
                         ) {
                             Icon(
                                 imageVector = NextIcons.ArrowBack,
@@ -191,7 +212,7 @@ internal fun MediaPickerScreenContent(
                 actions = {
                     NextTopAppBarAction(
                         onClick = { onAction(MediaPickerAction.OnSearchClick) },
-                        modifier = topBarDownModifier.tvFocusRing(isTv = isTv),
+                        modifier = headerDownModifier.tvFocusRing(isTv = isTv),
                     ) {
                         Icon(
                             imageVector = NextIcons.Search,
@@ -199,17 +220,8 @@ internal fun MediaPickerScreenContent(
                         )
                     }
                     NextTopAppBarAction(
-                        onClick = { showQuickSettings = true },
-                        modifier = topBarDownModifier.tvFocusRing(isTv = isTv),
-                    ) {
-                        Icon(
-                            imageVector = NextIcons.Sort,
-                            contentDescription = stringResource(id = R.string.menu),
-                        )
-                    }
-                    NextTopAppBarAction(
                         onClick = { onAction(MediaPickerAction.OnSettingsClick) },
-                        modifier = topBarDownModifier.tvFocusRing(isTv = isTv),
+                        modifier = headerDownModifier.tvFocusRing(isTv = isTv),
                     ) {
                         Icon(
                             imageVector = NextIcons.Settings,
@@ -237,7 +249,7 @@ internal fun MediaPickerScreenContent(
         },
     ) { scaffoldPadding ->
         val panelPadding = scaffoldPadding.copy(bottom = 0.dp)
-        Box(
+        Column(
             Modifier
                 .fillMaxSize()
                 .padding(panelPadding)
@@ -254,60 +266,73 @@ internal fun MediaPickerScreenContent(
                 ) {}
                 return@MediaSelectionScaffold
             }
-            when (state.mediaDataState) {
-                is DataState.Error -> {
-                }
-
-                is DataState.Loading -> {
-                    CenterCircularProgressBar()
-                }
-
-                is DataState.Success -> {
-                    val successContent: @Composable () -> Unit = {
-                        val updatedScaffoldPadding = PaddingValues(
-                            bottom =
-                                scaffoldPadding.calculateBottomPadding() + navigationBottomPadding,
-                        )
-                        val mediaHolder = state.mediaDataState.value
-                        if (mediaHolder == null ||
-                            (mediaHolder.folders.isEmpty() && mediaHolder.videos.isEmpty())
-                        ) {
-                            NoVideosFound(contentPadding = updatedScaffoldPadding)
-                        } else {
-                            MediaView(
-                                recentlyPlayedVideo = state.recentlyPlayedVideo,
-                                recentlyPlayedFolder = state.recentlyPlayedFolder,
-                                mediaHolder = mediaHolder,
-                                preferences = state.preferences,
-                                onFolderClick = {
-                                    onAction(MediaPickerAction.OnFolderClick(folderPath = it))
-                                },
-                                onVideoClick = {
-                                    onAction(MediaPickerAction.OnPlayVideo(uri = it))
-                                },
-                                selectionManager = selectionManager,
-                                lazyGridState = lazyGridState,
-                                focusState = focusState,
-                                contentPadding = updatedScaffoldPadding,
-                            )
-                        }
+            if (showListActions) {
+                MediaPickerListActions(
+                    canShuffle = hasMedia,
+                    onShuffle = { onAction(MediaPickerAction.Shuffle) },
+                    onQuickSettings = { showQuickSettings = true },
+                    focusModifier = topBarDownModifier,
+                    quickSettingsFocusRequester = quickSettingsFocusRequester,
+                    isTv = isTv,
+                )
+            }
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                when (state.mediaDataState) {
+                    is DataState.Error -> {
                     }
-                    if (isTv) {
-                        successContent()
-                    } else {
-                        val pullToRefreshState = rememberPullToRefreshState()
-                        PullToRefreshBox(
-                            isRefreshing = state.refreshing,
-                            onRefresh = { onAction(MediaPickerAction.Refresh) },
-                            state = pullToRefreshState,
-                            indicator = {
-                                PullToRefreshDefaults.LoadingIndicator(
-                                    state = pullToRefreshState,
-                                    isRefreshing = state.refreshing,
-                                    modifier = Modifier.align(Alignment.TopCenter),
+
+                    is DataState.Loading -> {
+                        CenterCircularProgressBar()
+                    }
+
+                    is DataState.Success -> {
+                        val successContent: @Composable () -> Unit = {
+                            val updatedScaffoldPadding = PaddingValues(
+                                bottom =
+                                    scaffoldPadding.calculateBottomPadding() +
+                                        navigationBottomPadding,
+                            )
+                            val mediaHolder = state.mediaDataState.value
+                            if (mediaHolder == null ||
+                                (mediaHolder.folders.isEmpty() && mediaHolder.videos.isEmpty())
+                            ) {
+                                NoVideosFound(contentPadding = updatedScaffoldPadding)
+                            } else {
+                                MediaView(
+                                    recentlyPlayedVideo = state.recentlyPlayedVideo,
+                                    recentlyPlayedFolder = state.recentlyPlayedFolder,
+                                    mediaHolder = mediaHolder,
+                                    preferences = state.preferences,
+                                    onFolderClick = {
+                                        onAction(MediaPickerAction.OnFolderClick(folderPath = it))
+                                    },
+                                    onVideoClick = {
+                                        onAction(MediaPickerAction.OnPlayVideo(uri = it))
+                                    },
+                                    selectionManager = selectionManager,
+                                    lazyGridState = lazyGridState,
+                                    focusState = focusState,
+                                    contentPadding = updatedScaffoldPadding,
                                 )
-                            },
-                        ) { successContent() }
+                            }
+                        }
+                        if (isTv) {
+                            successContent()
+                        } else {
+                            val pullToRefreshState = rememberPullToRefreshState()
+                            PullToRefreshBox(
+                                isRefreshing = state.refreshing,
+                                onRefresh = { onAction(MediaPickerAction.Refresh) },
+                                state = pullToRefreshState,
+                                indicator = {
+                                    PullToRefreshDefaults.LoadingIndicator(
+                                        state = pullToRefreshState,
+                                        isRefreshing = state.refreshing,
+                                        modifier = Modifier.align(Alignment.TopCenter),
+                                    )
+                                },
+                            ) { successContent() }
+                        }
                     }
                 }
             }
@@ -320,6 +345,70 @@ internal fun MediaPickerScreenContent(
             onDismiss = { showQuickSettings = false },
             updatePreferences = { onAction(MediaPickerAction.UpdateMenu(preferences = it)) },
         )
+    }
+}
+
+@Composable
+private fun MediaPickerListActions(
+    canShuffle: Boolean,
+    onShuffle: () -> Unit,
+    onQuickSettings: () -> Unit,
+    focusModifier: Modifier,
+    quickSettingsFocusRequester: FocusRequester,
+    isTv: Boolean,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                horizontal = 16.dp,
+                vertical = 8.dp,
+            ),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FilledTonalButton(
+            onClick = onShuffle,
+            enabled = canShuffle,
+            modifier = focusModifier.weight(
+                1f,
+                fill = false,
+            )
+                .tvFocusRing(isTv = isTv)
+                .heightIn(min = 48.dp),
+            shape = CircleShape,
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = colors.tertiaryContainer,
+                contentColor = colors.onTertiaryContainer,
+            ),
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
+            contentPadding = PaddingValues(
+                horizontal = 16.dp,
+                vertical = 8.dp,
+            ),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Shuffle,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = stringResource(R.string.playlist_shuffle),
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
+        NextTopAppBarAction(
+            onClick = onQuickSettings,
+            modifier = Modifier.focusRequester(quickSettingsFocusRequester)
+                .then(focusModifier)
+                .tvFocusRing(isTv = isTv),
+        ) {
+            Icon(
+                imageVector = NextIcons.Sort,
+                contentDescription = stringResource(R.string.quick_settings),
+            )
+        }
     }
 }
 

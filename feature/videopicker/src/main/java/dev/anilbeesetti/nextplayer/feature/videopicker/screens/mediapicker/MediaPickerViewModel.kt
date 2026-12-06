@@ -134,6 +134,8 @@ class MediaPickerViewModel(
 
             is MediaPickerAction.OnPermissionAccepted -> startMediaCollection()
 
+            MediaPickerAction.Shuffle -> shuffleVideos()
+
             is MediaPickerAction.PlaySelectedItems -> playSelectedItems(action.selectionItems)
 
             is MediaPickerAction.DeleteSelectedItems -> deleteSelectedItems(
@@ -363,6 +365,22 @@ class MediaPickerViewModel(
             text = message,
             Toast.LENGTH_SHORT,
         )
+    }
+
+    private fun shuffleVideos() {
+        viewModelScope.launch {
+            val videos = getSortedVideosUseCase(folderPath).first()
+            val visibleVideos = if (
+                folderPath != null &&
+                stateInternal.value.preferences.mediaViewMode == MediaViewMode.FOLDERS
+            ) {
+                videos.filter { it.parentPath == folderPath }
+            } else {
+                videos
+            }
+            val uris = visibleVideos.shuffled().map { it.uriString.toUri() }
+            if (uris.isNotEmpty()) output.playVideos(uris)
+        }
     }
 
     private fun playSelectedItems(selectedItems: Set<SelectionItem>) {
@@ -653,6 +671,7 @@ sealed interface MediaPickerAction {
     data object OnSearchClick : MediaPickerAction
     data object OnVaultClick : MediaPickerAction
     data object Refresh : MediaPickerAction
+    data object Shuffle : MediaPickerAction
     data class RenameVideo(val uri: Uri, val to: String) : MediaPickerAction
     data class UpdateMenu(val preferences: ApplicationPreferences) : MediaPickerAction
     data object OnPermissionAccepted : MediaPickerAction

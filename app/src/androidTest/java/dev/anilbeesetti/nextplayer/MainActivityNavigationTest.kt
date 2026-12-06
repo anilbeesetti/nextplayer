@@ -44,6 +44,18 @@ class MainActivityNavigationTest {
     }
 
     @Test
+    fun quickSettingsOpensFromTheVideoListActions() {
+        val activity = composeRule.activity
+        val shuffle = activity.getString(R.string.playlist_shuffle)
+        val quickSettings = activity.getString(R.string.quick_settings)
+
+        composeRule.onNodeWithText(text = shuffle).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(label = quickSettings).performClick()
+
+        composeRule.onNodeWithText(text = quickSettings).assertIsDisplayed()
+    }
+
+    @Test
     fun settingsOpensFromMoreTopBar() {
         val activity = composeRule.activity
         val more = activity.getString(R.string.more)
