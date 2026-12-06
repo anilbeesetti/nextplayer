@@ -71,6 +71,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
+import dev.anilbeesetti.nextplayer.core.model.M3UPlaylistItem
 import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistIcon
 import dev.anilbeesetti.nextplayer.core.model.PlaylistIconShape
@@ -92,6 +93,8 @@ fun CreatePlaylistScreen(
     error: String? = null,
     canCreate: Boolean = true,
     collageVideoUris: List<String> = emptyList(),
+    initialName: String = "",
+    importedItems: List<M3UPlaylistItem>? = null,
 ) {
     var pickingVideos by rememberSaveable { mutableStateOf(false) }
     var selectedUris by rememberSaveable {
@@ -99,7 +102,7 @@ fun CreatePlaylistScreen(
     }
     val searchState = rememberTextFieldState()
     val formScrollState = rememberScrollState()
-    var name by rememberSaveable { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf(initialName) }
     var mode by rememberSaveable { mutableStateOf(ArtworkMode.DEFAULT) }
     var thumbnail by rememberSaveable { mutableStateOf<String?>(null) }
     var iconArtwork by rememberSerializable {
@@ -202,7 +205,11 @@ fun CreatePlaylistScreen(
                         Text(
                             text = if (pickingVideos) {
                                 stringResource(
-                                    R.string.playlist_add_videos,
+                                    if (importedItems == null) {
+                                        R.string.playlist_add_videos
+                                    } else {
+                                        R.string.playlist_review_m3u
+                                    },
                                 )
                             } else {
                                 title
@@ -297,6 +304,15 @@ fun CreatePlaylistScreen(
                 contentAlignment = Alignment.TopCenter,
             ) {
                 val contentModifier = Modifier.widthIn(max = 520.dp).fillMaxWidth()
+                if (pickingVideos && importedItems != null) {
+                    ImportedPlaylistPreview(
+                        items = importedItems,
+                        error = error,
+                        bottomContentPadding = bottomScrollPadding,
+                        modifier = contentModifier,
+                    )
+                    return@BoxWithConstraints
+                }
                 if (pickingVideos) {
                     PlaylistVideoPicker(
                         videos = videos,

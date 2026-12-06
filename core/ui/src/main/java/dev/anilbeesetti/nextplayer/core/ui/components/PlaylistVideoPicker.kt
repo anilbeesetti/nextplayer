@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
+import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -15,11 +16,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,6 +45,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.anilbeesetti.nextplayer.core.common.Utils
+import dev.anilbeesetti.nextplayer.core.model.M3UPlaylistItem
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -206,6 +210,71 @@ private fun PlaylistVideoThumbnail(uri: String, selected: Boolean) {
                     ),
                 )
             }
+        }
+    }
+}
+
+@Composable
+internal fun ImportedPlaylistPreview(
+    items: List<M3UPlaylistItem>,
+    error: String?,
+    bottomContentPadding: Dp,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            top = 8.dp,
+            end = 16.dp,
+            bottom = bottomContentPadding,
+        ),
+    ) {
+        if (error != null) {
+            item {
+                Text(
+                    text = error,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+        }
+        items(items) { entry ->
+            val uri = remember(entry.uri) { Uri.parse(entry.uri) }
+            val title = entry.title ?: uri.lastPathSegment ?: uri.host.orEmpty()
+            val duration = entry.duration.takeIf { it >= 0 }?.let {
+                Utils.formatDurationMillis(it * 1_000L)
+            }
+            val details = listOfNotNull(
+                entry.groupTitle,
+                duration,
+            ).joinToString(" · ")
+            ListItem(
+                headlineContent = {
+                    Text(
+                        text = title,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                supportingContent = if (details.isNotEmpty()) {
+                    {
+                        Text(
+                            text = details,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                } else {
+                    null
+                },
+                leadingContent = {
+                    Icon(
+                        NextIcons.Video,
+                        contentDescription = null,
+                    )
+                },
+            )
         }
     }
 }

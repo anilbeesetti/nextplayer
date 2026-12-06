@@ -36,21 +36,17 @@ class LocalPlaylistRepository(private val playlistDao: PlaylistDao) : PlaylistRe
         name: String,
         videoUris: List<String>,
         artwork: PlaylistArtwork?,
-    ): Long {
-        require(artwork !is PlaylistArtwork.Image || artwork.thumbnail.length <= 128 * 1024) {
-            "Playlist image exceeds the thumbnail size limit"
-        }
-        return playlistDao.createPlaylist(
-            name = name.validatedName(),
-            uris = videoUris.distinct(),
-            artwork = artwork?.let { Json.encodeToString(it) },
-        )
-    }
+    ): Long = playlistDao.createPlaylist(
+        name = name.validatedName(),
+        uris = videoUris.distinct(),
+        artwork = artwork?.encodeForStorage(),
+    )
 
     override suspend fun createM3U(
         type: PlaylistType,
         source: String,
         playlist: M3UPlaylist,
+        artwork: PlaylistArtwork?,
     ): Long {
         require(value = type == PlaylistType.M3U_URL || type == PlaylistType.M3U_FILE)
         val refreshedAt = System.currentTimeMillis()
@@ -60,6 +56,7 @@ class LocalPlaylistRepository(private val playlistDao: PlaylistDao) : PlaylistRe
                 type = type.name,
                 source = source,
                 lastRefreshedAt = refreshedAt,
+                artwork = artwork?.encodeForStorage(),
             ),
             items = playlist.items.toEntities(),
         )
@@ -177,3 +174,10 @@ private fun List<M3UPlaylistItem>.toEntities(playlistId: Long = 0): List<Playlis
             groupTitle = item.groupTitle,
         )
     }
+
+private fun PlaylistArtwork.encodeForStorage(): String {
+    require(this !is PlaylistArtwork.Image || thumbnail.length <= 128 * 1024) {
+        "Playlist image exceeds the thumbnail size limit"
+    }
+    return Json.encodeToString<PlaylistArtwork>(this)
+}

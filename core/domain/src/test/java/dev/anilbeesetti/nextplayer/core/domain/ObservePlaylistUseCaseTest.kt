@@ -184,6 +184,7 @@ private class FakePlaylistRepository(initialRecord: PlaylistRecord?) : PlaylistR
         type: PlaylistType,
         source: String,
         playlist: M3UPlaylist,
+        artwork: PlaylistArtwork?,
     ): Long = error(message = "Not used")
     override suspend fun replaceM3UItems(playlistId: Long, items: List<M3UPlaylistItem>) =
         error(message = "Not used")

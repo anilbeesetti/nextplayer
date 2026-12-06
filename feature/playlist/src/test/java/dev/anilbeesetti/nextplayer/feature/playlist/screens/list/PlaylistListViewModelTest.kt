@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.playlist.screens.list
 
 import android.content.Context
+import android.net.Uri
 import com.sun.net.httpserver.HttpServer
 import dev.anilbeesetti.nextplayer.core.data.playlist.M3UDocumentPermissionManager
 import dev.anilbeesetti.nextplayer.core.data.playlist.M3UParser
@@ -8,6 +9,8 @@ import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakeMediaRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakePreferencesRepository
 import dev.anilbeesetti.nextplayer.core.domain.GetSortedVideosUseCase
 import dev.anilbeesetti.nextplayer.core.media.sync.MediaSynchronizer
+import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
+import dev.anilbeesetti.nextplayer.core.model.PlaylistIcon
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
 import dev.anilbeesetti.nextplayer.feature.playlist.FakePlaylistRepository
@@ -53,16 +56,49 @@ class PlaylistListViewModelTest {
     }
 
     @Test
-    fun urlCreationParsesPersistsAndNavigatesWithoutEvents() = runTest(context = dispatcher) {
+    fun urlLoadsDraftThenCreatesWithEditedNameAndArtwork() = runTest(context = dispatcher) {
         val server = playlistServer()
         val openedIds = mutableListOf<Long>()
         val viewModel = viewModel(openedIds = openedIds)
         val source = "http://127.0.0.1:${server.address.port}/News_List.m3u"
         try {
-            viewModel.onAction(PlaylistUiAction.CreateM3UUrl(url = source))
+            viewModel.onAction(PlaylistUiAction.LoadM3UUrl(url = source))
+            advanceUntilIdle()
+
+            assertEquals(
+                PlaylistCreationDialog.M3U_REVIEW,
+                viewModel.state.value.creationDialog,
+            )
+            val draft = checkNotNull(viewModel.state.value.importedM3U)
+            assertEquals(
+                "News List",
+                draft.playlist.playlistName,
+            )
+            assertEquals(
+                "Live news",
+                draft.playlist.items.single().title,
+            )
+            assertTrue(repository.createM3UCalls.isEmpty())
+            assertTrue(openedIds.isEmpty())
+
+            val artwork = PlaylistArtwork.Icon(icon = PlaylistIcon.MUSIC)
+            viewModel.onAction(
+                PlaylistUiAction.CreateImportedM3U(
+                    "My news",
+                    artwork,
+                ),
+            )
             advanceUntilIdle()
 
             val call = repository.createM3UCalls.single()
+            assertEquals(
+                artwork,
+                call.artwork,
+            )
+            assertEquals(
+                draft.playlist.items,
+                call.playlist.items,
+            )
             assertEquals(
                 PlaylistType.M3U_URL,
                 call.type,
@@ -72,7 +108,7 @@ class PlaylistListViewModelTest {
                 call.source,
             )
             assertEquals(
-                "News List",
+                "My news",
                 call.playlist.playlistName,
             )
             assertEquals(
@@ -102,12 +138,24 @@ class PlaylistListViewModelTest {
         val viewModel = viewModel(openedIds = openedIds)
         try {
             viewModel.onAction(
-                PlaylistUiAction.CreateM3UUrl(
+                PlaylistUiAction.LoadM3UUrl(
                     url = "http://127.0.0.1:${server.address.port}/News_List.m3u",
                 ),
             )
             advanceUntilIdle()
 
+            viewModel.onAction(
+                PlaylistUiAction.CreateImportedM3U(
+                    "News List",
+                    null,
+                ),
+            )
+            advanceUntilIdle()
+
+            assertEquals(
+                PlaylistCreationDialog.M3U_REVIEW,
+                viewModel.state.value.creationDialog,
+            )
             assertTrue(viewModel.state.value.saveActionState is ActionState.Failed)
             assertEquals(
                 "Database unavailable",
@@ -121,22 +169,71 @@ class PlaylistListViewModelTest {
     }
 
     @Test
-    fun duplicateUrlCreationRequestsCreateOnlyOnePlaylist() = runTest(context = dispatcher) {
+    fun duplicateLoadRequestsDoNotCreatePlaylists() = runTest(context = dispatcher) {
         val server = playlistServer()
         val viewModel = viewModel(openedIds = mutableListOf())
         val source = "http://127.0.0.1:${server.address.port}/News_List.m3u"
         try {
-            viewModel.onAction(PlaylistUiAction.CreateM3UUrl(url = source))
-            viewModel.onAction(PlaylistUiAction.CreateM3UUrl(url = source))
+            viewModel.onAction(PlaylistUiAction.LoadM3UUrl(url = source))
+            viewModel.onAction(PlaylistUiAction.LoadM3UUrl(url = source))
             advanceUntilIdle()
 
             assertEquals(
-                1,
-                repository.createM3UCalls.size,
+                PlaylistCreationDialog.M3U_REVIEW,
+                viewModel.state.value.creationDialog,
             )
+            assertTrue(repository.createM3UCalls.isEmpty())
         } finally {
             server.stop(0)
         }
+    }
+
+    @Test
+    fun fileLoadsPrefilledDraftAndDismissDoesNotPersistIt() = runTest(context = dispatcher) {
+        val file = context.cacheDir.resolve("Sample.m3u")
+        file.writeText(
+            "#EXTM3U\n#PLAYLIST:Imported file\n#EXTINF:30,Local item\n" +
+                "https://media.example/file",
+        )
+        val openedIds = mutableListOf<Long>()
+        val viewModel = viewModel(openedIds)
+
+        viewModel.onAction(PlaylistUiAction.LoadM3UFile(Uri.fromFile(file)))
+        advanceUntilIdle()
+
+        assertEquals(
+            PlaylistCreationDialog.M3U_REVIEW,
+            viewModel.state.value.creationDialog,
+        )
+        val draft = checkNotNull(viewModel.state.value.importedM3U)
+        assertEquals(
+            PlaylistType.M3U_FILE,
+            draft.type,
+        )
+        assertEquals(
+            "Imported file",
+            draft.playlist.playlistName,
+        )
+        assertEquals(
+            "Local item",
+            draft.playlist.items.single().title,
+        )
+        assertEquals(
+            30,
+            draft.playlist.items.single().duration,
+        )
+
+        viewModel.onAction(PlaylistUiAction.DismissCreation)
+        assertEquals(
+            PlaylistCreationDialog.NONE,
+            viewModel.state.value.creationDialog,
+        )
+        assertEquals(
+            null,
+            viewModel.state.value.importedM3U,
+        )
+        assertTrue(repository.createM3UCalls.isEmpty())
+        assertTrue(openedIds.isEmpty())
     }
 
     private fun viewModel(openedIds: MutableList<Long>) = PlaylistListViewModel(
@@ -164,7 +261,8 @@ class PlaylistListViewModelTest {
         0,
     ).apply {
         createContext("/News_List.m3u") { exchange ->
-            val body = "https://media.example/live".encodeToByteArray()
+            val body = "#EXTM3U\n#EXTINF:-1,Live news\nhttps://media.example/live"
+                .encodeToByteArray()
             exchange.sendResponseHeaders(
                 200,
                 body.size.toLong(),

@@ -17,6 +17,7 @@ internal data class CreateM3UCall(
     val type: PlaylistType,
     val source: String,
     val playlist: M3UPlaylist,
+    val artwork: PlaylistArtwork?,
 )
 
 internal class FakePlaylistRepository : PlaylistRepository {
@@ -44,11 +45,13 @@ internal class FakePlaylistRepository : PlaylistRepository {
         type: PlaylistType,
         source: String,
         playlist: M3UPlaylist,
+        artwork: PlaylistArtwork?,
     ): Long {
         createM3UCalls += CreateM3UCall(
             type = type,
             source = source,
             playlist = playlist,
+            artwork = artwork,
         )
         createM3UFailure?.let { throw it }
         return createdId

@@ -542,6 +542,10 @@
     <string name="create_local_playlist">Create local playlist</string>
     <string name="add_m3u_url_playlist">Add M3U playlist from URL</string>
     <string name="add_m3u_file_playlist">Add M3U playlist from file</string>
+    <string name="playlist_load">Load</string>
+    <string name="playlist_loading_m3u">Loading M3U playlist…</string>
+    <string name="playlist_load_failed">Couldn’t load the playlist.</string>
+    <string name="playlist_review_m3u">Review imported videos</string>
     <string name="playlist_url">M3U URL</string>
     <string name="url_required">Enter an M3U URL.</string>
     <string name="invalid_url">Enter a valid HTTP or HTTPS URL.</string>

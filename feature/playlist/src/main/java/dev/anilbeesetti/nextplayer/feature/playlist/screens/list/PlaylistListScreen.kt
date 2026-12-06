@@ -91,7 +91,7 @@ internal fun PlaylistListScreenContent(
 ) {
     val openM3UFileLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            uri?.let { onAction(PlaylistUiAction.CreateM3UFile(uri = it)) }
+            uri?.let { onAction(PlaylistUiAction.LoadM3UFile(uri = it)) }
         }
     BindTopLevelFab(
         key = TopLevelFabKey.PLAYLISTS,
@@ -226,11 +226,42 @@ internal fun PlaylistListScreenContent(
             },
         )
 
+        PlaylistCreationDialog.M3U_FILE_LOADING -> NextDialog(
+            onDismissRequest = { onAction(PlaylistUiAction.DismissCreation) },
+            title = { Text(text = stringResource(R.string.playlist_loading_m3u)) },
+            content = { CircularProgressIndicator() },
+            confirmButton = {
+                TextButton(onClick = { onAction(PlaylistUiAction.DismissCreation) }) {
+                    Text(text = stringResource(R.string.cancel))
+                }
+            },
+        )
+
+        PlaylistCreationDialog.M3U_REVIEW -> state.importedM3U?.let { imported ->
+            CreatePlaylistScreen(
+                title = stringResource(R.string.create_playlist),
+                initialName = imported.playlist.playlistName,
+                importedItems = imported.playlist.items,
+                videos = emptyList(),
+                isSaving = state.saveActionState.isRunning,
+                error = state.saveActionState.errorMessage,
+                onDismissRequest = { onAction(PlaylistUiAction.DismissCreation) },
+                onCreate = { name, artwork, _ ->
+                    onAction(
+                        PlaylistUiAction.CreateImportedM3U(
+                            name = name,
+                            artwork = artwork,
+                        ),
+                    )
+                },
+            )
+        }
+
         PlaylistCreationDialog.M3U_URL -> M3UUrlDialog(
             isSaving = state.saveActionState.isRunning,
             error = state.saveActionState.errorMessage,
             onDismissRequest = { onAction(PlaylistUiAction.DismissCreation) },
-            onConfirm = { onAction(PlaylistUiAction.CreateM3UUrl(url = it)) },
+            onConfirm = { onAction(PlaylistUiAction.LoadM3UUrl(url = it)) },
         )
     }
 
@@ -405,7 +436,7 @@ private fun M3UUrlDialog(
                 )
                 if (isSaving) {
                     Text(
-                        text = stringResource(R.string.saving_playlist),
+                        text = stringResource(R.string.playlist_loading_m3u),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -416,7 +447,7 @@ private fun M3UUrlDialog(
                 onClick = { if (isValid) onConfirm(trimmedUrl) },
                 enabled = !isSaving && isValid,
                 modifier = Modifier.tvFocusRing(),
-            ) { Text(text = stringResource(R.string.create)) }
+            ) { Text(text = stringResource(R.string.playlist_load)) }
         },
         dismissButton = {
             TextButton(
