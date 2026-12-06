@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
@@ -318,7 +319,7 @@ private fun ConnectionItem(
                     onDismissRequest = { menuExpanded = false },
                 ) {
                     DropdownMenuItem(
-                        shape = MaterialTheme.shapes.medium,
+                        shape = CircleShape,
                         text = { Text(text = stringResource(R.string.edit)) },
                         leadingIcon = {
                             Icon(
@@ -332,7 +333,7 @@ private fun ConnectionItem(
                         },
                     )
                     DropdownMenuItem(
-                        shape = MaterialTheme.shapes.medium,
+                        shape = CircleShape,
                         text = { Text(text = stringResource(R.string.delete)) },
                         leadingIcon = {
                             Icon(

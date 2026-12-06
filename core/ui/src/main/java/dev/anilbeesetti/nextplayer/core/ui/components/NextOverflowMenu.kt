@@ -8,6 +8,7 @@ import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorPosition
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -24,14 +25,22 @@ fun NextOverflowMenu(
     onDismissRequest: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = MaterialTheme.shapes.large
+    val shape = MaterialTheme.shapes.extraLarge
+    val shadowPadding = 16.dp
     DropdownMenuPopup(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
+        popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(
+            dropdownMenuAnchorPosition = MenuAnchorPosition.Below,
+            offset = DpOffset(
+                x = 0.dp,
+                y = -shadowPadding,
+            ),
+        ),
     ) {
         Box(
             modifier = Modifier
-                .padding(16.dp)
+                .padding(shadowPadding)
                 .dropShadow(
                     shape = shape,
                     shadow = Shadow(
@@ -53,8 +62,8 @@ fun NextOverflowMenu(
                 shadowElevation = 0.dp,
                 // Expressive menu items already inset their state layer by 4 dp horizontally.
                 contentPadding = PaddingValues(
-                    horizontal = 4.dp,
-                    vertical = 8.dp,
+                    horizontal = 0.dp,
+                    vertical = 4.dp,
                 ),
                 content = content,
             )

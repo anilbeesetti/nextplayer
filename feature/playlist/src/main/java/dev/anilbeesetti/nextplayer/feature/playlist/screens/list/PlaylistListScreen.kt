@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
@@ -519,7 +520,7 @@ private fun PlaylistRow(
                 ) {
                     onAddToHomeScreen?.let { addShortcut ->
                         DropdownMenuItem(
-                            shape = MaterialTheme.shapes.medium,
+                            shape = CircleShape,
                             text = { Text(text = stringResource(R.string.add_to_home_screen)) },
                             leadingIcon = {
                                 Icon(
@@ -534,7 +535,7 @@ private fun PlaylistRow(
                         )
                     }
                     DropdownMenuItem(
-                        shape = MaterialTheme.shapes.medium,
+                        shape = CircleShape,
                         text = { Text(text = stringResource(R.string.rename_playlist)) },
                         leadingIcon = {
                             Icon(
@@ -548,7 +549,7 @@ private fun PlaylistRow(
                         },
                     )
                     DropdownMenuItem(
-                        shape = MaterialTheme.shapes.medium,
+                        shape = CircleShape,
                         text = { Text(text = stringResource(R.string.delete)) },
                         leadingIcon = {
                             Icon(
