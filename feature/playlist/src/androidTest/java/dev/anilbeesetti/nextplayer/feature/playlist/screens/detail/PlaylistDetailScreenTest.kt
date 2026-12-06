@@ -524,32 +524,57 @@ class PlaylistDetailScreenTest {
     }
 
     @Test
-    fun reorderButtonEmitsReorderAction() {
-        val actions = mutableListOf<PlaylistDetailUiAction>()
-        setContent(
-            playlist = playlist(
-                item(
-                    uri = "content://one",
-                    name = "One.mp4",
-                    parentPath = "/Movies",
-                    position = 0,
-                ),
-                item(
-                    uri = "content://two",
-                    name = "Two.mp4",
-                    parentPath = "/Movies",
-                    position = 1,
-                ),
+    fun editModesKeepTheVideoListAndRestoreTheOverviewOnDone() {
+        assumeTrue(!InstrumentationRegistry.getInstrumentation().targetContext.isTelevision)
+        val playlist = playlist(
+            item(
+                uri = "content://one",
+                name = "One.mp4",
+                parentPath = "/Movies",
+                position = 0,
             ),
-            onAction = actions::add,
+            item(
+                uri = "content://two",
+                name = "Two.mp4",
+                parentPath = "/Movies",
+                position = 1,
+            ),
         )
-
-        composeRule.onNodeWithContentDescription(label = "Reorder playlist").performClick()
-
-        assertEquals(
-            listOf(element = PlaylistDetailUiAction.OnReorderClick),
-            actions,
+        val state = mutableStateOf(
+            PlaylistDetailUiState(playlistDataState = DataState.Success(value = playlist)),
         )
+        composeRule.setContent {
+            NextPlayerTheme {
+                PlaylistDetailScreenContent(
+                    state = state.value,
+                    onAction = { action ->
+                        when (action) {
+                            PlaylistDetailUiAction.OnReorderClick ->
+                                state.value = state.value.copy(isReordering = true)
+
+                            PlaylistDetailUiAction.OnFinishReorderingClick ->
+                                state.value = state.value.copy(isReordering = false)
+
+                            else -> Unit
+                        }
+                    },
+                )
+            }
+        }
+
+        val play = composeRule.onNodeWithContentDescription("Play")
+        val video = composeRule.onNodeWithText("One")
+        composeRule.onNodeWithContentDescription("Remove").performClick()
+        video.assertIsDisplayed()
+        composeRule.onAllNodesWithContentDescription("Play").assertCountEquals(0)
+        composeRule.onNodeWithContentDescription("Done").performClick()
+        play.assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Reorder playlist").performClick()
+        video.assertIsDisplayed()
+        composeRule.onAllNodesWithContentDescription("Play").assertCountEquals(0)
+        composeRule.onNodeWithContentDescription("Finish reordering").performClick()
+        play.assertIsDisplayed()
     }
 
     @Test

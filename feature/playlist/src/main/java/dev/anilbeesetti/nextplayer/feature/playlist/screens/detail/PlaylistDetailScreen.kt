@@ -178,9 +178,10 @@ internal fun PlaylistDetailScreenContent(
         playlist?.type == PlaylistType.LOCAL &&
         !isTv
     var isRemoving by rememberSaveable(playlist?.id) { mutableStateOf(false) }
+    val isEditing = isReordering || isRemoving
+    val useCompactHeader = state.isSearching || isEditing
     val listState = rememberLazyListState()
-    val showOverview = playlist != null &&
-        !isTv && !state.isAddingVideos && !isReordering && !isRemoving
+    val showOverview = playlist != null && !isTv && !state.isAddingVideos
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val exitEditing: () -> Unit = {
         if (isRemoving) {
@@ -227,7 +228,7 @@ internal fun PlaylistDetailScreenContent(
     )
 
     BackHandler(
-        enabled = isReordering || isRemoving,
+        enabled = isEditing,
         onBack = exitEditing,
     )
     BackHandler(
@@ -241,7 +242,7 @@ internal fun PlaylistDetailScreenContent(
                 when {
                     state.isAddingVideos -> exitAddVideos()
                     state.isSearching -> exitSearch()
-                    isRemoving || isReordering -> exitEditing()
+                    isEditing -> exitEditing()
                     else -> onAction(PlaylistDetailUiAction.OnNavigateUpClick)
                 }
             },
@@ -267,7 +268,7 @@ internal fun PlaylistDetailScreenContent(
                 Text(text = stringResource(R.string.playlist_add))
             }
         } else {
-            if (isRemoving || isReordering) {
+            if (isEditing) {
                 IconButton(
                     onClick = exitEditing,
                     enabled = !state.updateActionState.isRunning,
@@ -365,7 +366,7 @@ internal fun PlaylistDetailScreenContent(
     }
 
     Scaffold(
-        modifier = if (showOverview && !state.isSearching) {
+        modifier = if (showOverview && !useCompactHeader) {
             Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
         } else {
             Modifier
@@ -373,15 +374,15 @@ internal fun PlaylistDetailScreenContent(
         topBar = {
             val expandHeader = MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
             AnimatedContent(
-                targetState = (playlist != null) to state.isSearching,
+                targetState = (playlist != null) to useCompactHeader,
                 transitionSpec = {
-                    val searchModeChanged = initialState.second != targetState.second
-                    val enter = if (searchModeChanged) {
+                    val headerModeChanged = initialState.second != targetState.second
+                    val enter = if (headerModeChanged) {
                         EnterTransition.None
                     } else {
                         fadeIn(animationSpec = tween(220))
                     }
-                    val exit = if (searchModeChanged && !targetState.second) {
+                    val exit = if (headerModeChanged && !targetState.second) {
                         ExitTransition.None
                     } else {
                         fadeOut(animationSpec = tween(90))
@@ -389,7 +390,7 @@ internal fun PlaylistDetailScreenContent(
                     (enter togetherWith exit).using(
                         SizeTransform { _, _ ->
                             when {
-                                !searchModeChanged -> tween(
+                                !headerModeChanged -> tween(
                                     durationMillis = 260,
                                     easing = FastOutSlowInEasing,
                                 )
@@ -402,8 +403,8 @@ internal fun PlaylistDetailScreenContent(
                     )
                 },
                 label = "Playlist header",
-            ) { (hasPlaylist, isSearching) ->
-                if (hasPlaylist && showOverview && !isSearching) {
+            ) { (hasPlaylist, compactHeader) ->
+                if (hasPlaylist && showOverview && !compactHeader) {
                     Column {
                         PlaylistOverviewAppBar(
                             playlist = playlist,
@@ -425,14 +426,14 @@ internal fun PlaylistDetailScreenContent(
                         title = {
                             if (state.isAddingVideos) {
                                 Text(text = stringResource(R.string.playlist_add_videos))
-                            } else if (isSearching) {
+                            } else if (compactHeader && state.isSearching) {
                                 searchField()
                             } else {
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    if (hasPlaylist && playlist != null &&
+                                    if (!compactHeader && hasPlaylist && playlist != null &&
                                         (playlist.artwork != null || playlist.items.isNotEmpty())
                                     ) {
                                         PlaylistArtworkImage(
@@ -455,7 +456,7 @@ internal fun PlaylistDetailScreenContent(
                             }
                         },
                         navigationIcon = navigationIcon,
-                        actions = { if (!isSearching) topBarActions() },
+                        actions = { if (!state.isSearching) topBarActions() },
                     )
                 }
             }
@@ -546,7 +547,7 @@ internal fun PlaylistDetailScreenContent(
                         val content: @Composable (Modifier) -> Unit = { modifier ->
                             PlaylistDetailContent(
                                 playlist = loadedPlaylist,
-                                showLastRefreshed = !showOverview && !state.isSearching,
+                                showLastRefreshed = !showOverview && !useCompactHeader,
                                 listState = listState,
                                 contentFocusRequester = contentFocusRequester,
                                 isTv = isTv,
