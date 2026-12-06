@@ -20,13 +20,13 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -143,10 +143,13 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentPadding = PaddingValues(8.dp).copy(
+                contentPadding = PaddingValues(
+                    start = 12.dp,
+                    top = 8.dp,
+                    end = 12.dp,
                     bottom = scaffoldPadding.calculateBottomPadding() + navigationBottomPadding,
                 ),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (showEmptyState) {
                     item { NetworkEmptyState() }
@@ -352,24 +355,34 @@ private fun ConnectionItem(
 ) {
     var menuExpanded by rememberSaveable { mutableStateOf(value = false) }
 
+    val colors = MaterialTheme.colorScheme
+    val protocolName = if (connection.protocol == NetworkProtocol.WEBDAV) {
+        "WebDAV"
+    } else {
+        connection.protocol.name
+    }
+
     NextSegmentedListItem(
-        contentPadding = PaddingValues(8.dp),
+        contentPadding = PaddingValues(12.dp),
+        colors = ListItemDefaults.segmentedColors(containerColor = colors.surfaceContainerLow),
+        shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.small),
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
         onClick = onClick,
         leadingContent = {
             Box(
                 modifier = Modifier
-                    .padding(horizontal = 8.dp)
                     .size(48.dp)
-                    .clip(MaterialTheme.shapes.small)
-                    .background(MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)),
+                    .background(
+                        color = colors.secondaryContainer,
+                        shape = MaterialTheme.shapes.small,
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = connection.protocol.icon(),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = colors.onSecondaryContainer,
                     modifier = Modifier.size(24.dp),
                 )
             }
@@ -378,15 +391,16 @@ private fun ConnectionItem(
             Text(
                 text = connection.name,
                 style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         },
         supportingContent = {
             Text(
-                text = "${connection.protocol.name} · ${connection.host}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = "$protocolName · ${connection.host}",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -456,9 +470,9 @@ private fun NetworkEmptyState(modifier: Modifier = Modifier) {
 }
 
 internal fun NetworkProtocol.icon(): ImageVector = when (this) {
-    NetworkProtocol.SMB -> NextIcons.Storage
+    NetworkProtocol.SMB -> NextIcons.Folder
     NetworkProtocol.FTP -> NextIcons.Dns
-    NetworkProtocol.SFTP -> NextIcons.Dns
+    NetworkProtocol.SFTP -> NextIcons.Lock
     NetworkProtocol.WEBDAV -> NextIcons.Cloud
 }
 

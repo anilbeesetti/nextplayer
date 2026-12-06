@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -24,13 +25,18 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.common.storagePermission
+import dev.anilbeesetti.nextplayer.core.data.repository.NetworkConnectionRepository
+import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
+import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
 import dev.anilbeesetti.nextplayer.core.ui.R
+import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestRule
 import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
 
 @RunWith(AndroidJUnit4::class)
 class NetworkFabFocusTest {
@@ -65,6 +71,40 @@ class NetworkFabFocusTest {
     fun newOpensAddConnection() {
         composeRule.onNodeWithText(text = text(R.string.new_connection_action)).performClick()
         composeRule.onNodeWithText(text = text(R.string.add_connection)).assertExists()
+    }
+
+    @Test
+    fun networkRowsShowConnectionNameAndProtocol() {
+        val repository = GlobalContext.get().get<NetworkConnectionRepository>()
+        val protocolLabels = mapOf(
+            NetworkProtocol.SMB to "SMB",
+            NetworkProtocol.FTP to "FTP",
+            NetworkProtocol.SFTP to "SFTP",
+            NetworkProtocol.WEBDAV to "WebDAV",
+        )
+        val connectionIds = mutableListOf<Long>()
+        try {
+            runBlocking {
+                protocolLabels.forEach { (protocol, label) ->
+                    connectionIds += repository.upsert(
+                        NetworkConnection(
+                            name = "Test $label connection",
+                            protocol = protocol,
+                            host = "example.invalid",
+                        ),
+                    )
+                }
+            }
+            protocolLabels.values.forEach { label ->
+                composeRule.waitUntil(timeoutMillis = 5_000) {
+                    composeRule.onAllNodesWithText(text = "$label · example.invalid")
+                        .fetchSemanticsNodes().isNotEmpty()
+                }
+                composeRule.onNodeWithText(text = "Test $label connection").assertExists()
+            }
+        } finally {
+            runBlocking { connectionIds.forEach { repository.delete(it) } }
+        }
     }
 
     @Test
