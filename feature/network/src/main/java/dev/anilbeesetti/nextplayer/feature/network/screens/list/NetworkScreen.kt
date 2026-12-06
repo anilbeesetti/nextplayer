@@ -71,6 +71,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
+import dev.anilbeesetti.nextplayer.core.ui.components.nextTopLevelAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -125,6 +126,7 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
         topBar = {
             NextTopAppBar(
                 title = stringResource(R.string.network),
+                titleStyle = nextTopLevelAppBarTitleStyle,
                 actions = {
                     NextTopAppBarAction(
                         onClick = {

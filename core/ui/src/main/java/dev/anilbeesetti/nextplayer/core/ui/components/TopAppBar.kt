@@ -22,6 +22,9 @@ val NextTopAppBarHorizontalPadding = 8.dp
 val nextTopAppBarTitleStyle: TextStyle
     @Composable get() = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
 
+val nextTopLevelAppBarTitleStyle: TextStyle
+    @Composable get() = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
+
 @Composable
 fun NextTopAppBarAction(
     onClick: () -> Unit,
@@ -74,6 +77,7 @@ fun NextTopAppBar(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ),
     titleMaxLines: Int = 1,
+    titleStyle: TextStyle = nextTopAppBarTitleStyle,
 ) {
     NextTopAppBar(
         title = {
@@ -81,7 +85,7 @@ fun NextTopAppBar(
                 text = title,
                 maxLines = titleMaxLines,
                 overflow = TextOverflow.Ellipsis,
-                style = nextTopAppBarTitleStyle,
+                style = titleStyle,
             )
         },
         navigationIcon = navigationIcon,

@@ -77,6 +77,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistEditorScreen
+import dev.anilbeesetti.nextplayer.core.ui.components.nextTopLevelAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -114,6 +115,7 @@ internal fun PlaylistListScreenContent(
         topBar = {
             NextTopAppBar(
                 title = stringResource(R.string.playlists),
+                titleStyle = nextTopLevelAppBarTitleStyle,
                 actions = {
                     NextTopAppBarAction(
                         onClick = { onAction(PlaylistUiAction.OnSettingsClick) },
