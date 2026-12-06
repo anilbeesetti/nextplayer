@@ -14,8 +14,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
@@ -27,6 +29,7 @@ import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -34,6 +37,36 @@ import org.junit.Test
 class PlaylistDetailScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun playlistActionsStayPinnedAfterTheTitleCollapses() {
+        val videos = Array(30) { index ->
+            item(
+                uri = "content://videos/$index",
+                name = "Video $index.mp4",
+                parentPath = "/Movies",
+                position = index,
+            )
+        }
+        setContent(playlist = playlist(*videos))
+        val play = composeRule.onNodeWithContentDescription("Play")
+        val initialTop = play.fetchSemanticsNode().boundsInRoot.top
+
+        composeRule.onRoot().performTouchInput { swipeUp() }
+        play.assertIsDisplayed()
+        composeRule.onNodeWithText("Movies").assertIsDisplayed()
+        val collapsedTop = play.fetchSemanticsNode().boundsInRoot.top
+        assertTrue(collapsedTop < initialTop)
+
+        composeRule.onRoot().performTouchInput { swipeUp() }
+        play.assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Reorder playlist").assertIsDisplayed()
+        assertEquals(
+            collapsedTop,
+            play.fetchSemanticsNode().boundsInRoot.top,
+            1f,
+        )
+    }
 
     @Test
     fun tvFabUpReturnsToTheVideoInsteadOfSearch() {

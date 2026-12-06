@@ -8,14 +8,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.paddingFromBaseline
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -32,25 +39,28 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.material3.TwoRowsTopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,11 +75,13 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -126,7 +138,10 @@ fun PlaylistDetailScreen(viewModel: PlaylistDetailViewModel) {
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+)
 @Composable
 internal fun PlaylistDetailScreenContent(
     state: PlaylistDetailUiState,
@@ -150,8 +165,9 @@ internal fun PlaylistDetailScreenContent(
         !isTv
     var isRemoving by rememberSaveable(playlist?.id) { mutableStateOf(false) }
     val listState = rememberLazyListState()
-    val showOverview = !isTv && !state.isSearching && !isReordering && !isRemoving
-    val showCollapsedTitle by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+    val showOverview = playlist != null &&
+        !isTv && !state.isSearching && !state.isAddingVideos && !isReordering && !isRemoving
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val exitEditing: () -> Unit = {
         if (isRemoving) {
             isRemoving = false
@@ -205,166 +221,189 @@ internal fun PlaylistDetailScreenContent(
         onBack = exitAddVideos,
     )
 
-    Scaffold(
-        topBar = {
-            NextTopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = if (showOverview) {
-                        MaterialTheme.colorScheme.surface
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainer
-                    },
-                ),
-                title = {
-                    if (state.isAddingVideos) {
-                        Text(text = stringResource(R.string.playlist_add_videos))
-                    } else if (state.isSearching) {
-                        NextOutlinedTextField(
-                            value = state.searchQuery,
-                            onValueChange = {
-                                onAction(PlaylistDetailUiAction.OnSearchQueryChange(query = it))
-                            },
+    val navigationIcon: @Composable () -> Unit = {
+        FilledTonalIconButton(
+            onClick = {
+                when {
+                    state.isAddingVideos -> exitAddVideos()
+                    isRemoving || isReordering -> exitEditing()
+                    else -> onAction(PlaylistDetailUiAction.OnNavigateUpClick)
+                }
+            },
+            modifier = Modifier.tvFocusRing(),
+        ) {
+            Icon(
+                imageVector = NextIcons.ArrowBack,
+                contentDescription = stringResource(R.string.navigate_up),
+            )
+        }
+    }
+    val topBarActions: @Composable RowScope.() -> Unit = {
+        if (state.isAddingVideos) {
+            val selectedUris = availableVideos.mapNotNull { video ->
+                video.uriString.takeIf { it in selectedToAdd }
+            }
+            TextButton(
+                onClick = { onAction(PlaylistDetailUiAction.AddVideos(selectedUris)) },
+                enabled =
+                    selectedUris.isNotEmpty() && !state.updateActionState.isRunning,
+                modifier = Modifier.tvFocusRing(),
+            ) {
+                Text(text = stringResource(R.string.playlist_add))
+            }
+        } else if (!state.isSearching) {
+            if (isRemoving || isReordering) {
+                IconButton(
+                    onClick = exitEditing,
+                    enabled = !state.updateActionState.isRunning,
+                    modifier = Modifier.tvFocusRing(),
+                ) {
+                    Icon(
+                        imageVector = NextIcons.Check,
+                        contentDescription = if (isReordering) {
+                            stringResource(R.string.finish_reordering)
+                        } else {
+                            stringResource(R.string.done)
+                        },
+                    )
+                }
+            } else {
+                if (playlist?.type != null && playlist.type != PlaylistType.LOCAL) {
+                    if (state.isRefreshing) {
+                        CircularProgressIndicator(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .focusRequester(focusRequester = searchFocusRequester)
-                                .tvFocusRing(shape = CircleShape),
-                            placeholder = {
-                                Text(
-                                    text = stringResource(R.string.search_playlist),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            },
-                            trailingIcon = {
-                                IconButton(onClick = exitSearch) {
-                                    Icon(
-                                        imageVector = NextIcons.Close,
-                                        contentDescription = stringResource(R.string.close_search),
-                                    )
-                                }
-                            },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(
-                                onSearch = { keyboardController?.hide() },
-                            ),
-                            shape = CircleShape,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                unfocusedBorderColor = Color.Transparent,
-                                focusedBorderColor = Color.Transparent,
-                                errorBorderColor = Color.Transparent,
-                                disabledBorderColor = Color.Transparent,
-                            ),
+                                .padding(12.dp)
+                                .size(24.dp),
+                            strokeWidth = 2.dp,
                         )
-                    } else if (!showOverview || showCollapsedTitle) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                    } else {
+                        IconButton(
+                            onClick = { onAction(PlaylistDetailUiAction.Refresh) },
+                            modifier = Modifier.tvFocusRing(),
                         ) {
-                            if (playlist != null &&
-                                (playlist.artwork != null || playlist.items.isNotEmpty())
-                            ) {
-                                PlaylistArtworkImage(
-                                    artwork = playlist.artwork,
-                                    collageVideoUris = coverUris,
-                                    showCollagePlaceholder = playlist.type != PlaylistType.LOCAL,
-                                    modifier = Modifier.size(
-                                        28.dp,
-                                    ).clip(MaterialTheme.shapes.small),
-                                )
-                            }
-                            Text(
-                                text = playlist?.name.orEmpty(),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                fontWeight = FontWeight.Bold,
+                            Icon(
+                                imageVector = NextIcons.Update,
+                                contentDescription = stringResource(
+                                    R.string.refresh_playlist,
+                                ),
                             )
                         }
                     }
-                },
-                navigationIcon = {
-                    FilledTonalIconButton(
-                        onClick = {
-                            when {
-                                state.isAddingVideos -> exitAddVideos()
-                                isRemoving || isReordering -> exitEditing()
-                                else -> onAction(PlaylistDetailUiAction.OnNavigateUpClick)
-                            }
-                        },
-                        modifier = Modifier.tvFocusRing(),
-                    ) {
-                        Icon(
-                            imageVector = NextIcons.ArrowBack,
-                            contentDescription = stringResource(R.string.navigate_up),
-                        )
-                    }
-                },
-                actions = {
-                    if (state.isAddingVideos) {
-                        val selectedUris = availableVideos.mapNotNull { video ->
-                            video.uriString.takeIf { it in selectedToAdd }
-                        }
-                        TextButton(
-                            onClick = { onAction(PlaylistDetailUiAction.AddVideos(selectedUris)) },
-                            enabled =
-                                selectedUris.isNotEmpty() && !state.updateActionState.isRunning,
-                            modifier = Modifier.tvFocusRing(),
-                        ) {
-                            Text(text = stringResource(R.string.playlist_add))
-                        }
-                    } else if (!state.isSearching) {
-                        if (isRemoving || isReordering) {
-                            IconButton(
-                                onClick = exitEditing,
-                                enabled = !state.updateActionState.isRunning,
-                                modifier = Modifier.tvFocusRing(),
-                            ) {
-                                Icon(
-                                    imageVector = NextIcons.Check,
-                                    contentDescription = if (isReordering) {
-                                        stringResource(R.string.finish_reordering)
-                                    } else {
-                                        stringResource(R.string.done)
-                                    },
-                                )
-                            }
-                        } else {
-                            if (playlist?.type != null && playlist.type != PlaylistType.LOCAL) {
-                                if (state.isRefreshing) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier
-                                            .padding(12.dp)
-                                            .size(24.dp),
-                                        strokeWidth = 2.dp,
+                }
+                IconButton(
+                    onClick = { onAction(PlaylistDetailUiAction.OnSearchClick) },
+                    enabled = playlist != null,
+                    modifier = Modifier.tvFocusRing(),
+                ) {
+                    Icon(
+                        imageVector = NextIcons.Search,
+                        contentDescription = stringResource(R.string.search),
+                    )
+                }
+            }
+        }
+    }
+
+    Scaffold(
+        modifier = if (showOverview) {
+            Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+        } else {
+            Modifier
+        },
+        topBar = {
+            if (showOverview) {
+                Column {
+                    PlaylistOverviewAppBar(
+                        playlist = playlist,
+                        coverUris = coverUris,
+                        navigationIcon = navigationIcon,
+                        actions = topBarActions,
+                        scrollBehavior = scrollBehavior,
+                    )
+                    PlaylistOverviewActions(
+                        playlist = playlist,
+                        playbackStart = playbackStart,
+                        actionsEnabled = !state.updateActionState.isRunning,
+                        onRemove = { isRemoving = true },
+                        onAction = onAction,
+                    )
+                }
+            } else {
+                NextTopAppBar(
+                    title = {
+                        if (state.isAddingVideos) {
+                            Text(text = stringResource(R.string.playlist_add_videos))
+                        } else if (state.isSearching) {
+                            NextOutlinedTextField(
+                                value = state.searchQuery,
+                                onValueChange = {
+                                    onAction(PlaylistDetailUiAction.OnSearchQueryChange(query = it))
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .focusRequester(focusRequester = searchFocusRequester)
+                                    .tvFocusRing(shape = CircleShape),
+                                placeholder = {
+                                    Text(
+                                        text = stringResource(R.string.search_playlist),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
-                                } else {
-                                    IconButton(
-                                        onClick = { onAction(PlaylistDetailUiAction.Refresh) },
-                                        modifier = Modifier.tvFocusRing(),
-                                    ) {
+                                },
+                                trailingIcon = {
+                                    IconButton(onClick = exitSearch) {
                                         Icon(
-                                            imageVector = NextIcons.Update,
+                                            imageVector = NextIcons.Close,
                                             contentDescription = stringResource(
-                                                R.string.refresh_playlist,
+                                                R.string.close_search,
                                             ),
                                         )
                                     }
-                                }
-                            }
-                            IconButton(
-                                onClick = { onAction(PlaylistDetailUiAction.OnSearchClick) },
-                                enabled = playlist != null,
-                                modifier = Modifier.tvFocusRing(),
+                                },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                keyboardActions = KeyboardActions(
+                                    onSearch = { keyboardController?.hide() },
+                                ),
+                                shape = CircleShape,
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    unfocusedBorderColor = Color.Transparent,
+                                    focusedBorderColor = Color.Transparent,
+                                    errorBorderColor = Color.Transparent,
+                                    disabledBorderColor = Color.Transparent,
+                                ),
+                            )
+                        } else {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(
-                                    imageVector = NextIcons.Search,
-                                    contentDescription = stringResource(R.string.search),
+                                if (playlist != null &&
+                                    (playlist.artwork != null || playlist.items.isNotEmpty())
+                                ) {
+                                    PlaylistArtworkImage(
+                                        artwork = playlist.artwork,
+                                        collageVideoUris = coverUris,
+                                        showCollagePlaceholder =
+                                            playlist.type != PlaylistType.LOCAL,
+                                        modifier = Modifier.size(
+                                            28.dp,
+                                        ).clip(MaterialTheme.shapes.small),
+                                    )
+                                }
+                                Text(
+                                    text = playlist?.name.orEmpty(),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    fontWeight = FontWeight.Bold,
                                 )
                             }
                         }
-                    }
-                },
-            )
+                    },
+                    navigationIcon = navigationIcon,
+                    actions = topBarActions,
+                )
+            }
         },
         floatingActionButton = {
             if (isTv && !state.isSearching && !state.isAddingVideos && playbackStart != null) {
@@ -440,20 +479,7 @@ internal fun PlaylistDetailScreenContent(
                     val content: @Composable (Modifier) -> Unit = { modifier ->
                         PlaylistDetailContent(
                             playlist = playlist,
-                            overview = if (showOverview) {
-                                {
-                                    PlaylistOverview(
-                                        playlist = playlist,
-                                        coverUris = coverUris,
-                                        playbackStart = playbackStart,
-                                        actionsEnabled = !state.updateActionState.isRunning,
-                                        onRemove = { isRemoving = true },
-                                        onAction = onAction,
-                                    )
-                                }
-                            } else {
-                                null
-                            },
+                            showLastRefreshed = !showOverview,
                             listState = listState,
                             contentFocusRequester = contentFocusRequester,
                             isTv = isTv,
@@ -502,7 +528,7 @@ internal fun PlaylistDetailScreenContent(
 @Composable
 private fun PlaylistDetailContent(
     playlist: Playlist,
-    overview: (@Composable () -> Unit)?,
+    showLastRefreshed: Boolean,
     listState: LazyListState,
     contentFocusRequester: FocusRequester,
     isTv: Boolean,
@@ -554,7 +580,7 @@ private fun PlaylistDetailContent(
     }
 
     Column(modifier = modifier) {
-        if (overview == null && playlist.type != PlaylistType.LOCAL) {
+        if (showLastRefreshed && playlist.type != PlaylistType.LOCAL) {
             playlist.lastRefreshedAt?.let { refreshedAt ->
                 Text(
                     text = stringResource(
@@ -571,9 +597,9 @@ private fun PlaylistDetailContent(
             }
         }
         Box(modifier = Modifier.weight(weight = 1f)) {
-            if (displayedItems.isEmpty() && overview == null) {
+            if (displayedItems.isEmpty()) {
                 PlaylistEmptyState(Modifier.fillMaxSize())
-            } else if (visibleItems.isEmpty() && overview == null) {
+            } else if (visibleItems.isEmpty()) {
                 PlaylistSearchEmptyState(Modifier.fillMaxSize())
             } else {
                 LazyColumn(
@@ -590,19 +616,6 @@ private fun PlaylistDetailContent(
                     ),
                     verticalArrangement = Arrangement.spacedBy(if (isTv) 2.dp else 8.dp),
                 ) {
-                    if (overview != null) {
-                        item(
-                            key = "playlist-overview",
-                            contentType = "overview",
-                        ) { overview() }
-                        if (visibleItems.isEmpty()) {
-                            item(key = "playlist-empty") {
-                                PlaylistEmptyState(
-                                    Modifier.fillParentMaxHeight(0.3f).fillMaxWidth(),
-                                )
-                            }
-                        }
-                    }
                     itemsIndexed(
                         items = visibleItems,
                         key = { _, item -> item.id },
@@ -696,17 +709,20 @@ private fun PlaylistDetailContent(
     }
 }
 
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+)
 @Composable
-private fun PlaylistOverview(
+private fun PlaylistOverviewAppBar(
     playlist: Playlist,
     coverUris: List<String>,
-    playbackStart: PlaylistItem?,
-    actionsEnabled: Boolean,
-    onRemove: () -> Unit,
-    onAction: (PlaylistDetailUiAction) -> Unit,
+    navigationIcon: @Composable () -> Unit,
+    actions: @Composable RowScope.() -> Unit,
+    scrollBehavior: TopAppBarScrollBehavior,
 ) {
     val colors = MaterialTheme.colorScheme
-    val isEditable = playlist.type == PlaylistType.LOCAL
+    val showCover = LocalWindowInfo.current.containerDpSize.height >= 560.dp
     val totalDuration = remember(playlist.items) {
         playlist.items.sumOf {
             it.video?.duration?.coerceAtLeast(0) ?: (it.duration.coerceAtLeast(0) * 1000L)
@@ -717,55 +733,114 @@ private fun PlaylistOverview(
         playlist.items.size,
         playlist.items.size,
     )
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(
-            horizontal = 8.dp,
-            vertical = 8.dp,
-        ),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        PlaylistArtworkImage(
-            artwork = playlist.artwork,
-            collageVideoUris = coverUris,
-            showCollagePlaceholder = !isEditable,
-            modifier = Modifier.size(156.dp).clip(MaterialTheme.shapes.extraLarge),
-            tint = colors.onSurfaceVariant,
+    val subtitle = if (totalDuration > 0) {
+        stringResource(
+            R.string.playlist_count_and_duration,
+            count,
+            Utils.formatDurationMillis(totalDuration),
         )
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = playlist.name,
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = if (totalDuration > 0) {
-                    stringResource(
-                        R.string.playlist_count_and_duration,
-                        count,
-                        Utils.formatDurationMillis(totalDuration),
+    } else {
+        count
+    }
+    TwoRowsTopAppBar(
+        title = { expanded ->
+            Column(modifier = if (expanded) Modifier.fillMaxWidth() else Modifier) {
+                if (expanded && showCover) {
+                    PlaylistArtworkImage(
+                        artwork = playlist.artwork,
+                        collageVideoUris = coverUris,
+                        showCollagePlaceholder = playlist.type != PlaylistType.LOCAL,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                            .padding(bottom = 16.dp)
+                            .size(156.dp)
+                            .clip(MaterialTheme.shapes.extraLarge),
+                        tint = colors.onSurfaceVariant,
                     )
-                } else {
-                    count
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
-            )
-            playlist.lastRefreshedAt?.let { refreshedAt ->
+                }
                 Text(
-                    text = stringResource(
-                        R.string.last_refreshed,
-                        DateFormat.getDateTimeInstance().format(Date(refreshedAt)),
+                    text = playlist.name,
+                    modifier = Modifier.semantics { heading() }.then(
+                        if (expanded) Modifier.fillMaxWidth() else Modifier,
                     ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
+                    style = if (expanded) {
+                        MaterialTheme.typography.headlineLarge
+                    } else {
+                        LocalTextStyle.current
+                    },
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = if (expanded) TextAlign.Center else TextAlign.Start,
+                    maxLines = if (expanded) 2 else 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-        }
+        },
+        subtitle = { expanded ->
+            Column(
+                modifier = if (expanded) {
+                    Modifier.fillMaxWidth().paddingFromBaseline(bottom = 24.dp)
+                } else {
+                    Modifier
+                },
+                horizontalAlignment = if (expanded) {
+                    Alignment.CenterHorizontally
+                } else {
+                    Alignment.Start
+                },
+            ) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (expanded) {
+                    playlist.lastRefreshedAt?.let { refreshedAt ->
+                        Text(
+                            text = stringResource(
+                                R.string.last_refreshed,
+                                DateFormat.getDateTimeInstance().format(Date(refreshedAt)),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+        },
+        navigationIcon = navigationIcon,
+        actions = actions,
+        collapsedHeight = TopAppBarDefaults.LargeAppBarCollapsedHeight,
+        expandedHeight = TopAppBarDefaults.LargeFlexibleAppBarWithSubtitleExpandedHeight,
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = colors.surface,
+            scrolledContainerColor = colors.surface,
+        ),
+        scrollBehavior = scrollBehavior,
+    )
+}
+
+@Composable
+private fun PlaylistOverviewActions(
+    playlist: Playlist,
+    playbackStart: PlaylistItem?,
+    actionsEnabled: Boolean,
+    onRemove: () -> Unit,
+    onAction: (PlaylistDetailUiAction) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val isEditable = playlist.type == PlaylistType.LOCAL
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+            .padding(
+                horizontal = 20.dp,
+                vertical = 4.dp,
+            ),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PlaylistOverviewButton(
                 modifier = Modifier.weight(1f).heightIn(min = 56.dp),
