@@ -23,7 +23,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,6 +65,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.CancelButton
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaInfoSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaQuickSettingsSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
@@ -523,12 +523,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                 .fillMaxSize()
                 .padding(panelPadding)
                 .consumeWindowInsets(panelPadding)
-                .clip(
-                    shape = RoundedCornerShape(
-                        topStart = 24.dp,
-                        topEnd = 24.dp,
-                    ),
-                )
+                .clip(NextListBackgroundShape)
                 .background(MaterialTheme.colorScheme.background),
         ) {
             val bottomPadding = if (showSelectionActions) 0.dp else padding.calculateBottomPadding()

@@ -124,6 +124,7 @@ import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.CapturePlaylistShortcutArtwork
+import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
@@ -511,12 +512,7 @@ internal fun PlaylistDetailScreenContent(
         val containerModifier = Modifier
             .fillMaxSize()
             .padding(contentPadding)
-            .clip(
-                shape = RoundedCornerShape(
-                    topStart = 24.dp,
-                    topEnd = 24.dp,
-                ),
-            )
+            .clip(NextListBackgroundShape)
             .background(MaterialTheme.colorScheme.background)
 
         AnimatedContent(
