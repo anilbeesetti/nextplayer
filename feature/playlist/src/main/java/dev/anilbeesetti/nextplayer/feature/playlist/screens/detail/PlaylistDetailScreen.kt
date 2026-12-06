@@ -52,10 +52,12 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -66,6 +68,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.TwoRowsTopAppBar
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -1176,13 +1179,23 @@ private fun PlaylistVideoRow(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (isRemoving && isEditable) {
-                    FilledTonalIconButton(
+                    FilledIconButton(
                         onClick = onRemove,
                         enabled = actionsEnabled,
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                            .size(
+                                width = 28.dp,
+                                height = 40.dp,
+                            ),
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.RemoveCircleOutline,
+                            imageVector = NextIcons.Close,
                             contentDescription = stringResource(R.string.remove_video),
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 } else if (!isReordering && isEditable) {
