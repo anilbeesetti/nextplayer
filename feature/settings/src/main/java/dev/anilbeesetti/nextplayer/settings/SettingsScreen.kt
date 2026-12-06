@@ -17,7 +17,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -82,7 +81,7 @@ private fun SettingsScreenContent(onAction: (SettingsAction) -> Unit) {
                 },
             )
         },
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -146,7 +145,6 @@ private fun SettingsCategoryRow(
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
         contentPadding = PaddingValues(16.dp),
-        colors = ListItemDefaults.segmentedColors(containerColor = colors.surfaceContainerLow),
         leadingContent = {
             Box(
                 modifier = Modifier
@@ -163,14 +161,6 @@ private fun SettingsCategoryRow(
                     tint = iconColor,
                 )
             }
-        },
-        trailingContent = {
-            Icon(
-                imageVector = NextIcons.ArrowForward,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = colors.onSurfaceVariant,
-            )
         },
         supportingContent = {
             Text(
