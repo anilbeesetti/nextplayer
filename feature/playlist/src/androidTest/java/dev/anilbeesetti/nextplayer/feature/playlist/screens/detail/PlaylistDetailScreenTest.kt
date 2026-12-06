@@ -1,6 +1,5 @@
 package dev.anilbeesetti.nextplayer.feature.playlist.screens.detail
 
-import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
@@ -10,10 +9,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -22,15 +19,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.Playlist
@@ -193,52 +186,7 @@ class PlaylistDetailScreenTest {
     }
 
     @Test
-    fun tvFabUpReturnsToTheVideoInsteadOfSearch() {
-        assumeTrue(ApplicationProvider.getApplicationContext<Context>().isTelevision)
-        setContent(
-            playlist = playlist(
-                item(
-                    uri = "content://one",
-                    name = "One.mp4",
-                    parentPath = "/Movies",
-                    position = 0,
-                ),
-            ),
-            isTv = true,
-        )
-        composeRule.onNodeWithContentDescription(label = "Play").requestFocus()
-        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionUp) }
-        composeRule.onNodeWithText(text = "One").assertIsFocused()
-    }
-
-    @Test
-    fun tvFabUpRestoresThePreviouslyFocusedVideo() {
-        assumeTrue(ApplicationProvider.getApplicationContext<Context>().isTelevision)
-        setContent(
-            playlist = playlist(
-                item(
-                    uri = "content://one",
-                    name = "One.mp4",
-                    parentPath = "/Movies",
-                    position = 0,
-                ),
-                item(
-                    uri = "content://two",
-                    name = "Two.mp4",
-                    parentPath = "/Movies",
-                    position = 1,
-                ),
-            ),
-            isTv = true,
-        )
-        composeRule.onNodeWithText(text = "Two").requestFocus()
-        composeRule.onNodeWithContentDescription(label = "Play").requestFocus()
-        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionUp) }
-        composeRule.onNodeWithText(text = "Two").assertIsFocused()
-    }
-
-    @Test
-    fun playFabEmitsOrderedQueueStartingFromFirstVideo() {
+    fun playButtonEmitsOrderedQueueStartingFromFirstVideo() {
         val actions = mutableListOf<PlaylistDetailUiAction>()
         val playlist = playlist(
             item(
@@ -277,7 +225,7 @@ class PlaylistDetailScreenTest {
     }
 
     @Test
-    fun playFabStartsFromTheLastPlayedVideo() {
+    fun playButtonStartsFromTheLastPlayedVideo() {
         val actions = mutableListOf<PlaylistDetailUiAction>()
         val playlist = playlist(
             item(
@@ -911,7 +859,7 @@ class PlaylistDetailScreenTest {
     }
 
     @Test
-    fun tvRowsPlayWithoutReorderControls() {
+    fun tvRowsPlayWithoutFloatingPlayOrReorderControls() {
         val actions = mutableListOf<PlaylistDetailUiAction>()
         val playlist = playlist(
             item(
@@ -938,7 +886,7 @@ class PlaylistDetailScreenTest {
         ).assertCountEquals(expectedSize = 0)
         composeRule.onAllNodesWithContentDescription(
             label = "Play",
-        ).assertCountEquals(expectedSize = 1)
+        ).assertCountEquals(expectedSize = 0)
         composeRule.onAllNodesWithContentDescription(
             label = "Move up",
         ).assertCountEquals(expectedSize = 0)

@@ -1,7 +1,5 @@
 package dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +20,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SplitButtonDefaults
@@ -71,14 +68,12 @@ import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelBottomBarVisible
-import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelFab
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListViewportShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.TextIconToggleButton
-import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabKey
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.composables.PermissionMissingView
@@ -91,10 +86,7 @@ import dev.anilbeesetti.nextplayer.feature.videopicker.composables.CenterCircula
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.MediaPickerQuickSettingsSheet
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.MediaView
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.NoVideosFound
-import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.rememberSelectionManager
-import dev.anilbeesetti.nextplayer.feature.videopicker.state.toSelectedFolder
-import dev.anilbeesetti.nextplayer.feature.videopicker.state.toSelectedVideo
 
 @Composable
 fun MediaPickerScreen(viewModel: MediaPickerViewModel) {
@@ -151,45 +143,15 @@ internal fun MediaPickerScreenContent(
         wasPermissionGranted = isPermissionGranted
     }
     val lazyGridState = rememberLazyGridState()
-    val selectVideoFileLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent(),
-        onResult = { uri -> uri?.let { onAction(MediaPickerAction.OnPlayVideo(uri = it)) } },
-    )
-
     var showQuickSettings by rememberSaveable { mutableStateOf(value = false) }
     val mediaHolder = (state.mediaDataState as? DataState.Success)?.value
     val resumeAction = state.recentlyPlayedVideo?.let {
         MediaPickerAction.OnPlayVideo(it.uriString.toUri())
     }
-    val onFabClick = {
-        val selectedItem = mediaHolder?.folders?.firstOrNull()?.toSelectedFolder()
-            ?: mediaHolder?.videos?.firstOrNull()?.toSelectedVideo()
-
-        when (selectedItem) {
-            is SelectionItem.Video -> onAction(
-                MediaPickerAction.OnPlayVideo(selectedItem.uriString.toUri()),
-            )
-
-            is SelectionItem.Folder -> onAction(
-                MediaPickerAction.PlaySelectedItems(selectionItems = setOf(element = selectedItem)),
-            )
-
-            null -> selectVideoFileLauncher.launch(input = "video/*")
-        }
-    }
-
     BindTopLevelBottomBarVisible(
         visible =
             state.folderName != null || !selectionManager.isInSelectionMode,
     )
-
-    if (state.folderName == null && resumeAction == null) {
-        BindTopLevelFab(
-            key = TopLevelFabKey.MEDIA,
-            icon = NextIcons.Play,
-            onClick = onFabClick,
-        )
-    }
 
     MediaSelectionScaffold(
         state = state,
@@ -246,25 +208,6 @@ internal fun MediaPickerScreenContent(
                 focusModifier = topBarDownModifier,
                 isTv = isTv,
             )
-        },
-        floatingActionButton = {
-            if (state.folderName != null &&
-                resumeAction == null &&
-                !selectionManager.isInSelectionMode
-            ) {
-                FloatingActionButton(
-                    onClick = onFabClick,
-                    modifier = Modifier
-                        .tvFocusRing(shape = MaterialTheme.shapes.large)
-                        .focusProperties { if (isTv && hasMedia) up = focusState.requester },
-                    shape = MaterialTheme.shapes.large,
-                ) {
-                    Icon(
-                        imageVector = NextIcons.Play,
-                        contentDescription = stringResource(R.string.play),
-                    )
-                }
-            }
         },
     ) { scaffoldPadding, listActions ->
         val panelPadding = scaffoldPadding.copy(bottom = 0.dp)

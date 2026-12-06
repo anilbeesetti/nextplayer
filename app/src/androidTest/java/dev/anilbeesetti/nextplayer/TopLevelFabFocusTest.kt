@@ -48,7 +48,7 @@ class TopLevelFabFocusTest {
     )
 
     @Test
-    fun tabsWithToolbarActionsHaveNoFab() {
+    fun topLevelTabsHaveNoFab() {
         val home = composeRule.activity.getString(R.string.home)
         assumeTrue(
             composeRule.onAllNodesWithContentDescription(home).fetchSemanticsNodes().isNotEmpty(),

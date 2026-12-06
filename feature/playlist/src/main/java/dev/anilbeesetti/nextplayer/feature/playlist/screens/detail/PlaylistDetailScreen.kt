@@ -56,7 +56,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -85,7 +84,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -478,29 +476,6 @@ internal fun PlaylistDetailScreenContent(
                 }
             }
         },
-        floatingActionButton = {
-            if (isTv && !useCompactHeader && playbackStart != null) {
-                FloatingActionButton(
-                    onClick = {
-                        onAction(
-                            PlaylistDetailUiAction.OnPlay(
-                                startUri = playbackStart.uri.toUri(),
-                                itemId = playbackStart.id,
-                            ),
-                        )
-                    },
-                    modifier = Modifier
-                        .tvFocusRing(shape = MaterialTheme.shapes.large)
-                        .focusProperties { if (isTv) up = contentFocusRequester },
-                    shape = MaterialTheme.shapes.large,
-                ) {
-                    Icon(
-                        imageVector = NextIcons.Play,
-                        contentDescription = stringResource(R.string.play),
-                    )
-                }
-            }
-        },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { scaffoldPadding ->
         val contentPadding = remember(scaffoldPadding) {
@@ -557,7 +532,6 @@ internal fun PlaylistDetailScreenContent(
                                 isRemoving = isRemoving,
                                 pendingRemovalUris = state.pendingRemovalUris,
                                 searchQuery = state.searchQuery,
-                                showPlayFab = isTv && !useCompactHeader && playbackStart != null,
                                 actionsEnabled = !state.updateActionState.isRunning,
                                 scaffoldPadding = scaffoldPadding,
                                 onAction = onAction,
@@ -707,7 +681,6 @@ private fun PlaylistDetailContent(
     isRemoving: Boolean,
     pendingRemovalUris: Set<String>,
     searchQuery: String,
-    showPlayFab: Boolean,
     actionsEnabled: Boolean,
     scaffoldPadding: PaddingValues,
     onAction: (PlaylistDetailUiAction) -> Unit,
@@ -786,15 +759,13 @@ private fun PlaylistDetailContent(
                 PlaylistSearchEmptyState(Modifier.fillMaxSize())
             } else {
                 val listPadding = if (isTv) 8.dp else 12.dp
-                val bottomSpacing = if (showPlayFab) 96.dp else 16.dp
                 val contentPadding = remember(
                     listPadding,
-                    bottomSpacing,
                     scaffoldPadding,
                 ) {
                     object : PaddingValues by PaddingValues(listPadding) {
                         override fun calculateBottomPadding() =
-                            scaffoldPadding.calculateBottomPadding() + bottomSpacing
+                            scaffoldPadding.calculateBottomPadding() + 16.dp
                     }
                 }
                 LazyColumn(

@@ -14,7 +14,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -32,19 +30,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
@@ -58,15 +49,12 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import androidx.window.core.layout.WindowSizeClass
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.common.service.system.SystemService
 import dev.anilbeesetti.nextplayer.core.media.services.MediaOperationsService
 import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
 import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalTopLevelBottomBarVisibleSetter
-import dev.anilbeesetti.nextplayer.core.ui.components.LocalTopLevelFabSetter
-import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabState
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationBar
@@ -194,12 +182,9 @@ class MainActivity : FragmentActivity() {
                         settingsNavGraph(backStack = navState.currentStack)
                     }
 
-                    val topLevelFabStates =
-                        remember { mutableStateMapOf<String, TopLevelFabState>() }
                     var showTopLevelBottomBar by remember { mutableStateOf(value = true) }
                     NavigationLayout(
                         state = navState,
-                        fabStates = topLevelFabStates,
                         showBottomBar = showTopLevelBottomBar,
                     ) { layoutPaddingValues ->
                         val railPadding = layoutPaddingValues.calculateStartPadding(
@@ -226,13 +211,6 @@ class MainActivity : FragmentActivity() {
                                 layoutPaddingValues.calculateBottomPadding(),
                             LocalTopLevelBottomBarVisibleSetter provides
                                 { showTopLevelBottomBar = it },
-                            LocalTopLevelFabSetter provides { key, state ->
-                                if (state == null) {
-                                    topLevelFabStates.remove(key = key)
-                                } else {
-                                    topLevelFabStates[key] = state
-                                }
-                            },
                         ) {
                             NavDisplay(
                                 entries = navState.rememberEntries(
@@ -272,76 +250,40 @@ class MainActivity : FragmentActivity() {
 fun NavigationLayout(
     modifier: Modifier = Modifier,
     state: TopLevelNavState,
-    fabStates: SnapshotStateMap<String, TopLevelFabState>,
     showBottomBar: Boolean,
     windowSizeClass: WindowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val isTv = LocalContext.current.isTelevision
     val density = LocalDensity.current
     var railWidth by remember(density) { mutableStateOf(0.dp) }
-    val contentFocusRequester = remember { FocusRequester() }
-    val fabFocusRequester = remember { FocusRequester() }
     val showNavRail = windowSizeClass.isWidthAtLeastBreakpoint(
         WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
     )
     val showNavigation =
         state.currentStack.lastOrNull()?.let { state.topLevelContentKeys.contains(element = it) } ==
             true
-    val selectedFabState = state.destinations[state.selectedIndex].fabKey?.let(
-        block = fabStates::get,
-    )
-    val showNavigationBar = showNavigation && showBottomBar
-    val showBottomControls = showNavigationBar && (!showNavRail || selectedFabState != null)
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             modifier = modifier,
             bottomBar = {
                 AnimatedVisibility(
-                    visible = showBottomControls,
+                    visible = showNavigation && showBottomBar && !showNavRail,
                     enter = fadeIn() + slideInVertically { it },
                     exit = fadeOut() + slideOutVertically { it },
                 ) {
-                    NextNavigationBar(
-                        state = state,
-                        fabState = selectedFabState,
-                        contentFocusRequester = contentFocusRequester,
-                        fabFocusRequester = fabFocusRequester,
-                        showFabOnly = showNavRail,
-                    )
+                    NextNavigationBar(state = state)
                 }
             },
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             contentWindowInsets = WindowInsets(0.dp),
             content = {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .thenIf(condition = isTv) {
-                            // The FAB sits outside screen content, whose full-height focus groups
-                            // overlap it. Enter the content explicitly instead of searching the rail.
-                            focusRequester(focusRequester = contentFocusRequester)
-                                .focusProperties {
-                                    onExit = {
-                                        if (requestedFocusDirection == FocusDirection.Down &&
-                                            showBottomControls &&
-                                            selectedFabState != null
-                                        ) {
-                                            fabFocusRequester.requestFocus()
-                                        }
-                                    }
-                                }
-                                .focusGroup()
-                        },
-                ) {
-                    content(
-                        PaddingValues(
-                            start = if (showNavRail) railWidth else 0.dp,
-                            bottom = it.calculateBottomPadding(),
-                        ),
-                    )
-                }
+                content(
+                    PaddingValues(
+                        start = if (showNavRail) railWidth else 0.dp,
+                        bottom = it.calculateBottomPadding(),
+                    ),
+                )
             },
         )
         AnimatedVisibility(

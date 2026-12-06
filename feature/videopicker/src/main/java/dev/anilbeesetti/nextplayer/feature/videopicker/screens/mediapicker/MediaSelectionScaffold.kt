@@ -99,7 +99,6 @@ internal fun MediaSelectionScaffold(
     onAction: (MediaPickerAction) -> Unit,
     topBar: @Composable () -> Unit,
     topBarDownModifier: Modifier = Modifier,
-    floatingActionButton: @Composable () -> Unit = {},
     listActions: (@Composable () -> Unit)? = null,
     content: @Composable (PaddingValues, @Composable () -> Unit) -> Unit,
 ) {
@@ -253,7 +252,6 @@ internal fun MediaSelectionScaffold(
         topBar = {
             if (listActions == null) animatedActions(topBar) else topBar()
         },
-        floatingActionButton = floatingActionButton,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { padding ->
         content(padding) {

@@ -2,17 +2,13 @@ package dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker
 
 import android.Manifest
 import android.app.Application
-import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.view.View
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
@@ -22,13 +18,9 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.net.toUri
@@ -48,12 +40,8 @@ import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
-import dev.anilbeesetti.nextplayer.core.ui.components.LocalTopLevelFabSetter
-import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabState
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -287,58 +275,44 @@ class MediaPickerScreenTest {
         val video = Video.sample.copy(uriString = "content://media/external/video/media/2")
         var viewMode by mutableStateOf(MediaViewMode.FOLDERS)
         var recentlyPlayedVideo by mutableStateOf<Video?>(null)
-        var rootFab: TopLevelFabState? = null
-        val setFab: (String, TopLevelFabState?) -> Unit = { _, fab -> rootFab = fab }
         composeRule.setContent {
-            CompositionLocalProvider(value = LocalTopLevelFabSetter provides setFab) {
-                NextPlayerTheme {
-                    MediaPickerScreenContent(
-                        state = MediaPickerUiState(
-                            folderName = folderName,
-                            recentlyPlayedVideo = recentlyPlayedVideo,
-                            preferences = ApplicationPreferences(mediaViewMode = viewMode),
-                            mediaDataState = DataState.Success(
-                                value = MediaHolder(
-                                    videos = if (folderName == null &&
-                                        viewMode != MediaViewMode.VIDEOS
-                                    ) {
-                                        emptyList()
-                                    } else {
-                                        listOf(
-                                            Video.sample.copy(
-                                                uriString =
-                                                    "content://media/external/video/media/1",
-                                            ),
-                                            video,
-                                        )
-                                    },
-                                    folders = listOf(
-                                        element = Folder(
-                                            name = "Movies",
-                                            path = "/Movies",
-                                            dateModified = 0,
+            NextPlayerTheme {
+                MediaPickerScreenContent(
+                    state = MediaPickerUiState(
+                        folderName = folderName,
+                        recentlyPlayedVideo = recentlyPlayedVideo,
+                        preferences = ApplicationPreferences(mediaViewMode = viewMode),
+                        mediaDataState = DataState.Success(
+                            value = MediaHolder(
+                                videos = if (folderName == null &&
+                                    viewMode != MediaViewMode.VIDEOS
+                                ) {
+                                    emptyList()
+                                } else {
+                                    listOf(
+                                        Video.sample.copy(
+                                            uriString =
+                                                "content://media/external/video/media/1",
                                         ),
+                                        video,
+                                    )
+                                },
+                                folders = listOf(
+                                    element = Folder(
+                                        name = "Movies",
+                                        path = "/Movies",
+                                        dateModified = 0,
                                     ),
                                 ),
                             ),
                         ),
-                        onAction = actions::add,
-                    )
-                }
+                    ),
+                    onAction = actions::add,
+                )
             }
         }
-
-        if (folderName == null) {
-            composeRule.runOnIdle { assertNotNull(rootFab) }
-        } else {
-            composeRule.onNodeWithContentDescription(label = "Play").assertExists()
-        }
+        composeRule.onNodeWithContentDescription(label = "Play").assertDoesNotExist()
         composeRule.runOnIdle { recentlyPlayedVideo = video }
-        if (folderName == null) {
-            composeRule.runOnIdle { assertNull(rootFab) }
-        } else {
-            composeRule.onNodeWithContentDescription(label = "Play").assertDoesNotExist()
-        }
 
         for (mode in MediaViewMode.entries) {
             composeRule.runOnIdle {
@@ -356,41 +330,6 @@ class MediaPickerScreenTest {
                 )
             }
         }
-    }
-
-    @Test
-    @Config(qualifiers = "w960dp-h540dp-land-television")
-    fun tvFolderFabUpReturnsToTheVideoInsteadOfSettings() {
-        val application = ApplicationProvider.getApplicationContext<Application>()
-        shadowOf(application).grantPermissions(Manifest.permission.READ_MEDIA_VIDEO)
-        shadowOf(application.packageManager).setSystemFeature(
-            PackageManager.FEATURE_LEANBACK,
-            true,
-        )
-        val video = Video.sample.copy(
-            nameWithExtension = "Clip.mp4",
-            uriString = "content://video/1",
-        )
-        composeRule.setContent {
-            NextPlayerTheme {
-                MediaPickerScreenContent(
-                    state = MediaPickerUiState(
-                        folderName = "Movies",
-                        mediaDataState = DataState.Success(
-                            value = MediaHolder(
-                                videos = listOf(element = video),
-                                folders = emptyList(),
-                            ),
-                        ),
-                    ),
-                )
-            }
-        }
-
-        composeRule.onNodeWithText(text = "Clip").requestFocus()
-        composeRule.onNodeWithContentDescription(label = "Play").requestFocus()
-        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionUp) }
-        composeRule.onNodeWithText(text = "Clip").assertIsFocused()
     }
 
     @Test
