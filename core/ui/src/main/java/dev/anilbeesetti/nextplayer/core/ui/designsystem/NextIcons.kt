@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.core.ui.designsystem
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.CompareArrows
@@ -10,6 +11,8 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Lan
+import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AppSettingsAlt
@@ -131,6 +134,7 @@ object NextIcons {
     val Home = Icons.Rounded.Home
     val HomeOutline = Icons.Outlined.Home
     val Network = Icons.Rounded.Lan
+    val NetworkOutline = Icons.Outlined.Lan
     val Globe = Icons.Rounded.Public
     val Transfer = Icons.AutoMirrored.Rounded.CompareArrows
     val Storage = Icons.Rounded.Storage
@@ -144,6 +148,7 @@ object NextIcons {
     val Play = Icons.Rounded.PlayArrow
     val Player = Icons.Rounded.PlayCircle
     val Playlist = Icons.AutoMirrored.Rounded.PlaylistPlay
+    val PlaylistOutline = Icons.AutoMirrored.Outlined.PlaylistPlay
     val PlaylistAdd = Icons.AutoMirrored.Rounded.PlaylistAdd
     val Priority = Icons.Rounded.PriorityHigh
     val Replay = Icons.Rounded.Replay10
@@ -167,6 +172,7 @@ object NextIcons {
     val Title = Icons.Rounded.Title
     val Update = Icons.Rounded.Update
     val Video = Icons.Rounded.Movie
+    val VideoOutline = Icons.Outlined.Movie
     val VolumeUp = Icons.AutoMirrored.Rounded.VolumeUp
     val ButtonsPosition = Icons.Rounded.AppSettingsAlt
     val Close = Icons.Rounded.Close

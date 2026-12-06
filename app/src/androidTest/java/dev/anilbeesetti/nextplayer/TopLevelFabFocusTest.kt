@@ -5,9 +5,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -49,17 +50,17 @@ class TopLevelFabFocusTest {
 
     @Test
     fun topLevelTabsHaveNoFab() {
-        val home = composeRule.activity.getString(R.string.home)
-        assumeTrue(
-            composeRule.onAllNodesWithContentDescription(home).fetchSemanticsNodes().isNotEmpty(),
-        )
         for (label in listOf(
+            R.string.video,
             R.string.playlists,
             R.string.network,
             R.string.more,
         )) {
             val description = composeRule.activity.getString(label)
-            composeRule.onNode(tab and hasContentDescription(description)).performClick()
+            val destination = composeRule.onNode(
+                tab and (hasText(description) or hasContentDescription(description)),
+            )
+            destination.performClick().assertIsSelected()
             composeRule.onNodeWithTag(testTag = "top_level_fab").assertDoesNotExist()
         }
     }

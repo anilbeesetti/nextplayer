@@ -3,7 +3,6 @@ package dev.anilbeesetti.nextplayer
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -83,7 +82,7 @@ class WebDavConnectionTest {
             server.start()
             val connectionName = "WebDAV regression ${server.port}"
 
-            composeRule.onNodeWithContentDescription(label = text(R.string.network)).performClick()
+            composeRule.onNodeWithText(text(R.string.network)).performClick()
             composeRule.onNodeWithText(text(R.string.new_connection_action)).performClick()
             composeRule.onNodeWithText(text = "WEBDAV").performClick()
             replaceField(

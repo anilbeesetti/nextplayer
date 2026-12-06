@@ -18,6 +18,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -32,8 +33,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,6 +44,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableIntState
@@ -72,6 +76,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -101,21 +107,25 @@ enum class TopLevelDestination(
     val route: NavKey,
     val icon: ImageVector,
     @StringRes val labelRes: Int,
+    val outlineIcon: ImageVector = icon,
 ) {
     MEDIA(
         MediaPickerRoute(),
-        NextIcons.Home,
-        R.string.home,
+        NextIcons.Video,
+        R.string.video,
+        NextIcons.VideoOutline,
     ),
     PLAYLISTS(
         PlaylistListRoute,
         NextIcons.Playlist,
         R.string.playlists,
+        NextIcons.PlaylistOutline,
     ),
     NETWORK(
         NetworkRoute,
         NextIcons.Network,
         R.string.network,
+        NextIcons.NetworkOutline,
     ),
     MORE(
         MoreRoute,
@@ -412,6 +422,7 @@ fun NextNavigationBar(state: TopLevelNavState) {
         contentAlignment = Alignment.BottomCenter,
     ) {
         NavigationView(
+            modifier = Modifier.widthIn(max = 352.dp).fillMaxWidth(),
             destinations = state.destinations,
             isSelected = { it.route == state.topLevelRoute },
             onDestinationClick = { state.switchTo(it.route) },
@@ -432,11 +443,16 @@ fun NavigationView(
     Box(
         modifier = modifier
             .graphicsLayer(
-                shadowElevation = with(LocalDensity.current) { 6.dp.toPx() },
+                shadowElevation = with(LocalDensity.current) { 4.dp.toPx() },
                 shape = CircleShape,
             )
             .clip(shape = CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f))
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                shape = CircleShape,
+            )
             .padding(4.dp),
     ) {
         LookaheadScope {
@@ -458,13 +474,16 @@ fun NavigationView(
             }
 
             Row(
+                modifier = Modifier.selectableGroup(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 destinations.forEach { destination ->
                     val isSelected = isSelected(destination)
                     Box(
-                        modifier = Modifier.zIndex(zIndex = if (isSelected) 0f else 1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .zIndex(zIndex = if (isSelected) 0f else 1f),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (isSelected) {
@@ -472,6 +491,7 @@ fun NavigationView(
                         }
                         Column(
                             Modifier
+                                .fillMaxWidth()
                                 .tvFocusRing(shape = RoundedCornerShape(99.dp))
                                 .clip(shape = CircleShape)
                                 .selectable(
@@ -482,8 +502,8 @@ fun NavigationView(
                                     interactionSource = null,
                                 )
                                 .padding(
-                                    horizontal = 16.dp,
-                                    vertical = 12.dp,
+                                    horizontal = 4.dp,
+                                    vertical = 8.dp,
                                 ),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -496,9 +516,20 @@ fun NavigationView(
                                 },
                             ) {
                                 Icon(
-                                    imageVector = destination.icon,
-                                    contentDescription = stringResource(destination.labelRes),
+                                    imageVector = if (isSelected) {
+                                        destination.icon
+                                    } else {
+                                        destination.outlineIcon
+                                    },
+                                    contentDescription = null,
                                     modifier = Modifier.size(24.dp),
+                                )
+                                Text(
+                                    text = stringResource(destination.labelRes),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }

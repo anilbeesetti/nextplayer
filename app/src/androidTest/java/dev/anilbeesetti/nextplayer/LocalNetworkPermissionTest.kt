@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.core.content.ContextCompat
@@ -39,7 +38,7 @@ class LocalNetworkPermissionTest {
                 Manifest.permission.ACCESS_LOCAL_NETWORK,
             ),
         )
-        composeRule.onNodeWithContentDescription(
+        composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.network),
         ).performClick()
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.new_connection_action))

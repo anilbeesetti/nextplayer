@@ -61,7 +61,7 @@ class MainActivityNavigationTest {
         val more = activity.getString(R.string.more)
         val settings = activity.getString(R.string.settings)
 
-        composeRule.onNodeWithContentDescription(label = more).performClick()
+        composeRule.onNodeWithText(text = more).performClick()
         composeRule.onNodeWithContentDescription(label = settings).performClick()
 
         composeRule.onNodeWithText(text = settings).assertIsDisplayed()
@@ -107,7 +107,7 @@ class MainActivityNavigationTest {
         val enterPin = composeRule.activity.getString(R.string.enter_vault_pin)
         val setPin = composeRule.activity.getString(R.string.set_vault_pin)
 
-        composeRule.onNodeWithContentDescription(label = more).performClick()
+        composeRule.onNodeWithText(text = more).performClick()
         composeRule.onNodeWithText(text = vault).performClick()
 
         composeRule.waitUntil(timeoutMillis = 10_000) {
