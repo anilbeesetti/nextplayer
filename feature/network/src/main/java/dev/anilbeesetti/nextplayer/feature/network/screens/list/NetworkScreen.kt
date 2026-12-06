@@ -325,6 +325,7 @@ private fun ConnectionItem(
                             Icon(
                                 NextIcons.Edit,
                                 contentDescription = null,
+                                modifier = Modifier.size(16.dp),
                             )
                         },
                         onClick = {
@@ -339,6 +340,7 @@ private fun ConnectionItem(
                             Icon(
                                 NextIcons.Delete,
                                 contentDescription = null,
+                                modifier = Modifier.size(16.dp),
                             )
                         },
                         onClick = {

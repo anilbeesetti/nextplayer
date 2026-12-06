@@ -526,6 +526,7 @@ private fun PlaylistRow(
                                 Icon(
                                     NextIcons.Home,
                                     contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
                                 )
                             },
                             onClick = {
@@ -541,6 +542,7 @@ private fun PlaylistRow(
                             Icon(
                                 NextIcons.Edit,
                                 contentDescription = null,
+                                modifier = Modifier.size(16.dp),
                             )
                         },
                         onClick = {
@@ -555,6 +557,7 @@ private fun PlaylistRow(
                             Icon(
                                 NextIcons.Delete,
                                 contentDescription = null,
+                                modifier = Modifier.size(16.dp),
                             )
                         },
                         onClick = {
