@@ -7,6 +7,7 @@ import androidx.media3.common.MediaMetadata
 import dev.anilbeesetti.nextplayer.core.model.PlaylistRecord
 
 object PlaylistPlaybackContract {
+    const val EXTRA_SHUFFLED = "dev.anilbeesetti.nextplayer.extra.PLAYLIST_SHUFFLED"
     const val EXTRA_PLAYLIST_ID =
         "dev.anilbeesetti.nextplayer.extra.PLAYLIST_ID"
     const val EXTRA_PLAYLIST_ITEM_ID =

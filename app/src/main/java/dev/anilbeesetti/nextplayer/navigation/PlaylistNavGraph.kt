@@ -46,11 +46,12 @@ fun EntryProviderScope<NavKey>.playlistNavGraph(
 
     playlistDetailEntry(
         onNavigateUp = { backStack.removeLastIfNotRoot() },
-        onPlayPlaylist = { playlistId, startUri, itemId ->
+        onPlayPlaylist = { playlistId, startUri, itemId, shuffled ->
             context.startPlaylistPlayback(
                 playlistId = playlistId,
                 startUri = startUri,
                 itemId = itemId,
+                shuffled = shuffled,
             )
         },
     )
@@ -64,7 +65,12 @@ internal fun TopLevelNavState.openPlaylist(playlistId: Long) {
     switchTo(route = PlaylistListRoute)
 }
 
-internal fun Context.startPlaylistPlayback(playlistId: Long, startUri: Uri, itemId: Long) {
+internal fun Context.startPlaylistPlayback(
+    playlistId: Long,
+    startUri: Uri,
+    itemId: Long,
+    shuffled: Boolean = false,
+) {
     startActivity(
         Intent(
             this,
@@ -72,6 +78,12 @@ internal fun Context.startPlaylistPlayback(playlistId: Long, startUri: Uri, item
         ).apply {
             action = Intent.ACTION_VIEW
             data = startUri
+            if (shuffled) {
+                putExtra(
+                    PlaylistPlaybackContract.EXTRA_SHUFFLED,
+                    true,
+                )
+            }
             putExtra(
                 PlaylistPlaybackContract.EXTRA_PLAYLIST_ID,
                 playlistId,

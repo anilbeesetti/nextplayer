@@ -53,7 +53,7 @@ import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun PlaylistVideoPicker(
+fun PlaylistVideoPicker(
     videos: List<Video>,
     selectedUris: List<String>,
     onToggle: (String) -> Unit,

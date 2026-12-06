@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import dev.anilbeesetti.nextplayer.core.common.service.system.SystemService
 import dev.anilbeesetti.nextplayer.core.data.playlist.M3UParser
 import dev.anilbeesetti.nextplayer.core.data.repository.PlaylistRepository
+import dev.anilbeesetti.nextplayer.core.domain.GetSortedVideosUseCase
 import dev.anilbeesetti.nextplayer.core.domain.ObservePlaylistUseCase
 import dev.anilbeesetti.nextplayer.core.model.M3UPlaylist
 import dev.anilbeesetti.nextplayer.core.model.Playlist
@@ -21,6 +22,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.InjectedParam
@@ -32,6 +38,7 @@ class PlaylistDetailViewModel(
     private val playlistRepository: PlaylistRepository,
     private val m3uParser: M3UParser,
     private val systemService: SystemService,
+    getSortedVideos: GetSortedVideosUseCase,
     @InjectedParam private val input: Input,
     @InjectedParam internal var output: Output,
 ) : MviViewModel<PlaylistDetailUiState, PlaylistDetailUiAction>() {
@@ -40,11 +47,31 @@ class PlaylistDetailViewModel(
 
     data class Output(
         val navigateUp: () -> Unit,
-        val playPlaylist: (playlistId: Long, startUri: Uri, itemId: Long) -> Unit,
+        val playPlaylist: (
+            playlistId: Long,
+            startUri: Uri,
+            itemId: Long,
+            shuffled: Boolean,
+        ) -> Unit,
     )
 
     private val stateInternal = MutableStateFlow(value = PlaylistDetailUiState())
     override val state: StateFlow<PlaylistDetailUiState> = stateInternal.asStateFlow()
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val videosToAdd = state
+        .map { it.isAddingVideos }
+        .distinctUntilChanged()
+        .flatMapLatest { adding ->
+            if (adding) {
+                getSortedVideos().catch {
+                    showToast(systemService.getString(R.string.playlist_videos_load_failed))
+                    emit(emptyList())
+                }
+            } else {
+                flowOf(emptyList())
+            }
+        }
 
     private var refreshJob: Job? = null
 
@@ -102,9 +129,48 @@ class PlaylistDetailViewModel(
             }
 
             is PlaylistDetailUiAction.OnPlay -> play(
-                action.startUri,
-                action.itemId,
+                startUri = action.startUri,
+                itemId = action.itemId,
             )
+
+            PlaylistDetailUiAction.Shuffle -> currentPlaylist()?.items?.randomOrNull()?.let {
+                play(
+                    startUri = it.uri.toUri(),
+                    itemId = it.id,
+                    shuffled = true,
+                )
+            }
+
+            PlaylistDetailUiAction.ShowAddVideos -> {
+                if (currentPlaylist()?.type == PlaylistType.LOCAL) {
+                    stateInternal.update {
+                        it.copy(
+                            isAddingVideos = true,
+                            updateActionState = ActionState.Idle,
+                        )
+                    }
+                }
+            }
+
+            PlaylistDetailUiAction.HideAddVideos -> {
+                if (!state.value.updateActionState.isRunning) {
+                    stateInternal.update { it.copy(isAddingVideos = false) }
+                }
+            }
+
+            is PlaylistDetailUiAction.AddVideos -> {
+                if (currentPlaylist()?.type == PlaylistType.LOCAL && action.uris.isNotEmpty()) {
+                    updatePlaylist(
+                        block = {
+                            playlistRepository.addVideos(
+                                input.playlistId,
+                                action.uris,
+                            )
+                        },
+                        onSuccess = { stateInternal.update { it.copy(isAddingVideos = false) } },
+                    )
+                }
+            }
 
             is PlaylistDetailUiAction.Refresh -> refreshM3U()
 
@@ -122,12 +188,13 @@ class PlaylistDetailViewModel(
         }
     }
 
-    private fun play(startUri: Uri, itemId: Long) {
+    private fun play(startUri: Uri, itemId: Long, shuffled: Boolean = false) {
         markVideoPlayed(itemId)
         output.playPlaylist(
             input.playlistId,
             startUri,
             itemId,
+            shuffled,
         )
     }
 
@@ -254,6 +321,7 @@ data class PlaylistDetailUiState(
     val updateActionState: ActionState = ActionState.Idle,
     val isRefreshing: Boolean = false,
     val isSearching: Boolean = false,
+    val isAddingVideos: Boolean = false,
     val searchQuery: String = "",
     val isReordering: Boolean = false,
     val showRemoveDialogFor: PlaylistItem? = null,
@@ -267,6 +335,10 @@ sealed interface PlaylistDetailUiAction {
     data object OnReorderClick : PlaylistDetailUiAction
     data object OnFinishReorderingClick : PlaylistDetailUiAction
     data class OnPlay(val startUri: Uri, val itemId: Long) : PlaylistDetailUiAction
+    data object Shuffle : PlaylistDetailUiAction
+    data object ShowAddVideos : PlaylistDetailUiAction
+    data object HideAddVideos : PlaylistDetailUiAction
+    data class AddVideos(val uris: List<String>) : PlaylistDetailUiAction
     data object Refresh : PlaylistDetailUiAction
     data class ShowRemoveDialogFor(val item: PlaylistItem) : PlaylistDetailUiAction
     data object DismissRemoveDialog : PlaylistDetailUiAction

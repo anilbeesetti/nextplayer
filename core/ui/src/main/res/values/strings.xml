@@ -627,6 +627,12 @@
     <string name="play_all">Play all</string>
     <string name="remove_video">Remove video</string>
     <string name="remove_video_confirmation">Remove “%1$s” from this playlist?</string>
+    <string name="playlist_add">Add</string>
+    <string name="playlist_add_videos">Add videos</string>
+    <string name="playlist_videos_load_failed">Couldn’t load videos.</string>
+    <string name="playlist_shuffle">Shuffle</string>
+    <string name="playlist_reorder_action">Reorder</string>
+    <string name="playlist_count_and_duration">%1$s · %2$s</string>
     <string name="reorder_playlist">Reorder playlist</string>
     <string name="finish_reordering">Finish reordering</string>
     <string name="reorder_playlist_item">Reorder playlist item</string>

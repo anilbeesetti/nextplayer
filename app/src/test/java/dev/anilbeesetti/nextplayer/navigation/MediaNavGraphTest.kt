@@ -144,4 +144,23 @@ class MediaNavGraphTest {
         )
         assertFalse(intent.hasExtra(PlayerApi.API_PLAYLIST))
     }
+
+    @Test
+    fun `shuffle playlist playback requests shuffle mode`() {
+        val context = Robolectric.buildActivity(Activity::class.java).setup().get()
+        context.startPlaylistPlayback(
+            playlistId = 42,
+            startUri = "https://example.com/live".toUri(),
+            itemId = 81,
+            shuffled = true,
+        )
+
+        val intent = shadowOf(context).nextStartedActivity
+        assertTrue(
+            intent.getBooleanExtra(
+                PlaylistPlaybackContract.EXTRA_SHUFFLED,
+                false,
+            ),
+        )
+    }
 }

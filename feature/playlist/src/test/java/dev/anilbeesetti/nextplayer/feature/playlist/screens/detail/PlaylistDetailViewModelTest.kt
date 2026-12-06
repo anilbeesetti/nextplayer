@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import dev.anilbeesetti.nextplayer.core.data.playlist.M3UParser
 import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakeMediaRepository
+import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakePreferencesRepository
+import dev.anilbeesetti.nextplayer.core.domain.GetSortedVideosUseCase
 import dev.anilbeesetti.nextplayer.core.domain.ObservePlaylistUseCase
 import dev.anilbeesetti.nextplayer.core.model.PlaylistItemRecord
 import dev.anilbeesetti.nextplayer.core.model.PlaylistRecord
@@ -130,10 +132,15 @@ class PlaylistDetailViewModelTest {
             Dispatchers.Unconfined,
         ),
         systemService = systemService,
+        getSortedVideos = GetSortedVideosUseCase(
+            mediaRepository = mediaRepository,
+            preferencesRepository = FakePreferencesRepository(),
+            defaultDispatcher = Dispatchers.Unconfined,
+        ),
         input = PlaylistDetailViewModel.Input(playlistId = 7),
         output = PlaylistDetailViewModel.Output(
             navigateUp = {},
-            playPlaylist = { _, _, _ -> },
+            playPlaylist = { _, _, _, _ -> },
         ),
     )
 

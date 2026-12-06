@@ -539,6 +539,10 @@ class PlayerActivity : ComponentActivity() {
                     mediaItems,
                     startIndex,
                     C.TIME_UNSET,
+                    shuffle = intent.getBooleanExtra(
+                        PlaylistPlaybackContract.EXTRA_SHUFFLED,
+                        false,
+                    ),
                 )
             }
             return@withContext
@@ -597,8 +601,12 @@ class PlayerActivity : ComponentActivity() {
         items: List<MediaItem>,
         index: Int,
         position: Long,
+        shuffle: Boolean? = null,
     ) {
         val controller = mediaController ?: return
+        if (shuffle != null && controller.isCommandAvailable(Player.COMMAND_SET_SHUFFLE_MODE)) {
+            controller.shuffleModeEnabled = shuffle
+        }
         if (!request.launchInBackground) {
             // Wait until the service has accepted the queue before handing it the grants.
             pendingGrantItems = items
