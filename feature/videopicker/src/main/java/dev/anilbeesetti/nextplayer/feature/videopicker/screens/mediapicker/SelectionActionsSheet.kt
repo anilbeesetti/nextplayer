@@ -260,7 +260,7 @@ internal fun SelectionActionsSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 actions.forEach { action ->
-                    val weight = if (showInfoAction && action.label == R.string.add_to_playlist) {
+                    val weight = if (action.label == R.string.add_to_playlist) {
                         1.6f
                     } else {
                         1f
