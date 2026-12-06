@@ -7,6 +7,8 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -101,6 +103,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.core.net.toUri
@@ -368,6 +371,7 @@ internal fun PlaylistDetailScreenContent(
             Modifier
         },
         topBar = {
+            val expandHeader = MaterialTheme.motionScheme.fastSpatialSpec<IntSize>()
             AnimatedContent(
                 targetState = (playlist != null) to state.isSearching,
                 transitionSpec = {
@@ -384,10 +388,16 @@ internal fun PlaylistDetailScreenContent(
                     }
                     (enter togetherWith exit).using(
                         SizeTransform { _, _ ->
-                            tween(
-                                durationMillis = 260,
-                                easing = FastOutSlowInEasing,
-                            )
+                            when {
+                                !searchModeChanged -> tween(
+                                    durationMillis = 260,
+                                    easing = FastOutSlowInEasing,
+                                )
+
+                                targetState.second -> spring(stiffness = Spring.StiffnessMedium)
+
+                                else -> expandHeader
+                            }
                         },
                     )
                 },
