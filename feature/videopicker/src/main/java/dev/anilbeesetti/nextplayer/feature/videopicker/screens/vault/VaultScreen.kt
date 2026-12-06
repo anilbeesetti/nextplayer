@@ -475,7 +475,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                             modifier = Modifier.tvFocusRing(),
                         ) {
                             Icon(
-                                imageVector = NextIcons.Sensitivity,
+                                imageVector = NextIcons.Sort,
                                 contentDescription = stringResource(R.string.quick_settings),
                             )
                         }

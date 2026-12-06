@@ -201,7 +201,7 @@ internal fun MediaPickerScreenContent(
                         modifier = topBarDownModifier.tvFocusRing(isTv = isTv),
                     ) {
                         Icon(
-                            imageVector = NextIcons.DashBoard,
+                            imageVector = NextIcons.Sort,
                             contentDescription = stringResource(id = R.string.menu),
                         )
                     }

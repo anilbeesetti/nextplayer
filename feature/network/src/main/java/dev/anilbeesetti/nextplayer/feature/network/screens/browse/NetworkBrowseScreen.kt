@@ -116,7 +116,7 @@ internal fun NetworkBrowseScreenContent(
                         modifier = Modifier.tvFocusRing(),
                     ) {
                         Icon(
-                            NextIcons.Sensitivity,
+                            NextIcons.Sort,
                             contentDescription = stringResource(R.string.quick_settings),
                         )
                     }
