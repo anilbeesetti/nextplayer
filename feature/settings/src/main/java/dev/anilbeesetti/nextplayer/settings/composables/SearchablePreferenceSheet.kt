@@ -44,8 +44,10 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSearchTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
+import dev.anilbeesetti.nextplayer.core.ui.components.PickerEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
+import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
@@ -136,11 +138,9 @@ internal fun SearchablePreferenceSheet(
         ) {
             if (matchingOptions.isEmpty()) {
                 item {
-                    Text(
-                        text = stringResource(R.string.no_results_found),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(8.dp),
+                    PickerEmptyState(
+                        icon = NextIcons.Search,
+                        title = stringResource(R.string.no_results_found),
                     )
                 }
             }

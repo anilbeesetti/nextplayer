@@ -42,14 +42,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
@@ -58,6 +56,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSearchTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
+import dev.anilbeesetti.nextplayer.core.ui.components.PickerEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
@@ -227,7 +226,18 @@ internal fun PlaylistTargetSheet(
             }
             if (matchingPlaylists.isEmpty() && !state.isSaving) {
                 item {
-                    PlaylistPickerEmptyState(hasPlaylists = playlists.isNotEmpty())
+                    if (playlists.isEmpty()) {
+                        PickerEmptyState(
+                            icon = NextIcons.Playlist,
+                            title = stringResource(R.string.no_playlists_title),
+                            description = stringResource(R.string.playlist_picker_empty_hint),
+                        )
+                    } else {
+                        PickerEmptyState(
+                            icon = NextIcons.Search,
+                            title = stringResource(R.string.no_results_found),
+                        )
+                    }
                 }
             }
             itemsIndexed(
@@ -263,42 +273,6 @@ internal fun PlaylistTargetSheet(
                     },
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun PlaylistPickerEmptyState(hasPlaylists: Boolean) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                horizontal = 16.dp,
-                vertical = 24.dp,
-            ),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(
-            imageVector = if (hasPlaylists) NextIcons.Search else NextIcons.Playlist,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(48.dp),
-        )
-        Text(
-            text = stringResource(
-                if (hasPlaylists) R.string.no_results_found else R.string.no_playlists_title,
-            ),
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-        )
-        if (!hasPlaylists) {
-            Text(
-                text = stringResource(R.string.playlist_picker_empty_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
         }
     }
 }
