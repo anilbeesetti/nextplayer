@@ -27,7 +27,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,6 +39,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -119,7 +119,7 @@ fun QuickSettingsSheet(
             SheetValue.Expanded,
         ),
     )
-    val sheetColor = BottomSheetDefaults.ContainerColor
+    val sheetColor = MaterialTheme.colorScheme.surfaceContainerHigh
     var footerHeightPx by remember { mutableIntStateOf(0) }
     val footerHeight = with(LocalDensity.current) { footerHeightPx.toDp() }
     val platformScrollSpec = LocalBringIntoViewSpec.current
@@ -256,6 +256,7 @@ fun MediaLayoutAndSortSettings(
         options = MediaLayoutMode.entries,
         selectedOption = layoutMode,
         onSelect = onLayoutModeChange,
+        colors = quickSettingsViewColors(),
         label = { mode ->
             stringResource(
                 id = if (mode == MediaLayoutMode.LIST) {
@@ -276,6 +277,14 @@ fun MediaLayoutAndSortSettings(
     )
 }
 
+@Composable
+fun quickSettingsViewColors() = ToggleButtonDefaults.colors(
+    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    checkedContainerColor = MaterialTheme.colorScheme.primary,
+    checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+)
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SortSettings(
@@ -293,8 +302,8 @@ fun SortSettings(
         pressedShape = ButtonDefaults.mediumPressedShape,
     )
     val orderColors = ButtonDefaults.filledTonalButtonColors(
-        containerColor = colors.tertiaryContainer,
-        contentColor = colors.onTertiaryContainer,
+        containerColor = if (ascending) colors.primaryContainer else colors.tertiaryContainer,
+        contentColor = if (ascending) colors.onPrimaryContainer else colors.onTertiaryContainer,
     )
     val arrowRotation by animateFloatAsState(
         targetValue = if (ascending) 180f else 0f,
@@ -336,6 +345,7 @@ fun SortSettings(
                 Text(
                     text = stringResource(R.string.sort_order),
                     style = MaterialTheme.typography.labelLarge,
+                    color = orderColors.contentColor.copy(alpha = 0.82f),
                 )
                 Text(
                     text = stringResource(
@@ -372,9 +382,11 @@ private fun <T> QuickSettingsChoiceList(
 ) {
     val colors = MaterialTheme.colorScheme
     val optionColors = ListItemDefaults.segmentedColors(
-        containerColor = colors.surface,
-        selectedContainerColor = colors.primaryContainer,
-        selectedContentColor = colors.onPrimaryContainer,
+        containerColor = colors.surfaceContainerLow,
+        contentColor = colors.onSurface,
+        selectedContainerColor = colors.secondaryContainer,
+        selectedContentColor = colors.onSecondaryContainer,
+        selectedLeadingContentColor = colors.onSecondaryContainer,
     )
     Column(
         modifier = Modifier.fillMaxWidth().selectableGroup(),

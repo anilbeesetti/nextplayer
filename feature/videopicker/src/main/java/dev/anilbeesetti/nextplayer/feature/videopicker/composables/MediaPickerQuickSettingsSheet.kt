@@ -30,6 +30,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.ConnectedSingleChoiceButto
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaLayoutAndSortSettings
 import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSheet
+import dev.anilbeesetti.nextplayer.core.ui.components.quickSettingsViewColors
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.videopicker.extensions.name
 
@@ -58,6 +59,7 @@ fun MediaPickerQuickSettingsSheet(
             selectedOption = preferences.mediaViewMode,
             onSelect = { preferences = preferences.copy(mediaViewMode = it) },
             label = { it.name() },
+            colors = quickSettingsViewColors(),
         )
         MediaLayoutAndSortSettings(
             layoutMode = preferences.mediaLayoutMode,
