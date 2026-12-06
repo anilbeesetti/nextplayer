@@ -11,8 +11,11 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
@@ -63,6 +66,30 @@ class TopLevelFabFocusTest {
             destination.performClick().assertIsSelected()
             composeRule.onNodeWithTag(testTag = "top_level_fab").assertDoesNotExist()
         }
+    }
+
+    @Test
+    fun draggingAcrossBottomTabsSelectsTheDestinationOnRelease() {
+        val videoLabel = composeRule.activity.getString(R.string.video)
+        assumeTrue(
+            composeRule.onAllNodes(tab and hasContentDescription(videoLabel))
+                .fetchSemanticsNodes().isEmpty(),
+        )
+        val video = composeRule.onNode(tab and hasText(videoLabel))
+        val network = composeRule.onNode(
+            tab and hasText(composeRule.activity.getString(R.string.network)),
+        )
+        val start = video.fetchSemanticsNode().boundsInRoot.center
+        val end = network.fetchSemanticsNode().boundsInRoot.center
+
+        video.assertIsSelected()
+        composeRule.onRoot().performTouchInput {
+            swipe(
+                start,
+                end,
+            )
+        }
+        network.assertIsSelected()
     }
 
     @Test

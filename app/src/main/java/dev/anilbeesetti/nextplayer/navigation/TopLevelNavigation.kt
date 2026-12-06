@@ -3,14 +3,14 @@ package dev.anilbeesetti.nextplayer.navigation
 import android.os.Build
 import android.view.RoundedCorner
 import androidx.annotation.StringRes
-import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.animateBounds
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -19,9 +19,9 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -50,9 +50,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
@@ -60,8 +61,11 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -71,16 +75,16 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
@@ -98,6 +102,7 @@ import dev.anilbeesetti.nextplayer.feature.more.navigation.MoreRoute
 import dev.anilbeesetti.nextplayer.feature.network.navigation.NetworkRoute
 import dev.anilbeesetti.nextplayer.feature.playlist.navigation.PlaylistListRoute
 import dev.anilbeesetti.nextplayer.feature.videopicker.navigation.MediaPickerRoute
+import kotlin.math.roundToInt
 
 /**
  * Top-level destinations shown in the bottom bar / nav rail. The first entry is the start (exit)
@@ -437,103 +442,135 @@ fun NavigationView(
     isSelected: (TopLevelDestination) -> Boolean,
     onDestinationClick: (TopLevelDestination) -> Unit,
 ) {
-    val animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Rect>()
-    val boundsTransform = remember { BoundsTransform { _, _ -> animationSpec } }
+    val selectedIndex = destinations.indexOfFirst(isSelected)
+    var dragPosition by remember(destinations) { mutableStateOf<Float?>(null) }
+    val pillPosition by animateFloatAsState(
+        targetValue = dragPosition ?: selectedIndex.toFloat(),
+        animationSpec = if (dragPosition == null) {
+            MaterialTheme.motionScheme.defaultSpatialSpec()
+        } else {
+            snap()
+        },
+        label = "Tab selection pill",
+    )
+    val activeIndex = dragPosition?.roundToInt() ?: selectedIndex
+    val currentOnDestinationClick by rememberUpdatedState(onDestinationClick)
+    val layoutDirection = LocalLayoutDirection.current
+    val isRtl = layoutDirection == LayoutDirection.Rtl
+    val lastIndex = destinations.lastIndex
+    val tabGap = 2.dp
+    val pillColor = MaterialTheme.colorScheme.secondaryContainer
 
-    Box(
+    Row(
         modifier = modifier
             .graphicsLayer(
                 shadowElevation = with(LocalDensity.current) { 4.dp.toPx() },
                 shape = CircleShape,
             )
             .clip(shape = CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
             .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
                 shape = CircleShape,
             )
-            .padding(4.dp),
-    ) {
-        LookaheadScope {
-            val pill = remember {
-                movableContentOf<BoxScope> { scope ->
-                    with(receiver = scope) {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .animateBounds(
-                                    lookaheadScope = this@LookaheadScope,
-                                    boundsTransform = boundsTransform,
-                                )
-                                .clip(shape = CircleShape)
-                                .background(MaterialTheme.colorScheme.secondaryContainer),
-                        )
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier.selectableGroup(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            .padding(4.dp)
+            .selectableGroup()
+            .pointerInput(
+                destinations,
+                selectedIndex,
+                isRtl,
             ) {
-                destinations.forEach { destination ->
-                    val isSelected = isSelected(destination)
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .zIndex(zIndex = if (isSelected) 0f else 1f),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (isSelected) {
-                            pill(this)
+                if (selectedIndex < 0) return@pointerInput
+                val gapPx = tabGap.toPx()
+                detectHorizontalDragGestures(
+                    onDragStart = { dragPosition = pillPosition },
+                    onDragCancel = { dragPosition = null },
+                    onDragEnd = {
+                        val target = dragPosition?.roundToInt()
+                        dragPosition = null
+                        if (target != null && target != selectedIndex) {
+                            currentOnDestinationClick(destinations[target])
                         }
-                        Column(
-                            Modifier
-                                .fillMaxWidth()
-                                .tvFocusRing(shape = RoundedCornerShape(99.dp))
-                                .clip(shape = CircleShape)
-                                .selectable(
-                                    selected = isSelected,
-                                    onClick = { onDestinationClick(destination) },
-                                    role = Role.Tab,
-                                    indication = null,
-                                    interactionSource = null,
-                                )
-                                .padding(
-                                    horizontal = 4.dp,
-                                    vertical = 8.dp,
-                                ),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            CompositionLocalProvider(
-                                value = LocalContentColor provides if (isSelected) {
-                                    MaterialTheme.colorScheme.onSecondaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                            ) {
-                                Icon(
-                                    imageVector = if (isSelected) {
-                                        destination.icon
-                                    } else {
-                                        destination.outlineIcon
-                                    },
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp),
-                                )
-                                Text(
-                                    text = stringResource(destination.labelRes),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
+                    },
+                    onHorizontalDrag = { _, delta ->
+                        val tabStep = (size.width + gapPx) / destinations.size
+                        val logicalDelta = if (isRtl) -delta else delta
+                        val position = dragPosition ?: selectedIndex.toFloat()
+                        dragPosition = (position + logicalDelta / tabStep)
+                            .coerceIn(
+                                0f,
+                                lastIndex.toFloat(),
+                            )
+                    },
+                )
+            }
+            .drawBehind {
+                if (selectedIndex >= 0) {
+                    val gapPx = tabGap.toPx()
+                    val tabWidth = (size.width - gapPx * lastIndex) / destinations.size
+                    val position = pillPosition.coerceIn(
+                        0f,
+                        lastIndex.toFloat(),
+                    )
+                    val physicalPosition = if (isRtl) lastIndex - position else position
+                    drawRoundRect(
+                        color = pillColor,
+                        topLeft = Offset(
+                            physicalPosition * (tabWidth + gapPx),
+                            0f,
+                        ),
+                        size = Size(
+                            tabWidth,
+                            size.height,
+                        ),
+                        cornerRadius = CornerRadius(size.height / 2),
+                    )
+                }
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(tabGap),
+    ) {
+        destinations.forEachIndexed { index, destination ->
+            val isActive = index == activeIndex
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .tvFocusRing(shape = RoundedCornerShape(99.dp))
+                    .clip(shape = CircleShape)
+                    .selectable(
+                        selected = index == selectedIndex,
+                        onClick = { onDestinationClick(destination) },
+                        role = Role.Tab,
+                        indication = null,
+                        interactionSource = null,
+                    )
+                    .padding(
+                        horizontal = 4.dp,
+                        vertical = 8.dp,
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                CompositionLocalProvider(
+                    value = LocalContentColor provides if (isActive) {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                ) {
+                    Icon(
+                        imageVector = if (isActive) destination.icon else destination.outlineIcon,
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                    )
+                    Text(
+                        text = stringResource(destination.labelRes),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
