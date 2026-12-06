@@ -446,7 +446,7 @@ class PlaylistDetailScreenTest {
         )
         val artwork = checkNotNull(shortcutArtwork)
         assertEquals(
-            0x73FFFFFF,
+            0x99FFFFFF.toInt(),
             artwork.getPixel(
                 artwork.width / 2,
                 artwork.height / 10,

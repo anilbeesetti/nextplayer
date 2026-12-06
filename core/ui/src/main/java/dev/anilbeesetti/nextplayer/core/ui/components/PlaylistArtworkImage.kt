@@ -125,7 +125,7 @@ fun CapturePlaylistShortcutArtwork(playlist: PlaylistSummary, onCaptured: (Bitma
                         canvas = ComposeCanvas(Canvas(bitmap)),
                         size = size,
                     ) {
-                        drawCircle(color = Color.White.copy(alpha = 0.45f))
+                        drawCircle(color = Color.White.copy(alpha = 0.60f))
                         this@drawWithContent.drawContent()
                     }
                     firstDraw.complete(Unit)
