@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.ShortcutManager
+import android.graphics.Bitmap
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import org.junit.Assert.assertEquals
@@ -78,6 +79,50 @@ class PlaylistShortcutTest {
         assertEquals(
             playlist.id,
             PlaylistShortcut.playlistId(intent = checkNotNull(pinned.intent)),
+        )
+    }
+
+    @Test
+    fun `playlist edit updates the existing pinned shortcut`() {
+        val manager = context.getSystemService(ShortcutManager::class.java)
+        shadowOf(manager).setIsRequestPinShortcutSupported(true)
+        assertTrue(
+            PlaylistShortcut.requestPin(
+                context,
+                playlist,
+            ),
+        )
+
+        val renamed = playlist.copy(name = "Renamed playlist")
+        val artwork = Bitmap.createBitmap(
+            8,
+            8,
+            Bitmap.Config.ARGB_8888,
+        )
+        assertEquals(
+            setOf(playlist.id),
+            PlaylistShortcut.pinnedPlaylistIds(context),
+        )
+        assertTrue(
+            PlaylistShortcut.updatePinned(
+                context,
+                renamed,
+                artwork,
+            ),
+        )
+
+        val pinned = manager.pinnedShortcuts.single()
+        assertEquals(
+            "playlist_42",
+            pinned.id,
+        )
+        assertEquals(
+            renamed.name,
+            pinned.shortLabel,
+        )
+        assertEquals(
+            playlist.id,
+            PlaylistShortcut.playlistId(checkNotNull(pinned.intent)),
         )
     }
 
