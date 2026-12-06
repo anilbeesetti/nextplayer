@@ -29,6 +29,7 @@ import dev.anilbeesetti.nextplayer.core.media.sync.MediaSynchronizer
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.model.MediaViewMode
+import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.model.Video
@@ -180,6 +181,7 @@ class MediaPickerViewModel(
 
             is MediaPickerAction.CreatePlaylistWithSelection -> createPlaylistWithSelection(
                 action.name,
+                action.artwork,
             )
 
             is MediaPickerAction.DismissAddToPlaylist -> dismissAddToPlaylist()
@@ -286,11 +288,12 @@ class MediaPickerViewModel(
         }
     }
 
-    private fun createPlaylistWithSelection(name: String) {
+    private fun createPlaylistWithSelection(name: String, artwork: PlaylistArtwork?) {
         savePlaylistSelection {
             playlistRepository.create(
                 name = name,
                 videoUris = pendingPlaylistVideos.map(transform = Video::uriString),
+                artwork = artwork,
             )
             pendingPlaylistVideos.size
         }
@@ -661,6 +664,9 @@ sealed interface MediaPickerAction {
     data object DismissHideFlow : MediaPickerAction
     data class ShowAddToPlaylist(val selectionItems: Set<SelectionItem>) : MediaPickerAction
     data class AddSelectionToPlaylist(val playlistId: Long) : MediaPickerAction
-    data class CreatePlaylistWithSelection(val name: String) : MediaPickerAction
+    data class CreatePlaylistWithSelection(
+        val name: String,
+        val artwork: PlaylistArtwork? = null,
+    ) : MediaPickerAction
     data object DismissAddToPlaylist : MediaPickerAction
 }

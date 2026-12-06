@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.core.data.repository
 
 import dev.anilbeesetti.nextplayer.core.model.M3UPlaylist
 import dev.anilbeesetti.nextplayer.core.model.M3UPlaylistItem
+import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistRecord
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
@@ -15,7 +16,11 @@ interface PlaylistRepository {
 
     suspend fun getPlaylist(playlistId: Long): PlaylistRecord?
 
-    suspend fun create(name: String, videoUris: List<String> = emptyList()): Long
+    suspend fun create(
+        name: String,
+        videoUris: List<String> = emptyList(),
+        artwork: PlaylistArtwork? = null,
+    ): Long
 
     suspend fun createM3U(type: PlaylistType, source: String, playlist: M3UPlaylist): Long
 

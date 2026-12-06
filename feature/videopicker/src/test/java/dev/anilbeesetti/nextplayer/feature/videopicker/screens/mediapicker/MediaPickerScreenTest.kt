@@ -165,7 +165,7 @@ class MediaPickerScreenTest {
                     ),
                     onDismissRequest = {},
                     onPlaylistSelected = {},
-                    onCreatePlaylist = {},
+                    onCreatePlaylist = { _, _ -> },
                 )
             }
         }
@@ -459,7 +459,7 @@ class MediaPickerScreenTest {
         composeRule.onNodeWithContentDescription(label = "Create new playlist").performClick()
         composeRule.onNodeWithText(text = "Playlist name").assertIsDisplayed()
         composeRule.onNodeWithText(text = "Add to").assertExists()
-        composeRule.onNodeWithText(text = "Cancel").performClick()
+        composeRule.onNodeWithContentDescription(label = "Cancel").performClick()
         composeRule.onNodeWithText(text = "No results found").assertIsDisplayed()
         composeRule.onNodeWithContentDescription(label = "Clear search").performClick()
         search.performTextReplacement(" movies ")

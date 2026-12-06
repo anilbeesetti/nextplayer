@@ -10,6 +10,7 @@ import dev.anilbeesetti.nextplayer.core.data.playlist.PersistedM3UGrant
 import dev.anilbeesetti.nextplayer.core.data.repository.PlaylistRepository
 import dev.anilbeesetti.nextplayer.core.media.sync.MediaSynchronizer
 import dev.anilbeesetti.nextplayer.core.model.M3UPlaylist
+import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -103,7 +104,10 @@ class PlaylistListViewModel(
                 )
             }
 
-            is PlaylistUiAction.CreateLocal -> createLocal(action.name)
+            is PlaylistUiAction.CreateLocal -> createLocal(
+                action.name,
+                action.artwork,
+            )
 
             is PlaylistUiAction.CreateM3UUrl -> createM3UUrl(action.url)
 
@@ -145,9 +149,12 @@ class PlaylistListViewModel(
         }
     }
 
-    private fun createLocal(name: String) {
+    private fun createLocal(name: String, artwork: PlaylistArtwork?) {
         save {
-            val playlistId = playlistRepository.create(name = name)
+            val playlistId = playlistRepository.create(
+                name = name,
+                artwork = artwork,
+            )
             stateInternal.update { it.copy(creationDialog = PlaylistCreationDialog.NONE) }
             output.openPlaylist(playlistId)
         }
@@ -254,9 +261,9 @@ class PlaylistListViewModel(
     }
 
     private fun save(block: suspend () -> Unit) {
-        if (state.value.saveActionState.isRunning) return
+        if (stateInternal.value.saveActionState.isRunning) return
+        stateInternal.update { it.copy(saveActionState = ActionState.Running) }
         viewModelScope.launch {
-            stateInternal.update { it.copy(saveActionState = ActionState.Running) }
             try {
                 block()
                 stateInternal.update { it.copy(saveActionState = ActionState.Success) }
@@ -315,7 +322,8 @@ sealed interface PlaylistUiAction {
     data object DismissRenameDialog : PlaylistUiAction
     data class ShowDeleteDialogFor(val playlist: PlaylistSummary) : PlaylistUiAction
     data object DismissDeleteDialog : PlaylistUiAction
-    data class CreateLocal(val name: String) : PlaylistUiAction
+    data class CreateLocal(val name: String, val artwork: PlaylistArtwork? = null) :
+        PlaylistUiAction
     data class CreateM3UUrl(val url: String) : PlaylistUiAction
     data class Rename(val playlistId: Long, val name: String) : PlaylistUiAction
     data class Delete(val playlistId: Long) : PlaylistUiAction

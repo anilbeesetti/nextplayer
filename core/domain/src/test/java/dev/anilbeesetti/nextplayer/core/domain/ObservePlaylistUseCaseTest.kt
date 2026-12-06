@@ -4,6 +4,7 @@ import dev.anilbeesetti.nextplayer.core.data.repository.PlaylistRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakeMediaRepository
 import dev.anilbeesetti.nextplayer.core.model.M3UPlaylist
 import dev.anilbeesetti.nextplayer.core.model.M3UPlaylistItem
+import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistItemRecord
 import dev.anilbeesetti.nextplayer.core.model.PlaylistRecord
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
@@ -174,8 +175,11 @@ private class FakePlaylistRepository(initialRecord: PlaylistRecord?) : PlaylistR
 
     override fun observePlaylist(playlistId: Long): Flow<PlaylistRecord?> = record
     override suspend fun getPlaylist(playlistId: Long): PlaylistRecord? = record.value
-    override suspend fun create(name: String, videoUris: List<String>): Long =
-        error(message = "Not used")
+    override suspend fun create(
+        name: String,
+        videoUris: List<String>,
+        artwork: PlaylistArtwork?,
+    ): Long = error(message = "Not used")
     override suspend fun createM3U(
         type: PlaylistType,
         source: String,

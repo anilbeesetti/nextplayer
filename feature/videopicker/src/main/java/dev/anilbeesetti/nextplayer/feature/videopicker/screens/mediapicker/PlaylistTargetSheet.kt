@@ -46,6 +46,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -54,12 +55,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.CreatePlaylistDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.CreatePlaylistScreen
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSearchTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.PickerEmptyState
+import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
@@ -75,10 +78,10 @@ internal fun PlaylistTargetSheet(
     state: AddToPlaylistState,
     onDismissRequest: () -> Unit,
     onPlaylistSelected: (Long) -> Unit,
-    onCreatePlaylist: (String) -> Unit,
+    onCreatePlaylist: (String, PlaylistArtwork?) -> Unit,
 ) {
     val searchState = rememberTextFieldState()
-    var showCreateDialog by rememberSaveable { mutableStateOf(value = false) }
+    var showCreateScreen by rememberSaveable { mutableStateOf(value = false) }
 
     val query = searchState.text.toString().trim()
     val matchingPlaylists = remember(
@@ -141,7 +144,7 @@ internal fun PlaylistTargetSheet(
             )
             val shape = RoundedCornerShape(26.dp)
             FilledTonalButton(
-                onClick = { showCreateDialog = true },
+                onClick = { showCreateScreen = true },
                 enabled = !state.isSaving && state.hasVideos,
                 modifier = Modifier
                     .heightIn(min = 42.dp)
@@ -232,9 +235,9 @@ internal fun PlaylistTargetSheet(
                     isLastItem = index == matchingPlaylists.lastIndex,
                     onClick = { onPlaylistSelected(playlist.id) },
                     leadingContent = {
-                        Icon(
-                            imageVector = NextIcons.Playlist,
-                            contentDescription = null,
+                        PlaylistArtworkImage(
+                            artwork = playlist.artwork,
+                            modifier = Modifier.size(24.dp).clip(MaterialTheme.shapes.extraSmall),
                         )
                     },
                     supportingContent = {
@@ -258,13 +261,13 @@ internal fun PlaylistTargetSheet(
         }
     }
 
-    if (showCreateDialog) {
-        CreatePlaylistDialog(
+    if (showCreateScreen) {
+        CreatePlaylistScreen(
             title = stringResource(R.string.create_new_playlist),
             isSaving = state.isSaving,
             canCreate = state.hasVideos,
             error = state.errorRes?.let { stringResource(it) },
-            onDismissRequest = { showCreateDialog = false },
+            onDismissRequest = { showCreateScreen = false },
             onCreate = onCreatePlaylist,
         )
     }

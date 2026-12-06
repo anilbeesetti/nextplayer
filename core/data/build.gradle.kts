@@ -27,7 +27,6 @@ kotlin {
 }
 
 dependencies {
-
     implementation(project(":core:database"))
     implementation(project(":core:media"))
     implementation(project(":core:common"))
@@ -36,6 +35,7 @@ dependencies {
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.github.anilbeesetti.nextlib.mediainfo)
 
     // Koin

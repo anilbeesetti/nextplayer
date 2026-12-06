@@ -308,6 +308,44 @@ class MediaDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migrate14To15_preservesPlaylistsAndItemsWithDefaultArtwork() {
+        helper.createDatabase(
+            name = TEST_DB,
+            version = 14,
+        ).use { db ->
+            db.execSQL(
+                "INSERT INTO playlist (id, name, created_at, type) VALUES (1, 'Movies', 100, 'LOCAL')",
+            )
+            db.execSQL(
+                "INSERT INTO playlist_item (playlist_id, uri, position, duration) " +
+                    "VALUES (1, 'content://video/1', 0, -1)",
+            )
+        }
+
+        helper.runMigrationsAndValidate(
+            name = TEST_DB,
+            version = 15,
+            validateDroppedTables = true,
+            MediaDatabase.MIGRATION_14_15,
+        ).use { db ->
+            db.query(
+                "SELECT name, artwork, uri FROM playlist JOIN playlist_item ON playlist.id = playlist_id",
+            ).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(
+                    "Movies",
+                    cursor.getString(cursor.getColumnIndexOrThrow("name")),
+                )
+                assertTrue(cursor.isNull(cursor.getColumnIndexOrThrow("artwork")))
+                assertEquals(
+                    "content://video/1",
+                    cursor.getString(cursor.getColumnIndexOrThrow("uri")),
+                )
+            }
+        }
+    }
+
     private companion object {
         const val TEST_DB = "migration-test"
     }

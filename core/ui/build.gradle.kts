@@ -12,6 +12,7 @@ android {
 
     defaultConfig {
         minSdk = libs.versions.android.minSdk.get().toInt()
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Keep vector resources as XML for reproducible F-Droid builds.
         vectorDrawables.generatedDensities()
     }
@@ -33,10 +34,10 @@ kotlin {
 }
 
 dependencies {
-
     implementation(project(":core:model"))
     implementation(project(":core:common"))
 
+    implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.google.android.material)

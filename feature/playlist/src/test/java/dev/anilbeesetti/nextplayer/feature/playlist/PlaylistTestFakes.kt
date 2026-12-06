@@ -6,6 +6,7 @@ import dev.anilbeesetti.nextplayer.core.common.service.system.SystemService
 import dev.anilbeesetti.nextplayer.core.data.repository.PlaylistRepository
 import dev.anilbeesetti.nextplayer.core.model.M3UPlaylist
 import dev.anilbeesetti.nextplayer.core.model.M3UPlaylistItem
+import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistRecord
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
@@ -33,7 +34,11 @@ internal class FakePlaylistRepository : PlaylistRepository {
 
     override suspend fun getPlaylist(playlistId: Long): PlaylistRecord? = playlist.value
 
-    override suspend fun create(name: String, videoUris: List<String>): Long = createdId
+    override suspend fun create(
+        name: String,
+        videoUris: List<String>,
+        artwork: PlaylistArtwork?,
+    ): Long = createdId
 
     override suspend fun createM3U(
         type: PlaylistType,

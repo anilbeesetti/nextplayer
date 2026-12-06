@@ -46,6 +46,7 @@ class ObservePlaylistUseCase(
                     item.copy(position = position)
                 },
                 lastRefreshedAt = record.lastRefreshedAt,
+                artwork = record.artwork,
             )
         }
     }.distinctUntilChanged()

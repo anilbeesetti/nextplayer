@@ -18,7 +18,7 @@ interface PlaylistDao {
 
     @Query(
         """
-        SELECT playlist.id, playlist.name, playlist.type, playlist.last_refreshed_at,
+        SELECT playlist.id, playlist.name, playlist.type, playlist.last_refreshed_at, playlist.artwork,
             COUNT(playlist_item.uri) AS item_count
         FROM playlist
         LEFT JOIN playlist_item ON playlist.id = playlist_item.playlist_id
@@ -94,8 +94,13 @@ interface PlaylistDao {
     suspend fun updateItems(items: List<PlaylistItemEntity>)
 
     @Transaction
-    suspend fun createPlaylist(name: String, uris: List<String>): Long {
-        val playlistId = insertPlaylist(playlist = PlaylistEntity(name = name))
+    suspend fun createPlaylist(name: String, uris: List<String>, artwork: String? = null): Long {
+        val playlistId = insertPlaylist(
+            playlist = PlaylistEntity(
+                name = name,
+                artwork = artwork,
+            ),
+        )
         addItems(
             playlistId = playlistId,
             uris = uris,

@@ -81,6 +81,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
+import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
@@ -182,12 +183,25 @@ internal fun PlaylistDetailScreenContent(
                             ),
                         )
                     } else {
-                        Text(
-                            text = playlist?.name.orEmpty(),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            fontWeight = FontWeight.Bold,
-                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            playlist?.artwork?.let { artwork ->
+                                PlaylistArtworkImage(
+                                    artwork = artwork,
+                                    modifier = Modifier.size(
+                                        28.dp,
+                                    ).clip(MaterialTheme.shapes.small),
+                                )
+                            }
+                            Text(
+                                text = playlist?.name.orEmpty(),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
                     }
                 },
                 navigationIcon = {

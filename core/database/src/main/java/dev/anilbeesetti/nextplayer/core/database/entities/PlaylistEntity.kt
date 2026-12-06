@@ -17,6 +17,7 @@ data class PlaylistEntity(
     val createdAt: Long = System.currentTimeMillis(),
     @ColumnInfo(name = "last_refreshed_at")
     val lastRefreshedAt: Long? = null,
+    val artwork: String? = null,
 )
 
 data class PlaylistSummaryEntity(
@@ -27,6 +28,7 @@ data class PlaylistSummaryEntity(
     val itemCount: Int,
     @ColumnInfo(name = "last_refreshed_at")
     val lastRefreshedAt: Long?,
+    val artwork: String?,
 )
 
 data class PlaylistWithItems(

@@ -50,7 +50,7 @@ import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelFab
-import dev.anilbeesetti.nextplayer.core.ui.components.CreatePlaylistDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.CreatePlaylistScreen
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextMoreButton
@@ -59,6 +59,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
+import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabKey
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
@@ -208,12 +209,19 @@ internal fun PlaylistListScreenContent(
             },
         )
 
-        PlaylistCreationDialog.LOCAL_NAME -> CreatePlaylistDialog(
+        PlaylistCreationDialog.LOCAL_NAME -> CreatePlaylistScreen(
             title = stringResource(R.string.create_local_playlist),
             isSaving = state.saveActionState.isRunning,
             error = state.saveActionState.errorMessage,
             onDismissRequest = { onAction(PlaylistUiAction.DismissCreation) },
-            onCreate = { onAction(PlaylistUiAction.CreateLocal(name = it)) },
+            onCreate = { name, artwork ->
+                onAction(
+                    PlaylistUiAction.CreateLocal(
+                        name = name,
+                        artwork = artwork,
+                    ),
+                )
+            },
         )
 
         PlaylistCreationDialog.M3U_URL -> M3UUrlDialog(
@@ -503,11 +511,13 @@ private fun PlaylistRow(
         onClick = onClick,
         contentPadding = PaddingValues(12.dp),
         leadingContent = {
-            Icon(
-                imageVector = NextIcons.Playlist,
-                contentDescription = null,
+            PlaylistArtworkImage(
+                artwork = playlist.artwork,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 8.dp),
+                modifier = Modifier
+                    .padding(horizontal = 8.dp)
+                    .size(24.dp)
+                    .clip(MaterialTheme.shapes.extraSmall),
             )
         },
         content = {

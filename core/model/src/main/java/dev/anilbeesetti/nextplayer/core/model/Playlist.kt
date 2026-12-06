@@ -1,5 +1,26 @@
 package dev.anilbeesetti.nextplayer.core.model
 
+import kotlinx.serialization.Serializable
+
+@Serializable
+sealed interface PlaylistArtwork {
+    @Serializable
+    data class Icon(val icon: PlaylistIcon) : PlaylistArtwork
+
+    @Serializable
+    data class Image(val thumbnail: String) : PlaylistArtwork
+}
+
+@Serializable
+enum class PlaylistIcon {
+    MOVIE,
+    FOLDER,
+    CAMERA,
+    MUSIC,
+    STAR,
+    HEART,
+}
+
 enum class PlaylistType {
     LOCAL,
     M3U_URL,
@@ -12,6 +33,7 @@ data class PlaylistSummary(
     val type: PlaylistType,
     val itemCount: Int,
     val lastRefreshedAt: Long?,
+    val artwork: PlaylistArtwork? = null,
 )
 
 data class PlaylistRecord(
@@ -21,6 +43,7 @@ data class PlaylistRecord(
     val source: String?,
     val items: List<PlaylistItemRecord>,
     val lastRefreshedAt: Long?,
+    val artwork: PlaylistArtwork? = null,
 )
 
 data class PlaylistItemRecord(
@@ -64,6 +87,7 @@ data class Playlist(
     val source: String?,
     val items: List<PlaylistItem>,
     val lastRefreshedAt: Long?,
+    val artwork: PlaylistArtwork? = null,
 ) {
     val lastPlayedItem: PlaylistItem?
         get() = items

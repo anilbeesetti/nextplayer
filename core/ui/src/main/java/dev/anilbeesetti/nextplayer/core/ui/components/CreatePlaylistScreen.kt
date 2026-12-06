@@ -1,0 +1,327 @@
+package dev.anilbeesetti.nextplayer.core.ui.components
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalIconToggleButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
+import dev.anilbeesetti.nextplayer.core.model.PlaylistIcon
+import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
+@Composable
+fun CreatePlaylistScreen(
+    title: String,
+    isSaving: Boolean,
+    onDismissRequest: () -> Unit,
+    onCreate: (String, PlaylistArtwork?) -> Unit,
+    error: String? = null,
+    canCreate: Boolean = true,
+) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var mode by rememberSaveable { mutableStateOf(ArtworkMode.DEFAULT) }
+    var thumbnail by rememberSaveable { mutableStateOf<String?>(null) }
+    var icon by rememberSaveable { mutableStateOf<PlaylistIcon?>(null) }
+    var imageFailed by rememberSaveable { mutableStateOf(false) }
+    var isReadingImage by remember { mutableStateOf(false) }
+    val artwork = when (mode) {
+        ArtworkMode.DEFAULT -> null
+        ArtworkMode.IMAGE -> thumbnail?.let { PlaylistArtwork.Image(it) }
+        ArtworkMode.ICON -> icon?.let { PlaylistArtwork.Icon(it) }
+    }
+    val canSubmit = canCreate && !isSaving && !isReadingImage &&
+        name.isNotBlank() && (mode == ArtworkMode.DEFAULT || artwork != null)
+    val resolver = LocalContext.current.contentResolver
+    val scope = rememberCoroutineScope()
+    val imagePicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            if (uri != null) {
+                isReadingImage = true
+                imageFailed = false
+                scope.launch {
+                    try {
+                        thumbnail = loadPlaylistThumbnail(
+                            resolver = resolver,
+                            uri = uri,
+                        )
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        imageFailed = true
+                    } finally {
+                        isReadingImage = false
+                    }
+                }
+            }
+        }
+
+    Dialog(
+        onDismissRequest = { if (!isSaving) onDismissRequest() },
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        val lightBars = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+        val titleColor = if (lightBars) Color.Black else MaterialTheme.colorScheme.onSurface
+        SideEffect {
+            if (window != null) {
+                WindowCompat.getInsetsController(
+                    window,
+                    window.decorView,
+                ).apply {
+                    isAppearanceLightStatusBars = lightBars
+                    isAppearanceLightNavigationBars = lightBars
+                }
+            }
+        }
+        Scaffold(
+            modifier = Modifier.fillMaxSize().imePadding(),
+            topBar = {
+                NextTopAppBar(
+                    title = {
+                        Text(
+                            text = title,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            fontWeight = FontWeight.Bold,
+                            color = titleColor,
+                        )
+                    },
+                    navigationIcon = {
+                        FilledTonalIconButton(
+                            onClick = onDismissRequest,
+                            enabled = !isSaving,
+                            modifier = Modifier.tvFocusRing(),
+                        ) {
+                            Icon(
+                                imageVector = NextIcons.Close,
+                                contentDescription = stringResource(R.string.cancel),
+                            )
+                        }
+                    },
+                )
+            },
+        ) { padding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .consumeWindowInsets(padding),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 520.dp)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                ) {
+                    Surface(
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    ) {
+                        Box(
+                            modifier = Modifier.size(112.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            PlaylistArtworkImage(
+                                artwork = artwork,
+                                modifier = if (artwork is PlaylistArtwork.Image) {
+                                    Modifier.fillMaxSize()
+                                } else {
+                                    Modifier.size(48.dp)
+                                },
+                            )
+                        }
+                    }
+                    NextOutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(text = stringResource(R.string.playlist_name)) },
+                        singleLine = true,
+                        enabled = !isSaving,
+                        shape = MaterialTheme.shapes.large,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                            imeAction = ImeAction.Done,
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                if (canSubmit) {
+                                    onCreate(
+                                        name.trim(),
+                                        artwork,
+                                    )
+                                }
+                            },
+                        ),
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = stringResource(R.string.playlist_artwork),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        ConnectedSingleChoiceButtonGroup(
+                            options = ArtworkMode.entries,
+                            selectedOption = mode,
+                            onSelect = { mode = it },
+                            label = { stringResource(it.labelRes) },
+                            enabled = !isSaving && !isReadingImage,
+                        )
+                    }
+                    when (mode) {
+                        ArtworkMode.DEFAULT -> Unit
+
+                        ArtworkMode.IMAGE -> {
+                            FilledTonalButton(
+                                onClick = { imagePicker.launch("image/*") },
+                                enabled = !isSaving && !isReadingImage,
+                                modifier = Modifier.fillMaxWidth().tvFocusRing(),
+                            ) {
+                                Text(text = stringResource(R.string.playlist_choose_image))
+                            }
+                            if (isReadingImage) {
+                                LinearProgressIndicator(
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                            if (imageFailed) {
+                                Text(
+                                    text = stringResource(R.string.playlist_image_load_failed),
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                            }
+                        }
+
+                        ArtworkMode.ICON -> PlaylistIconPicker(
+                            selected = icon,
+                            enabled = !isSaving,
+                            onSelect = { icon = it },
+                        )
+                    }
+                    if (error != null) {
+                        Text(
+                            text = error,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    Button(
+                        onClick = {
+                            onCreate(
+                                name.trim(),
+                                artwork,
+                            )
+                        },
+                        enabled = canSubmit,
+                        modifier = Modifier.fillMaxWidth().tvFocusRing(),
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (isSaving) R.string.saving_playlist else R.string.create,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaylistIconPicker(
+    selected: PlaylistIcon?,
+    enabled: Boolean,
+    onSelect: (PlaylistIcon) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PlaylistIcon.entries.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { option ->
+                    FilledTonalIconToggleButton(
+                        checked = option == selected,
+                        onCheckedChange = { onSelect(option) },
+                        enabled = enabled,
+                        modifier = Modifier.weight(1f).tvFocusRing(),
+                    ) {
+                        Icon(
+                            imageVector = option.imageVector,
+                            contentDescription = stringResource(option.labelRes),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private enum class ArtworkMode(val labelRes: Int) {
+    DEFAULT(R.string.playlist_artwork_default),
+    IMAGE(R.string.playlist_artwork_image),
+    ICON(R.string.playlist_artwork_icon),
+}
+
+private val PlaylistIcon.labelRes
+    get() = when (this) {
+        PlaylistIcon.MOVIE -> R.string.playlist_icon_movie
+        PlaylistIcon.FOLDER -> R.string.playlist_icon_folder
+        PlaylistIcon.CAMERA -> R.string.playlist_icon_camera
+        PlaylistIcon.MUSIC -> R.string.playlist_icon_music
+        PlaylistIcon.STAR -> R.string.playlist_icon_star
+        PlaylistIcon.HEART -> R.string.playlist_icon_heart
+    }

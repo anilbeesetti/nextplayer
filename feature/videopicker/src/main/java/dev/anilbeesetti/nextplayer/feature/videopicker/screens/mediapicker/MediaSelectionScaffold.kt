@@ -361,8 +361,13 @@ internal fun MediaSelectionScaffold(
                 onAction(MediaPickerAction.AddSelectionToPlaylist(playlistId = it))
                 selectionManager.exitSelectionMode()
             },
-            onCreatePlaylist = {
-                onAction(MediaPickerAction.CreatePlaylistWithSelection(name = it))
+            onCreatePlaylist = { name, artwork ->
+                onAction(
+                    MediaPickerAction.CreatePlaylistWithSelection(
+                        name = name,
+                        artwork = artwork,
+                    ),
+                )
                 selectionManager.exitSelectionMode()
             },
         )

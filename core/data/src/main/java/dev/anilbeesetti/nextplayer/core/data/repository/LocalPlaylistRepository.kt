@@ -7,12 +7,15 @@ import dev.anilbeesetti.nextplayer.core.database.entities.PlaylistSummaryEntity
 import dev.anilbeesetti.nextplayer.core.database.entities.PlaylistWithItems
 import dev.anilbeesetti.nextplayer.core.model.M3UPlaylist
 import dev.anilbeesetti.nextplayer.core.model.M3UPlaylistItem
+import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistItemRecord
 import dev.anilbeesetti.nextplayer.core.model.PlaylistRecord
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import org.koin.core.annotation.Single
 
 @Single
@@ -29,11 +32,20 @@ class LocalPlaylistRepository(private val playlistDao: PlaylistDao) : PlaylistRe
     override suspend fun getPlaylist(playlistId: Long): PlaylistRecord? =
         playlistDao.getPlaylist(playlistId = playlistId)?.toModel()
 
-    override suspend fun create(name: String, videoUris: List<String>): Long =
-        playlistDao.createPlaylist(
+    override suspend fun create(
+        name: String,
+        videoUris: List<String>,
+        artwork: PlaylistArtwork?,
+    ): Long {
+        require(artwork !is PlaylistArtwork.Image || artwork.thumbnail.length <= 128 * 1024) {
+            "Playlist image exceeds the thumbnail size limit"
+        }
+        return playlistDao.createPlaylist(
             name = name.validatedName(),
             uris = videoUris.distinct(),
+            artwork = artwork?.let { Json.encodeToString(it) },
         )
+    }
 
     override suspend fun createM3U(
         type: PlaylistType,
@@ -120,6 +132,7 @@ private fun PlaylistSummaryEntity.toModel() = PlaylistSummary(
     type = PlaylistType.valueOf(value = type),
     itemCount = itemCount,
     lastRefreshedAt = lastRefreshedAt,
+    artwork = artwork.decodeArtwork(),
 )
 
 private fun PlaylistWithItems.toModel() = PlaylistRecord(
@@ -140,7 +153,16 @@ private fun PlaylistWithItems.toModel() = PlaylistRecord(
         )
     },
     lastRefreshedAt = playlist.lastRefreshedAt,
+    artwork = playlist.artwork.decodeArtwork(),
 )
+
+private fun String?.decodeArtwork(): PlaylistArtwork? = this?.let {
+    try {
+        Json.decodeFromString<PlaylistArtwork>(it)
+    } catch (_: SerializationException) {
+        null
+    }
+}
 
 private fun List<M3UPlaylistItem>.toEntities(playlistId: Long = 0): List<PlaylistItemEntity> =
     mapIndexed { position, item ->
