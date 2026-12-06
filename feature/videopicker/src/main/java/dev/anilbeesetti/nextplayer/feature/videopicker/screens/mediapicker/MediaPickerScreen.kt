@@ -172,7 +172,7 @@ internal fun MediaPickerScreenContent(
         onAction = onAction,
         topBar = {
             NextTopAppBar(
-                title = state.folderName ?: stringResource(R.string.app_name),
+                title = state.folderName ?: stringResource(R.string.video),
                 isTopLevel = state.folderName == null,
                 titleMaxLines = if (state.folderName == null) 2 else 1,
                 navigationIcon = {
