@@ -76,6 +76,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -88,6 +89,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
@@ -124,6 +126,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarHorizontalPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistVideoPicker
+import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarModeTransition
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
@@ -366,13 +369,18 @@ internal fun PlaylistDetailScreenContent(
             Modifier
         },
         topBar = {
+            val layoutDirection = LocalLayoutDirection.current
             AnimatedContent(
                 targetState = (playlist != null) to state.isSearching,
+                modifier = Modifier.clipToBounds(),
                 transitionSpec = {
-                    (
+                    val transition = if (initialState.second != targetState.second) {
+                        nextTopAppBarModeTransition(layoutDirection)
+                    } else {
                         fadeIn(animationSpec = tween(220)) togetherWith
                             fadeOut(animationSpec = tween(90))
-                        ).using(
+                    }
+                    transition.using(
                         SizeTransform { _, _ ->
                             tween(
                                 durationMillis = 260,
