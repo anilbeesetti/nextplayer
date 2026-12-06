@@ -50,6 +50,7 @@ import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelFab
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
+import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabKey
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
 import dev.anilbeesetti.nextplayer.core.ui.components.restorableFocusGroup
@@ -87,6 +88,17 @@ internal fun MoreScreenContent(state: MoreUiState, onAction: (MoreAction) -> Uni
         topBar = {
             NextTopAppBar(
                 title = stringResource(R.string.more),
+                actions = {
+                    NextTopAppBarAction(
+                        onClick = { onAction(MoreAction.OpenSettings) },
+                        modifier = Modifier.tvFocusRing(),
+                    ) {
+                        Icon(
+                            imageVector = NextIcons.Settings,
+                            contentDescription = stringResource(R.string.settings),
+                        )
+                    }
+                },
             )
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,

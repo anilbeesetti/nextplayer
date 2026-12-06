@@ -44,6 +44,18 @@ class MainActivityNavigationTest {
     }
 
     @Test
+    fun settingsOpensFromMoreTopBar() {
+        val activity = composeRule.activity
+        val more = activity.getString(R.string.more)
+        val settings = activity.getString(R.string.settings)
+
+        composeRule.onNodeWithContentDescription(label = more).performClick()
+        composeRule.onNodeWithContentDescription(label = settings).performClick()
+
+        composeRule.onNodeWithText(text = settings).assertIsDisplayed()
+    }
+
+    @Test
     fun darkThemeCanBeChangedFromAppearance() {
         val activity = composeRule.activity
         val settings = activity.getString(R.string.settings)
