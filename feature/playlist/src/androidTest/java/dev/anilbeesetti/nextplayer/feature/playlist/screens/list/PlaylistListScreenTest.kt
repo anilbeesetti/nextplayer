@@ -228,19 +228,27 @@ class PlaylistListScreenTest {
     }
 
     @Test
-    fun playlistRowShowsCountWithoutAnOverflowMenu() {
+    fun playlistRowShowsCountAndOpensPlaylistWithoutAnOverflowMenu() {
+        val playlist = playlistSummary()
+        val actions = mutableListOf<PlaylistUiAction>()
         composeRule.setContent {
             NextPlayerTheme {
                 PlaylistListScreenContent(
                     state = PlaylistListUiState(
-                        playlistsDataState = DataState.Success(value = listOf(playlistSummary())),
+                        playlistsDataState = DataState.Success(value = listOf(playlist)),
                     ),
+                    onAction = actions::add,
                 )
             }
         }
 
         composeRule.onNodeWithText("Local · 2 videos").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Playlist actions").assertDoesNotExist()
+        composeRule.onNodeWithText(playlist.name).performClick()
+        assertEquals(
+            listOf(PlaylistUiAction.OnPlaylistClick(playlist)),
+            actions,
+        )
     }
 
     @Test

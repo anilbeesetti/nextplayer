@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -27,6 +28,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -181,7 +183,7 @@ internal fun PlaylistListScreenContent(
                             state = playlistListState,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(horizontal = 8.dp)
+                                .padding(horizontal = 12.dp)
                                 .clip(NextListViewportShape),
                             contentPadding = PaddingValues(
                                 top = 8.dp,
@@ -189,7 +191,7 @@ internal fun PlaylistListScreenContent(
                                     scaffoldPadding.calculateBottomPadding() +
                                         navigationBottomPadding + 96.dp,
                             ),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             itemsIndexed(
                                 items = sortedPlaylists,
@@ -514,27 +516,52 @@ private fun PlaylistRow(
         playlist.itemCount,
         playlist.itemCount,
     )
+    val colors = MaterialTheme.colorScheme
+    val showCollagePlaceholder = playlist.type != PlaylistType.LOCAL
+    val hasArtwork = showCollagePlaceholder ||
+        playlist.artwork != null ||
+        playlist.collageVideoUris.isNotEmpty()
 
     NextSegmentedListItem(
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
         onClick = onClick,
         contentPadding = PaddingValues(12.dp),
+        colors = ListItemDefaults.segmentedColors(containerColor = colors.surfaceContainerLow),
+        shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.small),
         leadingContent = {
-            PlaylistArtworkImage(
-                artwork = playlist.artwork,
-                collageVideoUris = playlist.collageVideoUris,
-                showCollagePlaceholder = playlist.type != PlaylistType.LOCAL,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .padding(horizontal = 8.dp)
-                    .size(24.dp)
-                    .clip(MaterialTheme.shapes.extraSmall),
-            )
+            if (hasArtwork) {
+                PlaylistArtworkImage(
+                    artwork = playlist.artwork,
+                    collageVideoUris = playlist.collageVideoUris,
+                    showCollagePlaceholder = showCollagePlaceholder,
+                    tint = colors.onSecondaryContainer,
+                    modifier = Modifier.size(48.dp).clip(MaterialTheme.shapes.small),
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .background(
+                            color = colors.secondaryContainer,
+                            shape = CircleShape,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = NextIcons.Playlist,
+                        contentDescription = null,
+                        tint = colors.onSecondaryContainer,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
         },
         content = {
             Text(
                 text = playlist.name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -542,6 +569,8 @@ private fun PlaylistRow(
         supportingContent = {
             Text(
                 text = "${playlist.type.label()} · $videoCount",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
