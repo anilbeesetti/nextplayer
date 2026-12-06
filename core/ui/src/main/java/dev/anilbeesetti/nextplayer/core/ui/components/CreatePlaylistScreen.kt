@@ -309,7 +309,7 @@ fun CreatePlaylistScreen(
                         items = importedItems,
                         error = error,
                         bottomContentPadding = bottomScrollPadding,
-                        modifier = contentModifier,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                     return@BoxWithConstraints
                 }

@@ -231,9 +231,9 @@ internal fun ImportedPlaylistPreview(
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(
-            start = 16.dp,
+            start = 8.dp,
             top = 8.dp,
-            end = 16.dp,
+            end = 8.dp,
             bottom = bottomContentPadding,
         ),
     ) {
@@ -257,13 +257,10 @@ internal fun ImportedPlaylistPreview(
                 duration,
             ).joinToString(" · ")
             ListItem(
-                headlineContent = {
-                    Text(
-                        text = title,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
+                contentPadding = PaddingValues(
+                    horizontal = 12.dp,
+                    vertical = 8.dp,
+                ),
                 supportingContent = if (details.isNotEmpty()) {
                     {
                         Text(
@@ -289,7 +286,13 @@ internal fun ImportedPlaylistPreview(
                         },
                     )
                 },
-            )
+            ) {
+                Text(
+                    text = title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
