@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -181,7 +182,16 @@ fun CreatePlaylistScreen(
                         .padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
-                    val previewShape = MaterialTheme.shapes.extraLarge
+                    val previewShape = if (mode == ArtworkMode.ICON) {
+                        RectangleShape
+                    } else {
+                        MaterialTheme.shapes.extraLarge
+                    }
+                    val previewColor = if (mode == ArtworkMode.ICON) {
+                        Color.Transparent
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    }
                     val imageAction = stringResource(
                         if (thumbnail ==
                             null
@@ -194,7 +204,7 @@ fun CreatePlaylistScreen(
                     Surface(
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                         shape = previewShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        color = previewColor,
                     ) {
                         Box(
                             modifier = Modifier
