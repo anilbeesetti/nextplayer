@@ -121,6 +121,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
+import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarHorizontalPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistVideoPicker
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
@@ -853,8 +854,18 @@ private fun PlaylistOverviewAppBar(
                 }
             }
         },
-        navigationIcon = navigationIcon,
-        actions = actions,
+        navigationIcon = {
+            Box(modifier = Modifier.padding(start = NextTopAppBarHorizontalPadding)) {
+                navigationIcon()
+            }
+        },
+        actions = {
+            Row(
+                modifier = Modifier.padding(end = NextTopAppBarHorizontalPadding),
+                verticalAlignment = Alignment.CenterVertically,
+                content = actions,
+            )
+        },
         collapsedHeight = TopAppBarDefaults.LargeAppBarCollapsedHeight,
         expandedHeight = TopAppBarDefaults.LargeFlexibleAppBarWithSubtitleExpandedHeight,
         colors = TopAppBarDefaults.topAppBarColors(

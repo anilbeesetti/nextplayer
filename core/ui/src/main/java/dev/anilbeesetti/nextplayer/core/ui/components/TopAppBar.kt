@@ -14,6 +14,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
+val NextTopAppBarHorizontalPadding = 8.dp
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NextTopAppBar(
@@ -31,7 +33,7 @@ fun NextTopAppBar(
         actions = actions,
         colors = colors,
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 8.dp),
+        contentPadding = PaddingValues(horizontal = NextTopAppBarHorizontalPadding),
     )
 }
 
