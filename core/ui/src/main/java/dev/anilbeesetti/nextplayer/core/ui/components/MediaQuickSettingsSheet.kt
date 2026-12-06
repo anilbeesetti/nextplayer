@@ -390,7 +390,7 @@ private fun <T> QuickSettingsChoiceList(
     )
     Column(
         modifier = Modifier.fillMaxWidth().selectableGroup(),
-        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         options.forEachIndexed { index, option ->
             val selected = selectedOption == option
