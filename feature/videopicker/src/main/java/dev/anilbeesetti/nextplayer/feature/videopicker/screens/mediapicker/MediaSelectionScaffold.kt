@@ -3,6 +3,11 @@ package dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +53,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -66,7 +72,6 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextMoreButton
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.RenameDialog
-import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarModeTransition
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.PinDotsIndicator
@@ -102,12 +107,15 @@ internal fun MediaSelectionScaffold(
 
     Scaffold(
         topBar = {
-            val layoutDirection = LocalLayoutDirection.current
+            val slideDirection = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
             AnimatedContent(
                 targetState = selectedItemsSize.takeIf { selectionManager.isInSelectionMode },
                 modifier = Modifier.clipToBounds(),
                 contentKey = { it != null },
-                transitionSpec = { nextTopAppBarModeTransition(layoutDirection) },
+                transitionSpec = {
+                    (slideInHorizontally { -it * slideDirection } + fadeIn()) togetherWith
+                        (slideOutHorizontally { it * slideDirection } + fadeOut())
+                },
                 label = "Media selection toolbar",
             ) { selectionCount ->
                 if (selectionCount == null) {
