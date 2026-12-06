@@ -12,7 +12,6 @@ import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,7 +73,6 @@ fun NextTopAppBar(
     colors: TopAppBarColors = TopAppBarDefaults.topAppBarColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ),
-    isTopLevel: Boolean = false,
     titleMaxLines: Int = 1,
 ) {
     NextTopAppBar(
@@ -83,7 +81,6 @@ fun NextTopAppBar(
                 text = title,
                 maxLines = titleMaxLines,
                 overflow = TextOverflow.Ellipsis,
-                color = if (isTopLevel) MaterialTheme.colorScheme.primary else Color.Unspecified,
                 style = nextTopAppBarTitleStyle,
             )
         },

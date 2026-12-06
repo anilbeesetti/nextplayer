@@ -93,7 +93,6 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
         topBar = {
             NextTopAppBar(
                 title = stringResource(R.string.network),
-                isTopLevel = true,
                 actions = {
                     NextTopAppBarAction(
                         onClick = {

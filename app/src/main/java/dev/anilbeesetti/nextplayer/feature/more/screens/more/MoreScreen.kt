@@ -88,7 +88,6 @@ internal fun MoreScreenContent(state: MoreUiState, onAction: (MoreAction) -> Uni
         topBar = {
             NextTopAppBar(
                 title = stringResource(R.string.more),
-                isTopLevel = true,
                 actions = {
                     NextTopAppBarAction(
                         onClick = { onAction(MoreAction.OpenSettings) },

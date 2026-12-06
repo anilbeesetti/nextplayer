@@ -109,7 +109,6 @@ internal fun PlaylistListScreenContent(
         topBar = {
             NextTopAppBar(
                 title = stringResource(R.string.playlists),
-                isTopLevel = true,
                 actions = {
                     NextTopAppBarAction(
                         onClick = { onAction(PlaylistUiAction.OnSettingsClick) },
