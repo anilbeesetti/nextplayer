@@ -15,6 +15,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -77,6 +79,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -84,6 +87,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -139,6 +143,9 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import sh.calvin.reorderable.DragGestureDetector
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -688,6 +695,8 @@ private fun PlaylistDetailContent(
 ) {
     var displayedItems by remember { mutableStateOf(playlist.items) }
     var isDragging by remember { mutableStateOf(value = false) }
+    val playbackScope = rememberCoroutineScope()
+    var pendingPlayback by remember { mutableStateOf<Job?>(null) }
     val hapticFeedback = LocalHapticFeedback.current
     val orderedItems = if (isReordering) displayedItems else playlist.items
     val remainingItems = remember(
@@ -782,13 +791,25 @@ private fun PlaylistDetailContent(
                         items = visibleItems,
                         key = { _, item -> item.id },
                     ) { index, item ->
-                        val onPlay = {
-                            onAction(
-                                PlaylistDetailUiAction.OnPlay(
-                                    startUri = item.uri.toUri(),
-                                    itemId = item.id,
-                                ),
-                            )
+                        val onPlay: (MutableInteractionSource) -> Unit = { interactionSource ->
+                            if (pendingPlayback?.isActive != true) {
+                                pendingPlayback = playbackScope.launch {
+                                    val press = PressInteraction.Press(Offset.Unspecified)
+                                    interactionSource.emit(press)
+                                    try {
+                                        // Keep the Material press visible before the player opens.
+                                        delay(100)
+                                        onAction(
+                                            PlaylistDetailUiAction.OnPlay(
+                                                startUri = item.uri.toUri(),
+                                                itemId = item.id,
+                                            ),
+                                        )
+                                    } finally {
+                                        interactionSource.tryEmit(PressInteraction.Release(press))
+                                    }
+                                }
+                            }
                         }
                         if (isReordering && !isTv) {
                             ReorderableItem(
@@ -1138,13 +1159,14 @@ private fun PlaylistVideoRow(
     isEditable: Boolean,
     isRemoving: Boolean = false,
     actionsEnabled: Boolean,
-    onClick: () -> Unit,
+    onClick: (MutableInteractionSource) -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
     reorderHandle: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
 
     NextSegmentedListItem(
         modifier = modifier.fillMaxWidth(),
@@ -1155,10 +1177,11 @@ private fun PlaylistVideoRow(
             containerColor = colors.surfaceContainerLow,
         ),
         shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.small),
+        interactionSource = interactionSource,
         onClick = {
             when {
                 isRemoving && actionsEnabled -> onRemove()
-                !isRemoving && !isReordering -> onClick()
+                !isRemoving && !isReordering -> onClick(interactionSource)
             }
         },
         leadingContent = {

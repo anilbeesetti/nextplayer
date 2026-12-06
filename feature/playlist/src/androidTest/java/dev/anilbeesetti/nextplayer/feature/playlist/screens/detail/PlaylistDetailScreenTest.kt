@@ -698,6 +698,7 @@ class PlaylistDetailScreenTest {
         composeRule.onAllNodesWithText(text = "One").assertCountEquals(expectedSize = 0)
         composeRule.onNodeWithText(text = "Two").assertIsDisplayed()
         composeRule.onNodeWithText(text = "Two").performClick()
+        composeRule.waitUntil { actions.isNotEmpty() }
 
         assertEquals(
             PlaylistDetailUiAction.OnPlay(
@@ -895,6 +896,7 @@ class PlaylistDetailScreenTest {
         ).assertCountEquals(expectedSize = 0)
 
         composeRule.onNodeWithText(text = "One").performClick()
+        composeRule.waitUntil { actions.isNotEmpty() }
         assertEquals(
             PlaylistDetailUiAction.OnPlay(
                 Uri.parse("content://one"),
