@@ -363,9 +363,9 @@ private fun MediaPickerListActions(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                start = 16.dp,
-                top = 16.dp,
-                end = 16.dp,
+                start = 14.dp,
+                top = 13.dp,
+                end = 14.dp,
                 bottom = 8.dp,
             ),
         horizontalArrangement = Arrangement.SpaceBetween,
