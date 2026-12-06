@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -51,6 +50,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelFab
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
+import dev.anilbeesetti.nextplayer.core.ui.components.NextTopLevelContentShape
 import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabKey
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
 import dev.anilbeesetti.nextplayer.core.ui.components.restorableFocusGroup
@@ -88,7 +88,7 @@ internal fun MoreScreenContent(state: MoreUiState, onAction: (MoreAction) -> Uni
         topBar = {
             NextTopAppBar(
                 title = stringResource(R.string.more),
-                titleColor = MaterialTheme.colorScheme.primary,
+                isTopLevel = true,
                 actions = {
                     NextTopAppBarAction(
                         onClick = { onAction(MoreAction.OpenSettings) },
@@ -108,12 +108,7 @@ internal fun MoreScreenContent(state: MoreUiState, onAction: (MoreAction) -> Uni
             modifier = Modifier
                 .fillMaxSize()
                 .padding(scaffoldPadding.copy(bottom = 0.dp))
-                .clip(
-                    shape = RoundedCornerShape(
-                        topStart = 24.dp,
-                        topEnd = 24.dp,
-                    ),
-                )
+                .clip(NextTopLevelContentShape)
                 .background(MaterialTheme.colorScheme.background),
         ) {
             Column(

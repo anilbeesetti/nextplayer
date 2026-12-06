@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -61,6 +60,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelFab
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
+import dev.anilbeesetti.nextplayer.core.ui.components.NextTopLevelContentShape
 import dev.anilbeesetti.nextplayer.core.ui.components.TextIconToggleButton
 import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabKey
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
@@ -174,11 +174,7 @@ internal fun MediaPickerScreenContent(
         topBar = {
             NextTopAppBar(
                 title = state.folderName ?: stringResource(R.string.app_name),
-                titleColor = if (state.folderName == null) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    Color.Unspecified
-                },
+                isTopLevel = state.folderName == null,
                 navigationIcon = {
                     if (state.folderName != null) {
                         FilledTonalIconButton(
@@ -247,10 +243,14 @@ internal fun MediaPickerScreenContent(
                 .padding(panelPadding)
                 .consumeWindowInsets(panelPadding)
                 .clip(
-                    shape = RoundedCornerShape(
-                        topStart = 24.dp,
-                        topEnd = 24.dp,
-                    ),
+                    shape = if (state.folderName == null) {
+                        NextTopLevelContentShape
+                    } else {
+                        RoundedCornerShape(
+                            topStart = 24.dp,
+                            topEnd = 24.dp,
+                        )
+                    },
                 )
                 .background(MaterialTheme.colorScheme.background),
         ) {

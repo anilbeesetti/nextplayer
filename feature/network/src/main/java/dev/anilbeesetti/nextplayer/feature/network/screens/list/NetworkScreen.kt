@@ -54,6 +54,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
+import dev.anilbeesetti.nextplayer.core.ui.components.NextTopLevelContentShape
 import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabKey
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
@@ -92,7 +93,7 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
         topBar = {
             NextTopAppBar(
                 title = stringResource(R.string.network),
-                titleColor = MaterialTheme.colorScheme.primary,
+                isTopLevel = true,
                 actions = {
                     NextTopAppBarAction(
                         onClick = {
@@ -114,12 +115,7 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
             modifier = Modifier
                 .fillMaxSize()
                 .padding(scaffoldPadding.copy(bottom = 0.dp))
-                .clip(
-                    shape = RoundedCornerShape(
-                        topStart = 24.dp,
-                        topEnd = 24.dp,
-                    ),
-                )
+                .clip(NextTopLevelContentShape)
                 .background(MaterialTheme.colorScheme.background),
         ) {
             LazyColumn(
