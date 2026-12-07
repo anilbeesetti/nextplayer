@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.lifecycle.viewModelScope
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
+import dev.anilbeesetti.nextplayer.core.model.BottomBarStyle
 import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
 import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
@@ -50,6 +51,18 @@ class AppearancePreferencesViewModel(
                 }
             }
 
+            is AppearancePreferencesEvent.UpdateBottomBarStyle -> viewModelScope.launch {
+                preferencesRepository.updateApplicationPreferences {
+                    it.copy(bottomBarStyle = action.style)
+                }
+            }
+
+            is AppearancePreferencesEvent.ToggleBottomBarBlur -> viewModelScope.launch {
+                preferencesRepository.updateApplicationPreferences {
+                    it.copy(useBottomBarBlur = !it.useBottomBarBlur)
+                }
+            }
+
             is AppearancePreferencesEvent.ToggleUseDynamicColors -> toggleUseDynamicColors()
 
             is AppearancePreferencesEvent.ToggleUseHighContrastDarkTheme ->
@@ -90,6 +103,8 @@ data class AppearancePreferencesUiState(
 sealed interface AppearancePreferencesEvent {
     data object NavigateUp : AppearancePreferencesEvent
 
+    data object ToggleBottomBarBlur : AppearancePreferencesEvent
+    data class UpdateBottomBarStyle(val style: BottomBarStyle) : AppearancePreferencesEvent
     data class UpdateThemeConfig(val themeConfig: ThemeConfig) : AppearancePreferencesEvent
     data class UpdateTypographyStyle(val style: TypographyStyle) : AppearancePreferencesEvent
     data object ToggleUseDynamicColors : AppearancePreferencesEvent

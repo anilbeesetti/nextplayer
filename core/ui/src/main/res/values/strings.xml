@@ -701,4 +701,11 @@
     <string name="hlg" translatable="false">HLG</string>
     <string name="sdr">SDR</string>
     <string name="hdr_playback">HDR playback</string>
+    <string name="bottom_bar">Bottom bar</string>
+    <string name="bottom_bar_title">Navigation Bar</string>
+    <string name="bottom_bar_description">Choose how the bottom navigation sits on screen</string>
+    <string name="bottom_bar_background_blur">Background blur</string>
+    <string name="bottom_bar_background_blur_description">Soften the content behind the bottom bar. Pauses while Battery Saver is on.</string>
+    <string name="bottom_bar_floating">Floating</string>
+    <string name="bottom_bar_material">Material</string>
 </resources>

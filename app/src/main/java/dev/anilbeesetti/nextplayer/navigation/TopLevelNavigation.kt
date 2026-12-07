@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
@@ -42,6 +43,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,7 +69,6 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -94,6 +97,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
+import dev.anilbeesetti.nextplayer.core.model.BottomBarStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -101,6 +105,7 @@ import dev.anilbeesetti.nextplayer.feature.more.navigation.MoreRoute
 import dev.anilbeesetti.nextplayer.feature.network.navigation.NetworkRoute
 import dev.anilbeesetti.nextplayer.feature.playlist.navigation.PlaylistListRoute
 import dev.anilbeesetti.nextplayer.feature.videopicker.navigation.MediaPickerRoute
+import dev.chrisbanes.haze.HazeState
 import kotlin.math.roundToInt
 
 /**
@@ -414,17 +419,47 @@ private fun rememberDisplayCornerShape(): Shape? {
 }
 
 @Composable
-fun NextNavigationBar(state: TopLevelNavState) {
+fun NextNavigationBar(state: TopLevelNavState, style: BottomBarStyle, hazeState: HazeState?) {
+    if (style == BottomBarStyle.MATERIAL) {
+        val containerColor = NavigationBarDefaults.containerColor
+        NavigationBar(
+            modifier = hazeState?.let {
+                Modifier.bottomBarBlur(
+                    state = it,
+                    color = containerColor,
+                )
+            } ?: Modifier,
+            containerColor = if (hazeState == null) containerColor else Color.Transparent,
+            windowInsets = NavigationBarDefaults.windowInsets.union(
+                WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal),
+            ),
+        ) {
+            state.destinations.forEach { destination ->
+                val selected = destination.route == state.topLevelRoute
+                val icon = if (selected) destination.icon else destination.outlineIcon
+                NavigationBarItem(
+                    selected = selected,
+                    onClick = { state.switchTo(destination.route) },
+                    icon = {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                        )
+                    },
+                    label = { Text(text = stringResource(destination.labelRes)) },
+                    modifier = Modifier.tvFocusRing(shape = MaterialTheme.shapes.large),
+                )
+            }
+        }
+        return
+    }
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        MaterialTheme.colorScheme.background,
-                    ),
-                ),
+            .floatingBarBackdrop(
+                state = hazeState,
+                color = MaterialTheme.colorScheme.background,
             )
             .navigationBarsPadding()
             .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
@@ -438,6 +473,7 @@ fun NextNavigationBar(state: TopLevelNavState) {
             destinations = state.destinations,
             isSelected = { it.route == state.topLevelRoute },
             onDestinationClick = { state.switchTo(it.route) },
+            hazeState = hazeState,
         )
     }
 }
@@ -448,7 +484,9 @@ fun NavigationView(
     destinations: List<TopLevelDestination>,
     isSelected: (TopLevelDestination) -> Boolean,
     onDestinationClick: (TopLevelDestination) -> Unit,
+    hazeState: HazeState? = null,
 ) {
+    val containerColor = MaterialTheme.colorScheme.surfaceContainer
     val selectedIndex = destinations.indexOfFirst(isSelected)
     var dragPosition by remember(destinations) { mutableStateOf<Float?>(null) }
     val pillPosition by animateFloatAsState(
@@ -475,7 +513,16 @@ fun NavigationView(
                 shape = CircleShape,
             )
             .clip(shape = CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .then(
+                if (hazeState == null) {
+                    Modifier.background(containerColor)
+                } else {
+                    Modifier.bottomBarBlur(
+                        state = hazeState,
+                        color = containerColor,
+                    )
+                },
+            )
             .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),

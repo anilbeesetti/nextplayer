@@ -152,6 +152,13 @@ private fun AppearancePreferencesScreenContent(
                 selectedStyle = state.preferences.typographyStyle,
                 onSelect = { onAction(AppearancePreferencesEvent.UpdateTypographyStyle(it)) },
             )
+            ListSectionTitle(text = stringResource(R.string.bottom_bar))
+            BottomBarStylePreference(
+                selectedStyle = state.preferences.bottomBarStyle,
+                onSelect = { onAction(AppearancePreferencesEvent.UpdateBottomBarStyle(it)) },
+                useBlur = state.preferences.useBottomBarBlur,
+                onToggleBlur = { onAction(AppearancePreferencesEvent.ToggleBottomBarBlur) },
+            )
             Spacer(Modifier.height(16.dp))
         }
     }

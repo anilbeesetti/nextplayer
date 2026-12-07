@@ -27,6 +27,7 @@ androidxTestExt = "1.3.0"
 androidxTestRules = "1.7.0"
 androidxTestOrchestrator = "1.6.1"
 coil = "3.6.3"
+haze = "2.0.1"
 junit4 = "4.13.2"
 koin = "4.2.2"
 koinCompiler = "1.2.3"
@@ -110,6 +111,7 @@ github-albfernandez-juniversalchardet = { group="com.github.albfernandez", name 
 github-anilbeesetti-nextlib-media3ext = { group = "io.github.anilbeesetti", name = "nextlib-media3ext", version.ref = "nextlib" }
 github-anilbeesetti-nextlib-mediainfo = { group = "io.github.anilbeesetti", name = "nextlib-mediainfo", version.ref = "nextlib" }
 google-android-material = { group = "com.google.android.material", name = "material", version.ref = "androidMaterial" }
+haze-blur = { module = "dev.chrisbanes.haze:haze-blur", version.ref = "haze" }
 junit4 = { group = "junit", name = "junit", version.ref = "junit4" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-guava = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-guava", version.ref = "kotlinxCoroutines" }

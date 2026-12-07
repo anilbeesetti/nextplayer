@@ -51,6 +51,7 @@ import androidx.window.core.layout.WindowSizeClass
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import dev.anilbeesetti.nextplayer.core.common.service.system.SystemService
 import dev.anilbeesetti.nextplayer.core.media.services.MediaOperationsService
+import dev.anilbeesetti.nextplayer.core.model.BottomBarStyle
 import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
 import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
@@ -68,8 +69,10 @@ import dev.anilbeesetti.nextplayer.navigation.navigationTransitionModifier
 import dev.anilbeesetti.nextplayer.navigation.networkNavGraph
 import dev.anilbeesetti.nextplayer.navigation.openPlaylist
 import dev.anilbeesetti.nextplayer.navigation.playlistNavGraph
+import dev.anilbeesetti.nextplayer.navigation.rememberBottomBarHazeState
 import dev.anilbeesetti.nextplayer.navigation.rememberTopLevelNavState
 import dev.anilbeesetti.nextplayer.navigation.settingsNavGraph
+import dev.chrisbanes.haze.hazeSource
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -183,9 +186,12 @@ class MainActivity : FragmentActivity() {
                     }
 
                     var showTopLevelBottomBar by remember { mutableStateOf(value = true) }
+                    val preferences = (state as? MainActivityUiState.Success)?.preferences
                     NavigationLayout(
                         state = navState,
                         showBottomBar = showTopLevelBottomBar,
+                        bottomBarStyle = preferences?.bottomBarStyle ?: BottomBarStyle.FLOATING,
+                        useBottomBarBlur = preferences?.useBottomBarBlur == true,
                     ) { layoutPaddingValues ->
                         val layoutDirection = LocalLayoutDirection.current
                         val railPadding = layoutPaddingValues.calculateStartPadding(layoutDirection)
@@ -254,6 +260,8 @@ fun NavigationLayout(
     state: TopLevelNavState,
     showBottomBar: Boolean,
     windowSizeClass: WindowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass,
+    bottomBarStyle: BottomBarStyle = BottomBarStyle.FLOATING,
+    useBottomBarBlur: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -264,28 +272,40 @@ fun NavigationLayout(
     val showNavigation =
         state.currentStack.lastOrNull()?.let { state.topLevelContentKeys.contains(element = it) } ==
             true
+    val showFloatingOrMaterialBar = showNavigation && showBottomBar && !showNavRail
+    val hazeState = if (useBottomBarBlur && showFloatingOrMaterialBar) {
+        rememberBottomBarHazeState()
+    } else {
+        null
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             modifier = modifier,
             bottomBar = {
                 AnimatedVisibility(
-                    visible = showNavigation && showBottomBar && !showNavRail,
+                    visible = showFloatingOrMaterialBar,
                     enter = fadeIn() + slideInVertically { it },
                     exit = fadeOut() + slideOutVertically { it },
                 ) {
-                    NextNavigationBar(state = state)
+                    NextNavigationBar(
+                        state = state,
+                        style = bottomBarStyle,
+                        hazeState = hazeState,
+                    )
                 }
             },
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             contentWindowInsets = WindowInsets(0.dp),
             content = {
-                content(
-                    PaddingValues(
-                        start = if (showNavRail) railWidth else 0.dp,
-                        bottom = it.calculateBottomPadding(),
-                    ),
-                )
+                Box(Modifier.then(hazeState?.let { Modifier.hazeSource(it) } ?: Modifier)) {
+                    content(
+                        PaddingValues(
+                            start = if (showNavRail) railWidth else 0.dp,
+                            bottom = it.calculateBottomPadding(),
+                        ),
+                    )
+                }
             },
         )
         AnimatedVisibility(

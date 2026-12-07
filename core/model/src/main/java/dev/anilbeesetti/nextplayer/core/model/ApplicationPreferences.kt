@@ -38,6 +38,8 @@ data class ApplicationPreferences(
         ThumbnailGenerationStrategy.FRAME_AT_PERCENTAGE,
     val thumbnailFramePosition: Float = DEFAULT_THUMBNAIL_FRAME_POSITION,
     val typographyStyle: TypographyStyle = TypographyStyle.EXPRESSIVE,
+    val bottomBarStyle: BottomBarStyle = BottomBarStyle.FLOATING,
+    val useBottomBarBlur: Boolean = false,
 ) {
 
     companion object {

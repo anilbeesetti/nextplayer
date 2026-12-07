@@ -144,6 +144,7 @@ dependencies {
 
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+    implementation(libs.haze.blur)
 
     // Koin
     implementation(libs.koin.android)
