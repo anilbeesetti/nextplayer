@@ -25,7 +25,12 @@ class MainViewModel(private val preferencesRepository: PreferencesRepository) :
         }
     }
 
-    // Application preferences are observed only; this view model has no input actions.
+    fun updateOnboardingPreferences(transform: (ApplicationPreferences) -> ApplicationPreferences) {
+        viewModelScope.launch {
+            preferencesRepository.updateApplicationPreferences { transform(it) }
+        }
+    }
+
     override fun onAction(action: Nothing) = Unit
 }
 

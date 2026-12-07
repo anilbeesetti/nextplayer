@@ -2,8 +2,9 @@ package dev.anilbeesetti.nextplayer
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -77,10 +78,11 @@ class MainActivityPlaylistShortcutTest {
     }
 
     private fun awaitText(text: String) {
+        val screenText = hasText(text) and !hasClickAction()
         composeRule.waitUntil(timeoutMillis = 30_000) {
-            composeRule.onAllNodesWithText(text = text).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodes(screenText).fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText(text = text).assertIsDisplayed()
+        composeRule.onNode(screenText).assertIsDisplayed()
     }
 
     private fun summary(id: Long, name: String) = PlaylistSummary(

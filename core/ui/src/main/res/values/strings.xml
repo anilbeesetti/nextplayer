@@ -16,6 +16,21 @@
     <string name="settings_import_failed">Could not finish importing settings. Please try again.</string>
     <string name="settings_import_invalid">Could not read this file, or it contains no supported JSON settings</string>
     <string name="app_name" translatable="false">Next Player</string>
+    <string name="onboarding_welcome">Welcome to Next Player</string>
+    <string name="onboarding_welcome_description">Watch videos from your device or network, and organize them into playlists.</string>
+    <string name="onboarding_media_title">Find your videos</string>
+    <string name="onboarding_media_description">Allow video access to browse and play videos stored on this device.</string>
+    <string name="onboarding_media_granted">Video access is on</string>
+    <string name="onboarding_allow_media">Allow video access</string>
+    <string name="onboarding_personalize">Make it yours</string>
+    <string name="onboarding_personalize_description">Choose how Next Player looks. You can change these anytime in Settings.</string>
+    <string name="onboarding_theme">Theme</string>
+    <string name="onboarding_theme_light">Light</string>
+    <string name="onboarding_theme_dark">Dark</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_skip">Skip for now</string>
+    <string name="onboarding_finish">Start watching</string>
+    <string name="onboarding_progress">Step %1$d of %2$d</string>
     <string name="about_description">Version, support, credits</string>
     <string name="about_name">About</string>
     <string name="appearance_description">Adjust the app to your liking</string>

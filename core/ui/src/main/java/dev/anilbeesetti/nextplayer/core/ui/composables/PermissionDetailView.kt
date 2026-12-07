@@ -14,6 +14,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,7 +29,7 @@ import dev.anilbeesetti.nextplayer.core.ui.preview.DayNightPreview
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 
 @Composable
-fun PermissionDetailView(text: String) {
+fun PermissionDetailView(text: String, onRequestVideoAccess: (() -> Unit)? = null) {
     val context = LocalContext.current
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -50,14 +51,23 @@ fun PermissionDetailView(text: String) {
             modifier = Modifier.padding(horizontal = 5.dp),
         )
         Spacer(modifier = Modifier.height(10.dp))
-        Button(
-            onClick = {
-                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                    data = ("package:" + context.packageName).toUri()
-                    context.startActivity(this)
-                }
-            },
-        ) { Text(text = stringResource(R.string.open_settings)) }
+        val openSettings = {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = ("package:" + context.packageName).toUri()
+                context.startActivity(this)
+            }
+            Unit
+        }
+        if (onRequestVideoAccess != null) {
+            Button(onClick = onRequestVideoAccess) {
+                Text(text = stringResource(R.string.onboarding_allow_media))
+            }
+            TextButton(onClick = openSettings) {
+                Text(text = stringResource(R.string.open_settings))
+            }
+        } else {
+            Button(onClick = openSettings) { Text(text = stringResource(R.string.open_settings)) }
+        }
     }
 }
 
