@@ -128,7 +128,7 @@ internal fun MoreScreenContent(
                     .tvListFocus()
                     .padding(horizontal = 12.dp)
                     .padding(
-                        top = 8.dp,
+                        top = 17.dp,
                         bottom = scaffoldPadding.moreListBottomPadding(
                             LocalNavigationBottomPadding.current,
                         ),
