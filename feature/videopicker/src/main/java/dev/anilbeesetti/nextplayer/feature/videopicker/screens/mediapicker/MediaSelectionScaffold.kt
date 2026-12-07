@@ -539,16 +539,23 @@ private fun DeleteConfirmationDialog(
         },
         onDismissRequest = onCancel,
     ) {
-        Text(
-            text = stringResource(
-                when {
-                    !deletePermanently -> R.string.move_to_trash_info
-                    itemCount == 1 -> R.string.delete_item_info
-                    else -> R.string.delete_items_info
-                },
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        AnimatedContent(
+            targetState = deletePermanently,
+            modifier = Modifier.fillMaxWidth(),
+            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            label = "Delete confirmation description",
+        ) { isPermanent ->
+            Text(
+                text = stringResource(
+                    when {
+                        !isPermanent -> R.string.move_to_trash_info
+                        itemCount == 1 -> R.string.delete_item_info
+                        else -> R.string.delete_items_info
+                    },
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
         if (trashSupported) {
             val shape = MaterialTheme.shapes.large
             Row(
