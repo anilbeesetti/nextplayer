@@ -148,7 +148,7 @@ internal fun VaultPinPad(
     }
     BoxWithConstraints(
         modifier = modifier.fillMaxWidth(),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.BottomCenter,
     ) {
         val contentModifier = Modifier.fillMaxWidth()
             .verticalScroll(rememberScrollState())
@@ -160,9 +160,9 @@ internal fun VaultPinPad(
             Row(
                 modifier = contentModifier,
                 horizontalArrangement = Arrangement.spacedBy(36.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.Bottom,
             ) {
-                header(Modifier.weight(1f))
+                header(Modifier.weight(1f).align(Alignment.CenterVertically))
                 keypad(Modifier.weight(1f))
             }
         } else {
@@ -337,15 +337,14 @@ private fun PinKey(
     onClick: () -> Unit,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val shapes = ButtonDefaults.shapes()
     val colors = MaterialTheme.colorScheme
     FilledTonalButton(
         onClick = onClick,
         modifier = modifier.aspectRatio(1.4f).tvFocusRing(
             isTv = isTv,
-            shape = shapes.shape,
+            shape = CircleShape,
         ),
-        shapes = shapes,
+        shape = CircleShape,
         colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = colors.surfaceContainerHighest,
             contentColor = colors.onSurface,

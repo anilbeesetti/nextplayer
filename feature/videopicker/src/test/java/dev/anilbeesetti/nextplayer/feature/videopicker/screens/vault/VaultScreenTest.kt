@@ -36,6 +36,7 @@ class VaultScreenTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
+    @Config(qualifiers = "w320dp-h900dp")
     fun `keypad supports PIN setup confirmation and deleting a digit`() {
         val state = mutableStateOf(VaultUiState(stage = VaultStage.SET_PIN))
         val actions = mutableListOf<VaultAction>()
@@ -51,6 +52,8 @@ class VaultScreenTest {
         }
 
         composeRule.onNodeWithText("Set vault PIN").assertIsDisplayed()
+        val firstKey = composeRule.onNodeWithText("1")
+        val keypadTop = firstKey.fetchSemanticsNode().boundsInRoot.top
         composeRule.onNodeWithText("9").performClick()
         composeRule.onNodeWithContentDescription(
             "Delete last digit",
@@ -59,7 +62,12 @@ class VaultScreenTest {
             composeRule.onNodeWithText(digit.toString()).performScrollTo().performClick()
         }
 
-        composeRule.onNodeWithText("Confirm PIN").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Confirm PIN").assertIsDisplayed()
+        assertEquals(
+            keypadTop,
+            firstKey.fetchSemanticsNode().boundsInRoot.top,
+            0f,
+        )
         for (digit in "1234") {
             composeRule.onNodeWithText(digit.toString()).performScrollTo().performClick()
         }
