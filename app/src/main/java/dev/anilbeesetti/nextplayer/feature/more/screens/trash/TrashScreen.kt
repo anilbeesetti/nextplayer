@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.more.screens.trash
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,10 +36,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
+import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
+import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
+import dev.anilbeesetti.nextplayer.core.ui.components.nextTopLevelAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
@@ -47,73 +51,93 @@ import dev.anilbeesetti.nextplayer.feature.videopicker.composables.VideoListItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.rememberSelectionManager
 
 @Composable
-fun TrashScreen(viewModel: TrashViewModel) {
+fun TrashScreen(viewModel: TrashViewModel, tabs: (@Composable () -> Unit)? = null) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     TrashScreenContent(
         state = state,
         onAction = viewModel::onAction,
+        tabs = tabs,
     )
 }
 
 @Composable
-internal fun TrashScreenContent(state: TrashUiState, onAction: (TrashAction) -> Unit) {
+internal fun TrashScreenContent(
+    state: TrashUiState,
+    tabs: (@Composable () -> Unit)? = null,
+    onAction: (TrashAction) -> Unit,
+) {
     val selectionManager = rememberSelectionManager()
+    val navigationBottomPadding = LocalNavigationBottomPadding.current
     var showDeleteConfirmation by remember { mutableStateOf(value = false) }
+
+    BackHandler(enabled = tabs != null && selectionManager.isInSelectionMode) {
+        selectionManager.exitSelectionMode()
+    }
 
     Scaffold(
         topBar = {
-            NextTopAppBar(
-                title = if (selectionManager.isInSelectionMode) {
-                    stringResource(
-                        R.string.m_n_selected,
-                        selectionManager.selectionItems.size,
-                        state.videos.result.orEmpty().size,
-                    )
-                } else {
-                    stringResource(R.string.trash)
-                },
-                navigationIcon = {
-                    FilledTonalIconButton(
-                        onClick = {
-                            if (selectionManager.isInSelectionMode) {
-                                selectionManager.exitSelectionMode()
-                            } else {
-                                onAction(
-                                    TrashAction.NavigateUp,
+            Column {
+                NextTopAppBar(
+                    title = if (selectionManager.isInSelectionMode) {
+                        stringResource(
+                            R.string.m_n_selected,
+                            selectionManager.selectionItems.size,
+                            state.videos.result.orEmpty().size,
+                        )
+                    } else {
+                        stringResource(if (tabs == null) R.string.trash else R.string.more)
+                    },
+                    titleStyle = if (tabs != null && !selectionManager.isInSelectionMode) {
+                        nextTopLevelAppBarTitleStyle
+                    } else {
+                        nextTopAppBarTitleStyle
+                    },
+                    navigationIcon = {
+                        if (tabs == null || selectionManager.isInSelectionMode) {
+                            FilledTonalIconButton(
+                                onClick = {
+                                    if (selectionManager.isInSelectionMode) {
+                                        selectionManager.exitSelectionMode()
+                                    } else {
+                                        onAction(
+                                            TrashAction.NavigateUp,
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.tvFocusRing(),
+                            ) {
+                                Icon(
+                                    imageVector = if (selectionManager.isInSelectionMode) {
+                                        NextIcons.Close
+                                    } else {
+                                        NextIcons.ArrowBack
+                                    },
+                                    contentDescription = stringResource(R.string.navigate_up),
                                 )
                             }
-                        },
-                        modifier = Modifier.tvFocusRing(),
-                    ) {
-                        Icon(
-                            imageVector = if (selectionManager.isInSelectionMode) {
-                                NextIcons.Close
-                            } else {
-                                NextIcons.ArrowBack
-                            },
-                            contentDescription = stringResource(R.string.navigate_up),
-                        )
-                    }
-                },
-                actions = {
-                    if (selectionManager.isInSelectionMode &&
-                        selectionManager.selectionItems.isNotEmpty()
-                    ) {
-                        TextButton(
-                            onClick = {
-                                onAction(TrashAction.Restore(selectionManager.selectionItems))
-                                selectionManager.exitSelectionMode()
-                            },
-                            modifier = Modifier.tvFocusRing(),
-                        ) { Text(text = stringResource(R.string.restore)) }
-                        TextButton(
-                            onClick = { showDeleteConfirmation = true },
-                            modifier = Modifier.tvFocusRing(),
-                        ) { Text(text = stringResource(R.string.delete)) }
-                    }
-                },
-            )
+                        }
+                    },
+                    actions = {
+                        if (selectionManager.isInSelectionMode &&
+                            selectionManager.selectionItems.isNotEmpty()
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    onAction(TrashAction.Restore(selectionManager.selectionItems))
+                                    selectionManager.exitSelectionMode()
+                                },
+                                modifier = Modifier.tvFocusRing(),
+                            ) { Text(text = stringResource(R.string.restore)) }
+                            TextButton(
+                                onClick = { showDeleteConfirmation = true },
+                                modifier = Modifier.tvFocusRing(),
+                            ) { Text(text = stringResource(R.string.delete)) }
+                        }
+                    },
+                )
+                tabs?.invoke()
+            }
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { scaffoldPadding ->
@@ -137,7 +161,12 @@ internal fun TrashScreenContent(state: TrashUiState, onAction: (TrashAction) -> 
                     TrashEmptyState()
                 } else {
                     LazyColumn(
-                        contentPadding = PaddingValues(8.dp),
+                        contentPadding = PaddingValues(
+                            start = 8.dp,
+                            top = 8.dp,
+                            end = 8.dp,
+                            bottom = 8.dp + navigationBottomPadding,
+                        ),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         itemsIndexed(

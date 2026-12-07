@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -31,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
+import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
@@ -39,6 +41,8 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.WatchHistoryConfirmationDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
+import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
+import dev.anilbeesetti.nextplayer.core.ui.components.nextTopLevelAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
@@ -48,18 +52,24 @@ import dev.anilbeesetti.nextplayer.feature.videopicker.composables.VideoListItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.rememberSelectionManager
 
 @Composable
-fun HistoryScreen(viewModel: HistoryViewModel) {
+fun HistoryScreen(viewModel: HistoryViewModel, tabs: (@Composable () -> Unit)? = null) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     HistoryScreenContent(
         state = state,
         onAction = viewModel::onAction,
+        tabs = tabs,
     )
 }
 
 @Composable
-internal fun HistoryScreenContent(state: HistoryUiState, onAction: (HistoryAction) -> Unit) {
+internal fun HistoryScreenContent(
+    state: HistoryUiState,
+    tabs: (@Composable () -> Unit)? = null,
+    onAction: (HistoryAction) -> Unit,
+) {
     val selectionManager = rememberSelectionManager()
+    val navigationBottomPadding = LocalNavigationBottomPadding.current
     var showClearConfirmation by rememberSaveable { mutableStateOf(value = false) }
     var enableHistoryConfirmation by rememberSaveable { mutableStateOf<Boolean?>(value = null) }
     var menuExpanded by remember { mutableStateOf(value = false) }
@@ -70,100 +80,110 @@ internal fun HistoryScreenContent(state: HistoryUiState, onAction: (HistoryActio
 
     Scaffold(
         topBar = {
-            NextTopAppBar(
-                title = if (selectionManager.isInSelectionMode) {
-                    stringResource(
-                        R.string.m_n_selected,
-                        selectionManager.selectionItems.size,
-                        state.history.result.orEmpty().size,
-                    )
-                } else {
-                    stringResource(R.string.history)
-                },
-                navigationIcon = {
-                    FilledTonalIconButton(
-                        onClick = {
-                            if (selectionManager.isInSelectionMode) {
-                                selectionManager.exitSelectionMode()
-                            } else {
-                                onAction(HistoryAction.NavigateUp)
-                            }
-                        },
-                        modifier = Modifier.tvFocusRing(),
-                    ) {
-                        Icon(
-                            imageVector = if (selectionManager.isInSelectionMode) {
-                                NextIcons.Close
-                            } else {
-                                NextIcons.ArrowBack
-                            },
-                            contentDescription = stringResource(
-                                if (selectionManager.isInSelectionMode) {
-                                    R.string.cancel
-                                } else {
-                                    R.string.navigate_up
-                                },
-                            ),
+            Column {
+                NextTopAppBar(
+                    title = if (selectionManager.isInSelectionMode) {
+                        stringResource(
+                            R.string.m_n_selected,
+                            selectionManager.selectionItems.size,
+                            state.history.result.orEmpty().size,
                         )
-                    }
-                },
-                actions = {
-                    if (selectionManager.isInSelectionMode) {
-                        TextButton(
-                            onClick = {
-                                onAction(
-                                    HistoryAction.RemoveFromHistory(
-                                        uris = selectionManager.selectionItems.map { it.id },
-                                    ),
-                                )
-                                selectionManager.exitSelectionMode()
-                            },
-                            modifier = Modifier.tvFocusRing(),
-                        ) { Text(text = stringResource(R.string.remove_from_history)) }
                     } else {
-                        Box {
-                            NextTopAppBarAction(
-                                onClick = { menuExpanded = true },
+                        stringResource(if (tabs == null) R.string.history else R.string.more)
+                    },
+                    titleStyle = if (tabs != null && !selectionManager.isInSelectionMode) {
+                        nextTopLevelAppBarTitleStyle
+                    } else {
+                        nextTopAppBarTitleStyle
+                    },
+                    navigationIcon = {
+                        if (tabs == null || selectionManager.isInSelectionMode) {
+                            FilledTonalIconButton(
+                                onClick = {
+                                    if (selectionManager.isInSelectionMode) {
+                                        selectionManager.exitSelectionMode()
+                                    } else {
+                                        onAction(HistoryAction.NavigateUp)
+                                    }
+                                },
                                 modifier = Modifier.tvFocusRing(),
                             ) {
                                 Icon(
-                                    imageVector = NextIcons.MoreVert,
-                                    contentDescription = stringResource(R.string.menu),
-                                )
-                            }
-                            NextOverflowMenu(
-                                expanded = menuExpanded,
-                                onDismissRequest = { menuExpanded = false },
-                            ) {
-                                NextOverflowMenuItem(
-                                    label = stringResource(
-                                        id = if (state.preferences.isHistoryPaused) {
-                                            R.string.turn_on_watch_history
+                                    imageVector = if (selectionManager.isInSelectionMode) {
+                                        NextIcons.Close
+                                    } else {
+                                        NextIcons.ArrowBack
+                                    },
+                                    contentDescription = stringResource(
+                                        if (selectionManager.isInSelectionMode) {
+                                            R.string.cancel
                                         } else {
-                                            R.string.turn_off_watch_history
+                                            R.string.navigate_up
                                         },
                                     ),
-                                    icon = NextIcons.History,
-                                    onClick = {
-                                        menuExpanded = false
-                                        enableHistoryConfirmation =
-                                            state.preferences.isHistoryPaused
-                                    },
-                                )
-                                NextOverflowMenuItem(
-                                    label = stringResource(R.string.clear_history),
-                                    icon = NextIcons.DeleteSweep,
-                                    enabled = state.history.result.orEmpty().isNotEmpty(),
-                                    onClick = {
-                                        menuExpanded = false
-                                        showClearConfirmation = true
-                                    },
                                 )
                             }
                         }
-                    }
-                },
-            )
+                    },
+                    actions = {
+                        if (selectionManager.isInSelectionMode) {
+                            TextButton(
+                                onClick = {
+                                    onAction(
+                                        HistoryAction.RemoveFromHistory(
+                                            uris = selectionManager.selectionItems.map { it.id },
+                                        ),
+                                    )
+                                    selectionManager.exitSelectionMode()
+                                },
+                                modifier = Modifier.tvFocusRing(),
+                            ) { Text(text = stringResource(R.string.remove_from_history)) }
+                        } else {
+                            Box {
+                                NextTopAppBarAction(
+                                    onClick = { menuExpanded = true },
+                                    modifier = Modifier.tvFocusRing(),
+                                ) {
+                                    Icon(
+                                        imageVector = NextIcons.MoreVert,
+                                        contentDescription = stringResource(R.string.menu),
+                                    )
+                                }
+                                NextOverflowMenu(
+                                    expanded = menuExpanded,
+                                    onDismissRequest = { menuExpanded = false },
+                                ) {
+                                    NextOverflowMenuItem(
+                                        label = stringResource(
+                                            id = if (state.preferences.isHistoryPaused) {
+                                                R.string.turn_on_watch_history
+                                            } else {
+                                                R.string.turn_off_watch_history
+                                            },
+                                        ),
+                                        icon = NextIcons.History,
+                                        onClick = {
+                                            menuExpanded = false
+                                            enableHistoryConfirmation =
+                                                state.preferences.isHistoryPaused
+                                        },
+                                    )
+                                    NextOverflowMenuItem(
+                                        label = stringResource(R.string.clear_history),
+                                        icon = NextIcons.DeleteSweep,
+                                        enabled = state.history.result.orEmpty().isNotEmpty(),
+                                        onClick = {
+                                            menuExpanded = false
+                                            showClearConfirmation = true
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    },
+                )
+                tabs?.invoke()
+            }
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { scaffoldPadding ->
@@ -198,7 +218,12 @@ internal fun HistoryScreenContent(state: HistoryUiState, onAction: (HistoryActio
                         )
                     } else {
                         LazyColumn(
-                            contentPadding = PaddingValues(8.dp),
+                            contentPadding = PaddingValues(
+                                start = 8.dp,
+                                top = 8.dp,
+                                end = 8.dp,
+                                bottom = 8.dp + navigationBottomPadding,
+                            ),
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
                             itemsIndexed(

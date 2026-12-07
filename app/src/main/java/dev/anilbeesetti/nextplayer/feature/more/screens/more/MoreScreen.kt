@@ -63,17 +63,22 @@ import dev.anilbeesetti.nextplayer.feature.more.components.HistoryEmptyState
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.VideoGridItem
 
 @Composable
-fun MoreScreen(viewModel: MoreViewModel) {
+fun MoreScreen(viewModel: MoreViewModel, tabs: @Composable () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     MoreScreenContent(
         state = state,
+        tabs = tabs,
         onAction = viewModel::onAction,
     )
 }
 
 @Composable
-internal fun MoreScreenContent(state: MoreUiState, onAction: (MoreAction) -> Unit) {
+internal fun MoreScreenContent(
+    state: MoreUiState,
+    tabs: @Composable () -> Unit = {},
+    onAction: (MoreAction) -> Unit,
+) {
     val filePicker =
         rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
             uri?.let { onAction(MoreAction.PlayVideo(it.toString())) }
@@ -81,21 +86,24 @@ internal fun MoreScreenContent(state: MoreUiState, onAction: (MoreAction) -> Uni
 
     Scaffold(
         topBar = {
-            NextTopAppBar(
-                title = stringResource(R.string.more),
-                titleStyle = nextTopLevelAppBarTitleStyle,
-                actions = {
-                    NextTopAppBarAction(
-                        onClick = { onAction(MoreAction.OpenSettings) },
-                        modifier = Modifier.tvFocusRing(),
-                    ) {
-                        Icon(
-                            imageVector = NextIcons.Settings,
-                            contentDescription = stringResource(R.string.settings),
-                        )
-                    }
-                },
-            )
+            Column {
+                NextTopAppBar(
+                    title = stringResource(R.string.more),
+                    titleStyle = nextTopLevelAppBarTitleStyle,
+                    actions = {
+                        NextTopAppBarAction(
+                            onClick = { onAction(MoreAction.OpenSettings) },
+                            modifier = Modifier.tvFocusRing(),
+                        ) {
+                            Icon(
+                                imageVector = NextIcons.Settings,
+                                contentDescription = stringResource(R.string.settings),
+                            )
+                        }
+                    },
+                )
+                tabs()
+            }
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { scaffoldPadding ->

@@ -1,16 +1,20 @@
 package dev.anilbeesetti.nextplayer
 
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -49,10 +53,39 @@ class TopLevelFabFocusTest {
     @get:Rule(order = 1)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
-    private val tab = SemanticsMatcher.expectValue(
+    private val moreTabs = hasAnyAncestor(hasTestTag("more_tabs"))
+    private val tabRole = SemanticsMatcher.expectValue(
         SemanticsProperties.Role,
         Role.Tab,
     )
+    private val tab = tabRole and !moreTabs
+
+    @Test
+    fun moreTabsSwitchContentAndKeepMoreSelected() {
+        val localTabs = tabRole and moreTabs
+        val more = composeRule.activity.getString(R.string.more)
+        val moreDestination = composeRule.onNode(
+            tab and (hasText(more) or hasContentDescription(more)),
+        )
+        val overview = composeRule.activity.getString(R.string.more_overview)
+        val history = composeRule.activity.getString(R.string.history)
+        val trash = composeRule.activity.getString(R.string.trash)
+        val settings = composeRule.activity.getString(R.string.settings)
+        composeRule.onNodeWithTag("more_tabs").assertDoesNotExist()
+        moreDestination.performClick().assertIsSelected()
+        composeRule.onNode(localTabs and hasText(overview)).assertIsSelected()
+        composeRule.onNode(localTabs and hasText(history)).performClick().assertIsSelected()
+        composeRule.onNodeWithContentDescription(composeRule.activity.getString(R.string.menu))
+            .assertExists()
+        moreDestination.assertIsSelected()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            composeRule.onNode(localTabs and hasText(trash)).performClick().assertIsSelected()
+            composeRule.onNodeWithContentDescription(composeRule.activity.getString(R.string.menu))
+                .assertDoesNotExist()
+        }
+        composeRule.onNode(localTabs and hasText(overview)).performClick().assertIsSelected()
+        composeRule.onNodeWithContentDescription(settings).assertExists()
+    }
 
     @Test
     fun topLevelTabsHaveNoFab() {
