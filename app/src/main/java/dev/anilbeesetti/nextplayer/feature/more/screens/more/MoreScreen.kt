@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,9 +20,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -35,8 +37,11 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -80,6 +85,7 @@ internal fun MoreScreenContent(
     tabs: @Composable () -> Unit = {},
     onAction: (MoreAction) -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
     val filePicker =
         rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
             uri?.let { onAction(MoreAction.PlayVideo(it.toString())) }
@@ -120,7 +126,7 @@ internal fun MoreScreenContent(
                     .fillMaxSize()
                     .verticalScroll(state = rememberScrollState())
                     .tvListFocus()
-                    .padding(horizontal = 8.dp)
+                    .padding(horizontal = 12.dp)
                     .padding(
                         top = 8.dp,
                         bottom = scaffoldPadding.moreListBottomPadding(
@@ -135,43 +141,31 @@ internal fun MoreScreenContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     maxItemsInEachRow = 2,
                 ) {
-                    FilledTonalButton(
-                        modifier = Modifier.weight(weight = 1f).tvFocusRing(),
+                    OverviewShortcut(
+                        label = stringResource(R.string.vault),
+                        icon = NextIcons.Lock,
+                        containerColor = colors.tertiaryContainer,
+                        contentColor = colors.onTertiaryContainer,
+                        modifier = Modifier.weight(1f),
                         onClick = { onAction(MoreAction.OpenVault) },
-                    ) {
-                        Icon(
-                            imageVector = NextIcons.Lock,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.size(8.dp))
-                        Text(text = stringResource(R.string.vault))
-                    }
-                    FilledTonalButton(
-                        modifier = Modifier.weight(weight = 1f).tvFocusRing(),
+                    )
+                    OverviewShortcut(
+                        label = stringResource(R.string.pick_file),
+                        icon = NextIcons.FileOpen,
+                        containerColor = colors.primaryContainer,
+                        contentColor = colors.onPrimaryContainer,
+                        modifier = Modifier.weight(1f),
                         onClick = { filePicker.launch(input = "video/*") },
-                    ) {
-                        Icon(
-                            imageVector = NextIcons.FileOpen,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.size(8.dp))
-                        Text(text = stringResource(R.string.pick_file))
-                    }
+                    )
                     if (MediaOperationsService.supportsTrash()) {
-                        FilledTonalButton(
-                            modifier = Modifier.weight(weight = 1f).tvFocusRing(),
+                        OverviewShortcut(
+                            label = stringResource(R.string.trash),
+                            icon = NextIcons.Delete,
+                            containerColor = colors.secondaryContainer,
+                            contentColor = colors.onSecondaryContainer,
+                            modifier = Modifier.weight(1f),
                             onClick = { onAction(MoreAction.OpenTrash) },
-                        ) {
-                            Icon(
-                                imageVector = NextIcons.Delete,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Spacer(modifier = Modifier.size(8.dp))
-                            Text(text = stringResource(R.string.trash))
-                        }
+                        )
                         Spacer(modifier = Modifier.weight(weight = 1f))
                     }
                 }
@@ -186,6 +180,43 @@ internal fun MoreScreenContent(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun OverviewShortcut(
+    label: String,
+    icon: ImageVector,
+    containerColor: Color,
+    contentColor: Color,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    val height = ButtonDefaults.MediumContainerHeight
+    val shapes = ButtonDefaults.shapesFor(height)
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = height).tvFocusRing(shape = shapes.shape),
+        shapes = shapes,
+        colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+        ),
+        contentPadding = ButtonDefaults.contentPaddingFor(height),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(ButtonDefaults.iconSizeFor(height)),
+        )
+        Spacer(modifier = Modifier.size(ButtonDefaults.iconSpacingFor(height)))
+        Text(
+            text = label,
+            style = ButtonDefaults.textStyleFor(height),
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun HistorySection(
     history: DataState<List<Video>>,
@@ -207,10 +238,10 @@ private fun HistorySection(
         ) {
             Text(
                 text = stringResource(R.string.history),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(start = 8.dp).weight(weight = 1f),
+                style = MaterialTheme.typography.titleLargeEmphasized,
+                modifier = Modifier.weight(weight = 1f),
             )
-            IconButton(
+            NextTopAppBarAction(
                 onClick = onMoreClick,
                 modifier = Modifier
                     .focusRequester(focusRequester = historyButtonFocusRequester)
@@ -228,15 +259,16 @@ private fun HistorySection(
             }
         }
         when {
-            preferences.isHistoryPaused -> HistoryEmptyState(
-                isHistoryOff = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            history is DataState.Success && videos.isEmpty() -> HistoryEmptyState(
-                isHistoryOff = false,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            preferences.isHistoryPaused || (history is DataState.Success && videos.isEmpty()) ->
+                HistoryEmptyState(
+                    isHistoryOff = preferences.isHistoryPaused,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            shape = MaterialTheme.shapes.extraLarge,
+                        ),
+                )
 
             else -> {
                 LazyRow(
@@ -253,7 +285,7 @@ private fun HistorySection(
                             state = historyFocusState,
                             ready = false,
                         ),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     items(
                         items = videos,
@@ -262,7 +294,7 @@ private fun HistorySection(
                         VideoGridItem(
                             video = video,
                             isRecentlyPlayedVideo = false,
-                            textStyle = MaterialTheme.typography.bodySmall,
+                            textStyle = MaterialTheme.typography.labelLarge,
                             preferences = preferences,
                             modifier = Modifier
                                 .width(140.dp)
