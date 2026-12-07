@@ -33,6 +33,10 @@ interface MediaService {
 
     fun observeTrashVideos(): Flow<List<MediaVideo>>
 
+    fun observeTrashedVideoUris(): Flow<List<Uri>>
+
+    suspend fun isTrashedMedia(uri: Uri): Boolean
+
     /**
      * Fetches all unique folders containing videos under the given path (one-shot).
      *

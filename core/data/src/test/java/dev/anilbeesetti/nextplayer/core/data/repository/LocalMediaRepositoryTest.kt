@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.core.data.repository
 
 import android.net.Uri
+import androidx.core.net.toUri
 import androidx.datastore.core.DataStoreFactory
 import androidx.room.Room
 import dev.anilbeesetti.nextplayer.core.database.MediaDatabase
@@ -60,12 +61,15 @@ class LocalMediaRepositoryTest {
                 lastPlayedTime = 100,
             ),
         )
+        val trashedUri = "content://media/external/video/media/42"
         val mediaService = object : MediaService {
             override fun observeFolders(folderPath: String?) =
                 flowOf(value = emptyList<MediaFolder>())
             override fun observeVideos(folderPath: String?) =
                 flowOf(value = emptyList<MediaVideo>())
             override fun observeTrashVideos() = observeVideos(folderPath = null)
+            override fun observeTrashedVideoUris() = flowOf(listOf(trashedUri.toUri()))
+            override suspend fun isTrashedMedia(uri: Uri) = uri.toString() == trashedUri
             override suspend fun fetchFolders(folderPath: String?) = emptyList<MediaFolder>()
             override suspend fun fetchVideos(folderPath: String?) = emptyList<MediaVideo>()
             override suspend fun findVideo(uri: Uri) = null
@@ -126,6 +130,24 @@ class LocalMediaRepositoryTest {
             uri = "content://new",
             lastPlayedTime = 300,
             duration = null,
+        )
+        repository.updateMediumLastPlayedTime(
+            uri = trashedUri,
+            lastPlayedTime = 400,
+            duration = 2_000,
+        )
+        assertNull(dao.get(uri = trashedUri)?.lastPlayedTime)
+        assertEquals(
+            2_000L,
+            dao.get(uri = trashedUri)?.duration,
+        )
+        dao.update(uri = trashedUri) { it.copy(lastPlayedTime = 200L) }
+        assertEquals(
+            listOf(
+                "content://new",
+                "content://watched",
+            ),
+            repository.observePlaybackHistory().first().map { it.uriString },
         )
         assertEquals(
             300L,

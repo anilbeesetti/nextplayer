@@ -106,6 +106,52 @@ class MediaStoreMediaService(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) queryTrashVideos() else emptyList()
     }
 
+    override fun observeTrashedVideoUris(): Flow<List<Uri>> = observeMedia {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return@observeMedia emptyList()
+        val cursor = checkNotNull(
+            context.contentResolver.query(
+                VIDEO_COLLECTION_URI,
+                arrayOf(MediaStore.MediaColumns._ID),
+                trashedQueryArgs(MediaStore.MATCH_ONLY),
+                null,
+            ),
+        ) { "MediaStore returned no cursor for the trashed video query" }
+        cursor.use {
+            buildList {
+                while (cursor.moveToNext()) {
+                    add(
+                        ContentUris.withAppendedId(
+                            VIDEO_COLLECTION_URI,
+                            cursor.getLong(0),
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    override suspend fun isTrashedMedia(uri: Uri): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R ||
+            uri.scheme != "content" || uri.authority != MediaStore.AUTHORITY
+        ) {
+            return false
+        }
+        return withContext(Dispatchers.IO) {
+            try {
+                context.contentResolver.query(
+                    uri,
+                    arrayOf(MediaStore.MediaColumns.IS_TRASHED),
+                    trashedQueryArgs(MediaStore.MATCH_INCLUDE),
+                    null,
+                )?.use { cursor -> cursor.moveToFirst() && cursor.getInt(0) != 0 } ?: false
+            } catch (_: IllegalArgumentException) {
+                false
+            } catch (_: SecurityException) {
+                false
+            }
+        }
+    }
+
     private fun <T> observeMedia(query: suspend () -> List<T>): Flow<List<T>> = mediaChanges
         .map {
             try {
@@ -201,21 +247,21 @@ class MediaStoreMediaService(
     private fun File.walkUp() = generateSequence(seed = parentFile) { it.parentFile }
 
     @RequiresApi(Build.VERSION_CODES.R)
-    private fun queryTrashVideos(): List<MediaVideo> {
-        val queryArgs = Bundle().apply {
-            putInt(
-                MediaStore.QUERY_ARG_MATCH_TRASHED,
-                MediaStore.MATCH_ONLY,
-            )
-        }
-        return queryVideoCursor {
-            context.contentResolver.query(
-                VIDEO_COLLECTION_URI,
-                VIDEO_PROJECTION + MediaStore.MediaColumns.DATE_EXPIRES,
-                queryArgs,
-                null,
-            )
-        }
+    private fun queryTrashVideos(): List<MediaVideo> = queryVideoCursor {
+        context.contentResolver.query(
+            VIDEO_COLLECTION_URI,
+            VIDEO_PROJECTION + MediaStore.MediaColumns.DATE_EXPIRES,
+            trashedQueryArgs(MediaStore.MATCH_ONLY),
+            null,
+        )
+    }
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun trashedQueryArgs(match: Int) = Bundle().apply {
+        putInt(
+            MediaStore.QUERY_ARG_MATCH_TRASHED,
+            match,
+        )
     }
 
     private fun queryVideos(folderPath: String?): List<MediaVideo> {

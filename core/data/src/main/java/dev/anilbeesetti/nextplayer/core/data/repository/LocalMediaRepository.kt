@@ -73,13 +73,23 @@ class LocalMediaRepository(
     override fun observePlaybackHistory(): Flow<List<Video>> = combine(
         mediaService.observeVideos(),
         mediumStateDao.getAll(),
+        mediaService.observeTrashedVideoUris(),
     ) {
             mediaVideos,
             mediumStates,
+            trashedUris,
         ->
         val videosByUri = mediaVideos.associateBy { it.uri.toString() }
+        val trashedUriStrings = trashedUris.mapTo(
+            hashSetOf(),
+            Uri::toString,
+        )
         mediumStates
-            .filter { it.lastPlayedTime != null && !it.uriString.toUri().isVaultUri() }
+            .filter {
+                it.lastPlayedTime != null &&
+                    it.uriString !in trashedUriStrings &&
+                    !it.uriString.toUri().isVaultUri()
+            }
             .sortedByDescending { it.lastPlayedTime }
             .map { state ->
                 videosByUri[state.uriString]?.toVideo(mediaState = state)
@@ -139,6 +149,7 @@ class LocalMediaRepository(
         val mediaUri = uri.toUri()
         val recordHistory = !preferences.isHistoryPaused &&
             !mediaUri.isVaultUri() &&
+            !mediaService.isTrashedMedia(mediaUri) &&
             (
                 preferences.includeNetworkWatchHistory ||
                     !NetworkUri.isNetworkUri(uri = mediaUri) ||
