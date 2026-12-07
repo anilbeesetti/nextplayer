@@ -303,6 +303,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
     val focusState = rememberRestorableFocusState()
+    val videoPreferences = state.preferences.copy(showPathField = false)
     val selectionManager = rememberSelectionManager()
     val haptic = LocalHapticFeedback.current
     val dragSelection = remember(
@@ -493,7 +494,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                                         ),
                                     video = video,
                                     isRecentlyPlayedVideo = false,
-                                    preferences = state.preferences,
+                                    preferences = videoPreferences,
                                     selectionNumber = selectionManager.selectionNumber(
                                         video.uriString,
                                     ),
@@ -664,6 +665,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
     state.mediaInfo?.let { mediaInfo ->
         MediaInfoSheet(
             mediaInfo = mediaInfo,
+            showLocation = false,
             onDismiss = { onAction(VaultAction.DismissMediaInfo) },
         )
     }

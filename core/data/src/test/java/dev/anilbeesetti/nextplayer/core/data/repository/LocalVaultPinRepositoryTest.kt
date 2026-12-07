@@ -55,4 +55,20 @@ class LocalVaultPinRepositoryTest {
         assertFalse(repository.isBiometricEnabled())
         assertTrue(repository.verifyPin(pin = "5678"))
     }
+
+    @Test
+    fun `changing PIN can retain biometric opt in`() = runTest {
+        repository.setPin(pin = "1234")
+        repository.setBiometricEnabled(enabled = true)
+
+        repository.setPin(
+            pin = "5678",
+            keepBiometricUnlock = true,
+        )
+
+        val reopened = LocalVaultPinRepository(context = context)
+        assertTrue(reopened.isBiometricEnabled())
+        assertTrue(reopened.verifyPin(pin = "5678"))
+        assertFalse(reopened.verifyPin(pin = "1234"))
+    }
 }

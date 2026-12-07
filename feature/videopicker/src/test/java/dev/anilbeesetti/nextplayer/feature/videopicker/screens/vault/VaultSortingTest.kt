@@ -379,7 +379,7 @@ class VaultSortingTest {
 
     private data object FakeVaultPinRepository : VaultPinRepository {
         override suspend fun hasPinSet(): Boolean = true
-        override suspend fun setPin(pin: String) = Unit
+        override suspend fun setPin(pin: String, keepBiometricUnlock: Boolean) = Unit
         override suspend fun isBiometricEnabled(): Boolean = false
         override suspend fun setBiometricEnabled(enabled: Boolean) = Unit
         override suspend fun verifyPin(pin: String): Boolean = true

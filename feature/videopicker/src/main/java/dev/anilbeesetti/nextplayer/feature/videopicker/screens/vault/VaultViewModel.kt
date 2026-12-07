@@ -206,15 +206,18 @@ class VaultViewModel(
             return
         }
         pinSubmissionJob = viewModelScope.launch {
-            vaultPinRepository.setPin(pin = pin)
+            vaultPinRepository.setPin(
+                pin = pin,
+                keepBiometricUnlock = changingPin,
+            )
             stateInternal.update {
                 it.copy(
-                    stage = if (changingPin && !current.biometricEnabled) {
+                    stage = if (changingPin) {
                         VaultStage.UNLOCKED
                     } else {
                         VaultStage.BIOMETRIC_SETUP
                     },
-                    biometricEnabled = false,
+                    biometricEnabled = changingPin && it.biometricEnabled,
                     pendingPin = null,
                     pinErrorCount = 0,
                     setPinGeneration = 0,

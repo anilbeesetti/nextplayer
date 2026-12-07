@@ -12,8 +12,9 @@ interface VaultPinRepository {
 
     /**
      * Hashes and stores [pin] as the vault PIN, replacing any existing one.
+     * [keepBiometricUnlock] retains the existing opt-in during an authenticated PIN change.
      */
-    suspend fun setPin(pin: String)
+    suspend fun setPin(pin: String, keepBiometricUnlock: Boolean = false)
 
     /**
      * Returns `true` if [pin] matches the currently stored vault PIN.

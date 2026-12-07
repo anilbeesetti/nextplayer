@@ -22,26 +22,29 @@ class LocalVaultPinRepository(private val context: Context) : VaultPinRepository
         preferences.contains(KEY_PIN_HASH)
     }
 
-    override suspend fun setPin(pin: String) = withContext(Dispatchers.IO) {
-        val salt = generateSalt()
-        preferences.edit {
-            putString(
-                KEY_PIN_HASH,
-                hashPin(
-                    pin = pin,
-                    salt = salt,
-                ),
-            )
-            putString(
-                KEY_SALT,
-                salt,
-            )
-            putBoolean(
-                KEY_BIOMETRIC_ENABLED,
-                false,
-            )
+    override suspend fun setPin(pin: String, keepBiometricUnlock: Boolean) =
+        withContext(Dispatchers.IO) {
+            val salt = generateSalt()
+            preferences.edit {
+                putString(
+                    KEY_PIN_HASH,
+                    hashPin(
+                        pin = pin,
+                        salt = salt,
+                    ),
+                )
+                putString(
+                    KEY_SALT,
+                    salt,
+                )
+                if (!keepBiometricUnlock) {
+                    putBoolean(
+                        KEY_BIOMETRIC_ENABLED,
+                        false,
+                    )
+                }
+            }
         }
-    }
 
     override suspend fun verifyPin(pin: String): Boolean = withContext(Dispatchers.IO) {
         val storedHash = preferences.getString(

@@ -352,12 +352,11 @@ class VaultAuthenticationTest {
             viewModel.onAction(VaultAction.SubmitPinConfirmation("5678"))
             advanceUntilIdle()
             assertEquals(
-                VaultStage.BIOMETRIC_SETUP,
+                VaultStage.UNLOCKED,
                 viewModel.state.value.stage,
             )
-            assertFalse(viewModel.state.value.biometricEnabled)
-            viewModel.onAction(VaultAction.CompleteBiometricSetup(enabled = false))
-            advanceUntilIdle()
+            assertTrue(viewModel.state.value.biometricEnabled)
+            assertTrue(biometricEnabled)
             assertEquals(
                 listOf(Video.sample),
                 viewModel.state.value.hiddenVideos,
@@ -365,6 +364,7 @@ class VaultAuthenticationTest {
 
             val reopened = createViewModel()
             advanceUntilIdle()
+            assertTrue(reopened.state.value.biometricEnabled)
             reopened.onAction(VaultAction.SubmitUnlockPin("1234"))
             advanceUntilIdle()
             assertEquals(
@@ -390,9 +390,9 @@ class VaultAuthenticationTest {
         vaultRepository = vaultRepository,
         vaultPinRepository = object : VaultPinRepository {
             override suspend fun hasPinSet(): Boolean = hasPin.await()
-            override suspend fun setPin(pin: String) {
+            override suspend fun setPin(pin: String, keepBiometricUnlock: Boolean) {
                 storedPin = pin
-                biometricEnabled = false
+                if (!keepBiometricUnlock) biometricEnabled = false
             }
             override suspend fun isBiometricEnabled(): Boolean = biometricEnabled
             override suspend fun setBiometricEnabled(enabled: Boolean) {

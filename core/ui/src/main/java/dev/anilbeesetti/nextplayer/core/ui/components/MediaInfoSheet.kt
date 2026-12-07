@@ -50,7 +50,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MediaInfoSheet(mediaInfo: MediaInfo, onDismiss: () -> Unit) {
+fun MediaInfoSheet(mediaInfo: MediaInfo, showLocation: Boolean = true, onDismiss: () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = Modifier.statusBarsPadding(),
@@ -89,6 +89,7 @@ fun MediaInfoSheet(mediaInfo: MediaInfo, onDismiss: () -> Unit) {
         }
         MediaInfoContent(
             mediaInfo = mediaInfo,
+            showLocation = showLocation,
             modifier = Modifier
                 .weight(
                     weight = 1f,
@@ -100,7 +101,7 @@ fun MediaInfoSheet(mediaInfo: MediaInfo, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun MediaInfoContent(mediaInfo: MediaInfo, modifier: Modifier) {
+private fun MediaInfoContent(mediaInfo: MediaInfo, showLocation: Boolean, modifier: Modifier) {
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
     val scrollState = rememberScrollState()
@@ -156,10 +157,12 @@ private fun MediaInfoContent(mediaInfo: MediaInfo, modifier: Modifier) {
                 title = stringResource(id = R.string.file),
                 subText = mediaInfo.video.nameWithExtension,
             )
-            MediaInfoText(
-                title = stringResource(id = R.string.location),
-                subText = mediaInfo.video.parentPath,
-            )
+            if (showLocation) {
+                MediaInfoText(
+                    title = stringResource(id = R.string.location),
+                    subText = mediaInfo.video.parentPath,
+                )
+            }
             MediaInfoText(
                 title = stringResource(id = R.string.size),
                 subText = mediaInfo.video.formattedFileSize,

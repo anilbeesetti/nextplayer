@@ -196,6 +196,7 @@ class VaultScreenTest {
         composeRule.runOnIdle {
             state.value = state.value.copy(hiddenVideos = listOf(Video.sample))
         }
+        composeRule.onNodeWithText(text = Video.sample.parentPath).assertDoesNotExist()
         shuffle.performClick()
         assertEquals(
             listOf(VaultAction.Shuffle),
@@ -347,15 +348,9 @@ class VaultScreenTest {
 
         composeRule.onNodeWithText(text = "Okay").assertDoesNotExist()
         composeRule.onNodeWithText(text = "General").assertIsDisplayed()
-        val fileName = composeRule.onNodeWithText(text = Video.sample.nameWithExtension)
-            .fetchSemanticsNode().boundsInRoot
-        val location = composeRule.onNodeWithText(text = Video.sample.parentPath)
-            .fetchSemanticsNode().boundsInRoot
-        assertEquals(
-            fileName.left,
-            location.left,
-            0f,
-        )
+        composeRule.onNodeWithText(text = Video.sample.nameWithExtension).assertIsDisplayed()
+        composeRule.onNodeWithText(text = Video.sample.parentPath).assertDoesNotExist()
+        composeRule.onNodeWithText(text = "Location").assertDoesNotExist()
         composeRule.onNodeWithText(text = "Audio").assertDoesNotExist()
         composeRule.onNodeWithText(text = "Audio Track #1").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText(text = "Audio Track #2").performScrollTo().assertIsDisplayed()
