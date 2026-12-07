@@ -406,6 +406,7 @@ private fun PinKeypad(
                 modifier = Modifier.weight(weight = 1f),
                 isTv = isTv,
                 onClick = onBackspace,
+                containerColor = Color.Transparent,
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.Backspace,
@@ -438,6 +439,7 @@ private fun PinKey(
     modifier: Modifier,
     isTv: Boolean,
     onClick: () -> Unit,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
     content: @Composable RowScope.() -> Unit,
 ) {
     val shapes = ButtonDefaults.shapes()
@@ -469,7 +471,7 @@ private fun PinKey(
         interactionSource = interactionSource,
         shapes = shapes,
         colors = ButtonDefaults.filledTonalButtonColors(
-            containerColor = colors.surfaceContainerHighest,
+            containerColor = containerColor,
             contentColor = colors.onSurface,
         ),
         contentPadding = PaddingValues(0.dp),
