@@ -156,7 +156,7 @@ internal fun MediaPickerScreenContent(
         onAction = onAction,
         topBar = {
             NextTopAppBar(
-                title = state.folderName ?: stringResource(R.string.video),
+                title = state.folderName ?: stringResource(R.string.videos),
                 titleStyle = if (state.folderName == null) {
                     nextTopLevelAppBarTitleStyle
                 } else {

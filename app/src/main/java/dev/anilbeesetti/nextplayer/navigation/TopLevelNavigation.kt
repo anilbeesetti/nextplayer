@@ -122,7 +122,7 @@ enum class TopLevelDestination(
     MEDIA(
         MediaPickerRoute(),
         NextIcons.Video,
-        R.string.video,
+        R.string.videos,
         NextIcons.VideoOutline,
     ),
     PLAYLISTS(

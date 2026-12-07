@@ -57,7 +57,7 @@ class TopLevelFabFocusTest {
     @Test
     fun topLevelTabsHaveNoFab() {
         for (label in listOf(
-            R.string.video,
+            R.string.videos,
             R.string.playlists,
             R.string.network,
             R.string.more,
@@ -73,7 +73,7 @@ class TopLevelFabFocusTest {
 
     @Test
     fun draggingAcrossBottomTabsSelectsTheDestinationOnRelease() {
-        val videoLabel = composeRule.activity.getString(R.string.video)
+        val videoLabel = composeRule.activity.getString(R.string.videos)
         assumeTrue(
             composeRule.onAllNodes(tab and hasContentDescription(videoLabel))
                 .fetchSemanticsNodes().isEmpty(),
@@ -97,7 +97,7 @@ class TopLevelFabFocusTest {
 
     @Test
     fun tabScreensSlideInFromTheDirectionOfTheDestination() {
-        val video = composeRule.activity.getString(R.string.video)
+        val video = composeRule.activity.getString(R.string.videos)
         val more = composeRule.activity.getString(R.string.more)
         val videoHeading = composeRule.onNode(hasText(video) and !hasClickAction())
         val moreHeading = composeRule.onNode(hasText(more) and !hasClickAction())
