@@ -67,7 +67,6 @@ import dev.anilbeesetti.nextplayer.core.model.MediaViewMode
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
-import dev.anilbeesetti.nextplayer.core.ui.components.BindTopLevelBottomBarVisible
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListViewportShape
@@ -150,11 +149,6 @@ internal fun MediaPickerScreenContent(
     val resumeAction = state.recentlyPlayedVideo?.let {
         MediaPickerAction.OnPlayVideo(it.uriString.toUri())
     }
-    BindTopLevelBottomBarVisible(
-        visible =
-            state.folderName != null || !selectionManager.isInSelectionMode,
-    )
-
     MediaSelectionScaffold(
         state = state,
         mediaHolder = mediaHolder,

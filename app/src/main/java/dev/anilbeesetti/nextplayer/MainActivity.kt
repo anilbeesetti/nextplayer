@@ -55,7 +55,6 @@ import dev.anilbeesetti.nextplayer.core.model.BottomBarStyle
 import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
 import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
-import dev.anilbeesetti.nextplayer.core.ui.components.LocalTopLevelBottomBarVisibleSetter
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationBar
@@ -185,11 +184,9 @@ class MainActivity : FragmentActivity() {
                         settingsNavGraph(backStack = navState.currentStack)
                     }
 
-                    var showTopLevelBottomBar by remember { mutableStateOf(value = true) }
                     val preferences = (state as? MainActivityUiState.Success)?.preferences
                     NavigationLayout(
                         state = navState,
-                        showBottomBar = showTopLevelBottomBar,
                         bottomBarStyle = preferences?.bottomBarStyle ?: BottomBarStyle.FLOATING,
                         useBottomBarBlur = preferences?.useBottomBarBlur == true,
                     ) { layoutPaddingValues ->
@@ -214,8 +211,6 @@ class MainActivity : FragmentActivity() {
                         CompositionLocalProvider(
                             LocalNavigationBottomPadding provides
                                 layoutPaddingValues.calculateBottomPadding(),
-                            LocalTopLevelBottomBarVisibleSetter provides
-                                { showTopLevelBottomBar = it },
                         ) {
                             NavDisplay(
                                 entries = navState.rememberEntries(
@@ -258,7 +253,6 @@ class MainActivity : FragmentActivity() {
 fun NavigationLayout(
     modifier: Modifier = Modifier,
     state: TopLevelNavState,
-    showBottomBar: Boolean,
     windowSizeClass: WindowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass,
     bottomBarStyle: BottomBarStyle = BottomBarStyle.FLOATING,
     useBottomBarBlur: Boolean = false,
@@ -272,8 +266,8 @@ fun NavigationLayout(
     val showNavigation =
         state.currentStack.lastOrNull()?.let { state.topLevelContentKeys.contains(element = it) } ==
             true
-    val showFloatingOrMaterialBar = showNavigation && showBottomBar && !showNavRail
-    val hazeState = if (useBottomBarBlur && showFloatingOrMaterialBar) {
+    val showBottomBar = showNavigation && !showNavRail
+    val hazeState = if (useBottomBarBlur && showBottomBar) {
         rememberBottomBarHazeState()
     } else {
         null
@@ -284,7 +278,7 @@ fun NavigationLayout(
             modifier = modifier,
             bottomBar = {
                 AnimatedVisibility(
-                    visible = showFloatingOrMaterialBar,
+                    visible = showBottomBar,
                     enter = fadeIn() + slideInVertically { it },
                     exit = fadeOut() + slideOutVertically { it },
                 ) {

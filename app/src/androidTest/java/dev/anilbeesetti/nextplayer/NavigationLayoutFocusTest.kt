@@ -57,7 +57,6 @@ class NavigationLayoutFocusTest {
             NextPlayerTheme {
                 NavigationLayout(
                     state = rememberTopLevelNavState(),
-                    showBottomBar = true,
                 ) {
                     Column(
                         Modifier.fillMaxSize().padding(
