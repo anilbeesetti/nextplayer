@@ -707,5 +707,5 @@
     <string name="bottom_bar_background_blur">Background blur</string>
     <string name="bottom_bar_background_blur_description">Soften the content behind the bottom bar. Pauses while Battery Saver is on.</string>
     <string name="bottom_bar_floating">Floating</string>
-    <string name="bottom_bar_material">Material</string>
+    <string name="bottom_bar_material">Docked</string>
 </resources>
