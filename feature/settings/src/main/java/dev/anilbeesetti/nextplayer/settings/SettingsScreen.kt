@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
+import dev.anilbeesetti.nextplayer.core.ui.components.preferenceTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
 import dev.anilbeesetti.nextplayer.core.ui.components.restorableFocusGroup
 import dev.anilbeesetti.nextplayer.core.ui.components.restorableFocusItem
@@ -190,7 +191,7 @@ private fun SettingsCategoryRow(
         content = {
             Text(
                 text = stringResource(row.titleResId),
-                style = MaterialTheme.typography.titleMedium,
+                style = preferenceTitleStyle,
                 fontWeight = FontWeight.SemiBold,
             )
         },

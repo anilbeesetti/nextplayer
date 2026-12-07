@@ -32,6 +32,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.ConnectedSingleChoiceButto
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSwitch
+import dev.anilbeesetti.nextplayer.core.ui.components.preferenceTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusDown
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
@@ -109,7 +110,10 @@ private fun AppearancePreferencesScreenContent(
                     },
                     supportingContent = {
                         Column {
-                            Text(text = stringResource(R.string.dark_theme_description))
+                            Text(
+                                text = stringResource(R.string.dark_theme_description),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
                             Spacer(Modifier.height(8.dp))
                             ConnectedSingleChoiceButtonGroup(
                                 options = listOf(
@@ -125,7 +129,12 @@ private fun AppearancePreferencesScreenContent(
                             )
                         }
                     },
-                ) { Text(text = stringResource(R.string.dark_theme)) }
+                ) {
+                    Text(
+                        text = stringResource(R.string.dark_theme),
+                        style = preferenceTitleStyle,
+                    )
+                }
                 PreferenceSwitch(
                     title = stringResource(R.string.high_contrast_dark_theme),
                     description = stringResource(R.string.high_contrast_dark_theme_desc),

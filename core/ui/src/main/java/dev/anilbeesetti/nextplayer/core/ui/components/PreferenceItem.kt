@@ -15,11 +15,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+
+val preferenceTitleStyle: TextStyle
+    @Composable get() = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -51,8 +56,20 @@ fun PreferenceItem(
                 )
             }
         },
-        supportingContent = description?.let { { Text(text = description) } },
-        content = { Text(text = title) },
+        supportingContent = description?.let {
+            {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        },
+        content = {
+            Text(
+                text = title,
+                style = preferenceTitleStyle,
+            )
+        },
         trailingContent = trailingContent,
     )
 }
@@ -82,7 +99,7 @@ fun SelectablePreference(
             Text(
                 text = title,
                 maxLines = 1,
-                style = MaterialTheme.typography.titleMedium.copy(
+                style = preferenceTitleStyle.copy(
                     textDecoration = if (selected) {
                         TextDecoration.LineThrough
                     } else {
@@ -141,6 +158,7 @@ fun SingleSelectablePreference(
             Text(
                 text = title,
                 maxLines = 1,
+                style = preferenceTitleStyle,
             )
         },
         supportingContent = {
@@ -148,6 +166,7 @@ fun SingleSelectablePreference(
                 Text(
                     text = it,
                     overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
             }
         },

@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.BottomBarStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSwitch
+import dev.anilbeesetti.nextplayer.core.ui.components.preferenceTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 
 @Composable
@@ -53,7 +54,7 @@ internal fun BottomBarStylePreference(
                     top = 16.dp,
                     end = 16.dp,
                 ),
-                style = MaterialTheme.typography.titleMedium,
+                style = preferenceTitleStyle,
             )
             Text(
                 text = stringResource(R.string.bottom_bar_description),
@@ -189,7 +190,7 @@ internal fun BottomBarStylePreference(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.bottom_bar_background_blur),
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = preferenceTitleStyle,
                     )
                     Text(
                         text = stringResource(R.string.bottom_bar_background_blur_description),

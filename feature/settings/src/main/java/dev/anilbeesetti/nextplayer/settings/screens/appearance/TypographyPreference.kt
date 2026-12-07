@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.preferenceTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.theme.supportsExpressiveTypography
 import dev.anilbeesetti.nextplayer.core.ui.theme.typographyFor
@@ -52,7 +53,7 @@ internal fun TypographyPreference(
                     top = 16.dp,
                     end = 16.dp,
                 ),
-                style = MaterialTheme.typography.titleMedium,
+                style = preferenceTitleStyle,
             )
             Text(
                 text = stringResource(

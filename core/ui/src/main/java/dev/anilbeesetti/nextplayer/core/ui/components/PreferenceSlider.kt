@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -89,7 +90,12 @@ fun PreferenceSlider(
         },
         supportingContent = {
             Column {
-                description?.let { Text(text = description) }
+                description?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
                 Slider(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = enabled,
@@ -101,7 +107,12 @@ fun PreferenceSlider(
                 )
             }
         },
-        content = { Text(text = title) },
+        content = {
+            Text(
+                text = title,
+                style = preferenceTitleStyle,
+            )
+        },
         trailingContent = trailingContent,
     )
 }
