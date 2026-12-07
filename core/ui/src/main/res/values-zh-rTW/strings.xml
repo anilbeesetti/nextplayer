@@ -578,4 +578,7 @@
     <string name="playback_stats_hz">%1$d Hz</string>
     <string name="playback_stats_seconds">%1$.1f 秒</string>
     <string name="remove_from_history">從觀看記錄中移除</string>
+    <string name="hdr">HDR</string>
+    <string name="sdr">SDR</string>
+    <string name="hdr_playback">HDR 播放</string>
 </resources>
