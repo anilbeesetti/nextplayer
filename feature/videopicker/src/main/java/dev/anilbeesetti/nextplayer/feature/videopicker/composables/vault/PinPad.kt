@@ -427,6 +427,7 @@ private fun DigitKey(modifier: Modifier, isTv: Boolean, label: String, onClick: 
         Text(
             text = label,
             style = MaterialTheme.typography.headlineSmallEmphasized,
+            fontWeight = FontWeight.Medium,
         )
     }
 }
