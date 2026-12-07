@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloatAsState
@@ -71,7 +70,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -553,14 +551,10 @@ private fun DeleteConfirmationDialog(
         },
         onDismissRequest = onCancel,
     ) {
-        val animationMillis = 200
+        val descriptionAnimationMillis = 200
         val descriptionOffset = with(LocalDensity.current) { 8.dp.roundToPx() }
         val fadeSpec = tween<Float>(
-            durationMillis = animationMillis,
-            easing = EaseInOut,
-        )
-        val sizeSpec = tween<IntSize>(
-            durationMillis = animationMillis,
+            durationMillis = descriptionAnimationMillis,
             easing = EaseInOut,
         )
         AnimatedContent(
@@ -569,7 +563,7 @@ private fun DeleteConfirmationDialog(
             transitionSpec = {
                 val direction = if (targetState) 1 else -1
                 val slideSpec = tween<IntOffset>(
-                    durationMillis = animationMillis,
+                    durationMillis = descriptionAnimationMillis,
                     easing = EaseInOut,
                 )
                 val enter = fadeIn(fadeSpec) +
@@ -577,7 +571,12 @@ private fun DeleteConfirmationDialog(
                 val exit = fadeOut(fadeSpec) +
                     slideOutVertically(slideSpec) { -direction * descriptionOffset }
                 (enter togetherWith exit).using(
-                    SizeTransform(clip = false) { _, _ -> sizeSpec },
+                    SizeTransform(clip = false) { _, _ ->
+                        tween(
+                            durationMillis = descriptionAnimationMillis,
+                            easing = EaseInOut,
+                        )
+                    },
                 )
             },
             label = "Delete confirmation description",
@@ -585,7 +584,7 @@ private fun DeleteConfirmationDialog(
             val blur by transition.animateDp(
                 transitionSpec = {
                     tween(
-                        durationMillis = animationMillis,
+                        durationMillis = descriptionAnimationMillis,
                         easing = EaseInOut,
                     )
                 },
@@ -662,10 +661,6 @@ private fun DeleteConfirmationDialog(
                 Text(
                     text = stringResource(
                         if (deletePermanently) R.string.delete else R.string.move_to_trash,
-                    ),
-                    modifier = Modifier.animateContentSize(
-                        animationSpec = sizeSpec,
-                        alignment = Alignment.Center,
                     ),
                 )
             }
