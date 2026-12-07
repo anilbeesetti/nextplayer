@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -45,7 +44,6 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -70,6 +68,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
+import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelListEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopLevelAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
@@ -175,7 +174,13 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (showEmptyState) {
-                    item { NetworkEmptyState() }
+                    item {
+                        TopLevelListEmptyState(
+                            icon = NextIcons.Network,
+                            title = stringResource(R.string.no_connections_title),
+                            description = stringResource(R.string.no_connections_description),
+                        )
+                    }
                 } else {
                     itemsIndexed(
                         items = connections,
@@ -404,38 +409,6 @@ private fun ConnectionItem(
             }
         },
     )
-}
-
-@Composable
-private fun NetworkEmptyState(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(
-            horizontal = 32.dp,
-            vertical = 48.dp,
-        ),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(
-            imageVector = NextIcons.Network,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(48.dp),
-        )
-        Spacer(Modifier.size(16.dp))
-        Text(
-            text = stringResource(R.string.no_connections_title),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-        )
-        Spacer(Modifier.size(8.dp))
-        Text(
-            text = stringResource(R.string.no_connections_description),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
 }
 
 internal fun NetworkProtocol.icon(): ImageVector = when (this) {

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -77,6 +76,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistEditorScreen
+import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelListEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopLevelAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
@@ -148,68 +148,71 @@ internal fun PlaylistListScreenContent(
                 onTrailingClick = { onAction(PlaylistUiAction.ShowImportChooser) },
                 onSort = { showSortSheet = true },
             )
-            when (state.playlistsDataState) {
-                is DataState.Loading -> Box(
+            if (state.playlistsDataState is DataState.Loading) {
+                Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) { CircularProgressIndicator() }
-
-                is DataState.Error -> PlaylistListEmptyState(Modifier.fillMaxSize())
-
-                is DataState.Success -> {
-                    val playlistList = state.playlistsDataState.value
-                    val sortedPlaylists = remember(
-                        playlistList,
-                        sortBy,
-                        sortOrder,
-                    ) {
-                        val ascendingComparator = if (sortBy == Sort.By.DATE) {
-                            compareBy<PlaylistSummary> { it.createdAt }.thenBy { it.id }
-                        } else {
-                            compareBy<PlaylistSummary, String>(String.CASE_INSENSITIVE_ORDER) {
-                                it.name
-                            }.thenBy { it.id }
-                        }
-                        val comparator = if (sortOrder == Sort.Order.ASCENDING) {
-                            ascendingComparator
-                        } else {
-                            ascendingComparator.reversedCompat()
-                        }
-                        playlistList.sortedWith(comparator)
-                    }
-
-                    if (sortedPlaylists.isEmpty()) {
-                        PlaylistListEmptyState(Modifier.fillMaxSize())
+            } else {
+                val playlistList = (state.playlistsDataState as? DataState.Success)?.value.orEmpty()
+                val sortedPlaylists = remember(
+                    playlistList,
+                    sortBy,
+                    sortOrder,
+                ) {
+                    val ascendingComparator = if (sortBy == Sort.By.DATE) {
+                        compareBy<PlaylistSummary> { it.createdAt }.thenBy { it.id }
                     } else {
-                        LazyColumn(
-                            state = playlistListState,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 12.dp)
-                                .clip(NextListViewportShape),
-                            contentPadding = PaddingValues(
-                                top = 8.dp,
-                                bottom =
-                                    scaffoldPadding.calculateBottomPadding() +
-                                        navigationBottomPadding + 96.dp,
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            itemsIndexed(
-                                items = sortedPlaylists,
-                                key = { _, playlist -> playlist.id },
-                            ) { index, playlist ->
-                                PlaylistRow(
-                                    playlist = playlist,
-                                    isFirstItem = index == 0,
-                                    isLastItem = index == sortedPlaylists.lastIndex,
-                                    onClick = {
-                                        onAction(
-                                            PlaylistUiAction.OnPlaylistClick(playlist = playlist),
-                                        )
-                                    },
-                                )
-                            }
+                        compareBy<PlaylistSummary, String>(String.CASE_INSENSITIVE_ORDER) {
+                            it.name
+                        }.thenBy { it.id }
+                    }
+                    val comparator = if (sortOrder == Sort.Order.ASCENDING) {
+                        ascendingComparator
+                    } else {
+                        ascendingComparator.reversedCompat()
+                    }
+                    playlistList.sortedWith(comparator)
+                }
+
+                val playlistEndPadding = if (sortedPlaylists.isEmpty()) 0.dp else 96.dp
+                LazyColumn(
+                    state = playlistListState,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp)
+                        .clip(NextListViewportShape),
+                    contentPadding = PaddingValues(
+                        top = 8.dp,
+                        bottom = scaffoldPadding.calculateBottomPadding() +
+                            navigationBottomPadding + playlistEndPadding,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (sortedPlaylists.isEmpty()) {
+                        item {
+                            TopLevelListEmptyState(
+                                icon = NextIcons.Playlist,
+                                title = stringResource(R.string.no_playlists_title),
+                                description = stringResource(R.string.no_playlists_description),
+                            )
+                        }
+                    } else {
+                        itemsIndexed(
+                            items = sortedPlaylists,
+                            key = { _, playlist -> playlist.id },
+                        ) { index, playlist ->
+                            PlaylistRow(
+                                playlist = playlist,
+                                isFirstItem = index == 0,
+                                isLastItem = index == sortedPlaylists.lastIndex,
+                                onClick = {
+                                    onAction(
+                                        PlaylistUiAction.OnPlaylistClick(playlist = playlist),
+                                    )
+                                },
+                            )
                         }
                     }
                 }
@@ -611,32 +614,3 @@ private val M3U_MIME_TYPES = arrayOf(
     "text/plain",
     "application/octet-stream",
 )
-
-@Composable
-private fun PlaylistListEmptyState(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(horizontal = 32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(
-            imageVector = NextIcons.Playlist,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(48.dp),
-        )
-        Spacer(Modifier.size(16.dp))
-        Text(
-            text = stringResource(R.string.no_playlists_title),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-        )
-        Spacer(Modifier.size(8.dp))
-        Text(
-            text = stringResource(R.string.no_playlists_description),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
