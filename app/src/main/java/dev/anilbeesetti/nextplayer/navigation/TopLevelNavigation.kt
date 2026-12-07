@@ -4,6 +4,7 @@ import android.os.Build
 import android.view.RoundedCorner
 import androidx.annotation.StringRes
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.EaseInOut
@@ -437,14 +438,13 @@ fun NextNavigationBar(state: TopLevelNavState, style: BottomBarStyle, hazeState:
         ) {
             state.destinations.forEach { destination ->
                 val selected = destination.route == state.topLevelRoute
-                val icon = if (selected) destination.icon else destination.outlineIcon
                 NavigationBarItem(
                     selected = selected,
                     onClick = { state.switchTo(destination.route) },
                     icon = {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
+                        BottomNavigationIcon(
+                            destination = destination,
+                            selected = selected,
                         )
                     },
                     label = { Text(text = stringResource(destination.labelRes)) },
@@ -622,10 +622,9 @@ fun NavigationView(
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
                 ) {
-                    Icon(
-                        imageVector = if (isActive) destination.icon else destination.outlineIcon,
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
+                    BottomNavigationIcon(
+                        destination = destination,
+                        selected = isActive,
                     )
                     Text(
                         text = stringResource(destination.labelRes),
@@ -637,6 +636,21 @@ fun NavigationView(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun BottomNavigationIcon(destination: TopLevelDestination, selected: Boolean) {
+    Crossfade(
+        targetState = if (selected) destination.icon else destination.outlineIcon,
+        modifier = Modifier.size(24.dp),
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "Bottom navigation icon",
+    ) { icon ->
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+        )
     }
 }
 
