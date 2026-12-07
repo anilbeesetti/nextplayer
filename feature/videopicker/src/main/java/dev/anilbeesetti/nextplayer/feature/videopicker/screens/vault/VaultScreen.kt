@@ -79,6 +79,7 @@ import dev.anilbeesetti.nextplayer.feature.videopicker.composables.mediaGridItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultBiometricButton
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultBiometricSetupDialog
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultPinPad
+import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultPinPrompt
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultProgressDialog
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultSettingsDialog
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
@@ -126,10 +127,8 @@ internal fun VaultScreenContent(state: VaultUiState, onAction: (VaultAction) -> 
         VaultStage.LOADING -> CenterCircularProgressBar()
 
         VaultStage.LOCKED -> VaultPinContent(
-            title = stringResource(R.string.enter_vault_pin),
-            description = stringResource(R.string.enter_vault_pin_description),
+            prompt = VaultPinPrompt.UNLOCK,
             pinErrorCount = state.pinErrorCount,
-            errorMessage = stringResource(R.string.incorrect_pin),
             onSubmit = { onAction(VaultAction.SubmitUnlockPin(pin = it)) },
             onBiometricAuthenticated = if (state.biometricEnabled) {
                 { onAction(VaultAction.BiometricAuthenticated) }
@@ -140,19 +139,15 @@ internal fun VaultScreenContent(state: VaultUiState, onAction: (VaultAction) -> 
         )
 
         VaultStage.SET_PIN -> VaultPinContent(
-            title = stringResource(R.string.set_vault_pin),
-            description = stringResource(R.string.set_vault_pin_description),
+            prompt = VaultPinPrompt.SETUP,
             pinErrorCount = state.setPinGeneration,
-            errorMessage = stringResource(R.string.pins_do_not_match),
             onSubmit = { onAction(VaultAction.SubmitNewPin(pin = it)) },
             onNavigateUp = { onAction(VaultAction.NavigateUp) },
         )
 
         VaultStage.CONFIRM_PIN -> VaultPinContent(
-            title = stringResource(R.string.confirm_vault_pin),
-            description = stringResource(R.string.confirm_vault_pin_description),
+            prompt = VaultPinPrompt.CONFIRM,
             pinErrorCount = state.pinErrorCount,
-            errorMessage = stringResource(R.string.pins_do_not_match),
             onSubmit = { onAction(VaultAction.SubmitPinConfirmation(pin = it)) },
             onNavigateUp = { onAction(VaultAction.NavigateUp) },
         )
@@ -175,12 +170,10 @@ internal fun VaultScreenContent(state: VaultUiState, onAction: (VaultAction) -> 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun VaultPinContent(
-    title: String,
-    description: String,
+    prompt: VaultPinPrompt,
     pinErrorCount: Int,
     onSubmit: (String) -> Unit,
     onNavigateUp: () -> Unit,
-    errorMessage: String = "",
     onBiometricAuthenticated: (() -> Unit)? = null,
 ) {
     Scaffold(
@@ -218,10 +211,8 @@ private fun VaultPinContent(
     ) { padding ->
         PinEntryContent(
             modifier = Modifier.padding(paddingValues = padding),
-            title = title,
-            description = description,
+            prompt = prompt,
             pinErrorCount = pinErrorCount,
-            errorMessage = errorMessage,
             onSubmit = onSubmit,
         )
     }
@@ -230,10 +221,8 @@ private fun VaultPinContent(
 @Composable
 private fun PinEntryContent(
     modifier: Modifier = Modifier,
-    title: String,
-    description: String,
+    prompt: VaultPinPrompt,
     pinErrorCount: Int,
-    errorMessage: String,
     onSubmit: (String) -> Unit,
 ) {
     // pin resets on every wrong attempt because pinErrorCount increments each time
@@ -255,10 +244,9 @@ private fun PinEntryContent(
     }
 
     VaultPinPad(
-        title = title,
-        description = description,
+        prompt = prompt,
         filledCount = pin.length,
-        errorMessage = errorMessage.takeIf { showError && it.isNotEmpty() },
+        showError = showError,
         onDigit = onDigit,
         onBackspace = onBackspace,
         modifier = modifier.fillMaxSize(),
@@ -662,8 +650,7 @@ private fun VaultSelectionActionsSheet(
 private fun VaultPinContentPreview() {
     NextPlayerTheme {
         VaultPinContent(
-            title = stringResource(R.string.enter_vault_pin),
-            description = stringResource(R.string.enter_vault_pin_description),
+            prompt = VaultPinPrompt.UNLOCK,
             pinErrorCount = 0,
             onSubmit = {},
             onNavigateUp = {},

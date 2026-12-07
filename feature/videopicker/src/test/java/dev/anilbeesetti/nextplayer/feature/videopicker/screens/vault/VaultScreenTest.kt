@@ -37,7 +37,17 @@ class VaultScreenTest {
 
     @Test
     @Config(qualifiers = "w320dp-h900dp")
-    fun `keypad supports PIN setup confirmation and deleting a digit`() {
+    fun `portrait keypad stays in place through PIN confirmation`() {
+        verifyPinSetup(sideBySide = false)
+    }
+
+    @Test
+    @Config(qualifiers = "w540dp-h360dp-land")
+    fun `landscape keypad fits beside the prompt and stays in place through PIN confirmation`() {
+        verifyPinSetup(sideBySide = true)
+    }
+
+    private fun verifyPinSetup(sideBySide: Boolean) {
         val state = mutableStateOf(VaultUiState(stage = VaultStage.SET_PIN))
         val actions = mutableListOf<VaultAction>()
         composeRule.setContent {
@@ -51,9 +61,16 @@ class VaultScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("Set vault PIN").assertIsDisplayed()
-        val firstKey = composeRule.onNodeWithText("1")
-        val keypadTop = firstKey.fetchSemanticsNode().boundsInRoot.top
+        val setupTitle = composeRule.onNodeWithText("Set vault PIN").assertIsDisplayed()
+        val firstKey = composeRule.onNodeWithText("1").assertIsDisplayed()
+        val titleBounds = setupTitle.fetchSemanticsNode().boundsInRoot
+        val keyBounds = firstKey.fetchSemanticsNode().boundsInRoot
+        if (sideBySide) {
+            assertTrue(titleBounds.right < keyBounds.left)
+        } else {
+            assertTrue(titleBounds.bottom < keyBounds.top)
+        }
+        composeRule.onNodeWithText("0").assertIsDisplayed()
         composeRule.onNodeWithText("9").performClick()
         composeRule.onNodeWithContentDescription(
             "Delete last digit",
@@ -62,9 +79,15 @@ class VaultScreenTest {
             composeRule.onNodeWithText(digit.toString()).performScrollTo().performClick()
         }
 
-        composeRule.onNodeWithText("Confirm PIN").assertIsDisplayed()
+        val confirmTitle = composeRule.onNodeWithText("Confirm PIN").assertIsDisplayed()
+        setupTitle.assertDoesNotExist()
         assertEquals(
-            keypadTop,
+            titleBounds.top,
+            confirmTitle.fetchSemanticsNode().boundsInRoot.top,
+            0f,
+        )
+        assertEquals(
+            keyBounds.top,
             firstKey.fetchSemanticsNode().boundsInRoot.top,
             0f,
         )

@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -42,13 +43,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -58,18 +65,40 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.vault.VAULT_PIN_LENGTH
 
+internal enum class VaultPinPrompt(@StringRes val title: Int, @StringRes val description: Int) {
+    UNLOCK(
+        R.string.enter_vault_pin,
+        R.string.enter_vault_pin_description,
+    ),
+    SETUP(
+        R.string.set_vault_pin,
+        R.string.set_vault_pin_description,
+    ),
+    CONFIRM(
+        R.string.confirm_vault_pin,
+        R.string.confirm_vault_pin_description,
+    ),
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun VaultPinPad(
-    title: String,
-    description: String,
+    prompt: VaultPinPrompt,
     filledCount: Int,
-    errorMessage: String?,
+    showError: Boolean,
     onDigit: (Char) -> Unit,
     onBackspace: () -> Unit,
     modifier: Modifier = Modifier,
     onCancel: (() -> Unit)? = null,
 ) {
+    val alternatePrompt = when (prompt) {
+        VaultPinPrompt.UNLOCK -> null
+        VaultPinPrompt.SETUP -> VaultPinPrompt.CONFIRM
+        VaultPinPrompt.CONFIRM -> VaultPinPrompt.SETUP
+    }
+    val errorMessage = stringResource(
+        if (prompt == VaultPinPrompt.UNLOCK) R.string.incorrect_pin else R.string.pins_do_not_match,
+    )
     val header: @Composable (Modifier) -> Unit = { headerModifier ->
         Column(
             modifier = headerModifier,
@@ -97,35 +126,34 @@ internal fun VaultPinPad(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(
-                    text = title,
+                VaultPinText(
+                    text = stringResource(prompt.title),
+                    alternate = alternatePrompt?.let { stringResource(it.title) },
+                    color = colors.onSurface,
                     style = MaterialTheme.typography.headlineMediumEmphasized,
-                    textAlign = TextAlign.Center,
                     modifier = Modifier.semantics { heading() },
                 )
-                Text(
-                    text = description,
+                VaultPinText(
+                    text = stringResource(prompt.description),
+                    alternate = alternatePrompt?.let { stringResource(it.description) },
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
                 )
             }
             PinDotsIndicator(
                 filledCount = filledCount,
-                error = errorMessage != null,
+                error = showError,
             )
-            errorMessage?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.error,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            }
+            VaultPinText(
+                text = errorMessage,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.error,
+                visible = showError,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
         }
     }
-    val keypad: @Composable (Modifier) -> Unit = { keypadModifier ->
+    val keypad: @Composable (Modifier, Boolean) -> Unit = { keypadModifier, compact ->
         Column(
             modifier = keypadModifier,
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -134,7 +162,8 @@ internal fun VaultPinPad(
             PinKeypad(
                 onDigit = onDigit,
                 onBackspace = onBackspace,
-                modifier = Modifier.widthIn(max = 288.dp),
+                modifier = Modifier.widthIn(max = if (compact) 224.dp else 288.dp),
+                compact = compact,
             )
             onCancel?.let {
                 TextButton(
@@ -150,20 +179,25 @@ internal fun VaultPinPad(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.BottomCenter,
     ) {
+        val sideBySide = maxWidth >= 560.dp || (maxWidth >= 400.dp && maxWidth > maxHeight)
+        val compact = sideBySide && maxHeight < 400.dp
         val contentModifier = Modifier.fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(
                 horizontal = 24.dp,
-                vertical = 20.dp,
+                vertical = if (compact) 8.dp else 20.dp,
             )
-        if (maxWidth >= 560.dp) {
+        if (sideBySide) {
             Row(
-                modifier = contentModifier,
+                modifier = Modifier.align(Alignment.Center).then(contentModifier),
                 horizontalArrangement = Arrangement.spacedBy(36.dp),
-                verticalAlignment = Alignment.Bottom,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                header(Modifier.weight(1f).align(Alignment.CenterVertically))
-                keypad(Modifier.weight(1f))
+                header(Modifier.weight(1f))
+                keypad(
+                    Modifier.weight(1f),
+                    compact,
+                )
             }
         } else {
             Column(
@@ -172,8 +206,68 @@ internal fun VaultPinPad(
                 verticalArrangement = Arrangement.spacedBy(36.dp),
             ) {
                 header(Modifier)
-                keypad(Modifier)
+                keypad(
+                    Modifier,
+                    false,
+                )
             }
+        }
+    }
+}
+
+// Reserve the larger localized text so the prompt, keypad, and dialog keep their size.
+@Composable
+private fun VaultPinText(
+    text: String,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    alternate: String? = null,
+    visible: Boolean = true,
+) {
+    val textMeasurer = rememberTextMeasurer()
+    val centeredStyle = style.copy(textAlign = TextAlign.Center)
+    Layout(
+        content = {
+            if (visible) {
+                Text(
+                    text = text,
+                    modifier = modifier,
+                    style = centeredStyle,
+                    color = color,
+                )
+            }
+        },
+    ) { measurables, constraints ->
+        val current = measurables.singleOrNull()?.measure(constraints)
+        val reserve = if (visible) alternate else text
+        val reserveSize = reserve?.let {
+            textMeasurer.measure(
+                text = it,
+                style = centeredStyle,
+                constraints = constraints,
+            ).size
+        }
+        val width = constraints.constrainWidth(
+            maxOf(
+                current?.width ?: 0,
+                reserveSize?.width ?: 0,
+            ),
+        )
+        val height = constraints.constrainHeight(
+            maxOf(
+                current?.height ?: 0,
+                reserveSize?.height ?: 0,
+            ),
+        )
+        layout(
+            width,
+            height,
+        ) {
+            current?.placeRelative(
+                x = (width - current.width) / 2,
+                y = 0,
+            )
         }
     }
 }
@@ -235,6 +329,7 @@ private fun PinKeypad(
     onDigit: (Char) -> Unit,
     onBackspace: () -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
@@ -267,7 +362,7 @@ private fun PinKeypad(
     )
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
     ) {
         rows.forEachIndexed { rowIndex, row ->
             Row(

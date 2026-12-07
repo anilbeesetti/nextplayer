@@ -78,6 +78,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultBiometricSetupDialog
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultPinPad
+import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultPinPrompt
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultProgressDialog
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.vault.VAULT_PIN_LENGTH
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
@@ -655,18 +656,9 @@ private fun SetupVaultPinDialog(onDismiss: () -> Unit, onPinConfirmed: (String) 
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             VaultPinPad(
-                title = stringResource(
-                    if (isConfirmStep) R.string.confirm_vault_pin else R.string.set_vault_pin,
-                ),
-                description = stringResource(
-                    if (isConfirmStep) {
-                        R.string.confirm_vault_pin_description
-                    } else {
-                        R.string.set_vault_pin_description
-                    },
-                ),
+                prompt = if (isConfirmStep) VaultPinPrompt.CONFIRM else VaultPinPrompt.SETUP,
                 filledCount = currentPin.length,
-                errorMessage = if (showError) stringResource(R.string.pins_do_not_match) else null,
+                showError = showError,
                 onDigit = onDigit,
                 onBackspace = onBackspace,
                 onCancel = onDismiss,
