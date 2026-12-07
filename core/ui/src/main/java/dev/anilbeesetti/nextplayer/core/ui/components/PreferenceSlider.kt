@@ -121,6 +121,21 @@ fun PreferenceSlider(
                             )
                         }
                     }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Slider(
+                        modifier = Modifier.weight(1f),
+                        enabled = enabled,
+                        value = value,
+                        valueRange = valueRange,
+                        steps = steps,
+                        onValueChange = onValueChange,
+                        onValueChangeFinished = onValueChangeFinished,
+                    )
                     CompositionLocalProvider(LocalContentColor provides trailingColor) {
                         ProvideTextStyle(
                             value = MaterialTheme.typography.labelSmall,
@@ -128,15 +143,6 @@ fun PreferenceSlider(
                         )
                     }
                 }
-                Slider(
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = enabled,
-                    value = value,
-                    valueRange = valueRange,
-                    steps = steps,
-                    onValueChange = onValueChange,
-                    onValueChangeFinished = onValueChangeFinished,
-                )
             }
         },
     )
