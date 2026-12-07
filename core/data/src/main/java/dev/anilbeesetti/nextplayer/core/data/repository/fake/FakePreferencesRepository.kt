@@ -30,7 +30,9 @@ class FakePreferencesRepository : PreferencesRepository {
     }
 
     override suspend fun resetPreferences() {
-        applicationPreferencesStateFlow.update { ApplicationPreferences() }
+        applicationPreferencesStateFlow.update {
+            ApplicationPreferences(onboardingComplete = it.onboardingComplete)
+        }
         playerPreferencesStateFlow.update { PlayerPreferences() }
     }
 }

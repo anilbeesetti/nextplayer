@@ -42,10 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
-import androidx.datastore.preferences.core.edit
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
 import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -76,11 +74,7 @@ import dev.anilbeesetti.nextplayer.navigation.rememberBottomBarHazeState
 import dev.anilbeesetti.nextplayer.navigation.rememberTopLevelNavState
 import dev.anilbeesetti.nextplayer.navigation.settingsNavGraph
 import dev.anilbeesetti.nextplayer.onboarding.OnboardingScreen
-import dev.anilbeesetti.nextplayer.onboarding.onboardingCompleteKey
-import dev.anilbeesetti.nextplayer.onboarding.onboardingDataStore
 import dev.chrisbanes.haze.hazeSource
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -93,7 +87,6 @@ class MainActivity : FragmentActivity() {
     private val viewModel: MainViewModel by viewModel()
 
     private var pendingPlaylistId by mutableStateOf<Long?>(value = null)
-    private var setupComplete by mutableStateOf<Boolean?>(null)
     private var bypassOnboarding by mutableStateOf(false)
     private var darkSystemBars = false
 
@@ -110,19 +103,13 @@ class MainActivity : FragmentActivity() {
             pendingPlaylistId = PlaylistShortcut.playlistId(intent = intent)
         }
         bypassOnboarding = isTelevision || PlaylistShortcut.playlistId(intent = intent) != null
-        if (!bypassOnboarding) {
-            lifecycleScope.launch {
-                if (onboardingDataStore.data.first()[onboardingCompleteKey] == null &&
-                    isFreshInstallWithoutVideoAccess()
-                ) {
-                    onboardingDataStore.edit { preferences ->
-                        if (preferences[onboardingCompleteKey] == null) {
-                            preferences[onboardingCompleteKey] = false
-                        }
-                    }
-                }
-                onboardingDataStore.data.collect { preferences ->
-                    setupComplete = preferences[onboardingCompleteKey] != false
+        val freshOnboarding = !bypassOnboarding && isFreshInstallWithoutVideoAccess()
+        if (freshOnboarding) {
+            viewModel.updateOnboardingPreferences { preferences ->
+                if (preferences.onboardingComplete == null) {
+                    preferences.copy(onboardingComplete = false)
+                } else {
+                    preferences
                 }
             }
         }
@@ -130,8 +117,7 @@ class MainActivity : FragmentActivity() {
         mediaOperationsService.initialize(activity = this@MainActivity)
 
         installSplashScreen().setKeepOnScreenCondition {
-            viewModel.state.value is MainActivityUiState.Loading ||
-                (!bypassOnboarding && setupComplete == null)
+            viewModel.state.value is MainActivityUiState.Loading
         }
 
         darkSystemBars = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
@@ -176,20 +162,17 @@ class MainActivity : FragmentActivity() {
                     color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
                     val preferences = (state as? MainActivityUiState.Success)?.preferences
-                    if (!bypassOnboarding && setupComplete != true) {
-                        if (setupComplete == false && preferences != null) {
-                            OnboardingScreen(
-                                preferences = preferences,
-                                onPreferencesChange = viewModel::updateOnboardingPreferences,
-                                onFinish = {
-                                    lifecycleScope.launch {
-                                        onboardingDataStore.edit {
-                                            it[onboardingCompleteKey] = true
-                                        }
-                                    }
-                                },
-                            )
-                        }
+                    val setupComplete = preferences?.onboardingComplete ?: !freshOnboarding
+                    if (!bypassOnboarding && preferences != null && !setupComplete) {
+                        OnboardingScreen(
+                            preferences = preferences,
+                            onPreferencesChange = viewModel::updateOnboardingPreferences,
+                            onFinish = {
+                                viewModel.updateOnboardingPreferences {
+                                    it.copy(onboardingComplete = true)
+                                }
+                            },
+                        )
                         return@Surface
                     }
                     val navState = rememberTopLevelNavState()

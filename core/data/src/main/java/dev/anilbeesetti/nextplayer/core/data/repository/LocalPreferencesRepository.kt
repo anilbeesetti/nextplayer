@@ -19,8 +19,10 @@ class LocalPreferencesRepository(
     @Named(DiQualifiers.APPLICATION_SCOPE) private val applicationScope: CoroutineScope,
 ) : PreferencesRepository {
 
+    override val storedApplicationPreferences = appPreferencesDataSource.preferences
+
     override val applicationPreferences: StateFlow<ApplicationPreferences> =
-        appPreferencesDataSource.preferences.stateIn(
+        storedApplicationPreferences.stateIn(
             scope = applicationScope,
             started = SharingStarted.Eagerly,
             initialValue = ApplicationPreferences(),
@@ -46,7 +48,9 @@ class LocalPreferencesRepository(
     }
 
     override suspend fun resetPreferences() {
-        appPreferencesDataSource.update { ApplicationPreferences() }
+        appPreferencesDataSource.update {
+            ApplicationPreferences(onboardingComplete = it.onboardingComplete)
+        }
         playerPreferencesDataSource.update { PlayerPreferences() }
     }
 }
