@@ -91,7 +91,7 @@ internal fun MoreTabs(selectedTab: MoreTab, showTrash: Boolean, onSelect: (MoreT
                     )
                     .padding(
                         horizontal = 16.dp,
-                        vertical = 16.dp,
+                        vertical = 8.dp,
                     ),
                 contentAlignment = Alignment.Center,
             ) {
