@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -32,7 +31,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SplitButtonDefaults
@@ -420,60 +419,46 @@ private fun TransferProgressDialog(
     progress: TransferProgress,
     onCancel: () -> Unit,
 ) {
-    Dialog(
+    ExpressiveDialog(
+        title = stringResource(
+            when (mode) {
+                TransferMode.COPY -> R.string.copying_videos_in_progress
+                TransferMode.MOVE -> R.string.moving_videos_in_progress
+            },
+        ),
         onDismissRequest = onCancel,
-        properties = DialogProperties(dismissOnClickOutside = false),
+        dialogProperties = DialogProperties(
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+        ),
     ) {
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        horizontal = 24.dp,
-                        vertical = 24.dp,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                Text(
-                    text = when (mode) {
-                        TransferMode.COPY -> stringResource(R.string.copying_videos_in_progress)
-                        TransferMode.MOVE -> stringResource(R.string.moving_videos_in_progress)
-                    },
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                )
+        ProgressSection(
+            label = progress.currentName.orEmpty(),
+            fraction = progress.currentFraction,
+        )
 
-                ProgressSection(
-                    label = progress.currentName.orEmpty(),
-                    fraction = progress.currentFraction,
-                )
-
-                if (progress.totalFiles > 1) {
-                    ProgressSection(
-                        label = stringResource(
-                            R.string.transfer_file_progress,
-                            progress.currentIndex + 1,
-                            progress.totalFiles,
-                        ),
-                        fraction = progress.overallFraction,
-                    )
-                }
-
-                TextButton(
-                    onClick = onCancel,
-                    modifier = Modifier.align(Alignment.End),
-                ) { Text(text = stringResource(R.string.cancel)) }
-            }
+        if (progress.totalFiles > 1) {
+            ProgressSection(
+                label = stringResource(
+                    R.string.transfer_file_progress,
+                    progress.currentIndex + 1,
+                    progress.totalFiles,
+                ),
+                fraction = progress.overallFraction,
+            )
         }
+
+        FilledTonalButton(
+            onClick = onCancel,
+            modifier = Modifier.align(Alignment.End).tvFocusRing(),
+        ) { Text(text = stringResource(R.string.cancel)) }
     }
 }
 
 /**
  * A labelled progress bar. A null [fraction] renders an indeterminate bar with no percentage.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ProgressSection(label: String, fraction: Float?) {
     val animatedFraction by animateFloatAsState(
@@ -504,16 +489,13 @@ private fun ProgressSection(label: String, fraction: Float?) {
             }
         }
 
-        val barModifier = Modifier
-            .fillMaxWidth()
-            .clip(shape = CircleShape)
         if (fraction != null) {
-            LinearProgressIndicator(
+            LinearWavyProgressIndicator(
                 progress = { animatedFraction },
-                modifier = barModifier,
+                modifier = Modifier.fillMaxWidth(),
             )
         } else {
-            LinearProgressIndicator(modifier = barModifier)
+            LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
     }
 }
