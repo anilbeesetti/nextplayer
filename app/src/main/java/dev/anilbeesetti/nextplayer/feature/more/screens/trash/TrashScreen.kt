@@ -292,7 +292,7 @@ internal fun TrashScreenContent(
                                     isRecentlyPlayedVideo = false,
                                     preferences = state.preferences,
                                     modifier = dragSelection.trackCell(video.uriString),
-                                    supportingText = trashExpirationText(
+                                    extraTag = trashExpirationText(
                                         video,
                                         nowSeconds,
                                     ),
@@ -379,7 +379,6 @@ internal fun TrashScreenContent(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun TrashListActions(enabled: Boolean, onDeleteAll: () -> Unit, onSort: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth().padding(
             horizontal = MediaPickerActionsHorizontalPadding,
@@ -392,10 +391,7 @@ private fun TrashListActions(enabled: Boolean, onDeleteAll: () -> Unit, onSort: 
             enabled = enabled,
             modifier = Modifier.tvFocusRing(),
             shapes = ButtonDefaults.shapes(),
-            colors = ButtonDefaults.filledTonalButtonColors(
-                containerColor = colors.secondaryContainer,
-                contentColor = colors.onSecondaryContainer,
-            ),
+            colors = destructiveButtonColors(),
             contentPadding = PaddingValues(horizontal = 14.dp),
         ) {
             Icon(

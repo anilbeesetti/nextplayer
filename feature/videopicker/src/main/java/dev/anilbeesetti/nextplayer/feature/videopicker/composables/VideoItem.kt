@@ -109,7 +109,7 @@ fun VideoListItem(
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
     selectionNumber: Int? = null,
-    supportingText: String? = null,
+    extraTag: String? = null,
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -168,17 +168,11 @@ fun VideoListItem(
                 overflow = TextOverflow.Ellipsis,
             )
         },
-        supportingContent = if (supportingText != null || showPath || showSize || showResolution) {
+        supportingContent = if (extraTag != null || showPath || showSize || showResolution) {
             {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    if (supportingText != null) {
-                        Text(
-                            text = supportingText,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
                     if (showPath) {
                         Text(
                             text = path,
@@ -187,7 +181,7 @@ fun VideoListItem(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    if (showSize || showResolution) {
+                    if (showSize || showResolution || extraTag != null) {
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -198,6 +192,9 @@ fun VideoListItem(
                             }
                             if (showResolution) {
                                 InfoChip(text = "${video.height}p")
+                            }
+                            if (extraTag != null) {
+                                InfoChip(text = extraTag)
                             }
                         }
                     }
