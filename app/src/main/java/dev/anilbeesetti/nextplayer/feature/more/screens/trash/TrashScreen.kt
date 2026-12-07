@@ -26,6 +26,8 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SplitButtonDefaults
+import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,7 +58,6 @@ import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPaddi
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
-import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.SortSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
@@ -224,29 +225,14 @@ internal fun TrashScreenContent(
                         ),
                         focusModifier = Modifier.tvFocusRing(),
                     ) {
-                        NextTopAppBarAction(
-                            onClick = {
+                        TrashSelectionActions(
+                            enabled = count > 0,
+                            onRestore = {
                                 onAction(TrashAction.Restore(selectionManager.selectionItems))
                                 selectionManager.exitSelectionMode()
                             },
-                            modifier = Modifier.tvFocusRing(),
-                            enabled = count > 0,
-                        ) {
-                            Icon(
-                                NextIcons.History,
-                                contentDescription = stringResource(R.string.restore),
-                            )
-                        }
-                        NextTopAppBarAction(
-                            onClick = { pendingDeletion = selectionManager.selectionItems },
-                            modifier = Modifier.tvFocusRing(),
-                            enabled = count > 0,
-                        ) {
-                            Icon(
-                                NextIcons.Delete,
-                                contentDescription = stringResource(R.string.delete),
-                            )
-                        }
+                            onDelete = { pendingDeletion = selectionManager.selectionItems },
+                        )
                     }
                 }
             }
@@ -374,6 +360,56 @@ internal fun TrashScreenContent(
             },
         )
     }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun TrashSelectionActions(enabled: Boolean, onRestore: () -> Unit, onDelete: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val buttonColors = ButtonDefaults.filledTonalButtonColors(
+        containerColor = colors.primaryContainer,
+        contentColor = colors.onPrimaryContainer,
+    )
+    val contentPadding = PaddingValues(horizontal = 12.dp)
+    SplitButtonLayout(
+        spacing = 4.dp,
+        leadingButton = {
+            SplitButtonDefaults.TonalLeadingButton(
+                onClick = onRestore,
+                enabled = enabled,
+                modifier = Modifier.tvFocusRing(
+                    shape = SplitButtonDefaults.leadingButtonShapesFor(
+                        SplitButtonDefaults.SmallContainerHeight,
+                    ).shape,
+                ),
+                colors = buttonColors,
+                contentPadding = contentPadding,
+            ) {
+                Icon(
+                    NextIcons.History,
+                    contentDescription = stringResource(R.string.restore),
+                )
+            }
+        },
+        trailingButton = {
+            SplitButtonDefaults.TrailingButton(
+                onClick = onDelete,
+                enabled = enabled,
+                modifier = Modifier.tvFocusRing(
+                    shape = SplitButtonDefaults.trailingButtonShapesFor(
+                        SplitButtonDefaults.SmallContainerHeight,
+                    ).shape,
+                ),
+                colors = buttonColors,
+                contentPadding = contentPadding,
+            ) {
+                Icon(
+                    NextIcons.Delete,
+                    contentDescription = stringResource(R.string.delete),
+                )
+            }
+        },
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
