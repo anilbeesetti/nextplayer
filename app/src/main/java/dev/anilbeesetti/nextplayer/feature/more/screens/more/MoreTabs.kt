@@ -14,7 +14,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -90,8 +89,10 @@ internal fun MoreTabs(selectedTab: MoreTab, showTrash: Boolean, onSelect: (MoreT
                         role = Role.Tab,
                         onClick = { onSelect(tab) },
                     )
-                    .minimumInteractiveComponentSize()
-                    .padding(horizontal = 16.dp),
+                    .padding(
+                        horizontal = 16.dp,
+                        vertical = 3.dp,
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
