@@ -7,11 +7,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,10 +22,14 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -82,6 +90,7 @@ import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultPi
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultPinPrompt
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultProgressDialog
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultSettingsDialog
+import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaPickerActionsHorizontalPadding
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.rememberSelectionManager
 
@@ -360,15 +369,6 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                         }
                     } else {
                         NextTopAppBarAction(
-                            onClick = { showQuickSettings = true },
-                            modifier = Modifier.tvFocusRing(),
-                        ) {
-                            Icon(
-                                imageVector = NextIcons.Sort,
-                                contentDescription = stringResource(R.string.quick_settings),
-                            )
-                        }
-                        NextTopAppBarAction(
                             onClick = { showSettings = true },
                             modifier = Modifier.tvFocusRing(),
                         ) {
@@ -407,7 +407,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
         val panelPadding = padding.copy(
             bottom = if (showSelectionActions) padding.calculateBottomPadding() else 0.dp,
         )
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(panelPadding)
@@ -415,6 +415,14 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                 .clip(NextListBackgroundShape)
                 .background(MaterialTheme.colorScheme.background),
         ) {
+            if (!selectionManager.isInSelectionMode) {
+                VaultListActions(
+                    canShuffle = state.hiddenVideos.isNotEmpty(),
+                    onShuffle = { onAction(VaultAction.Shuffle) },
+                    onQuickSettings = { showQuickSettings = true },
+                    isTv = isTv,
+                )
+            }
             val bottomPadding = if (showSelectionActions) 0.dp else padding.calculateBottomPadding()
             when {
                 state.isLoading -> {
@@ -593,6 +601,62 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
             mediaInfo = mediaInfo,
             onDismiss = { onAction(VaultAction.DismissMediaInfo) },
         )
+    }
+}
+
+@Composable
+private fun VaultListActions(
+    canShuffle: Boolean,
+    onShuffle: () -> Unit,
+    onQuickSettings: () -> Unit,
+    isTv: Boolean,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                start = MediaPickerActionsHorizontalPadding,
+                top = 13.dp,
+                end = MediaPickerActionsHorizontalPadding,
+                bottom = 8.dp,
+            )
+            .heightIn(min = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(modifier = Modifier.weight(1f)) {
+            FilledTonalButton(
+                onClick = onShuffle,
+                enabled = canShuffle,
+                modifier = Modifier.tvFocusRing(isTv = isTv),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ),
+                contentPadding = PaddingValues(horizontal = 14.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Shuffle,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.size(6.dp))
+                Text(
+                    text = stringResource(R.string.playlist_shuffle),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        FilledTonalIconButton(
+            onClick = onQuickSettings,
+            modifier = Modifier.tvFocusRing(isTv = isTv).size(42.dp),
+        ) {
+            Icon(
+                imageVector = NextIcons.Sort,
+                contentDescription = stringResource(R.string.quick_settings),
+            )
+        }
     }
 }
 

@@ -56,10 +56,10 @@ class VaultPlaybackOutputTest {
                     playVideo = {},
                     playVideos = {},
                 ),
-                vaultRepository = FakeVaultRepository,
+                vaultRepository = FakeVaultRepository(),
                 vaultPinRepository = FakeVaultPinRepository,
                 getHiddenVideosUseCase = GetHiddenVideosUseCase(
-                    vaultRepository = FakeVaultRepository,
+                    vaultRepository = FakeVaultRepository(),
                     defaultDispatcher = testDispatcher,
                 ),
                 preferencesRepository = FakePreferencesRepository(),
@@ -93,10 +93,10 @@ class VaultPlaybackOutputTest {
                     playVideo = {},
                     playVideos = played::add,
                 ),
-                vaultRepository = FakeVaultRepository,
+                vaultRepository = FakeVaultRepository(),
                 vaultPinRepository = FakeVaultPinRepository,
                 getHiddenVideosUseCase = GetHiddenVideosUseCase(
-                    vaultRepository = FakeVaultRepository,
+                    vaultRepository = FakeVaultRepository(),
                     defaultDispatcher = testDispatcher,
                 ),
                 preferencesRepository = FakePreferencesRepository(),
@@ -124,8 +124,51 @@ class VaultPlaybackOutputTest {
             )
         }
 
-    private data object FakeVaultRepository : VaultRepository {
-        override fun observeHiddenVideos(): Flow<List<Video>> = flowOf(value = listOf(Video.sample))
+    @Test
+    fun `shuffle queues every hidden video only after unlock`() =
+        runTest(testDispatcher.scheduler) {
+            val videos = listOf(
+                Video.sample,
+                Video.sample.copy(
+                    id = 42L,
+                    uriString = "content://example/vault/42",
+                ),
+            )
+            val repository = FakeVaultRepository(videos)
+            val played = mutableListOf<List<Uri>>()
+            val viewModel = VaultViewModel(
+                output = VaultViewModel.Output(
+                    navigateUp = {},
+                    playVideo = {},
+                    playVideos = played::add,
+                ),
+                vaultRepository = repository,
+                vaultPinRepository = FakeVaultPinRepository,
+                getHiddenVideosUseCase = GetHiddenVideosUseCase(
+                    vaultRepository = repository,
+                    defaultDispatcher = testDispatcher,
+                ),
+                preferencesRepository = FakePreferencesRepository(),
+            )
+            advanceUntilIdle()
+            viewModel.onAction(VaultAction.Shuffle)
+            viewModel.onAction(VaultAction.SubmitUnlockPin(pin = "1234"))
+            advanceUntilIdle()
+            viewModel.onAction(VaultAction.Shuffle)
+            val queue = played.single()
+            assertEquals(
+                videos.size,
+                queue.size,
+            )
+            assertEquals(
+                videos.map { it.uriString.toUri() }.toSet(),
+                queue.toSet(),
+            )
+        }
+
+    private class FakeVaultRepository(private val videos: List<Video> = listOf(Video.sample)) :
+        VaultRepository {
+        override fun observeHiddenVideos(): Flow<List<Video>> = flowOf(value = videos)
         override suspend fun hideVideos(videos: List<Video>) = Unit
         override suspend fun unhideVideos(videos: List<Video>) = UnhideResult()
         override suspend fun deleteHiddenVideos(videos: List<Video>) = Unit

@@ -105,9 +105,16 @@ class VaultViewModel(
 
             is VaultAction.SetBiometricEnabled -> setBiometricEnabled(action.enabled)
 
+            VaultAction.Shuffle -> {
+                val current = stateInternal.value
+                if (current.stage == VaultStage.UNLOCKED) {
+                    playVideos(current.hiddenVideos.shuffled())
+                }
+            }
+
             is VaultAction.PlayVideo -> playVideo(action.video)
 
-            is VaultAction.PlaySelected -> playSelected(action.selectionItems)
+            is VaultAction.PlaySelected -> playVideos(action.selectionItems.toVideos())
 
             is VaultAction.UnhideSelected -> unhideVideos(action.selectionItems)
 
@@ -231,8 +238,8 @@ class VaultViewModel(
         output.playVideo(video.uriString.toUri())
     }
 
-    private fun playSelected(selectionItems: Set<SelectionItem>) {
-        val uris = selectionItems.toVideos().map { it.uriString.toUri() }
+    private fun playVideos(videos: List<Video>) {
+        val uris = videos.map { it.uriString.toUri() }
         if (uris.isNotEmpty()) {
             output.playVideos(uris)
         }
@@ -304,6 +311,7 @@ sealed interface VaultAction {
     data object BiometricAuthenticated : VaultAction
     data class CompleteBiometricSetup(val enabled: Boolean) : VaultAction
     data class SetBiometricEnabled(val enabled: Boolean) : VaultAction
+    data object Shuffle : VaultAction
     data class PlayVideo(val video: Video) : VaultAction
     data class PlaySelected(val selectionItems: Set<SelectionItem>) : VaultAction
     data class UnhideSelected(val selectionItems: Set<SelectionItem>) : VaultAction

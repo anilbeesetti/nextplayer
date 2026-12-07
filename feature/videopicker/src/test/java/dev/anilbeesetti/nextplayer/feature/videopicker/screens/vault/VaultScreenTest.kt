@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -174,6 +175,34 @@ class VaultScreenTest {
     }
 
     @Test
+    fun `shuffle is left of sort and is enabled when the vault contains videos`() {
+        val state = mutableStateOf(VaultUiState(stage = VaultStage.UNLOCKED))
+        val actions = mutableListOf<VaultAction>()
+        composeRule.setContent {
+            NextPlayerTheme {
+                VaultScreenContent(
+                    state = state.value,
+                    onAction = actions::add,
+                )
+            }
+        }
+        val shuffle = composeRule.onNodeWithText("Shuffle").assertIsNotEnabled()
+        val sort = composeRule.onNodeWithContentDescription("Quick Settings")
+        assertTrue(
+            shuffle.fetchSemanticsNode().boundsInRoot.right <
+                sort.fetchSemanticsNode().boundsInRoot.left,
+        )
+        composeRule.runOnIdle {
+            state.value = state.value.copy(hiddenVideos = listOf(Video.sample))
+        }
+        shuffle.performClick()
+        assertEquals(
+            listOf(VaultAction.Shuffle),
+            actions,
+        )
+    }
+
+    @Test
     fun `locked vault does not expose quick settings`() {
         composeRule.setContent {
             NextPlayerTheme {
@@ -184,6 +213,7 @@ class VaultScreenTest {
             }
         }
         composeRule.onNodeWithContentDescription(label = "Quick Settings").assertDoesNotExist()
+        composeRule.onNodeWithText("Shuffle").assertDoesNotExist()
     }
 
     @Test
