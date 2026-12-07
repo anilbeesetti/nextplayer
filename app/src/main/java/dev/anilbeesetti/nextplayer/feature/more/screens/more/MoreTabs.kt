@@ -6,8 +6,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -24,9 +24,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -42,6 +44,7 @@ internal enum class MoreTab(@StringRes val label: Int) {
 @Composable
 internal fun MoreTabs(selectedTab: MoreTab, showTrash: Boolean, onSelect: (MoreTab) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val locale = LocalLocale.current.platformLocale
     val context = LocalContext.current
     val isTv = remember(context) { context.isTelevision }
     val selectedTabFocus = remember { FocusRequester() }
@@ -61,10 +64,10 @@ internal fun MoreTabs(selectedTab: MoreTab, showTrash: Boolean, onSelect: (MoreT
             .selectableGroup()
             .horizontalScroll(rememberScrollState())
             .padding(
-                horizontal = 16.dp,
-                vertical = 6.dp,
+                horizontal = 17.dp,
+                vertical = 5.dp,
             ),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         for (tab in MoreTab.entries) {
             if (tab == MoreTab.Trash && !showTrash) continue
@@ -76,25 +79,29 @@ internal fun MoreTabs(selectedTab: MoreTab, showTrash: Boolean, onSelect: (MoreT
             }
             Box(
                 modifier = focusModifier
-                    .heightIn(min = 48.dp)
+                    .defaultMinSize(
+                        minWidth = 80.dp,
+                        minHeight = 48.dp,
+                    )
                     .tvFocusRing(
                         isTv = isTv,
                         color = if (selected) colors.onPrimary else colors.primary,
                     )
                     .clip(CircleShape)
-                    .background(if (selected) colors.primary else colors.surfaceContainerHighest)
+                    .background(if (selected) colors.primary else colors.surface)
                     .selectable(
                         selected = selected,
                         role = Role.Tab,
                         onClick = { onSelect(tab) },
                     )
-                    .padding(horizontal = 18.dp),
+                    .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = stringResource(tab.label),
+                    text = stringResource(tab.label).uppercase(locale),
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (selected) colors.onPrimary else colors.onSurfaceVariant,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    color = if (selected) colors.onPrimary else colors.onSurface.copy(alpha = 0.9f),
                     maxLines = 1,
                 )
             }

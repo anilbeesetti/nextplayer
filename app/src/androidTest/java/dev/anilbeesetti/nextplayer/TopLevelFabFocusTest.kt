@@ -28,6 +28,7 @@ import androidx.test.rule.GrantPermissionRule
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.common.storagePermission
 import dev.anilbeesetti.nextplayer.core.ui.R
+import java.util.Locale
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -67,9 +68,10 @@ class TopLevelFabFocusTest {
         val moreDestination = composeRule.onNode(
             tab and (hasText(more) or hasContentDescription(more)),
         )
-        val overview = composeRule.activity.getString(R.string.more_overview)
-        val history = composeRule.activity.getString(R.string.history)
-        val trash = composeRule.activity.getString(R.string.trash)
+        val locale = Locale.getDefault()
+        val overview = composeRule.activity.getString(R.string.more_overview).uppercase(locale)
+        val history = composeRule.activity.getString(R.string.history).uppercase(locale)
+        val trash = composeRule.activity.getString(R.string.trash).uppercase(locale)
         val settings = composeRule.activity.getString(R.string.settings)
         composeRule.onNodeWithTag("more_tabs").assertDoesNotExist()
         moreDestination.performClick().assertIsSelected()
