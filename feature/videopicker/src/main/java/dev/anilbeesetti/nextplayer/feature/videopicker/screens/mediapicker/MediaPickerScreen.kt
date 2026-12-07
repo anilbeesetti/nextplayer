@@ -1,5 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -110,6 +112,10 @@ internal fun MediaPickerScreenContent(
     state: MediaPickerUiState,
     onAction: (MediaPickerAction) -> Unit = {},
 ) {
+    val filePicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            uri?.let { onAction(MediaPickerAction.OnPlayVideo(it)) }
+        }
     val selectionManager = rememberSelectionManager()
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
@@ -177,6 +183,17 @@ internal fun MediaPickerScreenContent(
                     }
                 },
                 actions = {
+                    if (state.folderName == null) {
+                        NextTopAppBarAction(
+                            onClick = { filePicker.launch(input = "video/*") },
+                            modifier = headerDownModifier.tvFocusRing(isTv = isTv),
+                        ) {
+                            Icon(
+                                imageVector = NextIcons.FileOpen,
+                                contentDescription = stringResource(R.string.pick_file),
+                            )
+                        }
+                    }
                     NextTopAppBarAction(
                         onClick = { onAction(MediaPickerAction.OnSearchClick) },
                         modifier = headerDownModifier.tvFocusRing(isTv = isTv),

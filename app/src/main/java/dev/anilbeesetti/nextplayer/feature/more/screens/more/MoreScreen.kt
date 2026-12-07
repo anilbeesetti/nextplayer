@@ -1,13 +1,10 @@
 package dev.anilbeesetti.nextplayer.feature.more.screens.more
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -86,10 +83,6 @@ internal fun MoreScreenContent(
     onAction: (MoreAction) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val filePicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-            uri?.let { onAction(MoreAction.PlayVideo(it.toString())) }
-        }
 
     Scaffold(
         topBar = {
@@ -135,11 +128,9 @@ internal fun MoreScreenContent(
                     ),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                FlowRow(
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    maxItemsInEachRow = 2,
                 ) {
                     OverviewShortcut(
                         label = stringResource(R.string.vault),
@@ -148,14 +139,6 @@ internal fun MoreScreenContent(
                         contentColor = colors.onTertiaryContainer,
                         modifier = Modifier.weight(1f),
                         onClick = { onAction(MoreAction.OpenVault) },
-                    )
-                    OverviewShortcut(
-                        label = stringResource(R.string.pick_file),
-                        icon = NextIcons.FileOpen,
-                        containerColor = colors.primaryContainer,
-                        contentColor = colors.onPrimaryContainer,
-                        modifier = Modifier.weight(1f),
-                        onClick = { filePicker.launch(input = "video/*") },
                     )
                     if (MediaOperationsService.supportsTrash()) {
                         OverviewShortcut(
@@ -166,7 +149,6 @@ internal fun MoreScreenContent(
                             modifier = Modifier.weight(1f),
                             onClick = { onAction(MoreAction.OpenTrash) },
                         )
-                        Spacer(modifier = Modifier.weight(weight = 1f))
                     }
                 }
                 HistorySection(

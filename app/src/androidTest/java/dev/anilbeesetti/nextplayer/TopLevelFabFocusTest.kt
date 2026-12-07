@@ -90,6 +90,23 @@ class TopLevelFabFocusTest {
     }
 
     @Test
+    fun pickFileAppearsBeforeSearchOnVideosOnly() {
+        val pickFile = composeRule.activity.getString(R.string.pick_file)
+        val search = composeRule.activity.getString(R.string.search)
+        val more = composeRule.activity.getString(R.string.more)
+        val pickFileAction = composeRule.onNodeWithContentDescription(pickFile)
+        val searchAction = composeRule.onNodeWithContentDescription(search)
+
+        val pickFileRight = pickFileAction.getUnclippedBoundsInRoot().right
+        val searchLeft = searchAction.getUnclippedBoundsInRoot().left
+        assertTrue(pickFileRight <= searchLeft)
+
+        composeRule.onNode(tab and (hasText(more) or hasContentDescription(more))).performClick()
+        pickFileAction.assertDoesNotExist()
+        composeRule.onNodeWithText(pickFile).assertDoesNotExist()
+    }
+
+    @Test
     fun topLevelTabsHaveNoFab() {
         for (label in listOf(
             R.string.videos,
@@ -160,7 +177,7 @@ class TopLevelFabFocusTest {
         assumeTrue(composeRule.activity.isTelevision)
         composeRule.onAllNodes(matcher = tab)[3].performClick()
         composeRule.onNodeWithText(text = "Vault").assertIsFocused()
-        composeRule.onNodeWithText(text = "Pick file").requestFocus()
+        composeRule.onNodeWithText(text = "Trash").requestFocus()
         composeRule.onAllNodes(matcher = tab)[0].performClick()
         composeRule.onAllNodes(matcher = tab)[3].performClick()
         composeRule.onNodeWithText(text = "Vault").assertIsFocused()

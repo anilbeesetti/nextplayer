@@ -63,14 +63,6 @@ class MoreScreenFocusTest {
     }
 
     @Test
-    fun downFromPickFileVisitsHistoryArrow() {
-        showMore()
-        composeRule.onNodeWithText(text = "Pick file").requestFocus()
-        press(Key.DirectionDown)
-        composeRule.onNodeWithContentDescription(label = "History").assertIsFocused()
-    }
-
-    @Test
     fun upFromVideoVisitsHistoryArrowAndDownRestoresTheVideo() {
         showMore()
         composeRule.onNodeWithText(text = "Clip 02").requestFocus()
@@ -83,12 +75,12 @@ class MoreScreenFocusTest {
     @Test
     fun historyUpdatesDoNotStealFocusFromActions() {
         showMore(history = emptyList())
-        composeRule.onNodeWithText(text = "Pick file").requestFocus()
+        composeRule.onNodeWithText(text = "Trash").requestFocus()
         composeRule.runOnIdle {
             state.value =
                 MoreUiState(history = DataState.Success(clips.reversed()))
         }
-        composeRule.onNodeWithText(text = "Pick file").assertIsFocused()
+        composeRule.onNodeWithText(text = "Trash").assertIsFocused()
     }
 
     @Test
@@ -99,18 +91,13 @@ class MoreScreenFocusTest {
         composeRule.onNode(
             matcher =
                 isFocused() and
-                    (
-                        hasText(text = "Vault") or hasText(text = "Pick file") or
-                            hasText(text = "Trash")
-                        ),
+                    (hasText(text = "Vault") or hasText(text = "Trash")),
         ).assertExists()
     }
 
     @Test
     fun tabVisitsHistoryArrowBetweenActionsAndVideos() {
         showMore()
-        press(Key.Tab)
-        composeRule.onNodeWithText(text = "Pick file").assertIsFocused()
         press(Key.Tab)
         composeRule.onNodeWithText(text = "Trash").assertIsFocused()
         press(Key.Tab)
