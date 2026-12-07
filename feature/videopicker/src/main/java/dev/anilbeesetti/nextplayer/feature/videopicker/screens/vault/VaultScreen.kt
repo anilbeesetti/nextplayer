@@ -3,7 +3,6 @@ package dev.anilbeesetti.nextplayer.feature.videopicker.screens.vault
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Button
@@ -47,8 +45,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -68,6 +67,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.MediaQuickSettingsSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
+import dev.anilbeesetti.nextplayer.core.ui.components.NextListViewportShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
@@ -79,8 +79,8 @@ import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.CenterCircularProgressBar
+import dev.anilbeesetti.nextplayer.feature.videopicker.composables.MediaDragSelection
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.PreserveMediaGridAnchor
-import dev.anilbeesetti.nextplayer.feature.videopicker.composables.SelectionActionsBar
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.SelectionBarAction
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.VideoItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.mediaGridItems
@@ -90,9 +90,12 @@ import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultPi
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultPinPrompt
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultProgressDialog
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultSettingsDialog
+import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.AnimatedMediaSelectionToolbar
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaPickerActionsHorizontalPadding
-import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
+import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaSelectionToolbar
+import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.SelectionActionsSheet
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.rememberSelectionManager
+import dev.anilbeesetti.nextplayer.feature.videopicker.state.toSelectedVideo
 
 @Composable
 fun VaultScreen(viewModel: VaultViewModel) {
@@ -282,14 +285,35 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
     val isTv = remember { context.isTelevision }
     val focusState = rememberRestorableFocusState()
     val selectionManager = rememberSelectionManager()
+    val haptic = LocalHapticFeedback.current
+    val dragSelection = remember(
+        state.hiddenVideos,
+        selectionManager,
+    ) {
+        MediaDragSelection(
+            state.hiddenVideos.map { it.toSelectedVideo() },
+            selectionManager,
+        )
+    }
     var showQuickSettings by rememberSaveable { mutableStateOf(value = false) }
     var showSettings by rememberSaveable { mutableStateOf(value = false) }
     var showDeleteConfirmation by rememberSaveable { mutableStateOf(value = false) }
     var showUnhideConfirmation by rememberSaveable { mutableStateOf(value = false) }
 
     val selectedCount = selectionManager.selectionItems.size
-    val showSelectionActions = selectionManager.isInSelectionMode && selectedCount > 0
+    val hasSelection = selectedCount > 0
+    var showSelectionActions by rememberSaveable(hasSelection) { mutableStateOf(false) }
     val totalCount = state.hiddenVideos.size
+
+    LaunchedEffect(
+        state.hiddenVideos,
+        state.isLoading,
+    ) {
+        if (!state.isLoading) {
+            val ids = state.hiddenVideos.mapTo(mutableSetOf()) { it.uriString }
+            selectionManager.retainSelection { it.id in ids }
+        }
+    }
 
     BackHandler(enabled = selectionManager.isInSelectionMode) {
         selectionManager.exitSelectionMode()
@@ -298,115 +322,40 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
     Scaffold(
         topBar = {
             NextTopAppBar(
-                title = if (selectionManager.isInSelectionMode) {
-                    ""
-                } else {
-                    stringResource(R.string.hidden_videos)
-                },
+                title = stringResource(R.string.hidden_videos),
                 navigationIcon = {
-                    if (selectionManager.isInSelectionMode) {
-                        Row(
-                            modifier = Modifier
-                                .clip(shape = CircleShape)
-                                .background(MaterialTheme.colorScheme.secondaryContainer)
-                                .clickable { selectionManager.exitSelectionMode() }
-                                .padding(8.dp)
-                                .padding(end = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Icon(
-                                imageVector = NextIcons.Close,
-                                contentDescription = stringResource(id = R.string.navigate_up),
-                            )
-                            Text(
-                                text = stringResource(
-                                    R.string.m_n_selected,
-                                    selectedCount,
-                                    totalCount,
-                                ),
-                                style = MaterialTheme.typography.labelLarge,
-                            )
-                        }
-                    } else {
-                        FilledTonalIconButton(
-                            onClick = { onAction(VaultAction.NavigateUp) },
-                            modifier = Modifier.tvFocusRing(),
-                        ) {
-                            Icon(
-                                imageVector = NextIcons.ArrowBack,
-                                contentDescription = stringResource(id = R.string.navigate_up),
-                            )
-                        }
+                    FilledTonalIconButton(
+                        onClick = {
+                            if (selectionManager.isInSelectionMode) {
+                                selectionManager.exitSelectionMode()
+                            } else {
+                                onAction(VaultAction.NavigateUp)
+                            }
+                        },
+                        modifier = Modifier.tvFocusRing(),
+                    ) {
+                        Icon(
+                            imageVector = NextIcons.ArrowBack,
+                            contentDescription = stringResource(R.string.navigate_up),
+                        )
                     }
                 },
                 actions = {
-                    if (selectionManager.isInSelectionMode) {
-                        NextTopAppBarAction(
-                            onClick = {
-                                if (selectedCount != totalCount) {
-                                    state.hiddenVideos.forEach {
-                                        selectionManager.selectVideo(video = it)
-                                    }
-                                } else {
-                                    selectionManager.clearSelection()
-                                }
-                            },
-                            modifier = Modifier.tvFocusRing(),
-                        ) {
-                            Icon(
-                                imageVector = if (selectedCount != totalCount) {
-                                    NextIcons.SelectAll
-                                } else {
-                                    NextIcons.DeselectAll
-                                },
-                                contentDescription = if (selectedCount != totalCount) {
-                                    stringResource(R.string.select_all)
-                                } else {
-                                    stringResource(R.string.deselect_all)
-                                },
-                            )
-                        }
-                    } else {
-                        NextTopAppBarAction(
-                            onClick = { showSettings = true },
-                            modifier = Modifier.tvFocusRing(),
-                        ) {
-                            Icon(
-                                imageVector = NextIcons.Settings,
-                                contentDescription = stringResource(R.string.vault_settings),
-                            )
-                        }
+                    NextTopAppBarAction(
+                        onClick = { showSettings = true },
+                        modifier = Modifier.tvFocusRing(),
+                    ) {
+                        Icon(
+                            imageVector = NextIcons.Settings,
+                            contentDescription = stringResource(R.string.vault_settings),
+                        )
                     }
                 },
-            )
-        },
-        bottomBar = {
-            VaultSelectionActionsSheet(
-                show = showSelectionActions,
-                contentFocusRequester = focusState.requester,
-                onPlayAction = {
-                    onAction(VaultAction.PlaySelected(selectionManager.selectionItems))
-                    selectionManager.exitSelectionMode()
-                },
-                onInfoAction = {
-                    val selected = selectionManager.selectionItems.firstOrNull()
-                    val video = state.hiddenVideos.find {
-                        it.uriString == (selected as? SelectionItem.Video)?.uriString
-                    }
-                    if (video != null) onAction(VaultAction.ShowMediaInfo(video = video))
-                    selectionManager.exitSelectionMode()
-                },
-                showInfoAction = selectionManager.selectionItems.size == 1,
-                onUnhideAction = { showUnhideConfirmation = true },
-                onDeleteAction = { showDeleteConfirmation = true },
             )
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { padding ->
-        val panelPadding = padding.copy(
-            bottom = if (showSelectionActions) padding.calculateBottomPadding() else 0.dp,
-        )
+        val panelPadding = padding.copy(bottom = 0.dp)
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -415,15 +364,51 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                 .clip(NextListBackgroundShape)
                 .background(MaterialTheme.colorScheme.background),
         ) {
-            if (!selectionManager.isInSelectionMode) {
-                VaultListActions(
-                    canShuffle = state.hiddenVideos.isNotEmpty(),
-                    onShuffle = { onAction(VaultAction.Shuffle) },
-                    onQuickSettings = { showQuickSettings = true },
-                    isTv = isTv,
-                )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        top = 13.dp,
+                        bottom = 8.dp,
+                    )
+                    .heightIn(min = 48.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                AnimatedMediaSelectionToolbar(
+                    selectionCount = selectedCount.takeIf { selectionManager.isInSelectionMode },
+                    normalActions = {
+                        VaultListActions(
+                            canShuffle = state.hiddenVideos.isNotEmpty(),
+                            onShuffle = { onAction(VaultAction.Shuffle) },
+                            onQuickSettings = { showQuickSettings = true },
+                            isTv = isTv,
+                        )
+                    },
+                ) { count ->
+                    MediaSelectionToolbar(
+                        selectionCount = count,
+                        totalItemsSize = totalCount,
+                        selectionManager = selectionManager,
+                        onSelectAll = { state.hiddenVideos.forEach(selectionManager::selectVideo) },
+                        modifier = Modifier.padding(
+                            horizontal = MediaPickerActionsHorizontalPadding,
+                        ),
+                        focusModifier = Modifier.tvFocusRing(isTv = isTv),
+                    ) {
+                        NextTopAppBarAction(
+                            onClick = { showSelectionActions = true },
+                            enabled = hasSelection,
+                            modifier = Modifier.tvFocusRing(isTv = isTv),
+                        ) {
+                            Icon(
+                                imageVector = NextIcons.MoreVert,
+                                contentDescription = stringResource(R.string.more),
+                            )
+                        }
+                    }
+                }
             }
-            val bottomPadding = if (showSelectionActions) 0.dp else padding.calculateBottomPadding()
+            val bottomPadding = padding.calculateBottomPadding()
             when {
                 state.isLoading -> {
                     Box(
@@ -456,14 +441,19 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                                 ?.div(columns)
                         }
                         LazyVerticalGrid(
-                            modifier = Modifier.fillMaxSize().restorableFocusGroup(
-                                state = focusState,
-                            ),
+                            modifier = Modifier
+                                .padding(horizontal = 8.dp)
+                                .clip(NextListViewportShape)
+                                .fillMaxSize()
+                                .then(
+                                    dragSelection.gestureModifier(gridState) {
+                                        gridState.layoutInfo.afterContentPadding
+                                    },
+                                )
+                                .restorableFocusGroup(state = focusState),
                             columns = GridCells.Fixed(1),
                             state = gridState,
                             contentPadding = PaddingValues(
-                                start = 8.dp,
-                                end = 8.dp,
                                 top = 8.dp,
                                 bottom = bottomPadding + 8.dp,
                             ),
@@ -476,6 +466,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                             ) { _, video, cellModifier ->
                                 VideoItem(
                                     modifier = cellModifier
+                                        .then(dragSelection.trackCell(video.uriString))
                                         .padding(2.dp)
                                         .restorableFocusItem(
                                             state = focusState,
@@ -489,13 +480,18 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                                     ),
                                     onClick = {
                                         if (selectionManager.isInSelectionMode) {
+                                            haptic.performHapticFeedback(
+                                                HapticFeedbackType.VirtualKey,
+                                            )
                                             selectionManager.toggleVideoSelection(video = video)
                                         } else {
                                             onAction(VaultAction.PlayVideo(video = video))
                                         }
                                     },
                                     onLongClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         selectionManager.toggleVideoSelection(video = video)
+                                        dragSelection.arm(video.toSelectedVideo())
                                     },
                                 )
                             }
@@ -504,6 +500,55 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                 }
             }
         }
+    }
+
+    if (showSelectionActions && hasSelection) {
+        val selected = selectionManager.selectionItems
+        SelectionActionsSheet(
+            selectedCount = stringResource(
+                R.string.m_n_selected,
+                selectedCount,
+                totalCount,
+            ),
+            selection = selected,
+            showThumbnails = state.preferences.showThumbnailField,
+            onDismiss = { showSelectionActions = false },
+            onPlayAction = {
+                onAction(VaultAction.PlaySelected(selected))
+                selectionManager.exitSelectionMode()
+            },
+            actions = buildList {
+                if (selectedCount == 1) {
+                    val video = state.hiddenVideos.find { it.uriString == selected.first().id }
+                    if (video != null) {
+                        add(
+                            SelectionBarAction(
+                                label = R.string.info,
+                                icon = NextIcons.Info,
+                                onClick = {
+                                    onAction(VaultAction.ShowMediaInfo(video))
+                                    selectionManager.exitSelectionMode()
+                                },
+                            ),
+                        )
+                    }
+                }
+                add(
+                    SelectionBarAction(
+                        label = R.string.unhide,
+                        icon = NextIcons.Lock,
+                        onClick = { showUnhideConfirmation = true },
+                    ),
+                )
+                add(
+                    SelectionBarAction(
+                        label = R.string.delete,
+                        icon = NextIcons.Delete,
+                        onClick = { showDeleteConfirmation = true },
+                    ),
+                )
+            },
+        )
     }
 
     if (showSettings) {
@@ -615,12 +660,8 @@ private fun VaultListActions(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                start = MediaPickerActionsHorizontalPadding,
-                top = 13.dp,
-                end = MediaPickerActionsHorizontalPadding,
-                bottom = 8.dp,
-            )
-            .heightIn(min = 48.dp),
+                horizontal = MediaPickerActionsHorizontalPadding,
+            ),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -668,54 +709,6 @@ private fun VaultEmptyState(contentPadding: PaddingValues) {
         description = stringResource(R.string.vault_empty_description),
         modifier = Modifier.fillMaxSize()
             .padding(contentPadding),
-    )
-}
-
-@Composable
-private fun VaultSelectionActionsSheet(
-    show: Boolean,
-    contentFocusRequester: FocusRequester,
-    onPlayAction: () -> Unit,
-    onInfoAction: () -> Unit,
-    showInfoAction: Boolean,
-    onUnhideAction: () -> Unit,
-    onDeleteAction: () -> Unit,
-) {
-    SelectionActionsBar(
-        show = show,
-        contentFocusRequester = contentFocusRequester,
-        actions = buildList {
-            add(
-                SelectionBarAction(
-                    label = R.string.play,
-                    icon = NextIcons.Play,
-                    onClick = onPlayAction,
-                ),
-            )
-            if (showInfoAction) {
-                add(
-                    SelectionBarAction(
-                        label = R.string.info,
-                        icon = NextIcons.Info,
-                        onClick = onInfoAction,
-                    ),
-                )
-            }
-            add(
-                SelectionBarAction(
-                    label = R.string.unhide,
-                    icon = NextIcons.Lock,
-                    onClick = onUnhideAction,
-                ),
-            )
-            add(
-                SelectionBarAction(
-                    label = R.string.delete,
-                    icon = NextIcons.Delete,
-                    onClick = onDeleteAction,
-                ),
-            )
-        },
     )
 }
 

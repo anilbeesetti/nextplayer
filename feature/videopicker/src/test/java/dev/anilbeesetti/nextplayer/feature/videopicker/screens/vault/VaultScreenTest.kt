@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
@@ -200,6 +201,58 @@ class VaultScreenTest {
             listOf(VaultAction.Shuffle),
             actions,
         )
+    }
+
+    @Test
+    fun `long press drag selects a range and opens vault actions from the toolbar`() {
+        val videos = List(3) { index ->
+            Video.sample.copy(
+                id = index.toLong(),
+                nameWithExtension = "Hidden clip ${index + 1}.mp4",
+                uriString = "content://example/vault/$index",
+            )
+        }
+        val actions = mutableListOf<VaultAction>()
+        composeRule.setContent {
+            NextPlayerTheme {
+                VaultScreenContent(
+                    state = VaultUiState(
+                        stage = VaultStage.UNLOCKED,
+                        hiddenVideos = videos,
+                    ),
+                    onAction = actions::add,
+                )
+            }
+        }
+
+        val first = composeRule.onNodeWithText(
+            "Hidden clip 1",
+        ).fetchSemanticsNode().boundsInRoot.center
+        val last = composeRule.onNodeWithText(
+            "Hidden clip 3",
+        ).fetchSemanticsNode().boundsInRoot.center
+        composeRule.onRoot().performTouchInput { down(first) }
+        composeRule.mainClock.advanceTimeBy(650)
+        composeRule.onRoot().performTouchInput {
+            moveTo(last)
+            up()
+        }
+
+        composeRule.onNodeWithText("3/3").assertIsDisplayed()
+        composeRule.onNodeWithText("Hidden videos").assertIsDisplayed()
+        composeRule.onNodeWithText("Shuffle").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("More").performClick()
+        composeRule.onNodeWithText("Unhide").assertIsDisplayed()
+        composeRule.onNodeWithText("Delete").assertIsDisplayed()
+        composeRule.onNodeWithText("Play").performClick()
+        composeRule.runOnIdle {
+            val action = actions.single() as VaultAction.PlaySelected
+            assertEquals(
+                videos.map { it.uriString },
+                action.selectionItems.map { it.id },
+            )
+        }
+        composeRule.onNodeWithText("Shuffle").assertIsDisplayed()
     }
 
     @Test

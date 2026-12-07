@@ -130,6 +130,33 @@ internal fun SelectionActionsSheet(
             ),
         )
     }
+    SelectionActionsSheet(
+        selectedCount = selectedCount,
+        selection = selection,
+        showThumbnails = showThumbnails,
+        onDismiss = onDismiss,
+        actions = actions,
+        onPlayAction = onPlayAction,
+        onShareAction = onShareAction,
+        onRenameAction = onRenameAction.takeIf { showRenameAction },
+    )
+}
+
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+)
+@Composable
+internal fun SelectionActionsSheet(
+    selectedCount: String,
+    selection: Set<SelectionItem>,
+    showThumbnails: Boolean,
+    onDismiss: () -> Unit,
+    actions: List<SelectionBarAction>,
+    onPlayAction: () -> Unit,
+    onShareAction: (() -> Unit)? = null,
+    onRenameAction: (() -> Unit)? = null,
+) {
     val scope = rememberCoroutineScope()
     var applyingAction by remember { mutableStateOf(false) }
     val sheetState = rememberBottomSheetState(
@@ -198,7 +225,7 @@ internal fun SelectionActionsSheet(
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                 )
-                if (showRenameAction) {
+                if (onRenameAction != null) {
                     FilledTonalIconButton(
                         onClick = { runAction(onRenameAction) },
                         enabled = !applyingAction,
@@ -241,20 +268,22 @@ internal fun SelectionActionsSheet(
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
-                FilledTonalIconButton(
-                    onClick = { runAction(onShareAction) },
-                    enabled = !applyingAction,
-                    modifier = Modifier.size(shareSize).tvFocusRing(shape = shareShapes.shape),
-                    shapes = shareShapes,
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = colors.secondary,
-                        contentColor = colors.onSecondary,
-                    ),
-                ) {
-                    Icon(
-                        imageVector = NextIcons.Share,
-                        contentDescription = stringResource(R.string.share),
-                    )
+                if (onShareAction != null) {
+                    FilledTonalIconButton(
+                        onClick = { runAction(onShareAction) },
+                        enabled = !applyingAction,
+                        modifier = Modifier.size(shareSize).tvFocusRing(shape = shareShapes.shape),
+                        shapes = shareShapes,
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = colors.secondary,
+                            contentColor = colors.onSecondary,
+                        ),
+                    ) {
+                        Icon(
+                            imageVector = NextIcons.Share,
+                            contentDescription = stringResource(R.string.share),
+                        )
+                    }
                 }
             }
             FlowRow(
