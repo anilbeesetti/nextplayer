@@ -17,6 +17,7 @@ import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -50,6 +51,7 @@ class VaultViewModel(
     val events = eventsInternal.receiveAsFlow()
 
     private var hiddenVideosJob: Job? = null
+    private var pinSubmissionJob: Job? = null
     private var hasVaultSortOverride = false
 
     init {
@@ -85,7 +87,13 @@ class VaultViewModel(
 
     override fun onAction(action: VaultAction) {
         when (action) {
-            is VaultAction.NavigateUp -> output.navigateUp()
+            VaultAction.NavigateUp -> navigateUp()
+
+            VaultAction.ChangePin -> {
+                if (stateInternal.value.stage == VaultStage.UNLOCKED) {
+                    stateInternal.update { it.copy(stage = VaultStage.VERIFY_CURRENT_PIN) }
+                }
+            }
 
             is VaultAction.SubmitNewPin -> submitNewPin(action.pin)
 
@@ -145,23 +153,51 @@ class VaultViewModel(
         if (shouldRefresh) collectHiddenVideos()
     }
 
+    private fun navigateUp() {
+        val stage = stateInternal.value.stage
+        if (!stage.isChangingPin) {
+            output.navigateUp()
+            return
+        }
+        if (stage == VaultStage.CONFIRM_NEW_PIN && pinSubmissionJob?.isActive == true) return
+        pinSubmissionJob?.cancel()
+        stateInternal.update {
+            it.copy(
+                stage = VaultStage.UNLOCKED,
+                pendingPin = null,
+                pinErrorCount = 0,
+            )
+        }
+    }
+
     private fun submitNewPin(pin: String) {
+        if (!pin.isValidPin()) return
+        val confirmStage = when (stateInternal.value.stage) {
+            VaultStage.SET_PIN -> VaultStage.CONFIRM_PIN
+            VaultStage.SET_NEW_PIN -> VaultStage.CONFIRM_NEW_PIN
+            else -> return
+        }
         stateInternal.update {
             it.copy(
                 pendingPin = pin,
-                stage = VaultStage.CONFIRM_PIN,
+                stage = confirmStage,
                 pinErrorCount = 0,
             )
         }
     }
 
     private fun submitPinConfirmation(pin: String) {
-        val pendingPin = stateInternal.value.pendingPin
-        if (pin != pendingPin) {
-            // PINs don't match — go back to SET_PIN so the user starts over from scratch
+        val current = stateInternal.value
+        val changingPin = current.stage == VaultStage.CONFIRM_NEW_PIN
+        if ((!changingPin && current.stage != VaultStage.CONFIRM_PIN) ||
+            !pin.isValidPin() || pinSubmissionJob?.isActive == true
+        ) {
+            return
+        }
+        if (pin != current.pendingPin) {
             stateInternal.update {
                 it.copy(
-                    stage = VaultStage.SET_PIN,
+                    stage = if (changingPin) VaultStage.SET_NEW_PIN else VaultStage.SET_PIN,
                     pendingPin = null,
                     pinErrorCount = 0,
                     setPinGeneration = it.setPinGeneration + 1,
@@ -169,28 +205,52 @@ class VaultViewModel(
             }
             return
         }
-        viewModelScope.launch {
+        pinSubmissionJob = viewModelScope.launch {
             vaultPinRepository.setPin(pin = pin)
             stateInternal.update {
                 it.copy(
-                    stage = VaultStage.BIOMETRIC_SETUP,
+                    stage = if (changingPin && !current.biometricEnabled) {
+                        VaultStage.UNLOCKED
+                    } else {
+                        VaultStage.BIOMETRIC_SETUP
+                    },
+                    biometricEnabled = false,
                     pendingPin = null,
                     pinErrorCount = 0,
+                    setPinGeneration = 0,
                 )
             }
         }
     }
 
     private fun submitUnlockPin(pin: String) {
-        viewModelScope.launch {
+        val stage = stateInternal.value.stage
+        if ((stage != VaultStage.LOCKED && stage != VaultStage.VERIFY_CURRENT_PIN) ||
+            !pin.isValidPin() || pinSubmissionJob?.isActive == true
+        ) {
+            return
+        }
+        pinSubmissionJob = viewModelScope.launch {
             val isValid = vaultPinRepository.verifyPin(pin = pin)
-            if (isValid) {
-                unlockVault()
-            } else {
-                stateInternal.update { it.copy(pinErrorCount = it.pinErrorCount + 1) }
+            ensureActive()
+            if (stateInternal.value.stage != stage) return@launch
+            when {
+                !isValid -> stateInternal.update { it.copy(pinErrorCount = it.pinErrorCount + 1) }
+
+                stage == VaultStage.VERIFY_CURRENT_PIN -> stateInternal.update {
+                    it.copy(
+                        stage = VaultStage.SET_NEW_PIN,
+                        pinErrorCount = 0,
+                        setPinGeneration = 0,
+                    )
+                }
+
+                else -> unlockVault()
             }
         }
     }
+
+    private fun String.isValidPin(): Boolean = length == VAULT_PIN_LENGTH && all { it in '0'..'9' }
 
     private fun completeBiometricSetup(enabled: Boolean) {
         if (stateInternal.value.stage != VaultStage.BIOMETRIC_SETUP) return
@@ -282,6 +342,13 @@ enum class VaultStage {
     CONFIRM_PIN,
     BIOMETRIC_SETUP,
     UNLOCKED,
+    VERIFY_CURRENT_PIN,
+    SET_NEW_PIN,
+    CONFIRM_NEW_PIN,
+    ;
+
+    internal val isChangingPin: Boolean
+        get() = this == VERIFY_CURRENT_PIN || this == SET_NEW_PIN || this == CONFIRM_NEW_PIN
 }
 
 @Stable
@@ -304,6 +371,7 @@ data class VaultUiState(
 
 sealed interface VaultAction {
     data object NavigateUp : VaultAction
+    data object ChangePin : VaultAction
 
     data class SubmitNewPin(val pin: String) : VaultAction
     data class SubmitPinConfirmation(val pin: String) : VaultAction

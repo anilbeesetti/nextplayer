@@ -35,6 +35,7 @@ class VaultAuthenticationTest {
     private val dispatcher = StandardTestDispatcher()
     private val vaultRepository = FakeVaultRepository()
     private var biometricEnabled = false
+    private var storedPin = "1234"
 
     @Before
     fun setUp() {
@@ -297,6 +298,87 @@ class VaultAuthenticationTest {
             )
         }
 
+    @Test
+    fun `changing PIN verifies the current PIN before replacing it`() =
+        runTest(dispatcher.scheduler) {
+            biometricEnabled = true
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+            viewModel.onAction(VaultAction.BiometricAuthenticated)
+            viewModel.onAction(VaultAction.ChangePin)
+
+            viewModel.onAction(VaultAction.SubmitNewPin("5678"))
+            viewModel.onAction(VaultAction.SubmitPinConfirmation("5678"))
+            viewModel.onAction(VaultAction.SubmitUnlockPin("0000"))
+            advanceUntilIdle()
+            assertEquals(
+                VaultStage.VERIFY_CURRENT_PIN,
+                viewModel.state.value.stage,
+            )
+            assertEquals(
+                1,
+                viewModel.state.value.pinErrorCount,
+            )
+
+            viewModel.onAction(VaultAction.SubmitUnlockPin("1234"))
+            advanceUntilIdle()
+            viewModel.onAction(VaultAction.SubmitNewPin("5678"))
+            viewModel.onAction(VaultAction.NavigateUp)
+            assertEquals(
+                VaultStage.UNLOCKED,
+                viewModel.state.value.stage,
+            )
+            assertEquals(
+                "1234",
+                storedPin,
+            )
+            assertTrue(biometricEnabled)
+
+            viewModel.onAction(VaultAction.ChangePin)
+            viewModel.onAction(VaultAction.SubmitUnlockPin("1234"))
+            advanceUntilIdle()
+            viewModel.onAction(VaultAction.SubmitNewPin("5678"))
+            viewModel.onAction(VaultAction.SubmitPinConfirmation("0000"))
+            assertEquals(
+                VaultStage.SET_NEW_PIN,
+                viewModel.state.value.stage,
+            )
+            assertEquals(
+                "1234",
+                storedPin,
+            )
+
+            viewModel.onAction(VaultAction.SubmitNewPin("5678"))
+            viewModel.onAction(VaultAction.SubmitPinConfirmation("5678"))
+            advanceUntilIdle()
+            assertEquals(
+                VaultStage.BIOMETRIC_SETUP,
+                viewModel.state.value.stage,
+            )
+            assertFalse(viewModel.state.value.biometricEnabled)
+            viewModel.onAction(VaultAction.CompleteBiometricSetup(enabled = false))
+            advanceUntilIdle()
+            assertEquals(
+                listOf(Video.sample),
+                viewModel.state.value.hiddenVideos,
+            )
+
+            val reopened = createViewModel()
+            advanceUntilIdle()
+            reopened.onAction(VaultAction.SubmitUnlockPin("1234"))
+            advanceUntilIdle()
+            assertEquals(
+                VaultStage.LOCKED,
+                reopened.state.value.stage,
+            )
+            reopened.onAction(VaultAction.SubmitUnlockPin("5678"))
+            advanceUntilIdle()
+            assertEquals(
+                VaultStage.UNLOCKED,
+                reopened.state.value.stage,
+            )
+        }
+
     private fun createViewModel(
         hasPin: CompletableDeferred<Boolean> = CompletableDeferred(value = true),
     ) = VaultViewModel(
@@ -308,12 +390,15 @@ class VaultAuthenticationTest {
         vaultRepository = vaultRepository,
         vaultPinRepository = object : VaultPinRepository {
             override suspend fun hasPinSet(): Boolean = hasPin.await()
-            override suspend fun setPin(pin: String) = Unit
+            override suspend fun setPin(pin: String) {
+                storedPin = pin
+                biometricEnabled = false
+            }
             override suspend fun isBiometricEnabled(): Boolean = biometricEnabled
             override suspend fun setBiometricEnabled(enabled: Boolean) {
                 biometricEnabled = enabled
             }
-            override suspend fun verifyPin(pin: String): Boolean = pin == "1234"
+            override suspend fun verifyPin(pin: String): Boolean = pin == storedPin
             override suspend fun hasShownHideConfirmation(): Boolean = false
             override suspend fun setHideConfirmationShown() = Unit
         },

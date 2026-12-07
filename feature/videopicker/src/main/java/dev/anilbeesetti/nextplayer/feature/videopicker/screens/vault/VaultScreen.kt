@@ -89,7 +89,7 @@ import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultBi
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultPinPad
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultPinPrompt
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultProgressDialog
-import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultSettingsDialog
+import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultSettingsSheet
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.AnimatedMediaSelectionToolbar
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaPickerActionsHorizontalPadding
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaSelectionToolbar
@@ -135,6 +135,7 @@ fun VaultScreen(viewModel: VaultViewModel) {
 
 @Composable
 internal fun VaultScreenContent(state: VaultUiState, onAction: (VaultAction) -> Unit) {
+    BackHandler(enabled = state.stage.isChangingPin) { onAction(VaultAction.NavigateUp) }
     when (state.stage) {
         VaultStage.LOADING -> CenterCircularProgressBar()
 
@@ -150,10 +151,28 @@ internal fun VaultScreenContent(state: VaultUiState, onAction: (VaultAction) -> 
             onNavigateUp = { onAction(VaultAction.NavigateUp) },
         )
 
-        VaultStage.SET_PIN, VaultStage.CONFIRM_PIN -> {
-            val isConfirmStep = state.stage == VaultStage.CONFIRM_PIN
+        VaultStage.VERIFY_CURRENT_PIN -> VaultPinContent(
+            prompt = VaultPinPrompt.CURRENT,
+            pinErrorCount = state.pinErrorCount,
+            onSubmit = { onAction(VaultAction.SubmitUnlockPin(pin = it)) },
+            onNavigateUp = { onAction(VaultAction.NavigateUp) },
+        )
+
+        VaultStage.SET_PIN,
+        VaultStage.CONFIRM_PIN,
+        VaultStage.SET_NEW_PIN,
+        VaultStage.CONFIRM_NEW_PIN,
+        -> {
+            val prompt = when (state.stage) {
+                VaultStage.SET_NEW_PIN -> VaultPinPrompt.NEW
+                VaultStage.CONFIRM_NEW_PIN -> VaultPinPrompt.CONFIRM_NEW
+                VaultStage.CONFIRM_PIN -> VaultPinPrompt.CONFIRM
+                else -> VaultPinPrompt.SETUP
+            }
+            val isConfirmStep =
+                prompt == VaultPinPrompt.CONFIRM || prompt == VaultPinPrompt.CONFIRM_NEW
             VaultPinContent(
-                prompt = if (isConfirmStep) VaultPinPrompt.CONFIRM else VaultPinPrompt.SETUP,
+                prompt = prompt,
                 pinErrorCount = if (isConfirmStep) state.pinErrorCount else state.setPinGeneration,
                 onSubmit = { pin ->
                     val action = if (isConfirmStep) {
@@ -241,7 +260,7 @@ private fun PinEntryContent(
     onSubmit: (String) -> Unit,
 ) {
     // Reset input when the setup step changes or a PIN attempt fails.
-    var pin by rememberSaveable(
+    var pin by remember(
         prompt,
         pinErrorCount,
     ) { mutableStateOf(value = "") }
@@ -552,9 +571,10 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
     }
 
     if (showSettings) {
-        VaultSettingsDialog(
+        VaultSettingsSheet(
             biometricEnabled = state.biometricEnabled,
             onBiometricEnabledChange = { onAction(VaultAction.SetBiometricEnabled(enabled = it)) },
+            onChangePin = { onAction(VaultAction.ChangePin) },
             onDismiss = { showSettings = false },
         )
     }

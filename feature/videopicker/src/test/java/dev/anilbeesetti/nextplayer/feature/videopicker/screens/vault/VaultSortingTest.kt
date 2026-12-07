@@ -62,6 +62,7 @@ class VaultSortingTest {
                 ),
             )
             val viewModel = createViewModel(preferencesRepository = preferencesRepository)
+            advanceUntilIdle()
 
             viewModel.onAction(VaultAction.SubmitUnlockPin(pin = "1234"))
             advanceUntilIdle()
@@ -90,6 +91,7 @@ class VaultSortingTest {
                 ),
             )
             val viewModel = createViewModel(preferencesRepository = preferencesRepository)
+            advanceUntilIdle()
             viewModel.onAction(VaultAction.SubmitUnlockPin(pin = "1234"))
             advanceUntilIdle()
 
@@ -149,6 +151,7 @@ class VaultSortingTest {
                 ),
             )
             val viewModel = createViewModel(preferencesRepository = preferencesRepository)
+            advanceUntilIdle()
             viewModel.onAction(VaultAction.SubmitUnlockPin(pin = "1234"))
             advanceUntilIdle()
 
@@ -184,6 +187,7 @@ class VaultSortingTest {
                 ),
             )
             val viewModel = createViewModel(preferencesRepository = preferencesRepository)
+            advanceUntilIdle()
             viewModel.onAction(VaultAction.SubmitUnlockPin(pin = "1234"))
             advanceUntilIdle()
             viewModel.onAction(VaultAction.UpdateSort(sort = sizeAscending))
@@ -229,6 +233,7 @@ class VaultSortingTest {
                 ),
             )
             val viewModel = createViewModel(preferencesRepository = preferencesRepository)
+            advanceUntilIdle()
             viewModel.onAction(VaultAction.SubmitUnlockPin(pin = "1234"))
             advanceUntilIdle()
 
@@ -274,6 +279,7 @@ class VaultSortingTest {
                 ),
             )
             val viewModel = createViewModel(preferencesRepository = preferencesRepository)
+            advanceUntilIdle()
             viewModel.onAction(VaultAction.SubmitUnlockPin(pin = "1234"))
             advanceUntilIdle()
 

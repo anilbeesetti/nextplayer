@@ -256,6 +256,26 @@ class VaultScreenTest {
     }
 
     @Test
+    fun `vault settings sheet opens current PIN verification`() {
+        val state = mutableStateOf(VaultUiState(stage = VaultStage.UNLOCKED))
+        composeRule.setContent {
+            NextPlayerTheme {
+                VaultScreenContent(state = state.value) { action ->
+                    if (action == VaultAction.ChangePin) {
+                        state.value = state.value.copy(stage = VaultStage.VERIFY_CURRENT_PIN)
+                    }
+                }
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Vault settings").performClick()
+        composeRule.onNodeWithText("Vault settings").assertIsDisplayed()
+        composeRule.onNodeWithText("Change PIN").performClick()
+        composeRule.onNodeWithText("Vault settings").assertDoesNotExist()
+        composeRule.onNodeWithText("Enter current PIN").assertIsDisplayed()
+    }
+
+    @Test
     fun `locked vault does not expose quick settings`() {
         composeRule.setContent {
             NextPlayerTheme {

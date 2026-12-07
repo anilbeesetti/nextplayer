@@ -84,6 +84,18 @@ internal enum class VaultPinPrompt(@StringRes val title: Int, @StringRes val des
         R.string.confirm_vault_pin,
         R.string.confirm_vault_pin_description,
     ),
+    CURRENT(
+        R.string.vault_current_pin,
+        R.string.vault_current_pin_description,
+    ),
+    NEW(
+        R.string.vault_new_pin,
+        R.string.vault_new_pin_description,
+    ),
+    CONFIRM_NEW(
+        R.string.confirm_vault_pin,
+        R.string.confirm_vault_pin_description,
+    ),
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -98,12 +110,17 @@ internal fun VaultPinPad(
     onCancel: (() -> Unit)? = null,
 ) {
     val alternatePrompt = when (prompt) {
-        VaultPinPrompt.UNLOCK -> null
+        VaultPinPrompt.UNLOCK, VaultPinPrompt.CURRENT -> null
         VaultPinPrompt.SETUP -> VaultPinPrompt.CONFIRM
         VaultPinPrompt.CONFIRM -> VaultPinPrompt.SETUP
+        VaultPinPrompt.NEW -> VaultPinPrompt.CONFIRM_NEW
+        VaultPinPrompt.CONFIRM_NEW -> VaultPinPrompt.NEW
     }
     val errorMessage = stringResource(
-        if (prompt == VaultPinPrompt.UNLOCK) R.string.incorrect_pin else R.string.pins_do_not_match,
+        when (prompt) {
+            VaultPinPrompt.UNLOCK, VaultPinPrompt.CURRENT -> R.string.incorrect_pin
+            else -> R.string.pins_do_not_match
+        },
     )
     val header: @Composable (Modifier) -> Unit = { headerModifier ->
         Column(
