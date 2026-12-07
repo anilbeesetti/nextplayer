@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.constrainHeight
@@ -104,7 +105,7 @@ internal fun VaultPinPad(
     val errorMessage = stringResource(
         if (prompt == VaultPinPrompt.UNLOCK) R.string.incorrect_pin else R.string.pins_do_not_match,
     )
-    val header: @Composable (Modifier, Boolean) -> Unit = { headerModifier, compact ->
+    val header: @Composable (Modifier) -> Unit = { headerModifier ->
         Column(
             modifier = headerModifier,
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -136,17 +137,13 @@ internal fun VaultPinPad(
                     text = stringResource(prompt.title),
                     alternate = alternatePrompt?.let { stringResource(it.title) },
                     color = colors.onSurface,
-                    style = if (compact) {
-                        typography.headlineSmallEmphasized
-                    } else {
-                        typography.headlineLargeEmphasized
-                    },
+                    style = typography.headlineMedium.copy(fontWeight = FontWeight.Medium),
                     modifier = Modifier.semantics { heading() },
                 )
                 VaultPinText(
                     text = stringResource(prompt.description),
                     alternate = alternatePrompt?.let { stringResource(it.description) },
-                    style = if (compact) typography.bodyMedium else typography.bodyLarge,
+                    style = typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                 )
             }
@@ -203,10 +200,7 @@ internal fun VaultPinPad(
                 horizontalArrangement = Arrangement.spacedBy(36.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                header(
-                    Modifier.weight(1f),
-                    compact,
-                )
+                header(Modifier.weight(1f))
                 keypad(
                     Modifier.weight(1f),
                     compact,
@@ -218,10 +212,7 @@ internal fun VaultPinPad(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(36.dp),
             ) {
-                header(
-                    Modifier,
-                    false,
-                )
+                header(Modifier)
                 keypad(
                     Modifier,
                     false,
