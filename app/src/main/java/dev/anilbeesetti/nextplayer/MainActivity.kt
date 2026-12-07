@@ -42,8 +42,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
+import androidx.datastore.preferences.core.edit
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -74,7 +76,11 @@ import dev.anilbeesetti.nextplayer.navigation.rememberBottomBarHazeState
 import dev.anilbeesetti.nextplayer.navigation.rememberTopLevelNavState
 import dev.anilbeesetti.nextplayer.navigation.settingsNavGraph
 import dev.anilbeesetti.nextplayer.onboarding.OnboardingScreen
+import dev.anilbeesetti.nextplayer.onboarding.onboardingCompleteKey
+import dev.anilbeesetti.nextplayer.onboarding.onboardingDataStore
 import dev.chrisbanes.haze.hazeSource
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -87,14 +93,15 @@ class MainActivity : FragmentActivity() {
     private val viewModel: MainViewModel by viewModel()
 
     private var pendingPlaylistId by mutableStateOf<Long?>(value = null)
-    private var showOnboarding by mutableStateOf(false)
+    private var setupComplete by mutableStateOf<Boolean?>(null)
+    private var bypassOnboarding by mutableStateOf(false)
     private var darkSystemBars = false
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         pendingPlaylistId = PlaylistShortcut.playlistId(intent = intent)
-        if (pendingPlaylistId != null) showOnboarding = false
+        if (pendingPlaylistId != null) bypassOnboarding = true
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -102,28 +109,29 @@ class MainActivity : FragmentActivity() {
         if (savedInstanceState == null) {
             pendingPlaylistId = PlaylistShortcut.playlistId(intent = intent)
         }
-        val onboardingState = getSharedPreferences(
-            "onboarding",
-            MODE_PRIVATE,
-        )
-        showOnboarding = PlaylistShortcut.playlistId(intent = intent) == null &&
-            !isTelevision &&
-            !onboardingState.getBoolean(
-                "complete",
-                false,
-            ) &&
-            (onboardingState.contains("complete") || isFreshInstallWithoutVideoAccess())
-        if (showOnboarding) {
-            onboardingState.edit().putBoolean(
-                "complete",
-                false,
-            ).apply()
+        bypassOnboarding = isTelevision || PlaylistShortcut.playlistId(intent = intent) != null
+        if (!bypassOnboarding) {
+            lifecycleScope.launch {
+                if (onboardingDataStore.data.first()[onboardingCompleteKey] == null &&
+                    isFreshInstallWithoutVideoAccess()
+                ) {
+                    onboardingDataStore.edit { preferences ->
+                        if (preferences[onboardingCompleteKey] == null) {
+                            preferences[onboardingCompleteKey] = false
+                        }
+                    }
+                }
+                onboardingDataStore.data.collect { preferences ->
+                    setupComplete = preferences[onboardingCompleteKey] != false
+                }
+            }
         }
         systemService.initialize(activity = this@MainActivity)
         mediaOperationsService.initialize(activity = this@MainActivity)
 
         installSplashScreen().setKeepOnScreenCondition {
-            viewModel.state.value is MainActivityUiState.Loading
+            viewModel.state.value is MainActivityUiState.Loading ||
+                (!bypassOnboarding && setupComplete == null)
         }
 
         darkSystemBars = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
@@ -168,17 +176,17 @@ class MainActivity : FragmentActivity() {
                     color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
                     val preferences = (state as? MainActivityUiState.Success)?.preferences
-                    if (showOnboarding) {
-                        if (preferences != null) {
+                    if (!bypassOnboarding && setupComplete != true) {
+                        if (setupComplete == false && preferences != null) {
                             OnboardingScreen(
                                 preferences = preferences,
                                 onPreferencesChange = viewModel::updateOnboardingPreferences,
                                 onFinish = {
-                                    onboardingState.edit().putBoolean(
-                                        "complete",
-                                        true,
-                                    ).apply()
-                                    showOnboarding = false
+                                    lifecycleScope.launch {
+                                        onboardingDataStore.edit {
+                                            it[onboardingCompleteKey] = true
+                                        }
+                                    }
                                 },
                             )
                         }
