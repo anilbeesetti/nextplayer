@@ -77,7 +77,6 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistEditorScreen
 import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelListEmptyState
-import dev.anilbeesetti.nextplayer.core.ui.components.listScrollTopFade
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopLevelAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
@@ -183,11 +182,7 @@ internal fun PlaylistListScreenContent(
                         .weight(1f)
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp)
-                        .clip(NextListViewportShape)
-                        .listScrollTopFade(
-                            state = playlistListState,
-                            backgroundColor = MaterialTheme.colorScheme.background,
-                        ),
+                        .clip(NextListViewportShape),
                     contentPadding = PaddingValues(
                         top = 8.dp,
                         bottom = scaffoldPadding.calculateBottomPadding() +

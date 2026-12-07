@@ -1,14 +1,9 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
-import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposePath
@@ -24,30 +19,6 @@ val NextListViewportShape = RoundedCornerShape(
     topStart = 24.dp,
     topEnd = 24.dp,
 )
-
-fun Modifier.listScrollTopFade(state: ScrollableState, backgroundColor: Color): Modifier =
-    drawWithCache {
-        val fadeHeight = 16.dp.toPx()
-        val fade = Brush.verticalGradient(
-            colors = listOf(
-                backgroundColor,
-                backgroundColor.copy(alpha = 0f),
-            ),
-            endY = fadeHeight,
-        )
-        onDrawWithContent {
-            drawContent()
-            if (state.canScrollBackward) {
-                drawRect(
-                    brush = fade,
-                    size = Size(
-                        width = size.width,
-                        height = fadeHeight.coerceAtMost(size.height),
-                    ),
-                )
-            }
-        }
-    }
 
 object NextListBackgroundShape : Shape {
     override fun createOutline(
