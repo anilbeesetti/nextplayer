@@ -33,6 +33,7 @@ import dev.anilbeesetti.nextplayer.core.model.BottomBarStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSwitch
 import dev.anilbeesetti.nextplayer.core.ui.components.preferenceTitleStyle
+import dev.anilbeesetti.nextplayer.core.ui.components.rememberSwitchHapticFeedback
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 
 @Composable
@@ -42,6 +43,7 @@ internal fun BottomBarStylePreference(
     useBlur: Boolean,
     onToggleBlur: () -> Unit,
 ) {
+    val switchHapticFeedback = rememberSwitchHapticFeedback()
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
@@ -163,7 +165,10 @@ internal fun BottomBarStylePreference(
                     .toggleable(
                         value = useBlur,
                         role = Role.Switch,
-                        onValueChange = { onToggleBlur() },
+                        onValueChange = {
+                            switchHapticFeedback()
+                            onToggleBlur()
+                        },
                     )
                     .padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),

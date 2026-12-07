@@ -34,12 +34,14 @@ fun PreferenceSwitchWithDivider(
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
 ) {
+    val switchHapticFeedback = rememberSwitchHapticFeedback()
     PreferenceItem(
         modifier = Modifier.onPreviewKeyEvent { event ->
             if (enabled &&
                 event.type == KeyEventType.KeyDown &&
                 (event.key == Key.DirectionLeft || event.key == Key.DirectionRight)
             ) {
+                switchHapticFeedback()
                 onChecked()
                 true
             } else {

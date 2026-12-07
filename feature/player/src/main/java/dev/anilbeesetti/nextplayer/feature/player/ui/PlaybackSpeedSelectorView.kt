@@ -42,6 +42,7 @@ import dev.anilbeesetti.nextplayer.core.common.extensions.toString
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ConnectedSingleChoiceButtonGroup
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSwitch
+import dev.anilbeesetti.nextplayer.core.ui.components.rememberSwitchHapticFeedback
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlaybackParametersState
 
 @OptIn(UnstableApi::class)
@@ -52,6 +53,7 @@ fun BoxScope.PlaybackSpeedSelectorView(
     player: Player,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
+    val switchHapticFeedback = rememberSwitchHapticFeedback()
     val playbackParametersState = rememberPlaybackParametersState(player = player)
 
     OverlayView(
@@ -187,6 +189,7 @@ fun BoxScope.PlaybackSpeedSelectorView(
                     .toggleable(
                         value = playbackParametersState.skipSilenceEnabled,
                         onValueChange = {
+                            switchHapticFeedback()
                             playbackParametersState.setIsSkipSilenceEnabled(enabled = it)
                         },
                     )

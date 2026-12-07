@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.rememberSwitchHapticFeedback
 import dev.anilbeesetti.nextplayer.core.ui.components.requestFocusUntilLanded
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -153,6 +154,7 @@ private fun MoreOptionsButtons(
     hdrSwitchInProgress: Boolean,
     onHdrEnabledChange: ((Boolean) -> Unit)?,
 ) {
+    val switchHapticFeedback = rememberSwitchHapticFeedback()
     val trackOptions = PlayerTopAction.entries.drop(inlineActionCount)
     val minColumnWidth = 72.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
     val columnGap = 8.dp
@@ -214,7 +216,10 @@ private fun MoreOptionsButtons(
                                 value = hdrEnabled,
                                 enabled = !hdrSwitchInProgress,
                                 role = Role.Switch,
-                                onValueChange = onHdrEnabledChange,
+                                onValueChange = {
+                                    switchHapticFeedback()
+                                    onHdrEnabledChange(it)
+                                },
                             )
                             .heightIn(min = 48.dp)
                             .padding(4.dp),

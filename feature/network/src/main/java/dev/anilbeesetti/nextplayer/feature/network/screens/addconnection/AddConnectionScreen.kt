@@ -54,6 +54,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.ConnectedSingleChoiceButto
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
+import dev.anilbeesetti.nextplayer.core.ui.components.rememberSwitchHapticFeedback
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 
@@ -116,6 +117,7 @@ internal fun AddConnectionScreenContent(
     var existingPrivateKeyRemoved by rememberSaveable { mutableStateOf(value = false) }
 
     val focusManager = LocalFocusManager.current
+    val switchHapticFeedback = rememberSwitchHapticFeedback()
 
     // Prefill when editing an existing connection (fires once it loads).
     LaunchedEffect(key1 = existing) {
@@ -308,6 +310,7 @@ internal fun AddConnectionScreenContent(
                     Switch(
                         checked = protocol == NetworkProtocol.SFTP,
                         onCheckedChange = { useSftp ->
+                            switchHapticFeedback()
                             onChange {
                                 protocol =
                                     if (useSftp) NetworkProtocol.SFTP else NetworkProtocol.FTP
@@ -550,7 +553,10 @@ internal fun AddConnectionScreenContent(
                     )
                     Switch(
                         checked = useHttps,
-                        onCheckedChange = { onChange { useHttps = it } },
+                        onCheckedChange = {
+                            switchHapticFeedback()
+                            onChange { useHttps = it }
+                        },
                         enabled = !isTesting,
                     )
                 }

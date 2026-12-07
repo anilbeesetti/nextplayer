@@ -18,13 +18,17 @@ fun PreferenceSwitch(
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
 ) {
+    val switchHapticFeedback = rememberSwitchHapticFeedback()
     PreferenceItem(
         modifier = modifier,
         title = title,
         description = description,
         icon = icon,
         enabled = enabled,
-        onClick = onClick,
+        onClick = {
+            switchHapticFeedback()
+            onClick()
+        },
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
         trailingContent = {
