@@ -33,6 +33,8 @@ class TrashScreenTest {
             id = index.toLong(),
             uriString = "content://video/$index",
             nameWithExtension = "Clip $index.mp4",
+            height = 1080,
+            dateAdded = System.currentTimeMillis() / 1000,
             expiresAtEpochSeconds = System.currentTimeMillis() / 1000 + (index * 24 - 1) * 3600,
         )
     }
@@ -42,6 +44,8 @@ class TrashScreenTest {
     fun expirySortAndDeleteAllConfirmation() {
         showTrash()
         composeRule.onNodeWithText("Deletes in 3 days").assertExists()
+        composeRule.onNodeWithText("NEW").assertDoesNotExist()
+        composeRule.onNodeWithText("1080p").assertDoesNotExist()
         assertTrue(topOf("Clip 3") < topOf("Clip 1"))
 
         val sort = composeRule.onNodeWithContentDescription("Sort by")
@@ -104,7 +108,10 @@ class TrashScreenTest {
                 TrashScreenContent(
                     state = TrashUiState(
                         videos = DataState.Success(videos),
-                        preferences = ApplicationPreferences(showExtensionField = false),
+                        preferences = ApplicationPreferences(
+                            showExtensionField = false,
+                            showResolutionField = true,
+                        ),
                     ),
                     onAction = { actions += it },
                 )

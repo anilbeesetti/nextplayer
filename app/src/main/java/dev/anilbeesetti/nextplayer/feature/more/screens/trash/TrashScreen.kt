@@ -93,6 +93,12 @@ internal fun TrashScreenContent(
     onAction: (TrashAction) -> Unit,
 ) {
     val selectionManager = rememberSelectionManager()
+    val trashVideoPreferences = remember(state.preferences) {
+        state.preferences.copy(
+            showResolutionField = false,
+            newVideoThresholdDays = 0,
+        )
+    }
     val navigationBottomPadding = LocalNavigationBottomPadding.current
     var sortBy by rememberSaveable { mutableStateOf(Sort.By.DATE) }
     var sortOrder by rememberSaveable { mutableStateOf(Sort.Order.DESCENDING) }
@@ -283,7 +289,7 @@ internal fun TrashScreenContent(
                                 VideoListItem(
                                     video = video,
                                     isRecentlyPlayedVideo = false,
-                                    preferences = state.preferences,
+                                    preferences = trashVideoPreferences,
                                     modifier = dragSelection.trackCell(video.uriString),
                                     extraTag = trashExpirationText(
                                         video,
