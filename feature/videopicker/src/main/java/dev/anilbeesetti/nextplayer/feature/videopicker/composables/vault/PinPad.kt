@@ -3,21 +3,33 @@ package dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,20 +43,147 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
+import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.requestFocusUntilLanded
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
+import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.vault.VAULT_PIN_LENGTH
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun VaultPinPad(
+    title: String,
+    description: String,
+    filledCount: Int,
+    errorMessage: String?,
+    onDigit: (Char) -> Unit,
+    onBackspace: () -> Unit,
+    modifier: Modifier = Modifier,
+    onCancel: (() -> Unit)? = null,
+) {
+    val header: @Composable (Modifier) -> Unit = { headerModifier ->
+        Column(
+            modifier = headerModifier,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val colors = MaterialTheme.colorScheme
+            Surface(
+                shape = CircleShape,
+                color = colors.tertiaryContainer,
+                contentColor = colors.onTertiaryContainer,
+            ) {
+                Box(
+                    modifier = Modifier.size(64.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = NextIcons.Lock,
+                        contentDescription = null,
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
+            }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineMediumEmphasized,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            PinDotsIndicator(
+                filledCount = filledCount,
+                error = errorMessage != null,
+            )
+            errorMessage?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.error,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+        }
+    }
+    val keypad: @Composable (Modifier) -> Unit = { keypadModifier ->
+        Column(
+            modifier = keypadModifier,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PinKeypad(
+                onDigit = onDigit,
+                onBackspace = onBackspace,
+                modifier = Modifier.widthIn(max = 288.dp),
+            )
+            onCancel?.let {
+                TextButton(
+                    onClick = it,
+                    modifier = Modifier.tvFocusRing(),
+                ) {
+                    Text(text = stringResource(R.string.cancel))
+                }
+            }
+        }
+    }
+    BoxWithConstraints(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center,
+    ) {
+        val contentModifier = Modifier.fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(
+                horizontal = 24.dp,
+                vertical = 20.dp,
+            )
+        if (maxWidth >= 560.dp) {
+            Row(
+                modifier = contentModifier,
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                header(Modifier.weight(1f))
+                keypad(Modifier.weight(1f))
+            }
+        } else {
+            Column(
+                modifier = contentModifier,
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                header(Modifier)
+                keypad(Modifier)
+            }
+        }
+    }
+}
 
 /**
  * Row of dots indicating how many PIN digits have been entered so far, out of [VAULT_PIN_LENGTH].
  * Shakes briefly when [error] becomes true (e.g. wrong PIN, mismatched confirmation).
  */
 @Composable
-fun PinDotsIndicator(filledCount: Int, error: Boolean, modifier: Modifier = Modifier) {
+private fun PinDotsIndicator(filledCount: Int, error: Boolean, modifier: Modifier = Modifier) {
     val offsetX = remember { Animatable(initialValue = 0f) }
 
     LaunchedEffect(key1 = error) {
@@ -92,7 +231,11 @@ fun PinDotsIndicator(filledCount: Int, error: Boolean, modifier: Modifier = Modi
  * A simple numeric keypad (0-9, backspace) used to enter a PIN.
  */
 @Composable
-fun PinKeypad(onDigit: (Char) -> Unit, onBackspace: () -> Unit, modifier: Modifier = Modifier) {
+private fun PinKeypad(
+    onDigit: (Char) -> Unit,
+    onBackspace: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
     val firstKeyFocusRequester = remember { FocusRequester() }
@@ -132,7 +275,7 @@ fun PinKeypad(onDigit: (Char) -> Unit, onBackspace: () -> Unit, modifier: Modifi
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 row.forEachIndexed { colIndex, digit ->
-                    PinKey(
+                    DigitKey(
                         modifier = Modifier
                             .weight(weight = 1f)
                             .thenIf(condition = rowIndex == 0 && colIndex == 0) {
@@ -151,68 +294,59 @@ fun PinKeypad(onDigit: (Char) -> Unit, onBackspace: () -> Unit, modifier: Modifi
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Spacer(modifier = Modifier.weight(weight = 1f))
-            PinKey(
+            DigitKey(
                 modifier = Modifier.weight(weight = 1f),
                 isTv = isTv,
                 label = "0",
                 onClick = { onDigit('0') },
             )
-            PinKeyIcon(
+            PinKey(
                 modifier = Modifier.weight(weight = 1f),
                 isTv = isTv,
                 onClick = onBackspace,
-            )
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.Backspace,
+                    contentDescription = stringResource(R.string.vault_pin_backspace),
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun PinKey(
-    modifier: Modifier = Modifier,
-    isTv: Boolean = false,
-    label: String,
-    onClick: () -> Unit,
-) {
-    Column(
-        modifier = modifier
-            .aspectRatio(ratio = 1.4f)
-            .tvFocusRing(
-                isTv = isTv,
-                shape = MaterialTheme.shapes.large,
-            )
-            .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+private fun DigitKey(modifier: Modifier, isTv: Boolean, label: String, onClick: () -> Unit) {
+    PinKey(
+        modifier = modifier,
+        isTv = isTv,
+        onClick = onClick,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.headlineSmallEmphasized,
         )
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun PinKeyIcon(modifier: Modifier = Modifier, isTv: Boolean = false, onClick: () -> Unit) {
-    Column(
-        modifier = modifier
-            .aspectRatio(ratio = 1.4f)
-            .tvFocusRing(
-                isTv = isTv,
-                shape = MaterialTheme.shapes.large,
-            )
-            .clip(MaterialTheme.shapes.large)
-            .clickable(onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(
-            imageVector = Icons.AutoMirrored.Rounded.Backspace,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+private fun PinKey(
+    modifier: Modifier,
+    isTv: Boolean,
+    onClick: () -> Unit,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val shapes = ButtonDefaults.shapes()
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = modifier.aspectRatio(1.4f).tvFocusRing(
+            isTv = isTv,
+            shape = shapes.shape,
+        ),
+        shapes = shapes,
+        contentPadding = PaddingValues(0.dp),
+        content = content,
+    )
 }

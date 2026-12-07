@@ -456,6 +456,7 @@
         <item quantity="other">Couldn\'t restore %1$d videos to their original folders — moved to Movies/</item>
     </plurals>
     <string name="hiding_videos">Hiding\u2026</string>
+    <string name="vault_pin_backspace">Delete last digit</string>
     <string name="set_vault_pin">Set vault PIN</string>
     <string name="set_vault_pin_description">Create a 4-digit PIN to protect your hidden videos</string>
     <string name="confirm_vault_pin">Confirm PIN</string>

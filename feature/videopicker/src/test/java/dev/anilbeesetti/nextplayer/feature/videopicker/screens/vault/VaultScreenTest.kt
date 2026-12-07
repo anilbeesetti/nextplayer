@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.videopicker.screens.vault
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
@@ -33,6 +34,43 @@ import org.robolectric.annotation.Config
 class VaultScreenTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun `keypad supports PIN setup confirmation and deleting a digit`() {
+        val state = mutableStateOf(VaultUiState(stage = VaultStage.SET_PIN))
+        val actions = mutableListOf<VaultAction>()
+        composeRule.setContent {
+            NextPlayerTheme {
+                VaultScreenContent(state = state.value) { action ->
+                    actions += action
+                    if (action is VaultAction.SubmitNewPin) {
+                        state.value = state.value.copy(stage = VaultStage.CONFIRM_PIN)
+                    }
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("Set vault PIN").assertIsDisplayed()
+        composeRule.onNodeWithText("9").performClick()
+        composeRule.onNodeWithContentDescription(
+            "Delete last digit",
+        ).performScrollTo().performClick()
+        for (digit in "1234") {
+            composeRule.onNodeWithText(digit.toString()).performScrollTo().performClick()
+        }
+
+        composeRule.onNodeWithText("Confirm PIN").performScrollTo().assertIsDisplayed()
+        for (digit in "1234") {
+            composeRule.onNodeWithText(digit.toString()).performScrollTo().performClick()
+        }
+        assertEquals(
+            listOf(
+                VaultAction.SubmitNewPin("1234"),
+                VaultAction.SubmitPinConfirmation("1234"),
+            ),
+            actions,
+        )
+    }
 
     @Test
     fun `pressing a layout button expands it and compresses its neighbor`() {

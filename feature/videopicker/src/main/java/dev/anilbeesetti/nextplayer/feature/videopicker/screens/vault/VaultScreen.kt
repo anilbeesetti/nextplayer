@@ -7,17 +7,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -46,8 +43,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -81,10 +76,9 @@ import dev.anilbeesetti.nextplayer.feature.videopicker.composables.SelectionActi
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.SelectionBarAction
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.VideoItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.mediaGridItems
-import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.PinDotsIndicator
-import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.PinKeypad
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultBiometricButton
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultBiometricSetupDialog
+import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultPinPad
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultProgressDialog
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultSettingsDialog
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
@@ -149,6 +143,7 @@ internal fun VaultScreenContent(state: VaultUiState, onAction: (VaultAction) -> 
             title = stringResource(R.string.set_vault_pin),
             description = stringResource(R.string.set_vault_pin_description),
             pinErrorCount = state.setPinGeneration,
+            errorMessage = stringResource(R.string.pins_do_not_match),
             onSubmit = { onAction(VaultAction.SubmitNewPin(pin = it)) },
             onNavigateUp = { onAction(VaultAction.NavigateUp) },
         )
@@ -246,9 +241,6 @@ private fun PinEntryContent(
     // showError is true whenever there has been at least one error, resets when pinErrorCount resets to 0
     var showError by rememberSaveable(pinErrorCount) { mutableStateOf(value = pinErrorCount > 0) }
 
-    val context = LocalContext.current
-    val isTv = remember { context.isTelevision }
-
     val onDigit: (Char) -> Unit = { digit ->
         if (pin.length < VAULT_PIN_LENGTH) {
             showError = false
@@ -262,116 +254,15 @@ private fun PinEntryContent(
         if (pin.isNotEmpty()) pin = pin.dropLast(n = 1)
     }
 
-    if (isTv) {
-        // Landscape two-pane layout: the info sits on the left, the keypad (kept at a comfortable
-        // width so the keys don't stretch across the screen) on the right.
-        Row(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(horizontal = 48.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PinEntryHeader(
-                modifier = Modifier.weight(weight = 1f),
-                title = title,
-                description = description,
-                filledCount = pin.length,
-                showError = showError,
-                errorMessage = errorMessage,
-            )
-            Box(
-                modifier = Modifier.weight(weight = 1f),
-                contentAlignment = Alignment.Center,
-            ) {
-                PinKeypad(
-                    modifier = Modifier.widthIn(max = 360.dp),
-                    onDigit = onDigit,
-                    onBackspace = onBackspace,
-                )
-            }
-        }
-    } else {
-        Column(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(modifier = Modifier.size(16.dp))
-            PinEntryHeader(
-                title = title,
-                description = description,
-                filledCount = pin.length,
-                showError = showError,
-                errorMessage = errorMessage,
-            )
-            Spacer(modifier = Modifier.size(32.dp))
-            PinKeypad(
-                modifier = Modifier.padding(horizontal = 24.dp),
-                onDigit = onDigit,
-                onBackspace = onBackspace,
-            )
-            Spacer(modifier = Modifier.size(16.dp))
-        }
-    }
-}
-
-@Composable
-private fun PinEntryHeader(
-    title: String,
-    description: String,
-    filledCount: Int,
-    showError: Boolean,
-    errorMessage: String,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier = Modifier
-                .clip(MaterialTheme.shapes.large)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(20.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = NextIcons.Lock,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(32.dp),
-            )
-        }
-        Spacer(modifier = Modifier.size(20.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.size(8.dp))
-        Text(
-            text = description,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.size(32.dp))
-        PinDotsIndicator(
-            filledCount = filledCount,
-            error = showError,
-        )
-        Spacer(modifier = Modifier.size(8.dp))
-        if (showError && errorMessage.isNotEmpty()) {
-            Text(
-                text = errorMessage,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
+    VaultPinPad(
+        title = title,
+        description = description,
+        filledCount = pin.length,
+        errorMessage = errorMessage.takeIf { showError && it.isNotEmpty() },
+        onDigit = onDigit,
+        onBackspace = onBackspace,
+        modifier = modifier.fillMaxSize(),
+    )
 }
 
 @OptIn(

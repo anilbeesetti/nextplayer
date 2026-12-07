@@ -20,9 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -44,7 +42,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,20 +49,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
-import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.domain.MediaHolder
 import dev.anilbeesetti.nextplayer.core.media.services.MediaOperationsService
 import dev.anilbeesetti.nextplayer.core.media.services.TransferMode
@@ -76,15 +69,15 @@ import dev.anilbeesetti.nextplayer.core.ui.components.CancelButton
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaInfoSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.NextDialogDefaults
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.RenameDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
-import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.PinDotsIndicator
-import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.PinKeypad
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultBiometricSetupDialog
+import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultPinPad
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultProgressDialog
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.vault.VAULT_PIN_LENGTH
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
@@ -627,9 +620,6 @@ private fun SetupVaultPinDialog(onDismiss: () -> Unit, onPinConfirmed: (String) 
     val isConfirmStep = firstPin != null
     val showError = errorCount > 0
 
-    val context = LocalContext.current
-    val isTv = remember { context.isTelevision }
-
     val onDigit: (Char) -> Unit = { digit ->
         if (currentPin.length < VAULT_PIN_LENGTH) {
             currentPin += digit
@@ -654,133 +644,32 @@ private fun SetupVaultPinDialog(onDismiss: () -> Unit, onPinConfirmed: (String) 
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = !isTv),
+        properties = NextDialogDefaults.dialogProperties,
     ) {
         Surface(
-            modifier = if (isTv) {
-                Modifier.fillMaxWidth(
-                    fraction = 0.72f,
-                )
-            } else {
-                Modifier.fillMaxWidth()
-            },
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainer,
-        ) {
-            if (isTv) {
-                // Landscape TV: info on the left, keypad on the right so it fits a short screen.
-                Row(
-                    modifier = Modifier.padding(24.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SetupPinHeader(
-                        modifier = Modifier.weight(weight = 1f),
-                        isConfirmStep = isConfirmStep,
-                        filledCount = currentPin.length,
-                        showError = showError,
-                    )
-                    Column(
-                        modifier = Modifier.weight(weight = 1f),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        PinKeypad(
-                            modifier = Modifier.widthIn(max = 300.dp),
-                            onDigit = onDigit,
-                            onBackspace = onBackspace,
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        CancelButton(onClick = onDismiss)
-                    }
-                }
-            } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            horizontal = 24.dp,
-                            vertical = 28.dp,
-                        ),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    SetupPinHeader(
-                        isConfirmStep = isConfirmStep,
-                        filledCount = currentPin.length,
-                        showError = showError,
-                    )
-                    Spacer(modifier = Modifier.height(32.dp))
-                    PinKeypad(
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                        onDigit = onDigit,
-                        onBackspace = onBackspace,
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    CancelButton(onClick = onDismiss)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SetupPinHeader(
-    isConfirmStep: Boolean,
-    filledCount: Int,
-    showError: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        // Lock icon — matches the vault PIN screen's icon box
-        Box(
             modifier = Modifier
-                .clip(MaterialTheme.shapes.large)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(20.dp),
-            contentAlignment = Alignment.Center,
+                .padding(horizontal = NextDialogDefaults.dialogMargin)
+                .widthIn(max = 720.dp)
+                .fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
-            Icon(
-                imageVector = NextIcons.Lock,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(32.dp),
-            )
-        }
-        Spacer(modifier = Modifier.height(20.dp))
-        Text(
-            text = if (isConfirmStep) {
-                stringResource(R.string.confirm_vault_pin)
-            } else {
-                stringResource(R.string.set_vault_pin)
-            },
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = if (isConfirmStep) {
-                stringResource(R.string.confirm_vault_pin_description)
-            } else {
-                stringResource(R.string.set_vault_pin_description)
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(32.dp))
-        PinDotsIndicator(
-            filledCount = filledCount,
-            error = showError,
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        if (showError) {
-            Text(
-                text = stringResource(R.string.pins_do_not_match),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                textAlign = TextAlign.Center,
+            VaultPinPad(
+                title = stringResource(
+                    if (isConfirmStep) R.string.confirm_vault_pin else R.string.set_vault_pin,
+                ),
+                description = stringResource(
+                    if (isConfirmStep) {
+                        R.string.confirm_vault_pin_description
+                    } else {
+                        R.string.set_vault_pin_description
+                    },
+                ),
+                filledCount = currentPin.length,
+                errorMessage = if (showError) stringResource(R.string.pins_do_not_match) else null,
+                onDigit = onDigit,
+                onBackspace = onBackspace,
+                onCancel = onDismiss,
             )
         }
     }
