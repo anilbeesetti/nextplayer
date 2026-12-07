@@ -66,7 +66,7 @@ import dev.anilbeesetti.nextplayer.feature.more.components.moreListBottomPadding
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.VideoGridItem
 
 @Composable
-fun MoreScreen(viewModel: MoreViewModel, tabs: @Composable () -> Unit) {
+fun MoreScreen(viewModel: MoreViewModel, tabs: @Composable () -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     MoreScreenContent(

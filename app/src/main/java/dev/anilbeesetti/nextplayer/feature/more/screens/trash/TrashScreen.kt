@@ -72,7 +72,7 @@ internal fun TrashScreenContent(
     val navigationBottomPadding = LocalNavigationBottomPadding.current
     var showDeleteConfirmation by remember { mutableStateOf(value = false) }
 
-    BackHandler(enabled = tabs != null && selectionManager.isInSelectionMode) {
+    BackHandler(enabled = selectionManager.isInSelectionMode) {
         selectionManager.exitSelectionMode()
     }
 

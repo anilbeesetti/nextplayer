@@ -28,7 +28,6 @@ import androidx.test.rule.GrantPermissionRule
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.common.storagePermission
 import dev.anilbeesetti.nextplayer.core.ui.R
-import java.util.Locale
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -62,31 +61,30 @@ class TopLevelFabFocusTest {
     private val tab = tabRole and !moreTabs
 
     @Test
-    fun moreTabsSwitchContentAndKeepMoreSelected() {
-        val localTabs = tabRole and moreTabs
+    fun moreShortcutsOpenHistoryAndTrashWithoutTabs() {
         val more = composeRule.activity.getString(R.string.more)
+        val history = composeRule.activity.getString(R.string.history)
+        val trash = composeRule.activity.getString(R.string.trash)
+        val navigateUp = composeRule.activity.getString(R.string.navigate_up)
         val moreDestination = composeRule.onNode(
             tab and (hasText(more) or hasContentDescription(more)),
         )
-        val locale = Locale.getDefault()
-        val overview = composeRule.activity.getString(R.string.more_overview).uppercase(locale)
-        val history = composeRule.activity.getString(R.string.history).uppercase(locale)
-        val trash = composeRule.activity.getString(R.string.trash).uppercase(locale)
-        val settings = composeRule.activity.getString(R.string.settings)
-        composeRule.onNodeWithTag("more_tabs").assertDoesNotExist()
+
         moreDestination.performClick().assertIsSelected()
-        composeRule.onNode(localTabs and hasText(overview)).assertIsSelected()
-        composeRule.onNode(localTabs and hasText(history)).performClick().assertIsSelected()
-        composeRule.onNodeWithContentDescription(composeRule.activity.getString(R.string.menu))
-            .assertExists()
+        composeRule.onNodeWithTag("more_tabs").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(history).performClick()
+        composeRule.onNodeWithText(history).assertExists()
+        composeRule.onNodeWithTag("more_tabs").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(navigateUp).performClick()
         moreDestination.assertIsSelected()
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            composeRule.onNode(localTabs and hasText(trash)).performClick().assertIsSelected()
-            composeRule.onNodeWithContentDescription(composeRule.activity.getString(R.string.menu))
-                .assertDoesNotExist()
+            composeRule.onNodeWithText(trash).performClick()
+            composeRule.onNodeWithText(trash).assertExists()
+            composeRule.onNodeWithTag("more_tabs").assertDoesNotExist()
+            composeRule.onNodeWithContentDescription(navigateUp).performClick()
+            moreDestination.assertIsSelected()
         }
-        composeRule.onNode(localTabs and hasText(overview)).performClick().assertIsSelected()
-        composeRule.onNodeWithContentDescription(settings).assertExists()
     }
 
     @Test
