@@ -10,9 +10,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -30,9 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -41,8 +37,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SplitButtonDefaults
-import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,11 +52,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -70,7 +61,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -80,7 +70,6 @@ import dev.anilbeesetti.nextplayer.core.domain.MediaHolder
 import dev.anilbeesetti.nextplayer.core.media.services.MediaOperationsService
 import dev.anilbeesetti.nextplayer.core.media.services.TransferMode
 import dev.anilbeesetti.nextplayer.core.media.services.TransferProgress
-import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.CancelButton
@@ -101,8 +90,6 @@ import dev.anilbeesetti.nextplayer.feature.videopicker.screens.vault.VAULT_PIN_L
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionManager
 import kotlin.math.roundToInt
-
-internal val MediaPickerActionsHorizontalPadding = 14.dp
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -127,140 +114,49 @@ internal fun MediaSelectionScaffold(
     val totalItemsSize = mediaHolder?.run { folders.size + videos.size } ?: 0
 
     val animatedActions: @Composable (@Composable () -> Unit) -> Unit = { normalActions ->
-        val slideDirection = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
-        AnimatedContent(
-            targetState = selectedItemsSize.takeIf { selectionManager.isInSelectionMode },
-            modifier = Modifier.clipToBounds(),
-            contentKey = { it != null },
-            transitionSpec = {
-                (slideInHorizontally { -it * slideDirection } + fadeIn()) togetherWith
-                    (slideOutHorizontally { it * slideDirection } + fadeOut())
-            },
-            label = "Media selection toolbar",
+        AnimatedMediaSelectionToolbar(
+            selectionCount = selectedItemsSize.takeIf { selectionManager.isInSelectionMode },
+            normalActions = normalActions,
         ) { selectionCount ->
-            if (selectionCount == null) {
-                normalActions()
-            } else {
-                val selectionActions: @Composable () -> Unit = {
-                    val allSelected = selectionCount == totalItemsSize
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(
-                            horizontal = if (listActions == null) {
-                                0.dp
-                            } else {
-                                MediaPickerActionsHorizontalPadding
-                            },
-                        ),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+            val selectionActions: @Composable () -> Unit = {
+                MediaSelectionToolbar(
+                    selectionCount = selectionCount,
+                    totalItemsSize = totalItemsSize,
+                    selectionManager = selectionManager,
+                    onSelectAll = {
+                        mediaHolder?.folders?.forEach(selectionManager::selectFolder)
+                        mediaHolder?.videos?.forEach(selectionManager::selectVideo)
+                    },
+                    modifier = if (listActions == null) {
+                        Modifier
+                    } else {
+                        Modifier.padding(horizontal = MediaPickerActionsHorizontalPadding)
+                    },
+                    focusModifier = topBarDownModifier,
+                ) {
+                    NextTopAppBarAction(
+                        onClick = { showSelectionActions = true },
+                        modifier = topBarDownModifier.tvFocusRing(),
+                        enabled = hasSelection,
                     ) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            SplitButtonLayout(
-                                spacing = 4.dp,
-                                leadingButton = {
-                                    SplitButtonDefaults.TonalLeadingButton(
-                                        onClick = selectionManager::exitSelectionMode,
-                                        modifier = topBarDownModifier,
-                                        contentPadding = PaddingValues(horizontal = 14.dp),
-                                    ) {
-                                        Icon(
-                                            imageVector = NextIcons.Close,
-                                            contentDescription = stringResource(
-                                                R.string.navigate_up,
-                                            ),
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                        Spacer(Modifier.size(6.dp))
-                                        val paddedCount = String.format(
-                                            LocalConfiguration.current.locales[0],
-                                            "%0${totalItemsSize.toString().length}d",
-                                            selectionCount,
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                R.string.selection_count,
-                                                paddedCount,
-                                                totalItemsSize,
-                                            ),
-                                            style = MaterialTheme.typography.labelLarge.copy(
-                                                fontFeatureSettings = "tnum",
-                                            ),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                },
-                                trailingButton = {
-                                    SplitButtonDefaults.TrailingButton(
-                                        onClick = {
-                                            if (allSelected) {
-                                                selectionManager.clearSelection()
-                                            } else {
-                                                mediaHolder?.folders?.forEach(
-                                                    selectionManager::selectFolder,
-                                                )
-                                                mediaHolder?.videos?.forEach(
-                                                    selectionManager::selectVideo,
-                                                )
-                                            }
-                                        },
-                                        modifier = topBarDownModifier,
-                                        colors = ButtonDefaults.filledTonalButtonColors(
-                                            containerColor = MaterialTheme.colorScheme.secondary,
-                                            contentColor = MaterialTheme.colorScheme.onSecondary,
-                                        ),
-                                        contentPadding = PaddingValues(horizontal = 14.dp),
-                                    ) {
-                                        Icon(
-                                            imageVector = if (allSelected) {
-                                                NextIcons.DeselectAll
-                                            } else {
-                                                NextIcons.SelectAll
-                                            },
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                        Spacer(Modifier.size(6.dp))
-                                        Text(
-                                            text = stringResource(
-                                                if (allSelected) {
-                                                    R.string.deselect_all
-                                                } else {
-                                                    R.string.selection_all
-                                                },
-                                            ),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                },
-                            )
-                        }
-                        NextTopAppBarAction(
-                            onClick = { showSelectionActions = true },
-                            modifier = topBarDownModifier.tvFocusRing(),
-                            enabled = hasSelection,
-                        ) {
-                            Icon(
-                                imageVector = NextIcons.MoreVert,
-                                contentDescription = stringResource(R.string.more),
-                            )
-                        }
+                        Icon(
+                            imageVector = NextIcons.MoreVert,
+                            contentDescription = stringResource(R.string.more),
+                        )
                     }
                 }
-
-                if (listActions == null) {
-                    NextTopAppBar(
-                        title = {},
-                        actions = {
-                            Box(modifier = Modifier.weight(1f).padding(start = 24.dp)) {
-                                selectionActions()
-                            }
-                        },
-                    )
-                } else {
-                    selectionActions()
-                }
+            }
+            if (listActions == null) {
+                NextTopAppBar(
+                    title = {},
+                    actions = {
+                        Box(modifier = Modifier.weight(1f).padding(start = 24.dp)) {
+                            selectionActions()
+                        }
+                    },
+                )
+            } else {
+                selectionActions()
             }
         }
     }

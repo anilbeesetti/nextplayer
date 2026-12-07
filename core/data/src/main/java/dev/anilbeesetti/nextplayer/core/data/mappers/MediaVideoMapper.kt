@@ -18,6 +18,7 @@ internal fun MediaVideo.toVideo(mediaState: MediumStateEntity? = null) = Video(
     parentPath = parentPath,
     dateModified = dateModified,
     dateAdded = dateAdded,
+    expiresAtEpochSeconds = expiresAtEpochSeconds,
     formattedDuration = Utils.formatDurationMillis(millis = duration),
     formattedFileSize = Utils.formatFileSize(size = size),
     playbackPosition = mediaState?.playbackPosition,

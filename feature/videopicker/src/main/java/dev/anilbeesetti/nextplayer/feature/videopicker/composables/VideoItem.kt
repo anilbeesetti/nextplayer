@@ -109,6 +109,7 @@ fun VideoListItem(
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
     selectionNumber: Int? = null,
+    supportingText: String? = null,
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -167,11 +168,17 @@ fun VideoListItem(
                 overflow = TextOverflow.Ellipsis,
             )
         },
-        supportingContent = if (showPath || showSize || showResolution) {
+        supportingContent = if (supportingText != null || showPath || showSize || showResolution) {
             {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
+                    if (supportingText != null) {
+                        Text(
+                            text = supportingText,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                     if (showPath) {
                         Text(
                             text = path,

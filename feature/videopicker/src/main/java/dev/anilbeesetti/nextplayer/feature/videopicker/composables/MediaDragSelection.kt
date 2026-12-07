@@ -1,9 +1,9 @@
 package dev.anilbeesetti.nextplayer.feature.videopicker.composables
 
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.withFrameNanos
@@ -16,18 +16,15 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
-import dev.anilbeesetti.nextplayer.core.domain.MediaHolder
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionManager
-import dev.anilbeesetti.nextplayer.feature.videopicker.state.toSelectedFolder
-import dev.anilbeesetti.nextplayer.feature.videopicker.state.toSelectedVideo
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-internal class MediaDragSelection(
-    private val media: MediaHolder,
+class MediaDragSelection(
+    private val items: List<SelectionItem>,
     private val selection: SelectionManager,
 ) {
     private val cells = mutableMapOf<String, LayoutCoordinates>()
@@ -50,7 +47,7 @@ internal class MediaDragSelection(
         return Modifier.onGloballyPositioned { cells[id] = it }
     }
 
-    fun gestureModifier(state: LazyGridState): Modifier = Modifier
+    fun gestureModifier(state: ScrollableState, afterContentPadding: () -> Int): Modifier = Modifier
         .onGloballyPositioned { grid = it }
         .pointerInput(
             this,
@@ -91,17 +88,21 @@ internal class MediaDragSelection(
 
                         while (true) {
                             val event = awaitPointerEvent(PointerEventPass.Initial)
-                            val pointer = event.changes.singleOrNull()?.takeIf { it.id == down.id }
-                                ?: break
+                            val pointer =
+                                event.changes.singleOrNull()?.takeIf { it.id == down.id }
+                                    ?: break
                             if (range != null) pointer.consume()
                             if (!pointer.pressed) break
                             val start = anchor ?: continue
                             val distance = (pointer.position - down.position).getDistance()
-                            if (range == null && distance < viewConfiguration.touchSlop) continue
+                            if (range == null &&
+                                distance < viewConfiguration.touchSlop
+                            ) {
+                                continue
+                            }
                             pointer.consume()
                             val activeRange = range ?: MediaSelectionRange(
-                                items = media.folders.map { it.toSelectedFolder() } +
-                                    media.videos.map { it.toSelectedVideo() },
+                                items = items,
                                 anchor = start,
                                 initialSelection = selection.selectionItems,
                             ).also {
@@ -111,7 +112,7 @@ internal class MediaDragSelection(
                             val coordinates = grid?.takeIf { it.isAttached } ?: break
                             position = coordinates.localToWindow(pointer.position)
                             val bounds = coordinates.boundsInWindow()
-                            val bottom = bounds.bottom - state.layoutInfo.afterContentPadding
+                            val bottom = bounds.bottom - afterContentPadding()
                             speed =
                                 if (selectAtPointer(activeRange) &&
                                     position.x in bounds.left..bounds.right
@@ -138,7 +139,9 @@ internal class MediaDragSelection(
                                     var lastFrame = withFrameNanos { it }
                                     while (isActive && selectAtPointer(activeRange)) {
                                         val frame = withFrameNanos { it }
-                                        val elapsed = (frame - lastFrame).coerceAtMost(32_000_000L)
+                                        val elapsed = (frame - lastFrame).coerceAtMost(
+                                            32_000_000L,
+                                        )
                                         lastFrame = frame
                                         if (state.scrollBy(speed * elapsed / 1_000_000_000f) ==
                                             0f

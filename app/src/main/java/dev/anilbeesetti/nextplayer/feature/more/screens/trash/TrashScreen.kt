@@ -6,15 +6,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -22,24 +29,35 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.anilbeesetti.nextplayer.core.model.Sort
+import dev.anilbeesetti.nextplayer.core.model.Video
+import dev.anilbeesetti.nextplayer.core.model.reversedCompat
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
+import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
+import dev.anilbeesetti.nextplayer.core.ui.components.SortSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopLevelAppBarTitleStyle
@@ -48,8 +66,15 @@ import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.more.components.moreListBottomPadding
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.CenterCircularProgressBar
+import dev.anilbeesetti.nextplayer.feature.videopicker.composables.MediaDragSelection
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.VideoListItem
+import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.AnimatedMediaSelectionToolbar
+import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaPickerActionsHorizontalPadding
+import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaSelectionToolbar
+import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.rememberSelectionManager
+import dev.anilbeesetti.nextplayer.feature.videopicker.state.toSelectedVideo
+import kotlinx.coroutines.delay
 
 @Composable
 fun TrashScreen(viewModel: TrashViewModel, tabs: (@Composable () -> Unit)? = null) {
@@ -70,7 +95,44 @@ internal fun TrashScreenContent(
 ) {
     val selectionManager = rememberSelectionManager()
     val navigationBottomPadding = LocalNavigationBottomPadding.current
-    var showDeleteConfirmation by remember { mutableStateOf(value = false) }
+    var sortBy by rememberSaveable { mutableStateOf(Sort.By.DATE) }
+    var sortOrder by rememberSaveable { mutableStateOf(Sort.Order.DESCENDING) }
+    var showSortSheet by rememberSaveable { mutableStateOf(false) }
+    var pendingDeletion by remember { mutableStateOf<Set<SelectionItem>?>(null) }
+    val sort = Sort(
+        sortBy,
+        sortOrder,
+    )
+    val videos = state.videos.result.orEmpty()
+    val sortedVideos = remember(
+        videos,
+        sort,
+    ) { videos.sortedForTrash(sort) }
+    val listState = rememberLazyListState()
+    val dragSelection = remember(
+        sortedVideos,
+        selectionManager,
+    ) {
+        MediaDragSelection(
+            sortedVideos.map { it.toSelectedVideo() },
+            selectionManager,
+        )
+    }
+    val hapticFeedback = LocalHapticFeedback.current
+    val nowSeconds by produceState(
+        System.currentTimeMillis() / 1000,
+        videos.isNotEmpty(),
+    ) {
+        while (videos.isNotEmpty()) {
+            delay(60_000)
+            value = System.currentTimeMillis() / 1000
+        }
+    }
+
+    LaunchedEffect(videos) {
+        val ids = videos.mapTo(mutableSetOf()) { it.uriString }
+        selectionManager.retainSelection { it.id in ids }
+    }
 
     BackHandler(enabled = selectionManager.isInSelectionMode) {
         selectionManager.exitSelectionMode()
@@ -80,60 +142,39 @@ internal fun TrashScreenContent(
         topBar = {
             Column {
                 NextTopAppBar(
-                    title = if (selectionManager.isInSelectionMode) {
-                        stringResource(
-                            R.string.m_n_selected,
-                            selectionManager.selectionItems.size,
-                            state.videos.result.orEmpty().size,
-                        )
-                    } else {
-                        stringResource(if (tabs == null) R.string.trash else R.string.more)
-                    },
-                    titleStyle = if (tabs != null && !selectionManager.isInSelectionMode) {
-                        nextTopLevelAppBarTitleStyle
-                    } else {
-                        nextTopAppBarTitleStyle
+                    title = {
+                        Column {
+                            val title = if (tabs == null) R.string.trash else R.string.more
+                            val titleStyle = if (tabs == null) {
+                                nextTopAppBarTitleStyle
+                            } else {
+                                nextTopLevelAppBarTitleStyle
+                            }
+                            Text(
+                                text = stringResource(title),
+                                style = titleStyle,
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.trash_retention,
+                                    30,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     },
                     navigationIcon = {
-                        if (tabs == null || selectionManager.isInSelectionMode) {
+                        if (tabs == null) {
                             FilledTonalIconButton(
-                                onClick = {
-                                    if (selectionManager.isInSelectionMode) {
-                                        selectionManager.exitSelectionMode()
-                                    } else {
-                                        onAction(
-                                            TrashAction.NavigateUp,
-                                        )
-                                    }
-                                },
+                                onClick = { onAction(TrashAction.NavigateUp) },
                                 modifier = Modifier.tvFocusRing(),
                             ) {
                                 Icon(
-                                    imageVector = if (selectionManager.isInSelectionMode) {
-                                        NextIcons.Close
-                                    } else {
-                                        NextIcons.ArrowBack
-                                    },
+                                    imageVector = NextIcons.ArrowBack,
                                     contentDescription = stringResource(R.string.navigate_up),
                                 )
                             }
-                        }
-                    },
-                    actions = {
-                        if (selectionManager.isInSelectionMode &&
-                            selectionManager.selectionItems.isNotEmpty()
-                        ) {
-                            TextButton(
-                                onClick = {
-                                    onAction(TrashAction.Restore(selectionManager.selectionItems))
-                                    selectionManager.exitSelectionMode()
-                                },
-                                modifier = Modifier.tvFocusRing(),
-                            ) { Text(text = stringResource(R.string.restore)) }
-                            TextButton(
-                                onClick = { showDeleteConfirmation = true },
-                                modifier = Modifier.tvFocusRing(),
-                            ) { Text(text = stringResource(R.string.delete)) }
                         }
                     },
                 )
@@ -142,64 +183,140 @@ internal fun TrashScreenContent(
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { scaffoldPadding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(scaffoldPadding.copy(bottom = 0.dp))
                 .clip(NextListBackgroundShape)
                 .background(MaterialTheme.colorScheme.background),
         ) {
-            when (val videos = state.videos) {
-                DataState.Loading -> CenterCircularProgressBar()
-
-                is DataState.Error -> Text(
-                    text = videos.value.message.orEmpty(),
-                    modifier = Modifier.padding(16.dp),
-                    color = MaterialTheme.colorScheme.error,
-                )
-
-                is DataState.Success -> if (videos.value.isEmpty()) {
-                    TrashEmptyState()
-                } else {
-                    LazyColumn(
-                        contentPadding = PaddingValues(
-                            start = 8.dp,
-                            top = 8.dp,
-                            end = 8.dp,
-                            bottom = if (tabs == null) {
-                                8.dp + navigationBottomPadding
-                            } else {
-                                scaffoldPadding.moreListBottomPadding(navigationBottomPadding)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        top = 13.dp,
+                        bottom = 8.dp,
+                    )
+                    .heightIn(min = 48.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                AnimatedMediaSelectionToolbar(
+                    selectionCount = selectionManager.selectionItems.size
+                        .takeIf { selectionManager.isInSelectionMode },
+                    normalActions = {
+                        TrashListActions(
+                            enabled = videos.isNotEmpty(),
+                            onDeleteAll = {
+                                pendingDeletion =
+                                    videos.mapTo(linkedSetOf()) { it.toSelectedVideo() }
                             },
+                            onSort = { showSortSheet = true },
+                        )
+                    },
+                ) { count ->
+                    MediaSelectionToolbar(
+                        selectionCount = count,
+                        totalItemsSize = videos.size,
+                        selectionManager = selectionManager,
+                        onSelectAll = { sortedVideos.forEach(selectionManager::selectVideo) },
+                        modifier = Modifier.padding(
+                            horizontal = MediaPickerActionsHorizontalPadding,
                         ),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        focusModifier = Modifier.tvFocusRing(),
                     ) {
-                        itemsIndexed(
-                            videos.value,
-                            key = { _, video ->
-                                video.uriString
+                        NextTopAppBarAction(
+                            onClick = {
+                                onAction(TrashAction.Restore(selectionManager.selectionItems))
+                                selectionManager.exitSelectionMode()
                             },
-                        ) { index, video ->
-                            VideoListItem(
-                                video = video,
-                                isRecentlyPlayedVideo = false,
-                                preferences = state.preferences,
-                                selectionNumber = selectionManager.selectionNumber(
-                                    video.uriString,
-                                ),
-                                isFirstItem = index == 0,
-                                isLastItem = index == videos.value.lastIndex,
-                                onClick = {
-                                    if (selectionManager.isInSelectionMode) {
-                                        selectionManager.toggleVideoSelection(video = video)
-                                    } else {
-                                        onAction(TrashAction.PlayVideo(video.uriString))
-                                    }
-                                },
-                                onLongClick = {
-                                    selectionManager.toggleVideoSelection(video = video)
-                                },
+                            modifier = Modifier.tvFocusRing(),
+                            enabled = count > 0,
+                        ) {
+                            Icon(
+                                NextIcons.History,
+                                contentDescription = stringResource(R.string.restore),
                             )
+                        }
+                        NextTopAppBarAction(
+                            onClick = { pendingDeletion = selectionManager.selectionItems },
+                            modifier = Modifier.tvFocusRing(),
+                            enabled = count > 0,
+                        ) {
+                            Icon(
+                                NextIcons.Delete,
+                                contentDescription = stringResource(R.string.delete),
+                            )
+                        }
+                    }
+                }
+            }
+
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                when (val data = state.videos) {
+                    DataState.Loading -> CenterCircularProgressBar()
+
+                    is DataState.Error -> Text(
+                        text = data.value.message.orEmpty(),
+                        modifier = Modifier.padding(16.dp),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+
+                    is DataState.Success -> if (sortedVideos.isEmpty()) {
+                        TrashEmptyState()
+                    } else {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize().then(
+                                dragSelection.gestureModifier(listState) {
+                                    listState.layoutInfo.afterContentPadding
+                                },
+                            ),
+                            contentPadding = PaddingValues(
+                                start = 8.dp,
+                                top = 8.dp,
+                                end = 8.dp,
+                                bottom = if (tabs == null) {
+                                    8.dp + navigationBottomPadding
+                                } else {
+                                    scaffoldPadding.moreListBottomPadding(navigationBottomPadding)
+                                },
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            itemsIndexed(
+                                sortedVideos,
+                                key = { _, video -> video.uriString },
+                            ) { index, video ->
+                                VideoListItem(
+                                    video = video,
+                                    isRecentlyPlayedVideo = false,
+                                    preferences = state.preferences,
+                                    modifier = dragSelection.trackCell(video.uriString),
+                                    supportingText = trashExpirationText(
+                                        video,
+                                        nowSeconds,
+                                    ),
+                                    selectionNumber = selectionManager.selectionNumber(
+                                        video.uriString,
+                                    ),
+                                    isFirstItem = index == 0,
+                                    isLastItem = index == sortedVideos.lastIndex,
+                                    onClick = {
+                                        if (selectionManager.isInSelectionMode) {
+                                            selectionManager.toggleVideoSelection(video)
+                                        } else {
+                                            onAction(TrashAction.PlayVideo(video.uriString))
+                                        }
+                                    },
+                                    onLongClick = {
+                                        hapticFeedback.performHapticFeedback(
+                                            HapticFeedbackType.LongPress,
+                                        )
+                                        selectionManager.toggleVideoSelection(video)
+                                        dragSelection.arm(video.toSelectedVideo())
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -207,28 +324,127 @@ internal fun TrashScreenContent(
         }
     }
 
-    if (showDeleteConfirmation) {
+    if (showSortSheet) {
+        SortSheet(
+            sort = sort,
+            sortOptions = listOf(
+                Sort.By.DATE,
+                Sort.By.TITLE,
+                Sort.By.LENGTH,
+                Sort.By.SIZE,
+            ),
+            onSortByChange = { sortBy = it },
+            onOrderChange = { sortOrder = it },
+            onDismiss = { showSortSheet = false },
+            dateLabel = R.string.date_deleted,
+        )
+    }
+
+    pendingDeletion?.let { items ->
         NextDialog(
-            onDismissRequest = { showDeleteConfirmation = false },
+            onDismissRequest = { pendingDeletion = null },
             title = { Text(text = stringResource(R.string.delete_permanently)) },
             confirmButton = {
                 Button(
                     colors = destructiveButtonColors(),
                     onClick = {
-                        onAction(TrashAction.DeletePermanently(selectionManager.selectionItems))
+                        val trashedIds = videos.mapTo(mutableSetOf()) { it.uriString }
+                        val stillTrashed = items.filterTo(linkedSetOf()) { it.id in trashedIds }
+                        if (stillTrashed.isNotEmpty()) {
+                            onAction(TrashAction.DeletePermanently(stillTrashed))
+                        }
                         selectionManager.exitSelectionMode()
-                        showDeleteConfirmation = false
+                        pendingDeletion = null
                     },
                 ) { Text(text = stringResource(R.string.delete)) }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    showDeleteConfirmation = false
-                }) { Text(text = stringResource(R.string.cancel)) }
+                TextButton(onClick = { pendingDeletion = null }) {
+                    Text(text = stringResource(R.string.cancel))
+                }
             },
-            content = { Text(text = stringResource(R.string.delete_items_info)) },
+            content = {
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.trash_delete_confirmation,
+                        items.size,
+                        items.size,
+                    ),
+                )
+            },
         )
     }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun TrashListActions(enabled: Boolean, onDeleteAll: () -> Unit, onSort: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(
+            horizontal = MediaPickerActionsHorizontalPadding,
+        ),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FilledTonalButton(
+            onClick = onDeleteAll,
+            enabled = enabled,
+            modifier = Modifier.tvFocusRing(),
+            shapes = ButtonDefaults.shapes(),
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = colors.secondaryContainer,
+                contentColor = colors.onSecondaryContainer,
+            ),
+            contentPadding = PaddingValues(horizontal = 14.dp),
+        ) {
+            Icon(
+                NextIcons.DeleteSweep,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.size(6.dp))
+            Text(text = stringResource(R.string.delete_all))
+        }
+        FilledTonalIconButton(
+            onClick = onSort,
+            modifier = Modifier.tvFocusRing().size(42.dp),
+        ) {
+            Icon(
+                NextIcons.Sort,
+                contentDescription = stringResource(R.string.sort_by),
+            )
+        }
+    }
+}
+
+@Composable
+private fun trashExpirationText(video: Video, nowSeconds: Long): String {
+    val expiry = video.expiresAtEpochSeconds ?: return stringResource(R.string.trash_expiry_unknown)
+    val totalSeconds = expiry - nowSeconds
+    if (totalSeconds <= 0) return stringResource(R.string.trash_expiry_due)
+    val days = ((totalSeconds - 1) / (24 * 60 * 60) + 1).coerceAtMost(
+        Int.MAX_VALUE.toLong(),
+    ).toInt()
+    return pluralStringResource(
+        R.plurals.trash_deletes_in_days,
+        days,
+        days,
+    )
+}
+
+private fun List<Video>.sortedForTrash(sort: Sort): List<Video> {
+    if (sort.by != Sort.By.DATE) return sortedWith(sort.videoComparator())
+    val byExpiry = compareBy<Video> { it.expiresAtEpochSeconds }
+    val byDateDeleted = if (sort.order ==
+        Sort.Order.ASCENDING
+    ) {
+        byExpiry
+    } else {
+        byExpiry.reversedCompat()
+    }
+    // MediaStore exposes expiration, which is calculated when a video is moved to Trash.
+    return sortedWith(compareBy<Video> { it.expiresAtEpochSeconds == null }.then(byDateDeleted))
 }
 
 @Composable

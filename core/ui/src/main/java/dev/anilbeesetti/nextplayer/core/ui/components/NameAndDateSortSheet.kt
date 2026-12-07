@@ -32,13 +32,37 @@ import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.ui.R
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NameAndDateSortSheet(
     sort: Sort,
     onSortByChange: (Sort.By) -> Unit,
     onOrderChange: (Sort.Order) -> Unit,
     onDismiss: () -> Unit,
+) {
+    SortSheet(
+        sort = sort,
+        sortOptions = listOf(
+            Sort.By.TITLE,
+            Sort.By.DATE,
+        ),
+        onSortByChange = onSortByChange,
+        onOrderChange = onOrderChange,
+        onDismiss = onDismiss,
+        titleLabel = R.string.name,
+        dateLabel = R.string.created_date,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SortSheet(
+    sort: Sort,
+    sortOptions: List<Sort.By>,
+    onSortByChange: (Sort.By) -> Unit,
+    onOrderChange: (Sort.Order) -> Unit,
+    onDismiss: () -> Unit,
+    titleLabel: Int = R.string.title,
+    dateLabel: Int = R.string.date,
 ) {
     val scope = rememberCoroutineScope()
     var isClosing by remember { mutableStateOf(false) }
@@ -76,10 +100,7 @@ fun NameAndDateSortSheet(
             )
             SortSettings(
                 sort = sort,
-                sortOptions = listOf(
-                    Sort.By.TITLE,
-                    Sort.By.DATE,
-                ),
+                sortOptions = sortOptions,
                 onOrderChange = { if (!isClosing) onOrderChange(it) },
                 onSortByChange = {
                     if (!isClosing) {
@@ -95,8 +116,8 @@ fun NameAndDateSortSheet(
                         }
                     }
                 },
-                titleLabel = R.string.name,
-                dateLabel = R.string.created_date,
+                titleLabel = titleLabel,
+                dateLabel = dateLabel,
             )
         }
     }

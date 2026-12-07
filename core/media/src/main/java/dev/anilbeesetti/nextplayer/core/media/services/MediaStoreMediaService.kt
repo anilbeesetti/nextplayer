@@ -207,19 +207,11 @@ class MediaStoreMediaService(
                 MediaStore.QUERY_ARG_MATCH_TRASHED,
                 MediaStore.MATCH_ONLY,
             )
-            putStringArray(
-                android.content.ContentResolver.QUERY_ARG_SORT_COLUMNS,
-                arrayOf(MediaStore.Video.Media.DATE_MODIFIED),
-            )
-            putInt(
-                android.content.ContentResolver.QUERY_ARG_SORT_DIRECTION,
-                android.content.ContentResolver.QUERY_SORT_DIRECTION_DESCENDING,
-            )
         }
         return queryVideoCursor {
             context.contentResolver.query(
                 VIDEO_COLLECTION_URI,
-                VIDEO_PROJECTION,
+                VIDEO_PROJECTION + MediaStore.MediaColumns.DATE_EXPIRES,
                 queryArgs,
                 null,
             )
@@ -331,6 +323,9 @@ class MediaStoreMediaService(
             size = getLong(sizeIndex),
             dateModified = getLong(dateModifiedIndex),
             dateAdded = getLong(dateAddedIndex),
+            expiresAtEpochSeconds = getColumnIndex(MediaStore.MediaColumns.DATE_EXPIRES)
+                .takeIf { it >= 0 && !isNull(it) }
+                ?.let { getLong(it).takeIf { seconds -> seconds > 0 } },
         ).withMissingMetadata()
     }
 

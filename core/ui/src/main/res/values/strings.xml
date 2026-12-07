@@ -207,6 +207,19 @@
     <string name="trash">Trash</string>
     <string name="move_to_trash">Move to trash</string>
     <string name="move_to_trash_info">Selected items will be moved to trash.</string>
+    <string name="delete_all">Delete all</string>
+    <string name="date_deleted">Date deleted</string>
+    <string name="trash_retention">Videos are usually deleted after %1$d days in Trash.</string>
+    <string name="trash_expiry_unknown">Deletion date unavailable</string>
+    <string name="trash_expiry_due">Ready for automatic deletion</string>
+    <plurals name="trash_deletes_in_days">
+        <item quantity="one">Deletes in %d day</item>
+        <item quantity="other">Deletes in %d days</item>
+    </plurals>
+    <plurals name="trash_delete_confirmation">
+        <item quantity="one">Permanently delete %d video? This action can’t be undone.</item>
+        <item quantity="other">Permanently delete %d videos? This action can’t be undone.</item>
+    </plurals>
     <string name="trash_empty_title">Trash is empty</string>
     <string name="trash_empty_description">Videos you move to trash will show up here. You can restore them or delete them permanently.</string>
     <string name="delete_file">The following file will be deleted permanently</string>

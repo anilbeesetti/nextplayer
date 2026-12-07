@@ -76,8 +76,9 @@ fun MediaView(
         selectionManager,
     ) {
         MediaDragSelection(
-            mediaHolder,
-            selectionManager,
+            items = mediaHolder.folders.map { it.toSelectedFolder() } +
+                mediaHolder.videos.map { it.toSelectedVideo() },
+            selection = selectionManager,
         )
     }
 
@@ -141,7 +142,11 @@ fun MediaView(
                 .padding(horizontal = contentHorizontalPadding)
                 .then(modifier)
                 .fillMaxSize()
-                .then(dragSelection.gestureModifier(lazyGridState))
+                .then(
+                    dragSelection.gestureModifier(lazyGridState) {
+                        lazyGridState.layoutInfo.afterContentPadding
+                    },
+                )
                 .restorableFocusGroup(
                     state = focusState,
                     ready =

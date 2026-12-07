@@ -5,6 +5,7 @@ import android.content.ContentValues
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
+import android.provider.MediaStore
 import dev.anilbeesetti.nextplayer.core.common.extensions.VIDEO_COLLECTION_URI
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -118,6 +119,29 @@ class MediaStoreMediaServiceTest {
     }
 
     @Test
+    fun `trashed video reads the provider expiration time in seconds`() = runBlocking {
+        val video = File(
+            context.cacheDir,
+            "trashed.mp4",
+        ).apply { writeText("video") }
+        try {
+            provider.video = video
+            provider.expiresAtEpochSeconds = 1_800_000_000L
+
+            assertEquals(
+                1_800_000_000L,
+                service.observeTrashVideos().first().single().expiresAtEpochSeconds,
+            )
+            assertEquals(
+                null,
+                service.fetchVideos().single().expiresAtEpochSeconds,
+            )
+        } finally {
+            video.delete()
+        }
+    }
+
+    @Test
     fun `other provider failures are preserved`() {
         for (failure in listOf(
             IllegalArgumentException("Invalid projection"),
@@ -141,6 +165,7 @@ class MediaStoreMediaServiceTest {
         var failure: RuntimeException? = null
         var video: File? = null
         var returnNull = false
+        var expiresAtEpochSeconds: Long? = null
 
         override fun onCreate(): Boolean = true
 
@@ -155,19 +180,19 @@ class MediaStoreMediaServiceTest {
             if (returnNull) return null
             return MatrixCursor(projection).apply {
                 video?.let {
-                    addRow(
-                        arrayOf<Any>(
-                            1L,
-                            it.path,
-                            it.name,
-                            100L,
-                            1080,
-                            1920,
-                            it.length(),
-                            1L,
-                            2L,
-                        ),
-                    )
+                    val row = newRow()
+                        .add(1L)
+                        .add(it.path)
+                        .add(it.name)
+                        .add(100L)
+                        .add(1080)
+                        .add(1920)
+                        .add(it.length())
+                        .add(1L)
+                        .add(2L)
+                    if (projection?.contains(MediaStore.MediaColumns.DATE_EXPIRES) == true) {
+                        row.add(expiresAtEpochSeconds)
+                    }
                 }
             }
         }
