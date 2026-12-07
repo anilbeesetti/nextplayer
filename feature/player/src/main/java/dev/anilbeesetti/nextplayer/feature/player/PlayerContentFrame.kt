@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -21,6 +22,7 @@ import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.SURFACE_TYPE_SURFACE_VIEW
 import androidx.media3.ui.compose.modifiers.resizeWithContentScale
 import androidx.media3.ui.compose.state.rememberPresentationState
+import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.feature.player.extensions.toContentScale
 import dev.anilbeesetti.nextplayer.feature.player.state.CuesState
 import dev.anilbeesetti.nextplayer.feature.player.state.PictureInPictureState
@@ -44,10 +46,17 @@ fun PlayerContentFrame(
     displayAspectRatio: Float? = null,
 ) {
     val presentationState = rememberPresentationState(player = player)
+    val isInPictureInPictureMode = pictureInPictureState.isInPictureInPictureMode
+    val videoContentScale = videoZoomAndContentScaleState.videoContentScale
+    val constrainOriginalSize = isInPictureInPictureMode &&
+        videoContentScale == VideoContentScale.HUNDRED_PERCENT
     val videoModifier = Modifier
         .resizeWithContentScale(
-            contentScale = videoZoomAndContentScaleState.videoContentScale
-                .toContentScale(),
+            contentScale = if (constrainOriginalSize) {
+                ContentScale.Inside
+            } else {
+                videoContentScale.toContentScale()
+            },
             sourceSizeDp = presentationState.videoSizeDp?.let { size ->
                 size.copy(
                     width = with(LocalDensity.current) {
@@ -102,7 +111,7 @@ fun PlayerContentFrame(
             bitmapModifier = videoModifier,
             cuesState = cuesState,
             positionState = subtitlePositionState,
-            isInPictureInPictureMode = pictureInPictureState.isInPictureInPictureMode,
+            isInPictureInPictureMode = isInPictureInPictureMode,
             configuration = subtitleConfiguration,
         )
 
