@@ -109,52 +109,34 @@ internal fun BottomBarStylePreference(
                             val floating = style == BottomBarStyle.FLOATING
                             Row(
                                 modifier = if (floating) {
-                                    Modifier.padding(bottom = 8.dp)
-                                } else {
                                     Modifier
-                                },
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Row(
-                                    modifier = if (floating) {
-                                        Modifier.background(
+                                        .padding(bottom = 8.dp)
+                                        .background(
                                             colors.surfaceContainerHigh,
                                             CircleShape,
                                         )
-                                    } else {
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .background(colors.surfaceContainerHigh)
-                                    }.height(20.dp).padding(horizontal = 8.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(
-                                        6.dp,
-                                        Alignment.CenterHorizontally,
-                                    ),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    repeat(4) { index ->
-                                        Box(
-                                            modifier = Modifier
-                                                .size(6.dp)
-                                                .background(
-                                                    color = if (index == 0) {
-                                                        colors.primary
-                                                    } else {
-                                                        colors.outline
-                                                    },
-                                                    shape = CircleShape,
-                                                ),
-                                        )
-                                    }
-                                }
-                                if (floating) {
+                                } else {
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .background(colors.surfaceContainerHigh)
+                                }.height(20.dp).padding(horizontal = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(
+                                    6.dp,
+                                    Alignment.CenterHorizontally,
+                                ),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                repeat(4) { index ->
                                     Box(
                                         modifier = Modifier
-                                            .size(20.dp)
+                                            .size(6.dp)
                                             .background(
-                                                colors.primaryContainer,
-                                                MaterialTheme.shapes.small,
+                                                color = if (index == 0) {
+                                                    colors.primary
+                                                } else {
+                                                    colors.outline
+                                                },
+                                                shape = CircleShape,
                                             ),
                                     )
                                 }
