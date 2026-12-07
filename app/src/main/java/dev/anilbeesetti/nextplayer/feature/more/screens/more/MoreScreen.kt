@@ -60,6 +60,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.more.components.HistoryEmptyState
+import dev.anilbeesetti.nextplayer.feature.more.components.moreListBottomPadding
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.VideoGridItem
 
 @Composable
@@ -122,9 +123,9 @@ internal fun MoreScreenContent(
                     .padding(horizontal = 8.dp)
                     .padding(
                         top = 8.dp,
-                        bottom =
-                            scaffoldPadding.calculateBottomPadding() +
-                                LocalNavigationBottomPadding.current + 96.dp,
+                        bottom = scaffoldPadding.moreListBottomPadding(
+                            LocalNavigationBottomPadding.current,
+                        ),
                     ),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {

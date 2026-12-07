@@ -46,6 +46,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.nextTopLevelAppBarTitleSty
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
+import dev.anilbeesetti.nextplayer.feature.more.components.moreListBottomPadding
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.CenterCircularProgressBar
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.VideoListItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.rememberSelectionManager
@@ -165,7 +166,11 @@ internal fun TrashScreenContent(
                             start = 8.dp,
                             top = 8.dp,
                             end = 8.dp,
-                            bottom = 8.dp + navigationBottomPadding,
+                            bottom = if (tabs == null) {
+                                8.dp + navigationBottomPadding
+                            } else {
+                                scaffoldPadding.moreListBottomPadding(navigationBottomPadding)
+                            },
                         ),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {

@@ -63,8 +63,10 @@ internal fun MoreTabs(selectedTab: MoreTab, showTrash: Boolean, onSelect: (MoreT
             .selectableGroup()
             .horizontalScroll(rememberScrollState())
             .padding(
-                horizontal = 17.dp,
-                vertical = 3.dp,
+                start = 17.dp,
+                top = 3.dp,
+                end = 17.dp,
+                bottom = 5.dp,
             ),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
