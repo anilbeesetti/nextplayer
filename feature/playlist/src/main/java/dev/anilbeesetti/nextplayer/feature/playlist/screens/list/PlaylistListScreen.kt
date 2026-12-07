@@ -68,6 +68,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.ListActionsWithSort
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NameAndDateSortSheet
+import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListViewportShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
@@ -76,7 +77,6 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistEditorScreen
-import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelListEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopLevelAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
@@ -192,7 +192,8 @@ internal fun PlaylistListScreenContent(
                 ) {
                     if (sortedPlaylists.isEmpty()) {
                         item {
-                            TopLevelListEmptyState(
+                            NextEmptyState(
+                                modifier = Modifier.fillParentMaxHeight(),
                                 icon = NextIcons.Playlist,
                                 title = stringResource(R.string.no_playlists_title),
                                 description = stringResource(R.string.no_playlists_description),

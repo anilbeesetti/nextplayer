@@ -21,8 +21,10 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -63,6 +65,7 @@ import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaQuickSettingsSheet
+import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
@@ -239,15 +242,13 @@ internal fun NetworkBrowseScreenContent(
                     val (folders, videos) = state.files.partition { it.isDirectory }
 
                     if (state.files.isEmpty()) {
-                        Box(
-                            Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.empty_folder),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        NextEmptyState(
+                            icon = NextIcons.Folder,
+                            title = stringResource(R.string.empty_folder),
+                            modifier = Modifier.fillMaxSize()
+                                .padding(bottom = scaffoldPadding.calculateBottomPadding())
+                                .verticalScroll(rememberScrollState()),
+                        )
                     } else {
                         LazyVerticalGrid(
                             columns = GridCells.Fixed(count = columns),

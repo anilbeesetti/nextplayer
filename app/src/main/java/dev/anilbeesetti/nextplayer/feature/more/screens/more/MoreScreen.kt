@@ -244,12 +244,6 @@ private fun HistorySection(
             preferences.isHistoryPaused || (history is DataState.Success && videos.isEmpty()) ->
                 HistoryEmptyState(
                     isHistoryOff = preferences.isHistoryPaused,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            shape = MaterialTheme.shapes.extraLarge,
-                        ),
                 )
 
             else -> {

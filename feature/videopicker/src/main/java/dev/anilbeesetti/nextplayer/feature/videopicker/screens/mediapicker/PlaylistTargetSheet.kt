@@ -58,9 +58,9 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSearchTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
-import dev.anilbeesetti.nextplayer.core.ui.components.PickerEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistEditorScreen
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
@@ -212,15 +212,18 @@ internal fun PlaylistTargetSheet(
             if (matchingPlaylists.isEmpty() && !state.isSaving) {
                 item {
                     if (playlists.isEmpty()) {
-                        PickerEmptyState(
+                        NextEmptyState(
+                            modifier = Modifier.fillParentMaxHeight(),
                             icon = NextIcons.Playlist,
                             title = stringResource(R.string.no_playlists_title),
                             description = stringResource(R.string.playlist_picker_empty_hint),
                         )
                     } else {
-                        PickerEmptyState(
+                        NextEmptyState(
+                            modifier = Modifier.fillParentMaxHeight(),
                             icon = NextIcons.Search,
                             title = stringResource(R.string.no_results_found),
+                            description = stringResource(R.string.no_results_hint),
                         )
                     }
                 }

@@ -198,7 +198,12 @@ internal fun HistoryScreenContent(
             if (state.preferences.isHistoryPaused) {
                 HistoryEmptyState(
                     isHistoryOff = true,
-                    modifier = Modifier.fillMaxSize().verticalScroll(state = rememberScrollState()),
+                    modifier = Modifier.fillMaxSize()
+                        .padding(
+                            bottom =
+                                scaffoldPadding.calculateBottomPadding() + navigationBottomPadding,
+                        )
+                        .verticalScroll(rememberScrollState()),
                 )
             } else {
                 when (val history = state.history) {
@@ -213,9 +218,13 @@ internal fun HistoryScreenContent(
                     is DataState.Success -> if (history.value.isEmpty()) {
                         HistoryEmptyState(
                             isHistoryOff = false,
-                            modifier = Modifier.fillMaxSize().verticalScroll(
-                                state = rememberScrollState(),
-                            ),
+                            modifier = Modifier.fillMaxSize()
+                                .padding(
+                                    bottom =
+                                        scaffoldPadding.calculateBottomPadding() +
+                                            navigationBottomPadding,
+                                )
+                                .verticalScroll(rememberScrollState()),
                         )
                     } else {
                         LazyColumn(

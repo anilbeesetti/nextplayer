@@ -42,9 +42,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSearchTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
-import dev.anilbeesetti.nextplayer.core.ui.components.PickerEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -138,9 +138,11 @@ internal fun SearchablePreferenceSheet(
         ) {
             if (matchingOptions.isEmpty()) {
                 item {
-                    PickerEmptyState(
+                    NextEmptyState(
+                        modifier = Modifier.fillParentMaxHeight(),
                         icon = NextIcons.Search,
                         title = stringResource(R.string.no_results_found),
+                        description = stringResource(R.string.no_results_hint),
                     )
                 }
             }

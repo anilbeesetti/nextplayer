@@ -40,10 +40,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.Shuffle
@@ -122,6 +124,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.CapturePlaylistShortcutArtwork
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListViewportShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
@@ -753,10 +756,15 @@ private fun PlaylistDetailContent(
                 PlaylistEmptyState(
                     playlistType = playlist.type,
                     isRemoving = isRemoving,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize()
+                        .padding(bottom = scaffoldPadding.calculateBottomPadding()),
                 )
             } else if (visibleItems.isEmpty()) {
-                PlaylistSearchEmptyState(Modifier.fillMaxSize())
+                PlaylistSearchEmptyState(
+                    Modifier.fillMaxSize().padding(
+                        bottom = scaffoldPadding.calculateBottomPadding(),
+                    ),
+                )
             } else {
                 val listPadding = if (isTv) 8.dp else 12.dp
                 val contentPadding = remember(
@@ -1262,61 +1270,28 @@ private fun PlaylistEmptyState(
     isRemoving: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier.padding(horizontal = 32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(
-            imageVector = NextIcons.Playlist,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(48.dp),
-        )
-        Spacer(Modifier.size(16.dp))
-        Text(
-            text = stringResource(R.string.empty_playlist_title),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.size(8.dp))
-        Text(
-            text = stringResource(
-                when {
-                    isRemoving -> R.string.playlist_save_removals_hint
-                    playlistType == PlaylistType.LOCAL -> R.string.empty_playlist_description
-                    else -> R.string.empty_m3u_playlist_description
-                },
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
+    NextEmptyState(
+        icon = NextIcons.Playlist,
+        title = stringResource(R.string.empty_playlist_title),
+        description = stringResource(
+            when {
+                isRemoving -> R.string.playlist_save_removals_hint
+                playlistType == PlaylistType.LOCAL -> R.string.empty_playlist_description
+                else -> R.string.empty_m3u_playlist_description
+            },
+        ),
+        modifier = modifier.verticalScroll(rememberScrollState()),
+    )
 }
 
 @Composable
 private fun PlaylistSearchEmptyState(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(horizontal = 32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(
-            imageVector = NextIcons.Search,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(48.dp),
-        )
-        Spacer(Modifier.size(16.dp))
-        Text(
-            text = stringResource(R.string.no_matching_videos),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
-    }
+    NextEmptyState(
+        icon = NextIcons.Search,
+        title = stringResource(R.string.no_matching_videos),
+        description = stringResource(R.string.no_results_hint),
+        modifier = modifier.verticalScroll(rememberScrollState()),
+    )
 }
 
 @Composable

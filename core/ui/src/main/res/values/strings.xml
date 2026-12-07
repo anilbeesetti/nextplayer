@@ -53,6 +53,7 @@
     <string name="menu">Menu</string>
     <string name="navigate_up">Navigate up</string>
     <string name="no_videos_found">No videos found</string>
+    <string name="no_videos_hint">Videos in this location will appear here.</string>
     <string name="open_settings">Open Settings</string>
     <string name="permission_info">The Next Player app needs \"%1$s\" permission to access and play media. Without it, media access and playback won\'t work. To use the app fully, grant the permission.</string>
     <string name="permission_not_granted">Permission Not Granted</string>
@@ -409,6 +410,8 @@
     <string name="turn_on_watch_history_confirmation">Start recording videos you watch in your watch history?</string>
     <string name="watch_history_turned_off">Watch history is turned off</string>
     <string name="no_watch_history">No watch history</string>
+    <string name="history_empty_hint">Videos you watch will appear here.</string>
+    <string name="history_paused_hint">Turn on watch history to save the videos you watch.</string>
     <string name="watch_history">Watch history</string>
     <string name="watch_history_desc">Keep a record of videos you watch</string>
     <string name="network_watch_history">Network watch history</string>
@@ -416,6 +419,7 @@
     <string name="clear_all">Clear all</string>
     <string name="clear_history_confirmation">Remove all watched videos from history?</string>
     <string name="no_results_found">No results found</string>
+    <string name="no_results_hint">Try a different search.</string>
     <string name="search_results">Search results</string>
     <string name="now_playing">Now playing</string>
     <string name="no_videos_in_queue">No videos in queue</string>

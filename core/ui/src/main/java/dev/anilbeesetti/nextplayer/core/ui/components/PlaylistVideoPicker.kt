@@ -20,7 +20,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -102,15 +104,20 @@ fun PlaylistVideoPicker(
             )
         }
         if (matches.isEmpty()) {
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(R.string.no_videos_found),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            NextEmptyState(
+                icon = if (query.isEmpty()) NextIcons.Video else NextIcons.Search,
+                title = stringResource(R.string.no_videos_found),
+                description = if (query.isEmpty()) {
+                    null
+                } else {
+                    stringResource(
+                        R.string.no_results_hint,
+                    )
+                },
+                modifier = Modifier.weight(1f)
+                    .padding(bottom = bottomContentPadding)
+                    .verticalScroll(rememberScrollState()),
+            )
         } else {
             LazyColumn(
                 modifier = Modifier.weight(1f),

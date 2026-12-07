@@ -45,8 +45,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.model.Sort
@@ -56,6 +54,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
+import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.SortSheet
@@ -248,7 +247,14 @@ internal fun TrashScreenContent(
                     )
 
                     is DataState.Success -> if (sortedVideos.isEmpty()) {
-                        TrashEmptyState()
+                        NextEmptyState(
+                            icon = NextIcons.Delete,
+                            title = stringResource(R.string.trash_empty_title),
+                            description = stringResource(R.string.trash_empty_description),
+                            modifier = Modifier.fillMaxSize()
+                                .padding(bottom = scaffoldPadding.calculateBottomPadding())
+                                .verticalScroll(rememberScrollState()),
+                        )
                     } else {
                         LazyColumn(
                             state = listState,
@@ -484,47 +490,4 @@ private fun List<Video>.sortedForTrash(sort: Sort): List<Video> {
     }
     // MediaStore exposes expiration, which is calculated when a video is moved to Trash.
     return sortedWith(compareBy<Video> { it.expiresAtEpochSeconds == null }.then(byDateDeleted))
-}
-
-@Composable
-private fun TrashEmptyState() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(state = rememberScrollState())
-            .padding(
-                horizontal = 24.dp,
-                vertical = 40.dp,
-            ),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier = Modifier
-                .clip(MaterialTheme.shapes.large)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(24.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = NextIcons.Delete,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(40.dp),
-            )
-        }
-        Spacer(modifier = Modifier.size(16.dp))
-        Text(
-            text = stringResource(R.string.trash_empty_title),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-        )
-        Spacer(modifier = Modifier.size(8.dp))
-        Text(
-            text = stringResource(R.string.trash_empty_description),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
 }
