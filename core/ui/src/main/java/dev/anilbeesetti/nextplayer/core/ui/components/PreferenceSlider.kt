@@ -1,14 +1,21 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -39,6 +46,12 @@ fun PreferenceSlider(
 ) {
     val span = valueRange.endInclusive - valueRange.start
     val keyStep = if (span <= 5f) 0.1f else 1f
+    val colors = ListItemDefaults.segmentedColors()
+    val iconColor = if (enabled) colors.leadingContentColor else colors.disabledLeadingContentColor
+    val descriptionColor =
+        if (enabled) colors.supportingContentColor else colors.disabledSupportingContentColor
+    val trailingColor =
+        if (enabled) colors.trailingContentColor else colors.disabledTrailingContentColor
 
     fun nudged(direction: Int): Float {
         val raw = (value + direction * keyStep).coerceIn(
@@ -79,22 +92,41 @@ fun PreferenceSlider(
         enabled = enabled,
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
-        leadingContent = icon?.let {
-            {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-        },
-        supportingContent = {
+        colors = colors,
+        content = {
             Column {
-                description?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    icon?.let {
+                        Icon(
+                            imageVector = it,
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
+                            tint = iconColor,
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = title,
+                            style = preferenceTitleStyle,
+                        )
+                        description?.let {
+                            Text(
+                                text = it,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = descriptionColor,
+                            )
+                        }
+                    }
+                    CompositionLocalProvider(LocalContentColor provides trailingColor) {
+                        ProvideTextStyle(
+                            value = MaterialTheme.typography.labelSmall,
+                            content = trailingContent,
+                        )
+                    }
                 }
                 Slider(
                     modifier = Modifier.fillMaxWidth(),
@@ -107,12 +139,5 @@ fun PreferenceSlider(
                 )
             }
         },
-        content = {
-            Text(
-                text = title,
-                style = preferenceTitleStyle,
-            )
-        },
-        trailingContent = trailingContent,
     )
 }
