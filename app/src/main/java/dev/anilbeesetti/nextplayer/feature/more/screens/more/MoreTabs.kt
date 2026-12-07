@@ -6,7 +6,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -15,6 +14,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -79,10 +79,6 @@ internal fun MoreTabs(selectedTab: MoreTab, showTrash: Boolean, onSelect: (MoreT
             }
             Box(
                 modifier = focusModifier
-                    .defaultMinSize(
-                        minWidth = 80.dp,
-                        minHeight = 48.dp,
-                    )
                     .tvFocusRing(
                         isTv = isTv,
                         color = if (selected) colors.onPrimary else colors.primary,
@@ -94,6 +90,7 @@ internal fun MoreTabs(selectedTab: MoreTab, showTrash: Boolean, onSelect: (MoreT
                         role = Role.Tab,
                         onClick = { onSelect(tab) },
                     )
+                    .minimumInteractiveComponentSize()
                     .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {
