@@ -353,8 +353,8 @@ private fun MediaPickerListActions(
                 spacing = 4.dp,
                 leadingButton = {
                     SplitButtonDefaults.TonalLeadingButton(
-                        onClick = { onResume?.invoke() },
-                        enabled = onResume != null,
+                        onClick = onShuffle,
+                        enabled = canShuffle,
                         modifier = focusModifier.tvFocusRing(
                             isTv = isTv,
                             shape = SplitButtonDefaults.leadingButtonShapesFor(
@@ -368,13 +368,13 @@ private fun MediaPickerListActions(
                         contentPadding = PaddingValues(horizontal = 14.dp),
                     ) {
                         Icon(
-                            imageVector = NextIcons.Play,
+                            imageVector = Icons.Rounded.Shuffle,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(Modifier.size(6.dp))
                         Text(
-                            text = stringResource(R.string.resume),
+                            text = stringResource(R.string.playlist_shuffle),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -382,8 +382,8 @@ private fun MediaPickerListActions(
                 },
                 trailingButton = {
                     SplitButtonDefaults.TrailingButton(
-                        onClick = onShuffle,
-                        enabled = canShuffle,
+                        onClick = { onResume?.invoke() },
+                        enabled = onResume != null,
                         modifier = focusModifier.tvFocusRing(
                             isTv = isTv,
                             shape = SplitButtonDefaults.trailingButtonShapesFor(
@@ -397,13 +397,13 @@ private fun MediaPickerListActions(
                         contentPadding = PaddingValues(horizontal = 14.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Shuffle,
+                            imageVector = NextIcons.Play,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(Modifier.size(6.dp))
                         Text(
-                            text = stringResource(R.string.playlist_shuffle),
+                            text = stringResource(R.string.resume),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

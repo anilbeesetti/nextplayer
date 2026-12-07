@@ -630,8 +630,8 @@ private fun VaultListActions(
                 enabled = canShuffle,
                 modifier = Modifier.tvFocusRing(isTv = isTv),
                 colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                 ),
                 contentPadding = PaddingValues(horizontal = 14.dp),
             ) {
