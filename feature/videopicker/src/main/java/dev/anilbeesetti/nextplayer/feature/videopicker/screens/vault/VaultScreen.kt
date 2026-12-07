@@ -138,19 +138,22 @@ internal fun VaultScreenContent(state: VaultUiState, onAction: (VaultAction) -> 
             onNavigateUp = { onAction(VaultAction.NavigateUp) },
         )
 
-        VaultStage.SET_PIN -> VaultPinContent(
-            prompt = VaultPinPrompt.SETUP,
-            pinErrorCount = state.setPinGeneration,
-            onSubmit = { onAction(VaultAction.SubmitNewPin(pin = it)) },
-            onNavigateUp = { onAction(VaultAction.NavigateUp) },
-        )
-
-        VaultStage.CONFIRM_PIN -> VaultPinContent(
-            prompt = VaultPinPrompt.CONFIRM,
-            pinErrorCount = state.pinErrorCount,
-            onSubmit = { onAction(VaultAction.SubmitPinConfirmation(pin = it)) },
-            onNavigateUp = { onAction(VaultAction.NavigateUp) },
-        )
+        VaultStage.SET_PIN, VaultStage.CONFIRM_PIN -> {
+            val isConfirmStep = state.stage == VaultStage.CONFIRM_PIN
+            VaultPinContent(
+                prompt = if (isConfirmStep) VaultPinPrompt.CONFIRM else VaultPinPrompt.SETUP,
+                pinErrorCount = if (isConfirmStep) state.pinErrorCount else state.setPinGeneration,
+                onSubmit = { pin ->
+                    val action = if (isConfirmStep) {
+                        VaultAction.SubmitPinConfirmation(pin)
+                    } else {
+                        VaultAction.SubmitNewPin(pin)
+                    }
+                    onAction(action)
+                },
+                onNavigateUp = { onAction(VaultAction.NavigateUp) },
+            )
+        }
 
         VaultStage.BIOMETRIC_SETUP -> VaultBiometricSetupDialog(
             onComplete = { onAction(VaultAction.CompleteBiometricSetup(enabled = it)) },
@@ -225,10 +228,17 @@ private fun PinEntryContent(
     pinErrorCount: Int,
     onSubmit: (String) -> Unit,
 ) {
-    // pin resets on every wrong attempt because pinErrorCount increments each time
-    var pin by rememberSaveable(pinErrorCount) { mutableStateOf(value = "") }
-    // showError is true whenever there has been at least one error, resets when pinErrorCount resets to 0
-    var showError by rememberSaveable(pinErrorCount) { mutableStateOf(value = pinErrorCount > 0) }
+    // Reset input when the setup step changes or a PIN attempt fails.
+    var pin by rememberSaveable(
+        prompt,
+        pinErrorCount,
+    ) { mutableStateOf(value = "") }
+    var showError by rememberSaveable(
+        prompt,
+        pinErrorCount,
+    ) {
+        mutableStateOf(value = pinErrorCount > 0)
+    }
 
     val onDigit: (Char) -> Unit = { digit ->
         if (pin.length < VAULT_PIN_LENGTH) {

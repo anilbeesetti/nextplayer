@@ -4,6 +4,8 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -64,6 +66,9 @@ import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.vault.VAULT_PIN_LENGTH
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.launch
 
 internal enum class VaultPinPrompt(@StringRes val title: Int, @StringRes val description: Int) {
     UNLOCK(
@@ -99,13 +104,14 @@ internal fun VaultPinPad(
     val errorMessage = stringResource(
         if (prompt == VaultPinPrompt.UNLOCK) R.string.incorrect_pin else R.string.pins_do_not_match,
     )
-    val header: @Composable (Modifier) -> Unit = { headerModifier ->
+    val header: @Composable (Modifier, Boolean) -> Unit = { headerModifier, compact ->
         Column(
             modifier = headerModifier,
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val colors = MaterialTheme.colorScheme
+            val typography = MaterialTheme.typography
             Surface(
                 shape = CircleShape,
                 color = colors.tertiaryContainer,
@@ -130,13 +136,17 @@ internal fun VaultPinPad(
                     text = stringResource(prompt.title),
                     alternate = alternatePrompt?.let { stringResource(it.title) },
                     color = colors.onSurface,
-                    style = MaterialTheme.typography.headlineMediumEmphasized,
+                    style = if (compact) {
+                        typography.headlineSmallEmphasized
+                    } else {
+                        typography.headlineLargeEmphasized
+                    },
                     modifier = Modifier.semantics { heading() },
                 )
                 VaultPinText(
                     text = stringResource(prompt.description),
                     alternate = alternatePrompt?.let { stringResource(it.description) },
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = if (compact) typography.bodyMedium else typography.bodyLarge,
                     color = colors.onSurfaceVariant,
                 )
             }
@@ -146,7 +156,7 @@ internal fun VaultPinPad(
             )
             VaultPinText(
                 text = errorMessage,
-                style = MaterialTheme.typography.bodySmall,
+                style = typography.labelLargeEmphasized,
                 color = colors.error,
                 visible = showError,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -193,7 +203,10 @@ internal fun VaultPinPad(
                 horizontalArrangement = Arrangement.spacedBy(36.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                header(Modifier.weight(1f))
+                header(
+                    Modifier.weight(1f),
+                    compact,
+                )
                 keypad(
                     Modifier.weight(1f),
                     compact,
@@ -205,7 +218,10 @@ internal fun VaultPinPad(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(36.dp),
             ) {
-                header(Modifier)
+                header(
+                    Modifier,
+                    false,
+                )
                 keypad(
                     Modifier,
                     false,
@@ -434,12 +450,31 @@ private fun PinKey(
 ) {
     val shapes = ButtonDefaults.shapes()
     val colors = MaterialTheme.colorScheme
+    val interactionSource = remember {
+        val source = MutableInteractionSource()
+        object : MutableInteractionSource by source {
+            override val interactions = channelFlow {
+                source.interactions.collect { interaction ->
+                    // A quick tap in scrollable content can emit Press and Release in the same frame.
+                    if (interaction is PressInteraction.Release) {
+                        launch {
+                            delay(100)
+                            send(interaction)
+                        }
+                    } else {
+                        send(interaction)
+                    }
+                }
+            }
+        }
+    }
     FilledTonalButton(
         onClick = onClick,
         modifier = modifier.aspectRatio(1.4f).tvFocusRing(
             isTv = isTv,
             shape = shapes.shape,
         ),
+        interactionSource = interactionSource,
         shapes = shapes,
         colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = colors.surfaceContainerHighest,
