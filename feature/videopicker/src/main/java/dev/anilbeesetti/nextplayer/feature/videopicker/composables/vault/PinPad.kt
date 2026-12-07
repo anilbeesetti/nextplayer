@@ -177,7 +177,7 @@ internal fun VaultPinPad(
     }
     BoxWithConstraints(
         modifier = modifier.fillMaxWidth(),
-        contentAlignment = Alignment.BottomCenter,
+        contentAlignment = Alignment.Center,
     ) {
         val sideBySide = maxWidth >= 560.dp || (maxWidth >= 400.dp && maxWidth > maxHeight)
         val compact = sideBySide && maxHeight < 400.dp
@@ -189,7 +189,7 @@ internal fun VaultPinPad(
             )
         if (sideBySide) {
             Row(
-                modifier = Modifier.align(Alignment.Center).then(contentModifier),
+                modifier = contentModifier,
                 horizontalArrangement = Arrangement.spacedBy(36.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -432,14 +432,15 @@ private fun PinKey(
     onClick: () -> Unit,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val shapes = ButtonDefaults.shapes()
     val colors = MaterialTheme.colorScheme
     FilledTonalButton(
         onClick = onClick,
         modifier = modifier.aspectRatio(1.4f).tvFocusRing(
             isTv = isTv,
-            shape = CircleShape,
+            shape = shapes.shape,
         ),
-        shape = CircleShape,
+        shapes = shapes,
         colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = colors.surfaceContainerHighest,
             contentColor = colors.onSurface,
