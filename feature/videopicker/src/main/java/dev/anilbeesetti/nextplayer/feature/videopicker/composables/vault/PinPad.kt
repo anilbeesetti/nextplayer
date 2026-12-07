@@ -159,7 +159,7 @@ internal fun VaultPinPad(
         if (maxWidth >= 560.dp) {
             Row(
                 modifier = contentModifier,
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                horizontalArrangement = Arrangement.spacedBy(36.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 header(Modifier.weight(1f))
@@ -169,7 +169,7 @@ internal fun VaultPinPad(
             Column(
                 modifier = contentModifier,
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(24.dp),
+                verticalArrangement = Arrangement.spacedBy(36.dp),
             ) {
                 header(Modifier)
                 keypad(Modifier)
@@ -308,7 +308,6 @@ private fun PinKeypad(
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.Backspace,
                     contentDescription = stringResource(R.string.vault_pin_backspace),
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
             }
         }
@@ -339,6 +338,7 @@ private fun PinKey(
     content: @Composable RowScope.() -> Unit,
 ) {
     val shapes = ButtonDefaults.shapes()
+    val colors = MaterialTheme.colorScheme
     FilledTonalButton(
         onClick = onClick,
         modifier = modifier.aspectRatio(1.4f).tvFocusRing(
@@ -346,6 +346,10 @@ private fun PinKey(
             shape = shapes.shape,
         ),
         shapes = shapes,
+        colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = colors.surfaceContainerHighest,
+            contentColor = colors.onSurface,
+        ),
         contentPadding = PaddingValues(0.dp),
         content = content,
     )
