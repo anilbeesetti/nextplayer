@@ -109,4 +109,5 @@
     <string name="no">Ne</string>
     <string name="scan">Preišči</string>
     <string name="media_library">Medijska knjižnica</string>
+    <string name="force_rescan_storage">Prisilno ponovno skeniranje pomnilnika</string>
 </resources>
