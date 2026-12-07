@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,7 +30,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,8 +54,8 @@ import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.model.reversedCompat
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
+import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
-import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.SortSheet
@@ -327,12 +327,33 @@ internal fun TrashScreenContent(
     }
 
     pendingDeletion?.let { items ->
-        NextDialog(
+        ExpressiveDialog(
+            title = stringResource(R.string.delete_permanently),
             onDismissRequest = { pendingDeletion = null },
-            title = { Text(text = stringResource(R.string.delete_permanently)) },
-            confirmButton = {
+        ) {
+            Text(
+                text = pluralStringResource(
+                    R.plurals.trash_delete_confirmation,
+                    items.size,
+                    items.size,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(
+                    space = 8.dp,
+                    alignment = Alignment.End,
+                ),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilledTonalButton(
+                    onClick = { pendingDeletion = null },
+                    modifier = Modifier.tvFocusRing(),
+                ) { Text(text = stringResource(R.string.cancel)) }
                 Button(
                     colors = destructiveButtonColors(),
+                    modifier = Modifier.tvFocusRing(),
                     onClick = {
                         val trashedIds = videos.mapTo(mutableSetOf()) { it.uriString }
                         val stillTrashed = items.filterTo(linkedSetOf()) { it.id in trashedIds }
@@ -343,22 +364,8 @@ internal fun TrashScreenContent(
                         pendingDeletion = null
                     },
                 ) { Text(text = stringResource(R.string.delete)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDeletion = null }) {
-                    Text(text = stringResource(R.string.cancel))
-                }
-            },
-            content = {
-                Text(
-                    text = pluralStringResource(
-                        R.plurals.trash_delete_confirmation,
-                        items.size,
-                        items.size,
-                    ),
-                )
-            },
-        )
+            }
+        }
     }
 }
 
