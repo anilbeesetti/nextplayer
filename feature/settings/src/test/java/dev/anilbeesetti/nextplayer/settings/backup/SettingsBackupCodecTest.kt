@@ -46,7 +46,9 @@ class SettingsBackupCodecTest {
                 "playerPreferences",
             ).jsonObject.getValue("autoplay").jsonPrimitive.boolean,
         )
-        assertTrue(root.getValue("playerPreferences").jsonObject.containsKey("subtitleTextSize"))
+        assertTrue(
+            root.getValue("playerPreferences").jsonObject.containsKey("subtitleScalePercent"),
+        )
         assertFalse(root.getValue("playerPreferences").jsonObject.containsKey("useSwipeControls"))
         assertFalse(root.containsKey("networkConnections"))
         assertFalse(root.containsKey("sshKeys"))
@@ -111,7 +113,7 @@ class SettingsBackupCodecTest {
         val restored = decode(
             """{
                 "applicationPreferences":{"newVideoThresholdDays":-1,"thumbnailFramePosition":2},
-                "playerPreferences":{"defaultPlaybackSpeed":100,"seekIncrement":0,"controllerAutoHideTimeout":-1,"subtitleTextSize":1000,"subtitleTextEncoding":"not-a-charset","autoPip":false}
+                "playerPreferences":{"defaultPlaybackSpeed":100,"seekIncrement":0,"controllerAutoHideTimeout":-1,"subtitleScalePercent":1000,"subtitleTextEncoding":"not-a-charset","autoPip":false}
             }""",
         )
 
