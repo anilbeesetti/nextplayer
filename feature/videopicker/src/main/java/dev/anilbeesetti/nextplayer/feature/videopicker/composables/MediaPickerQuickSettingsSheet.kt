@@ -27,9 +27,10 @@ import dev.anilbeesetti.nextplayer.core.model.MediaViewMode
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ConnectedSingleChoiceButtonGroup
-import dev.anilbeesetti.nextplayer.core.ui.components.MediaLayoutAndSortSettings
+import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsLayoutSection
 import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSheet
+import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSortSection
 import dev.anilbeesetti.nextplayer.core.ui.components.quickSettingsViewColors
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.videopicker.extensions.name
@@ -50,10 +51,19 @@ fun MediaPickerQuickSettingsSheet(
             onDismiss()
         },
     ) {
-        QuickSettingsSectionTitle(
-            text = stringResource(R.string.media_view_mode),
-            topPadding = 8.dp,
+        QuickSettingsSortSection(
+            sort = Sort(
+                preferences.sortBy,
+                preferences.sortOrder,
+            ),
+            onSortChange = {
+                preferences = preferences.copy(
+                    sortBy = it.by,
+                    sortOrder = it.order,
+                )
+            },
         )
+        QuickSettingsSectionTitle(text = stringResource(R.string.media_view_mode))
         ConnectedSingleChoiceButtonGroup(
             options = MediaViewMode.entries,
             selectedOption = preferences.mediaViewMode,
@@ -61,19 +71,9 @@ fun MediaPickerQuickSettingsSheet(
             label = { it.name() },
             colors = quickSettingsViewColors(),
         )
-        MediaLayoutAndSortSettings(
+        QuickSettingsLayoutSection(
             layoutMode = preferences.mediaLayoutMode,
-            sort = Sort(
-                preferences.sortBy,
-                preferences.sortOrder,
-            ),
             onLayoutModeChange = { preferences = preferences.copy(mediaLayoutMode = it) },
-            onSortChange = {
-                preferences = preferences.copy(
-                    sortBy = it.by,
-                    sortOrder = it.order,
-                )
-            },
         )
         QuickSettingsSectionTitle(text = stringResource(R.string.fields))
         FlowRow(

@@ -90,14 +90,15 @@ fun MediaQuickSettingsSheet(
             onDismiss()
         },
     ) {
-        MediaLayoutAndSortSettings(
-            layoutMode = selectedLayout,
+        QuickSettingsSortSection(
             sort = selectedSort,
-            onLayoutModeChange = { selectedLayout = it },
             onSortChange = { selectedSort = it },
             sortOptions = sortOptions,
             dateLabel = dateLabel,
-            layoutTitleTopPadding = 8.dp,
+        )
+        QuickSettingsLayoutSection(
+            layoutMode = selectedLayout,
+            onLayoutModeChange = { selectedLayout = it },
         )
     }
 }
@@ -150,92 +151,71 @@ fun QuickSettingsSheet(
                 .union(bottomSheetHorizontalInsets())
         },
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = stringResource(R.string.quick_settings),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = 16.dp)
-                    .semantics { heading() },
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(
-                        weight = 1f,
-                        fill = false,
-                    ),
-            ) {
-                CompositionLocalProvider(LocalBringIntoViewSpec provides sheetScrollSpec) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .verticalScroll(state = rememberScrollState())
-                            .padding(
-                                start = 24.dp,
-                                end = 24.dp,
-                                bottom = footerHeight,
-                            ),
+        Box(modifier = Modifier.fillMaxWidth()) {
+            CompositionLocalProvider(LocalBringIntoViewSpec provides sheetScrollSpec) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(state = rememberScrollState())
+                        .padding(
+                            start = 24.dp,
+                            end = 24.dp,
+                            bottom = footerHeight,
+                        ),
+                ) {
+                    CompositionLocalProvider(
+                        LocalBringIntoViewSpec provides platformScrollSpec,
                     ) {
-                        CompositionLocalProvider(
-                            LocalBringIntoViewSpec provides platformScrollSpec,
-                        ) {
-                            content()
-                        }
+                        content()
                     }
                 }
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .onSizeChanged { footerHeightPx = it.height }
-                        .background(
-                            brush = Brush.verticalGradient(
-                                0f to sheetColor.copy(alpha = 0f),
-                                0.22f to sheetColor.copy(alpha = 0.90f),
-                                1f to sheetColor,
-                            ),
-                        )
-                        .windowInsetsPadding(
-                            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
-                        )
-                        .padding(
-                            horizontal = 24.dp,
-                            vertical = 8.dp,
+            }
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .onSizeChanged { footerHeightPx = it.height }
+                    .background(
+                        brush = Brush.verticalGradient(
+                            0f to sheetColor.copy(alpha = 0f),
+                            0.22f to sheetColor.copy(alpha = 0.90f),
+                            1f to sheetColor,
                         ),
-                    horizontalArrangement = Arrangement.spacedBy(
-                        space = 8.dp,
-                        alignment = Alignment.End,
+                    )
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
+                    )
+                    .padding(
+                        horizontal = 24.dp,
+                        vertical = 8.dp,
                     ),
+                horizontalArrangement = Arrangement.spacedBy(
+                    space = 8.dp,
+                    alignment = Alignment.End,
+                ),
+            ) {
+                FilledTonalButton(
+                    onClick = onDismiss,
+                    shapes = actionShapes,
+                    modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
                 ) {
-                    FilledTonalButton(
-                        onClick = onDismiss,
-                        shapes = actionShapes,
-                        modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
-                    ) {
-                        Text(text = stringResource(R.string.cancel))
-                    }
-                    Button(
-                        onClick = onConfirm,
-                        shapes = actionShapes,
-                        modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
-                    ) {
-                        Text(text = stringResource(R.string.done))
-                    }
+                    Text(text = stringResource(R.string.cancel))
+                }
+                Button(
+                    onClick = onConfirm,
+                    shapes = actionShapes,
+                    modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
+                ) {
+                    Text(text = stringResource(R.string.done))
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun MediaLayoutAndSortSettings(
-    layoutMode: MediaLayoutMode,
+fun QuickSettingsSortSection(
     sort: Sort,
-    onLayoutModeChange: (MediaLayoutMode) -> Unit,
     onSortChange: (Sort) -> Unit,
     sortOptions: List<Sort.By> =
         listOf(
@@ -246,12 +226,26 @@ fun MediaLayoutAndSortSettings(
             Sort.By.PATH,
         ),
     dateLabel: Int = R.string.date,
-    layoutTitleTopPadding: Dp = 24.dp,
 ) {
     QuickSettingsSectionTitle(
-        text = stringResource(R.string.media_layout),
-        topPadding = layoutTitleTopPadding,
+        text = stringResource(R.string.sort_by),
+        topPadding = 8.dp,
     )
+    SortSettings(
+        sort = sort,
+        sortOptions = sortOptions,
+        onOrderChange = { onSortChange(sort.copy(order = it)) },
+        onSortByChange = { onSortChange(sort.copy(by = it)) },
+        dateLabel = dateLabel,
+    )
+}
+
+@Composable
+fun QuickSettingsLayoutSection(
+    layoutMode: MediaLayoutMode,
+    onLayoutModeChange: (MediaLayoutMode) -> Unit,
+) {
+    QuickSettingsSectionTitle(text = stringResource(R.string.media_layout))
     ConnectedSingleChoiceButtonGroup(
         options = MediaLayoutMode.entries,
         selectedOption = layoutMode,
@@ -266,14 +260,6 @@ fun MediaLayoutAndSortSettings(
                 },
             )
         },
-    )
-    QuickSettingsSectionTitle(text = stringResource(R.string.sort))
-    SortSettings(
-        sort = sort,
-        sortOptions = sortOptions,
-        onOrderChange = { onSortChange(sort.copy(order = it)) },
-        onSortByChange = { onSortChange(sort.copy(by = it)) },
-        dateLabel = dateLabel,
     )
 }
 
@@ -428,8 +414,8 @@ private fun <T> QuickSettingsChoiceList(
 fun QuickSettingsSectionTitle(text: String, topPadding: Dp = 24.dp) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
+        style = MaterialTheme.typography.headlineMedium,
+        fontWeight = FontWeight.Bold,
         modifier = Modifier
             .padding(
                 top = topPadding,
