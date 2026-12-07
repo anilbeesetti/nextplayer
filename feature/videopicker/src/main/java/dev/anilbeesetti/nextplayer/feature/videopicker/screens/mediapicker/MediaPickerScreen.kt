@@ -72,6 +72,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextListViewportShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.TextIconToggleButton
+import dev.anilbeesetti.nextplayer.core.ui.components.listScrollTopFade
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopLevelAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
@@ -261,7 +262,12 @@ internal fun MediaPickerScreenContent(
                                 NoVideosFound(contentPadding = updatedScaffoldPadding)
                             } else {
                                 MediaView(
-                                    modifier = Modifier.clip(NextListViewportShape),
+                                    modifier = Modifier
+                                        .clip(NextListViewportShape)
+                                        .listScrollTopFade(
+                                            state = lazyGridState,
+                                            backgroundColor = MaterialTheme.colorScheme.background,
+                                        ),
                                     recentlyPlayedVideo = state.recentlyPlayedVideo,
                                     recentlyPlayedFolder = state.recentlyPlayedFolder,
                                     mediaHolder = mediaHolder,

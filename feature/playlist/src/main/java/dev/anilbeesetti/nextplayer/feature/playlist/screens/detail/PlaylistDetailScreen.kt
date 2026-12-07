@@ -132,6 +132,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarHorizontalPad
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistOverviewArtworkSize
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistThumbnailImage
+import dev.anilbeesetti.nextplayer.core.ui.components.listScrollTopFade
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
@@ -773,6 +774,10 @@ private fun PlaylistDetailContent(
                         .fillMaxSize()
                         .padding(horizontal = listPadding)
                         .clip(NextListViewportShape)
+                        .listScrollTopFade(
+                            state = listState,
+                            backgroundColor = MaterialTheme.colorScheme.background,
+                        )
                         .tvListFocus(focusRequester = contentFocusRequester),
                     state = listState,
                     contentPadding = contentPadding,

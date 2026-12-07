@@ -70,6 +70,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelListEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
+import dev.anilbeesetti.nextplayer.core.ui.components.listScrollTopFade
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopLevelAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
@@ -166,7 +167,11 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
                     .weight(1f)
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp)
-                    .clip(NextListViewportShape),
+                    .clip(NextListViewportShape)
+                    .listScrollTopFade(
+                        state = connectionListState,
+                        backgroundColor = MaterialTheme.colorScheme.background,
+                    ),
                 contentPadding = PaddingValues(
                     top = 8.dp,
                     bottom = scaffoldPadding.calculateBottomPadding() + navigationBottomPadding,
