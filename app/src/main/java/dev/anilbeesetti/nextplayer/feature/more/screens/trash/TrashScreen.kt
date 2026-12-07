@@ -54,6 +54,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
+import dev.anilbeesetti.nextplayer.core.ui.components.NextListViewportShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.SortSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
@@ -255,11 +256,14 @@ internal fun TrashScreenContent(
                     } else {
                         LazyColumn(
                             state = listState,
-                            modifier = Modifier.fillMaxSize().then(
-                                dragSelection.gestureModifier(listState) {
-                                    listState.layoutInfo.afterContentPadding
-                                },
-                            ),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(NextListViewportShape)
+                                .then(
+                                    dragSelection.gestureModifier(listState) {
+                                        listState.layoutInfo.afterContentPadding
+                                    },
+                                ),
                             contentPadding = PaddingValues(
                                 start = 8.dp,
                                 top = 8.dp,
