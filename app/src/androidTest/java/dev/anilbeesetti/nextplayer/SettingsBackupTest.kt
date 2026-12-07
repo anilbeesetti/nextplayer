@@ -135,7 +135,7 @@ class SettingsBackupTest {
             }
             val root = JSONObject(runBlocking { backup.readSettings(uri) })
             assertFalse(root.getJSONObject("playerPreferences").getBoolean("autoplay"))
-            assertTrue(root.getJSONObject("playerPreferences").has("subtitleTextSize"))
+            assertTrue(root.getJSONObject("playerPreferences").has("subtitleScalePercent"))
             assertFalse(root.has("networkConnections"))
             assertFalse(root.has("sshKeys"))
         } finally {

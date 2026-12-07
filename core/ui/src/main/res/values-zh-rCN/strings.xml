@@ -197,6 +197,11 @@
     <string name="pip_settings">画中画模式</string>
     <string name="pip_settings_description">返回主屏幕时自动切换到迷你播放器</string>
     <string name="open_subtitle">打开本地字幕</string>
+    <string name="open_dual_subtitles">双语字幕（选择两个文件）</string>
+    <string name="open_dual_subtitles_description">选择两个字幕文件：先选的显示在上方，后选的显示在下方。播放时可直接拖动字幕调整位置。</string>
+    <string name="dual_subtitles_need_two_files">请选择两个字幕文件</string>
+    <string name="dual_subtitles_added">双语字幕已添加：%1$s</string>
+    <string name="dual_subtitles_failed">无法合并这两个字幕文件</string>
     <string name="no_subtitle_tracks_found">此视频的字幕不可用或不受支持</string>
     <string name="no_audio_tracks_found">此视频的音轨不可用或不受支持</string>
     <string name="rename_to">重命名为</string>

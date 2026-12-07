@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Typeface
-import android.util.TypedValue
 import android.view.View
 import android.view.accessibility.CaptioningManager
 import androidx.annotation.OptIn
@@ -35,6 +34,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.SubtitleView
 import dev.anilbeesetti.nextplayer.core.model.Font
+import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonBlackAlpha
 import dev.anilbeesetti.nextplayer.feature.player.extensions.toTypeface
 import dev.anilbeesetti.nextplayer.feature.player.state.CuesState
@@ -122,12 +122,7 @@ fun SubtitleView(
                         highlighted = false,
                     ),
                 )
-                if (!configuration.useSystemCaptionStyle) {
-                    setFixedTextSize(
-                        TypedValue.COMPLEX_UNIT_SP,
-                        configuration.textSize.toFloat(),
-                    )
-                }
+                setFractionalTextSize(subtitleTextFraction(configuration.scalePercent))
                 setApplyEmbeddedStyles(configuration.applyEmbeddedStyles)
                 addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
                     positionState.textBounds =
@@ -144,15 +139,11 @@ fun SubtitleView(
                 ),
             )
             subtitleView.setApplyEmbeddedStyles(configuration.applyEmbeddedStyles)
+            // The user's size always wins over sizes embedded in the subtitle file or the system
+            // caption style, otherwise ASS/SSA tracks ignore the slider and look unchanged.
+            subtitleView.setApplyEmbeddedFontSizes(false)
             subtitleView.setCues(displayedCues)
-            if (isInPictureInPictureMode) {
-                subtitleView.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION)
-            } else {
-                subtitleView.setFixedTextSize(
-                    TypedValue.COMPLEX_UNIT_SP,
-                    configuration.textSize.toFloat(),
-                )
-            }
+            subtitleView.setFractionalTextSize(subtitleTextFraction(configuration.scalePercent))
             subtitleView.doOnPreDraw {
                 positionState.textBounds =
                     if (shouldMeasureBounds) measureDrawnBounds(it) else null
@@ -211,6 +202,17 @@ internal fun measureDrawnBounds(view: View): Rect? {
     )
 }
 
+// The subtitle text height as a fraction of the player height at 100% scale. Media3 applies
+// fractional sizes relative to the view, so subtitles stay readable on large tablets instead of
+// shrinking to a fixed SP size.
+private const val BASE_TEXT_SIZE_FRACTION = 0.04f
+
+internal fun subtitleTextFraction(scalePercent: Int): Float =
+    BASE_TEXT_SIZE_FRACTION * scalePercent.coerceIn(
+        PlayerPreferences.MIN_SUBTITLE_SCALE_PERCENT,
+        PlayerPreferences.MAX_SUBTITLE_SCALE_PERCENT,
+    ) / 100f
+
 @OptIn(UnstableApi::class)
 private fun createCaptionStyle(
     context: Context,
@@ -253,7 +255,7 @@ data class SubtitleConfiguration(
     val useSystemCaptionStyle: Boolean,
     val showBackground: Boolean,
     val font: Font,
-    val textSize: Int,
+    val scalePercent: Int,
     val textBold: Boolean,
     val applyEmbeddedStyles: Boolean,
     val useMaterialYouControls: Boolean,

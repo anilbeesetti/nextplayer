@@ -257,7 +257,7 @@ internal class SettingsBackupCodec(private val subtitleEncodings: Set<String>) {
 
             "controllerAutoHideTimeout" -> number != null && number in 0.0..600.0
 
-            "subtitleTextSize" -> number != null && number in 10.0..60.0
+            "subtitleScalePercent" -> number != null && number in 50.0..300.0
 
             "newVideoThresholdDays" -> number != null && number in 0.0..30.0
 

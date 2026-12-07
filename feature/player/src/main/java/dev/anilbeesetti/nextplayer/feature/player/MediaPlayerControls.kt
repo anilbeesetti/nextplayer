@@ -278,7 +278,12 @@ internal fun MediaPlayerControls(
                     onAction(PlayerAction.SetAudioDecoderMode(mode = it))
                 },
                 onSelectSubtitleClick = { onAction(PlayerAction.SelectSubtitle) },
+                onSelectDualSubtitleClick = { onAction(PlayerAction.SelectDualSubtitle) },
                 onSelectAudioClick = { onAction(PlayerAction.SelectAudio) },
+                subtitleScalePercent = playerPreferences.subtitleScalePercent,
+                onSubtitleScaleChanged = {
+                    onAction(PlayerAction.SetSubtitleScalePercent(percent = it))
+                },
                 onSubtitleOptionEvent = {
                     onAction(PlayerAction.OnSubtitleOptionEvent(event = it))
                 },
