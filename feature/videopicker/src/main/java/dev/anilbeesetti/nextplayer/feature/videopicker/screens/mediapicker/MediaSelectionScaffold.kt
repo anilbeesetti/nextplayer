@@ -2,11 +2,18 @@ package dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.EaseInOut
+import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -48,16 +55,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -539,12 +551,50 @@ private fun DeleteConfirmationDialog(
         },
         onDismissRequest = onCancel,
     ) {
+        val descriptionAnimationMillis = 200
+        val descriptionOffset = with(LocalDensity.current) { 8.dp.roundToPx() }
+        val fadeSpec = tween<Float>(
+            durationMillis = descriptionAnimationMillis,
+            easing = EaseInOut,
+        )
         AnimatedContent(
             targetState = deletePermanently,
             modifier = Modifier.fillMaxWidth(),
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            transitionSpec = {
+                val direction = if (targetState) 1 else -1
+                val slideSpec = tween<IntOffset>(
+                    durationMillis = descriptionAnimationMillis,
+                    easing = EaseInOut,
+                )
+                val enter = fadeIn(fadeSpec) +
+                    slideInVertically(slideSpec) { direction * descriptionOffset }
+                val exit = fadeOut(fadeSpec) +
+                    slideOutVertically(slideSpec) { -direction * descriptionOffset }
+                (enter togetherWith exit).using(
+                    SizeTransform(clip = false) { _, _ ->
+                        tween(
+                            durationMillis = descriptionAnimationMillis,
+                            easing = EaseInOut,
+                        )
+                    },
+                )
+            },
             label = "Delete confirmation description",
         ) { isPermanent ->
+            val blur by transition.animateDp(
+                transitionSpec = {
+                    tween(
+                        durationMillis = descriptionAnimationMillis,
+                        easing = EaseInOut,
+                    )
+                },
+                label = "Description blur",
+            ) { state -> if (state == EnterExitState.Visible) 0.dp else 2.dp }
+            val descriptionModifier = if (isPermanent == deletePermanently) {
+                Modifier
+            } else {
+                Modifier.clearAndSetSemantics {}
+            }
             Text(
                 text = stringResource(
                     when {
@@ -554,6 +604,10 @@ private fun DeleteConfirmationDialog(
                     },
                 ),
                 style = MaterialTheme.typography.bodyMedium,
+                modifier = descriptionModifier.blur(
+                    radius = blur,
+                    edgeTreatment = BlurredEdgeTreatment.Unbounded,
+                ),
             )
         }
         if (trashSupported) {
