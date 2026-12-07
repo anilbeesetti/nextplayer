@@ -12,14 +12,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -27,6 +30,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +55,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,6 +73,7 @@ import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.CancelButton
+import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaInfoSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
@@ -514,90 +520,109 @@ private fun ProgressSection(label: String, fraction: Float?) {
 
 @Composable
 private fun DeleteConfirmationDialog(
-    modifier: Modifier = Modifier,
     selectionItems: Set<SelectionItem>,
     trashSupported: Boolean,
     onConfirm: (Boolean) -> Unit,
     onCancel: () -> Unit,
 ) {
-    val selectedVideos = selectionItems.filterIsInstance<SelectionItem.Video>()
-    val selectedFolders = selectionItems.filterIsInstance<SelectionItem.Folder>()
+    val videoCount = selectionItems.count { it is SelectionItem.Video }
+    val itemCount = selectionItems.size
     var permanently by rememberSaveable { mutableStateOf(value = false) }
+    val deletePermanently = permanently || !trashSupported
 
-    NextDialog(
-        onDismissRequest = onCancel,
-        title = {
-            Text(
-                text = when {
-                    selectedVideos.isEmpty() -> when (selectedFolders.size) {
-                        1 -> stringResource(R.string.delete_one_folder)
+    ExpressiveDialog(
+        title = when (videoCount) {
+            0 -> if (itemCount == 1) {
+                stringResource(R.string.delete_one_folder)
+            } else {
+                stringResource(
+                    R.string.delete_folders,
+                    itemCount,
+                )
+            }
 
-                        else -> stringResource(
-                            R.string.delete_folders,
-                            selectedFolders.size,
-                        )
-                    }
+            itemCount -> if (itemCount == 1) {
+                stringResource(R.string.delete_one_video)
+            } else {
+                stringResource(
+                    R.string.delete_videos,
+                    itemCount,
+                )
+            }
 
-                    selectedFolders.isEmpty() -> when (selectedVideos.size) {
-                        1 -> stringResource(R.string.delete_one_video)
-
-                        else -> stringResource(
-                            R.string.delete_videos,
-                            selectedVideos.size,
-                        )
-                    }
-
-                    else -> stringResource(
-                        R.string.delete_items,
-                        selectedFolders.size + selectedVideos.size,
-                    )
-                },
-                modifier = Modifier.fillMaxWidth(),
+            else -> stringResource(
+                R.string.delete_items,
+                itemCount,
             )
         },
-        confirmButton = {
+        onDismissRequest = onCancel,
+    ) {
+        Text(
+            text = stringResource(
+                when {
+                    !deletePermanently -> R.string.move_to_trash_info
+                    itemCount == 1 -> R.string.delete_item_info
+                    else -> R.string.delete_items_info
+                },
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        if (trashSupported) {
+            val shape = MaterialTheme.shapes.large
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .tvFocusRing(shape = shape)
+                    .clip(shape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .toggleable(
+                        value = permanently,
+                        role = Role.Checkbox,
+                        onValueChange = { permanently = it },
+                    )
+                    .padding(
+                        horizontal = 12.dp,
+                        vertical = 8.dp,
+                    ),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(
+                    checked = permanently,
+                    onCheckedChange = null,
+                )
+                Text(
+                    text = stringResource(R.string.delete_permanently),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(
+                8.dp,
+                Alignment.End,
+            ),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FilledTonalButton(
+                onClick = onCancel,
+                modifier = Modifier.tvFocusRing(),
+            ) { Text(text = stringResource(R.string.cancel)) }
             Button(
+                onClick = { onConfirm(deletePermanently) },
                 colors = destructiveButtonColors(),
-                onClick = { onConfirm(permanently || !trashSupported) },
-                modifier = modifier,
+                modifier = Modifier.tvFocusRing(),
             ) {
                 Text(
                     text = stringResource(
-                        id = if (permanently || !trashSupported) {
-                            R.string.delete
-                        } else {
-                            R.string.move_to_trash
-                        },
+                        if (deletePermanently) R.string.delete else R.string.move_to_trash,
                     ),
                 )
             }
-        },
-        dismissButton = { CancelButton(onClick = onCancel) },
-        modifier = modifier,
-        content = {
-            Text(
-                text = if (permanently || !trashSupported) {
-                    if ((selectedFolders.size + selectedVideos.size) == 1) {
-                        stringResource(R.string.delete_item_info)
-                    } else {
-                        stringResource(R.string.delete_items_info)
-                    }
-                } else {
-                    stringResource(R.string.move_to_trash_info)
-                },
-                style = MaterialTheme.typography.titleSmall,
-            )
-            if (trashSupported) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(
-                        checked = permanently,
-                        onCheckedChange = { permanently = it },
-                    )
-                    Text(text = stringResource(R.string.delete_permanently))
-                }
-            }
-        },
-    )
+        }
+    }
 }
 
 @Composable
