@@ -21,10 +21,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -246,8 +244,7 @@ internal fun NetworkBrowseScreenContent(
                             icon = NextIcons.Folder,
                             title = stringResource(R.string.empty_folder),
                             modifier = Modifier.fillMaxSize()
-                                .padding(bottom = scaffoldPadding.calculateBottomPadding())
-                                .verticalScroll(rememberScrollState()),
+                                .padding(bottom = scaffoldPadding.calculateBottomPadding()),
                         )
                     } else {
                         LazyVerticalGrid(

@@ -21,9 +21,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -716,8 +714,7 @@ private fun VaultEmptyState(contentPadding: PaddingValues) {
         title = stringResource(R.string.vault_empty_title),
         description = stringResource(R.string.vault_empty_description),
         modifier = Modifier.fillMaxSize()
-            .padding(contentPadding)
-            .verticalScroll(rememberScrollState()),
+            .padding(contentPadding),
     )
 }
 

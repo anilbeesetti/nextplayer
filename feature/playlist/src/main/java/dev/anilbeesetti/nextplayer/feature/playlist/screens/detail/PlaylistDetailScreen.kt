@@ -40,12 +40,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.Shuffle
@@ -1280,7 +1278,7 @@ private fun PlaylistEmptyState(
                 else -> R.string.empty_m3u_playlist_description
             },
         ),
-        modifier = modifier.verticalScroll(rememberScrollState()),
+        modifier = modifier,
     )
 }
 
@@ -1290,7 +1288,7 @@ private fun PlaylistSearchEmptyState(modifier: Modifier = Modifier) {
         icon = NextIcons.Search,
         title = stringResource(R.string.no_matching_videos),
         description = stringResource(R.string.no_results_hint),
-        modifier = modifier.verticalScroll(rememberScrollState()),
+        modifier = modifier,
     )
 }
 

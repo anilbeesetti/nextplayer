@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -39,7 +37,6 @@ fun NoVideosFound(contentPadding: PaddingValues) {
         title = stringResource(R.string.no_videos_found),
         description = stringResource(R.string.no_videos_hint),
         modifier = Modifier.fillMaxSize()
-            .padding(contentPadding)
-            .verticalScroll(rememberScrollState()),
+            .padding(contentPadding),
     )
 }

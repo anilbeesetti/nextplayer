@@ -115,8 +115,8 @@ fun PlaylistVideoPicker(
                     )
                 },
                 modifier = Modifier.weight(1f)
-                    .padding(bottom = bottomContentPadding)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = bottomContentPadding),
             )
         } else {
             LazyColumn(

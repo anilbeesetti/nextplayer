@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -252,8 +250,7 @@ internal fun TrashScreenContent(
                             title = stringResource(R.string.trash_empty_title),
                             description = stringResource(R.string.trash_empty_description),
                             modifier = Modifier.fillMaxSize()
-                                .padding(bottom = scaffoldPadding.calculateBottomPadding())
-                                .verticalScroll(rememberScrollState()),
+                                .padding(bottom = scaffoldPadding.calculateBottomPadding()),
                         )
                     } else {
                         LazyColumn(
