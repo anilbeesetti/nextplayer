@@ -130,7 +130,7 @@ class MediaPickerViewModel(
                 action.to,
             )
 
-            is MediaPickerAction.UpdateMenu -> updateMenu(action.preferences)
+            is MediaPickerAction.UpdateMenu -> updateMenu(action.transform)
 
             is MediaPickerAction.OnPermissionAccepted -> startMediaCollection()
 
@@ -531,8 +531,10 @@ class MediaPickerViewModel(
         }
     }
 
-    private fun updateMenu(preferences: ApplicationPreferences) {
-        viewModelScope.launch { preferencesRepository.updateApplicationPreferences { preferences } }
+    private fun updateMenu(transform: (ApplicationPreferences) -> ApplicationPreferences) {
+        viewModelScope.launch {
+            preferencesRepository.updateApplicationPreferences { transform(it) }
+        }
     }
 
     private fun requestHideSelectedItems(selectedItems: Set<SelectionItem>) {
@@ -673,7 +675,8 @@ sealed interface MediaPickerAction {
     data object Refresh : MediaPickerAction
     data object Shuffle : MediaPickerAction
     data class RenameVideo(val uri: Uri, val to: String) : MediaPickerAction
-    data class UpdateMenu(val preferences: ApplicationPreferences) : MediaPickerAction
+    data class UpdateMenu(val transform: (ApplicationPreferences) -> ApplicationPreferences) :
+        MediaPickerAction
     data object OnPermissionAccepted : MediaPickerAction
     data class PlaySelectedItems(val selectionItems: Set<SelectionItem>) : MediaPickerAction
     data class DeleteSelectedItems(

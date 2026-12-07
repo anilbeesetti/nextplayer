@@ -30,55 +30,47 @@ class NetworkBrowseScreenTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun `done applies layout and supported sort options together`() {
+    fun `quick settings apply changes and close after selecting a supported sort field`() {
         val actions = showScreen()
         composeRule.onNodeWithContentDescription(label = "Quick Settings").performClick()
         composeRule.onNodeWithText(text = "Duration").assertDoesNotExist()
         composeRule.onNodeWithText(text = "Location").assertDoesNotExist()
-        composeRule.onNodeWithText(text = "Grid").performClick()
-        composeRule.onNodeWithText(text = "Size")
+        composeRule.onNodeWithText(text = "Done").assertDoesNotExist()
+        composeRule.onNodeWithText(text = "Cancel").assertDoesNotExist()
+        composeRule.onNodeWithText(text = "Grid")
             .performScrollTo()
             .performClick()
             .assertIsSelected()
         composeRule.onNodeWithText(text = "Ascending").performScrollTo().performClick()
         composeRule.onNodeWithText(text = "Descending").assertIsDisplayed()
-        composeRule.onNodeWithText(text = "Size").assertIsSelected()
-        assertTrue(actions.isEmpty())
-        composeRule.onNodeWithText(text = "Done").performClick()
+        assertEquals(
+            2,
+            actions.size,
+        )
+
+        composeRule.onNodeWithText(text = "Size").performScrollTo().performClick()
+        composeRule.onNodeWithText(text = "Sort by").assertDoesNotExist()
         assertEquals(
             listOf(
                 NetworkBrowseAction.UpdateQuickSettings(
                     MediaLayoutMode.GRID,
                     sort = Sort(
-                        Sort.By.SIZE,
+                        Sort.By.TITLE,
+                        Sort.Order.ASCENDING,
+                    ),
+                ),
+                NetworkBrowseAction.UpdateQuickSettings(
+                    MediaLayoutMode.GRID,
+                    sort = Sort(
+                        Sort.By.TITLE,
                         Sort.Order.DESCENDING,
                     ),
                 ),
-            ),
-            actions,
-        )
-    }
-
-    @Test
-    fun `cancel discards pending layout and sort changes`() {
-        val actions = showScreen()
-        composeRule.onNodeWithContentDescription(label = "Quick Settings").performClick()
-        composeRule.onNodeWithText(text = "Grid").performClick()
-        composeRule.onNodeWithText(text = "Date")
-            .performScrollTo()
-            .performClick()
-            .assertIsSelected()
-        composeRule.onNodeWithText(text = "Cancel").performClick()
-        assertTrue(actions.isEmpty())
-        composeRule.onNodeWithContentDescription(label = "Quick Settings").performClick()
-        composeRule.onNodeWithText(text = "Done").performClick()
-        assertEquals(
-            listOf(
                 NetworkBrowseAction.UpdateQuickSettings(
-                    MediaLayoutMode.LIST,
+                    MediaLayoutMode.GRID,
                     sort = Sort(
-                        Sort.By.TITLE,
-                        Sort.Order.ASCENDING,
+                        Sort.By.SIZE,
+                        Sort.Order.DESCENDING,
                     ),
                 ),
             ),

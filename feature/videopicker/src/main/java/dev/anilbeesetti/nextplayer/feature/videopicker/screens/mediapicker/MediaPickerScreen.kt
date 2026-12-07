@@ -309,7 +309,7 @@ internal fun MediaPickerScreenContent(
         MediaPickerQuickSettingsSheet(
             applicationPreferences = state.preferences,
             onDismiss = { showQuickSettings = false },
-            updatePreferences = { onAction(MediaPickerAction.UpdateMenu(preferences = it)) },
+            updatePreferences = { onAction(MediaPickerAction.UpdateMenu(transform = it)) },
         )
     }
 }

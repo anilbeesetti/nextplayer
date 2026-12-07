@@ -343,7 +343,7 @@ internal fun NetworkBrowseScreenContent(
                 Sort.By.SIZE,
             ),
             onDismiss = { showQuickSettings = false },
-            onConfirm = { layout, sort ->
+            onChange = { layout, sort ->
                 onAction(
                     NetworkBrowseAction.UpdateQuickSettings(
                         layoutMode = layout,

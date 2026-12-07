@@ -1,14 +1,10 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.BringIntoViewSpec
-import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,12 +18,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -42,19 +37,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -67,6 +58,7 @@ import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import kotlinx.coroutines.launch
 
 @Composable
 fun MediaQuickSettingsSheet(
@@ -74,45 +66,54 @@ fun MediaQuickSettingsSheet(
     sort: Sort,
     sortOptions: List<Sort.By>,
     onDismiss: () -> Unit,
-    onConfirm: (MediaLayoutMode, Sort) -> Unit,
+    onChange: (MediaLayoutMode, Sort) -> Unit,
     dateLabel: Int = R.string.date,
 ) {
     var selectedLayout by remember { mutableStateOf(value = layoutMode) }
     var selectedSort by remember { mutableStateOf(value = sort) }
 
-    QuickSettingsSheet(
-        onDismiss = onDismiss,
-        onConfirm = {
-            onConfirm(
-                selectedLayout,
-                selectedSort,
-            )
-            onDismiss()
-        },
-    ) {
+    QuickSettingsSheet(onDismiss = onDismiss) { closeSheet ->
         QuickSettingsSortSection(
             sort = selectedSort,
-            onSortChange = { selectedSort = it },
+            onOrderChange = {
+                selectedSort = selectedSort.copy(order = it)
+                onChange(
+                    selectedLayout,
+                    selectedSort,
+                )
+            },
+            onSortByChange = {
+                selectedSort = selectedSort.copy(by = it)
+                onChange(
+                    selectedLayout,
+                    selectedSort,
+                )
+                closeSheet()
+            },
             sortOptions = sortOptions,
             dateLabel = dateLabel,
         )
         QuickSettingsLayoutSection(
             layoutMode = selectedLayout,
-            onLayoutModeChange = { selectedLayout = it },
+            onLayoutModeChange = {
+                selectedLayout = it
+                onChange(
+                    selectedLayout,
+                    selectedSort,
+                )
+            },
         )
     }
 }
 
-@OptIn(
-    ExperimentalFoundationApi::class,
-    ExperimentalMaterial3Api::class,
-)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuickSettingsSheet(
     onDismiss: () -> Unit,
-    onConfirm: () -> Unit,
-    content: @Composable ColumnScope.() -> Unit,
+    content: @Composable (closeSheet: () -> Unit) -> Unit,
 ) {
+    val scope = rememberCoroutineScope()
+    var isClosing by remember { mutableStateOf(false) }
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(
@@ -120,95 +121,41 @@ fun QuickSettingsSheet(
             SheetValue.Expanded,
         ),
     )
-    val sheetColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    var footerHeightPx by remember { mutableIntStateOf(0) }
-    val footerHeight = with(LocalDensity.current) { footerHeightPx.toDp() }
-    val platformScrollSpec = LocalBringIntoViewSpec.current
-    val sheetScrollSpec = remember(
-        platformScrollSpec,
-        footerHeightPx,
-    ) {
-        object : BringIntoViewSpec {
-            override fun calculateScrollDistance(
-                offset: Float,
-                size: Float,
-                containerSize: Float,
-            ): Float = platformScrollSpec.calculateScrollDistance(
-                offset = offset,
-                size = size,
-                containerSize = (containerSize - footerHeightPx).coerceAtLeast(size),
-            )
-        }
-    }
-    val actionShapes = ButtonDefaults.shapes()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = Modifier.statusBarsPadding(),
         sheetState = sheetState,
-        containerColor = sheetColor,
+        sheetGesturesEnabled = !isClosing,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentWindowInsets = {
             WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
                 .union(bottomSheetHorizontalInsets())
         },
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            CompositionLocalProvider(LocalBringIntoViewSpec provides sheetScrollSpec) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(state = rememberScrollState())
-                        .padding(
-                            start = 24.dp,
-                            end = 24.dp,
-                            bottom = footerHeight,
-                        ),
-                ) {
-                    CompositionLocalProvider(
-                        LocalBringIntoViewSpec provides platformScrollSpec,
-                    ) {
-                        content()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    start = 24.dp,
+                    end = 24.dp,
+                    bottom = 16.dp,
+                ),
+        ) {
+            content {
+                if (!isClosing) {
+                    isClosing = true
+                    scope.launch {
+                        try {
+                            sheetState.hide()
+                            if (!sheetState.isVisible) onDismiss()
+                        } finally {
+                            isClosing = false
+                        }
                     }
                 }
             }
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .onSizeChanged { footerHeightPx = it.height }
-                    .background(
-                        brush = Brush.verticalGradient(
-                            0f to sheetColor.copy(alpha = 0f),
-                            0.22f to sheetColor.copy(alpha = 0.90f),
-                            1f to sheetColor,
-                        ),
-                    )
-                    .windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
-                    )
-                    .padding(
-                        horizontal = 24.dp,
-                        vertical = 8.dp,
-                    ),
-                horizontalArrangement = Arrangement.spacedBy(
-                    space = 8.dp,
-                    alignment = Alignment.End,
-                ),
-            ) {
-                FilledTonalButton(
-                    onClick = onDismiss,
-                    shapes = actionShapes,
-                    modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
-                ) {
-                    Text(text = stringResource(R.string.cancel))
-                }
-                Button(
-                    onClick = onConfirm,
-                    shapes = actionShapes,
-                    modifier = Modifier.tvFocusRing(shape = actionShapes.shape),
-                ) {
-                    Text(text = stringResource(R.string.done))
-                }
-            }
+            Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.safeDrawing))
         }
     }
 }
@@ -216,7 +163,8 @@ fun QuickSettingsSheet(
 @Composable
 fun QuickSettingsSortSection(
     sort: Sort,
-    onSortChange: (Sort) -> Unit,
+    onOrderChange: (Sort.Order) -> Unit,
+    onSortByChange: (Sort.By) -> Unit,
     sortOptions: List<Sort.By> =
         listOf(
             Sort.By.TITLE,
@@ -234,8 +182,8 @@ fun QuickSettingsSortSection(
     SortSettings(
         sort = sort,
         sortOptions = sortOptions,
-        onOrderChange = { onSortChange(sort.copy(order = it)) },
-        onSortByChange = { onSortChange(sort.copy(by = it)) },
+        onOrderChange = onOrderChange,
+        onSortByChange = onSortByChange,
         dateLabel = dateLabel,
     )
 }

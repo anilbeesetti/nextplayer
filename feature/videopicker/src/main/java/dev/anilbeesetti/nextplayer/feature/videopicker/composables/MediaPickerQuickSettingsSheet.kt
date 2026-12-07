@@ -40,40 +40,38 @@ import dev.anilbeesetti.nextplayer.feature.videopicker.extensions.name
 fun MediaPickerQuickSettingsSheet(
     applicationPreferences: ApplicationPreferences,
     onDismiss: () -> Unit,
-    updatePreferences: (ApplicationPreferences) -> Unit,
+    updatePreferences: ((ApplicationPreferences) -> ApplicationPreferences) -> Unit,
 ) {
     var preferences by remember { mutableStateOf(value = applicationPreferences) }
 
-    QuickSettingsSheet(
-        onDismiss = onDismiss,
-        onConfirm = {
-            updatePreferences(preferences)
-            onDismiss()
-        },
-    ) {
+    fun applyChange(change: (ApplicationPreferences) -> ApplicationPreferences) {
+        preferences = change(preferences)
+        updatePreferences(change)
+    }
+
+    QuickSettingsSheet(onDismiss = onDismiss) { closeSheet ->
         QuickSettingsSortSection(
             sort = Sort(
                 preferences.sortBy,
                 preferences.sortOrder,
             ),
-            onSortChange = {
-                preferences = preferences.copy(
-                    sortBy = it.by,
-                    sortOrder = it.order,
-                )
+            onOrderChange = { order -> applyChange { it.copy(sortOrder = order) } },
+            onSortByChange = { sortBy ->
+                applyChange { it.copy(sortBy = sortBy) }
+                closeSheet()
             },
         )
         QuickSettingsSectionTitle(text = stringResource(R.string.media_view_mode))
         ConnectedSingleChoiceButtonGroup(
             options = MediaViewMode.entries,
             selectedOption = preferences.mediaViewMode,
-            onSelect = { preferences = preferences.copy(mediaViewMode = it) },
+            onSelect = { mode -> applyChange { it.copy(mediaViewMode = mode) } },
             label = { it.name() },
             colors = quickSettingsViewColors(),
         )
         QuickSettingsLayoutSection(
             layoutMode = preferences.mediaLayoutMode,
-            onLayoutModeChange = { preferences = preferences.copy(mediaLayoutMode = it) },
+            onLayoutModeChange = { mode -> applyChange { it.copy(mediaLayoutMode = mode) } },
         )
         QuickSettingsSectionTitle(text = stringResource(R.string.fields))
         FlowRow(
@@ -86,69 +84,56 @@ fun MediaPickerQuickSettingsSheet(
                 label = stringResource(id = R.string.duration),
                 selected = preferences.showDurationField,
                 onClick = {
-                    preferences =
-                        preferences.copy(showDurationField = !preferences.showDurationField)
+                    applyChange { it.copy(showDurationField = !it.showDurationField) }
                 },
             )
             FieldChip(
                 label = stringResource(id = R.string.folder_duration),
                 selected = preferences.showFolderDurationField,
                 onClick = {
-                    preferences = preferences.copy(
-                        showFolderDurationField = !preferences.showFolderDurationField,
-                    )
+                    applyChange { it.copy(showFolderDurationField = !it.showFolderDurationField) }
                 },
             )
             FieldChip(
                 label = stringResource(id = R.string.extension),
                 selected = preferences.showExtensionField,
                 onClick = {
-                    preferences = preferences.copy(
-                        showExtensionField = !preferences.showExtensionField,
-                    )
+                    applyChange { it.copy(showExtensionField = !it.showExtensionField) }
                 },
             )
             FieldChip(
                 label = stringResource(id = R.string.path),
                 selected = preferences.showPathField,
                 onClick = {
-                    preferences =
-                        preferences.copy(showPathField = !preferences.showPathField)
+                    applyChange { it.copy(showPathField = !it.showPathField) }
                 },
             )
             FieldChip(
                 label = stringResource(id = R.string.played_progress),
                 selected = preferences.showPlayedProgress,
                 onClick = {
-                    preferences = preferences.copy(
-                        showPlayedProgress = !preferences.showPlayedProgress,
-                    )
+                    applyChange { it.copy(showPlayedProgress = !it.showPlayedProgress) }
                 },
             )
             FieldChip(
                 label = stringResource(id = R.string.resolution),
                 selected = preferences.showResolutionField,
                 onClick = {
-                    preferences = preferences.copy(
-                        showResolutionField = !preferences.showResolutionField,
-                    )
+                    applyChange { it.copy(showResolutionField = !it.showResolutionField) }
                 },
             )
             FieldChip(
                 label = stringResource(id = R.string.size),
                 selected = preferences.showSizeField,
                 onClick = {
-                    preferences =
-                        preferences.copy(showSizeField = !preferences.showSizeField)
+                    applyChange { it.copy(showSizeField = !it.showSizeField) }
                 },
             )
             FieldChip(
                 label = stringResource(id = R.string.thumbnail),
                 selected = preferences.showThumbnailField,
                 onClick = {
-                    preferences = preferences.copy(
-                        showThumbnailField = !preferences.showThumbnailField,
-                    )
+                    applyChange { it.copy(showThumbnailField = !it.showThumbnailField) }
                 },
             )
         }

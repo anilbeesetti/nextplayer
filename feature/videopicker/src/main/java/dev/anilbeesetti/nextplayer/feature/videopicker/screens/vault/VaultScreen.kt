@@ -631,7 +631,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
             ),
             dateLabel = R.string.date_hidden,
             onDismiss = { showQuickSettings = false },
-            onConfirm = { layout, sort ->
+            onChange = { layout, sort ->
                 onAction(
                     VaultAction.UpdateQuickSettings(
                         layoutMode = layout,

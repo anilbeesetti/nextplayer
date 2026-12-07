@@ -56,64 +56,51 @@ class VaultScreenTest {
     }
 
     @Test
-    fun `quick settings apply grid and vault specific sort choices`() {
+    fun `quick settings apply immediately and close after picking a sort field`() {
         val actions = showScreen()
         composeRule.onNodeWithContentDescription(label = "Quick Settings").performClick()
         composeRule.onNodeWithText(text = "Sort by").assertIsDisplayed()
         composeRule.onNodeWithText(text = "Quick Settings").assertDoesNotExist()
         composeRule.onNodeWithText(text = "Location").assertDoesNotExist()
-        composeRule.onNodeWithText(text = "Ascending").performClick()
-        composeRule.onNodeWithText(text = "Descending").assertIsDisplayed()
-        composeRule.onNodeWithText(text = "Date hidden")
-            .performScrollTo()
-            .performClick()
-            .assertIsSelected()
+        composeRule.onNodeWithText(text = "Cancel").assertDoesNotExist()
+        composeRule.onNodeWithText(text = "Done").assertDoesNotExist()
+
         val grid = composeRule.onNodeWithText(text = "Grid").performScrollTo()
-        grid.performSemanticsAction(SemanticsActions.OnClick).assertIsSelected()
+        grid.performClick().assertIsSelected()
         composeRule.onNodeWithText(text = "List").assertIsNotSelected()
-        grid.performSemanticsAction(SemanticsActions.OnClick).assertIsSelected()
-        assertTrue(actions.isEmpty())
-        composeRule.onNodeWithText(text = "Done").performClick()
+        composeRule.onNodeWithText(text = "Ascending").performScrollTo().performClick()
+        composeRule.onNodeWithText(text = "Descending").assertIsDisplayed()
         assertEquals(
             listOf(
                 VaultAction.UpdateQuickSettings(
                     MediaLayoutMode.GRID,
                     sort = Sort(
-                        Sort.By.DATE,
+                        Sort.By.TITLE,
+                        Sort.Order.ASCENDING,
+                    ),
+                ),
+                VaultAction.UpdateQuickSettings(
+                    MediaLayoutMode.GRID,
+                    sort = Sort(
+                        Sort.By.TITLE,
                         Sort.Order.DESCENDING,
                     ),
                 ),
             ),
             actions,
         )
-    }
 
-    @Test
-    fun `cancel does not change vault settings`() {
-        val actions = showScreen()
-        composeRule.onNodeWithContentDescription(label = "Quick Settings").performClick()
-        composeRule.onNodeWithText(text = "Duration")
-            .performScrollTo()
-            .performClick()
-            .assertIsSelected()
-        composeRule.onNodeWithText(text = "Grid")
-            .performScrollTo()
-            .performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.onNodeWithText(text = "Cancel").performClick()
-        assertTrue(actions.isEmpty())
-        composeRule.onNodeWithContentDescription(label = "Quick Settings").performClick()
-        composeRule.onNodeWithText(text = "Done").performClick()
+        composeRule.onNodeWithText(text = "Date hidden").performScrollTo().performClick()
+        composeRule.onNodeWithText(text = "Sort by").assertDoesNotExist()
         assertEquals(
-            listOf(
-                VaultAction.UpdateQuickSettings(
-                    MediaLayoutMode.LIST,
-                    sort = Sort(
-                        Sort.By.TITLE,
-                        Sort.Order.ASCENDING,
-                    ),
+            VaultAction.UpdateQuickSettings(
+                MediaLayoutMode.GRID,
+                sort = Sort(
+                    Sort.By.DATE,
+                    Sort.Order.DESCENDING,
                 ),
             ),
-            actions,
+            actions.last(),
         )
     }
 
@@ -131,17 +118,28 @@ class VaultScreenTest {
     }
 
     @Test
-    fun `dismissing quick settings sheet discards staged changes`() {
+    fun `dismissing quick settings keeps applied layout changes`() {
         val actions = showScreen()
         composeRule.onNodeWithContentDescription(label = "Quick Settings").performClick()
-        composeRule.onNodeWithText(text = "Grid").performClick()
+        composeRule.onNodeWithText(text = "Grid")
+            .performScrollTo()
+            .performClick()
+            .assertIsSelected()
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
             .performSemanticsAction(SemanticsActions.Dismiss)
-        composeRule.onNodeWithText(text = "Done").assertDoesNotExist()
-        assertTrue(actions.isEmpty())
-
-        composeRule.onNodeWithContentDescription(label = "Quick Settings").performClick()
-        composeRule.onNodeWithText(text = "List").assertIsSelected()
+        composeRule.onNodeWithText(text = "Sort by").assertDoesNotExist()
+        assertEquals(
+            listOf(
+                VaultAction.UpdateQuickSettings(
+                    MediaLayoutMode.GRID,
+                    sort = Sort(
+                        Sort.By.TITLE,
+                        Sort.Order.ASCENDING,
+                    ),
+                ),
+            ),
+            actions,
+        )
     }
 
     @Test
