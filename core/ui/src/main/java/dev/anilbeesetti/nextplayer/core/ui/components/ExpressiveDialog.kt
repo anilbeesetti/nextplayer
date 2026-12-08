@@ -28,6 +28,7 @@ fun ExpressiveDialog(
     title: String,
     onDismissRequest: () -> Unit,
     dialogProperties: DialogProperties = NextDialogDefaults.dialogProperties,
+    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -42,7 +43,7 @@ fun ExpressiveDialog(
         properties = dialogProperties,
     ) {
         Surface(
-            modifier = Modifier
+            modifier = modifier
                 .padding(horizontal = NextDialogDefaults.dialogMargin)
                 .widthIn(max = 440.dp)
                 .fillMaxWidth(),

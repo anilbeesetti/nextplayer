@@ -37,7 +37,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,10 +64,8 @@ import dev.anilbeesetti.nextplayer.core.media.services.TransferMode
 import dev.anilbeesetti.nextplayer.core.media.services.TransferProgress
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.CancelButton
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaInfoSheet
-import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialogDefaults
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
@@ -595,28 +592,44 @@ private fun HideFlowDialogs(
 
         is HideFlowState.ConfirmHide -> {
             val count = hideFlow.items.size
-            NextDialog(
-                onDismissRequest = onDismiss,
-                title = {
-                    Text(
-                        text = if (count == 1) {
-                            stringResource(R.string.hide_one_video_confirmation)
-                        } else {
-                            stringResource(
-                                R.string.hide_videos_confirmation,
-                                count,
-                            )
-                        },
+            ExpressiveDialog(
+                title = if (count == 1) {
+                    stringResource(R.string.hide_one_video_confirmation)
+                } else {
+                    stringResource(
+                        R.string.hide_videos_confirmation,
+                        count,
                     )
                 },
-                content = { Text(text = stringResource(R.string.hide_video_info)) },
-                confirmButton = {
-                    TextButton(onClick = onConfirmHide) {
+                onDismissRequest = onDismiss,
+            ) {
+                Text(
+                    text = stringResource(R.string.hide_video_info),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(
+                        8.dp,
+                        Alignment.End,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilledTonalButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.tvFocusRing(),
+                    ) {
+                        Text(text = stringResource(R.string.cancel))
+                    }
+                    Button(
+                        onClick = onConfirmHide,
+                        modifier = Modifier.tvFocusRing(),
+                    ) {
                         Text(text = stringResource(R.string.hide))
                     }
-                },
-                dismissButton = { CancelButton(onClick = onDismiss) },
-            )
+                }
+            }
         }
 
         is HideFlowState.SetupPin -> {

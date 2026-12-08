@@ -1,11 +1,10 @@
 package dev.anilbeesetti.nextplayer.settings.composables
 
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -17,19 +16,17 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 fun OptionsDialog(text: String, onDismissClick: () -> Unit, options: LazyListScope.() -> Unit) {
     NextDialog(
         onDismissRequest = onDismissClick,
-        title = { Text(text = text) },
+        title = text,
         content = {
-            HorizontalDivider()
             LazyColumn(
-                contentPadding = PaddingValues(vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
+                    .heightIn(max = 300.dp)
                     .selectableGroup()
                     .tvListFocus(),
                 content = options,
             )
-            HorizontalDivider()
         },
         dismissButton = { CancelButton(onClick = onDismissClick) },
-        confirmButton = {},
     )
 }

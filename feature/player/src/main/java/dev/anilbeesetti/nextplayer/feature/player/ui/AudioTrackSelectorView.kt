@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui
 
 import androidx.annotation.OptIn
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -27,6 +28,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.common.extensions.getFilenameFromUri
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.RadioTextButton
 import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudio
 import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudioIndex
 import dev.anilbeesetti.nextplayer.feature.player.extensions.getName
@@ -69,9 +71,10 @@ fun BoxScope.AudioTrackSelectorView(
                 .padding(bottom = 24.dp)
                 .padding(horizontal = 24.dp)
                 .selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             audioTracksState.tracks.forEachIndexed { index, track ->
-                RadioButtonRow(
+                RadioTextButton(
                     selected = track.isSelected,
                     text = track.mediaTrackGroup.externalAudioIndex
                         ?.let { audioNames.getOrNull(index = it) }
@@ -85,7 +88,7 @@ fun BoxScope.AudioTrackSelectorView(
                     },
                 )
             }
-            RadioButtonRow(
+            RadioTextButton(
                 selected = audioTracksState.tracks.none { it.isSelected },
                 text = stringResource(R.string.disable),
                 onClick = {

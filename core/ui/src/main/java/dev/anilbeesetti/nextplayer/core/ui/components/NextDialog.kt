@@ -1,12 +1,15 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -14,25 +17,37 @@ import androidx.compose.ui.window.DialogProperties
 @Composable
 fun NextDialog(
     onDismissRequest: () -> Unit,
-    title: @Composable () -> Unit,
+    title: String,
     content: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    confirmButton: @Composable () -> Unit,
+    confirmButton: @Composable (() -> Unit)? = null,
     dismissButton: @Composable (() -> Unit)? = null,
     dialogProperties: DialogProperties = NextDialogDefaults.dialogProperties,
 ) {
-    val configuration = LocalConfiguration.current
-
-    AlertDialog(
+    ExpressiveDialog(
         title = title,
-        text = { Column { content() } },
-        modifier = modifier
-            .widthIn(max = configuration.screenWidthDp.dp - NextDialogDefaults.dialogMargin * 2),
         onDismissRequest = onDismissRequest,
-        confirmButton = confirmButton,
-        dismissButton = dismissButton,
-        properties = dialogProperties,
-    )
+        dialogProperties = dialogProperties,
+        modifier = modifier,
+    ) {
+        val bodyColor = MaterialTheme.colorScheme.onSurfaceVariant
+        CompositionLocalProvider(LocalContentColor provides bodyColor) {
+            ProvideTextStyle(MaterialTheme.typography.bodyMedium) { content() }
+        }
+        if (dismissButton != null || confirmButton != null) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(
+                    8.dp,
+                    Alignment.End,
+                ),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                dismissButton?.invoke()
+                confirmButton?.invoke()
+            }
+        }
+    }
 }
 
 @Composable
@@ -43,7 +58,7 @@ fun NextDialogWithDoneAndCancelButtons(
     content: @Composable () -> Unit,
 ) {
     NextDialog(
-        title = { Text(text = title) },
+        title = title,
         confirmButton = { DoneButton(onClick = onDoneClick) },
         dismissButton = { CancelButton(onClick = onDismissClick) },
         onDismissRequest = onDismissClick,

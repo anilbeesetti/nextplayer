@@ -2,32 +2,45 @@ package dev.anilbeesetti.nextplayer.feature.network.screens.addconnection
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,9 +51,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -52,11 +67,14 @@ import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ConnectedSingleChoiceButtonGroup
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
+import dev.anilbeesetti.nextplayer.core.ui.components.NextSwitch
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberSwitchHapticFeedback
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 
 /**
  * Default path per protocol: SMB starts with an empty share name and also accepts `/` to browse
@@ -88,7 +106,10 @@ fun AddConnectionScreen(viewModel: AddConnectionViewModel) {
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+)
 @Composable
 internal fun AddConnectionScreenContent(
     state: AddConnectionUiState,
@@ -117,7 +138,6 @@ internal fun AddConnectionScreenContent(
     var existingPrivateKeyRemoved by rememberSaveable { mutableStateOf(value = false) }
 
     val focusManager = LocalFocusManager.current
-    val switchHapticFeedback = rememberSwitchHapticFeedback()
 
     // Prefill when editing an existing connection (fires once it loads).
     LaunchedEffect(key1 = existing) {
@@ -141,6 +161,9 @@ internal fun AddConnectionScreenContent(
     }
 
     val isTesting = saveState is SaveState.Testing
+    val fieldShape = TextFieldDefaults.roundedShape
+    val saveButtonSize = ButtonDefaults.MediumContainerHeight
+    val saveButtonShapes = ButtonDefaults.shapesFor(saveButtonSize)
     val groupColors = ToggleButtonDefaults.colors(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     )
@@ -241,23 +264,29 @@ internal fun AddConnectionScreenContent(
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { padding ->
+        val viewportPadding = padding.copy(bottom = 0.dp)
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues = padding)
-                .consumeWindowInsets(padding)
+                .padding(viewportPadding)
+                .consumeWindowInsets(viewportPadding)
+                .clip(NextListBackgroundShape)
+                .background(MaterialTheme.colorScheme.background)
                 .imePadding()
                 .verticalScroll(state = rememberScrollState())
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                .wrapContentWidth()
+                .widthIn(max = 560.dp)
+                .fillMaxWidth()
                 .padding(
                     horizontal = 20.dp,
-                    vertical = 12.dp,
+                    vertical = 20.dp,
                 ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 text = stringResource(R.string.protocol),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.titleSmall,
             )
             ConnectedSingleChoiceButtonGroup(
                 options = listOf(
@@ -299,34 +328,24 @@ internal fun AddConnectionScreenContent(
                 },
             )
             if (protocol == NetworkProtocol.FTP || protocol == NetworkProtocol.SFTP) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.use_sftp),
-                        modifier = Modifier.weight(weight = 1f),
-                    )
-                    Switch(
-                        checked = protocol == NetworkProtocol.SFTP,
-                        onCheckedChange = { useSftp ->
-                            switchHapticFeedback()
-                            onChange {
-                                protocol =
-                                    if (useSftp) NetworkProtocol.SFTP else NetworkProtocol.FTP
-                                if (!useSftp) {
-                                    authentication = NetworkAuthentication.PASSWORD
-                                    privateKeyPassphrase = ""
-                                    hostKeyFingerprint = ""
-                                    if (selectedPrivateKey != null) {
-                                        onAction(AddConnectionAction.RemoveSelectedPrivateKey)
-                                    }
+                ConnectionSwitchRow(
+                    label = stringResource(R.string.use_sftp),
+                    checked = protocol == NetworkProtocol.SFTP,
+                    enabled = !isTesting,
+                    onCheckedChange = { useSftp ->
+                        onChange {
+                            protocol = if (useSftp) NetworkProtocol.SFTP else NetworkProtocol.FTP
+                            if (!useSftp) {
+                                authentication = NetworkAuthentication.PASSWORD
+                                privateKeyPassphrase = ""
+                                hostKeyFingerprint = ""
+                                if (selectedPrivateKey != null) {
+                                    onAction(AddConnectionAction.RemoveSelectedPrivateKey)
                                 }
                             }
-                        },
-                        enabled = !isTesting,
-                    )
-                }
+                        }
+                    },
+                )
             }
 
             val moveToNext =
@@ -337,6 +356,7 @@ internal fun AddConnectionScreenContent(
                 enabled = !isTesting,
                 onValueChange = { onChange { name = it } },
                 label = { Text(text = stringResource(R.string.connection_name)) },
+                shape = fieldShape,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 keyboardActions = moveToNext,
@@ -357,6 +377,7 @@ internal fun AddConnectionScreenContent(
                     }
                 },
                 label = { Text(text = stringResource(R.string.host)) },
+                shape = fieldShape,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Uri,
@@ -388,6 +409,7 @@ internal fun AddConnectionScreenContent(
                         ),
                     )
                 },
+                shape = fieldShape,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Number,
@@ -401,6 +423,7 @@ internal fun AddConnectionScreenContent(
                 enabled = !isTesting,
                 onValueChange = { onChange { path = it } },
                 label = { Text(text = stringResource(R.string.path_share)) },
+                shape = fieldShape,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 keyboardActions = moveToNext,
@@ -411,6 +434,7 @@ internal fun AddConnectionScreenContent(
                 enabled = !isTesting,
                 onValueChange = { onChange { username = it } },
                 label = { Text(text = stringResource(R.string.username)) },
+                shape = fieldShape,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 keyboardActions = moveToNext,
@@ -419,8 +443,7 @@ internal fun AddConnectionScreenContent(
             if (protocol == NetworkProtocol.SFTP) {
                 Text(
                     text = stringResource(R.string.authentication),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.titleSmall,
                 )
                 ConnectedSingleChoiceButtonGroup(
                     options = NetworkAuthentication.entries,
@@ -462,6 +485,7 @@ internal fun AddConnectionScreenContent(
                     enabled = !isTesting,
                     onValueChange = { onChange { password = it } },
                     label = { Text(text = stringResource(R.string.password)) },
+                    shape = fieldShape,
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(
@@ -482,10 +506,11 @@ internal fun AddConnectionScreenContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    OutlinedButton(
+                    FilledTonalButton(
                         onClick = { keyPicker.launch(input = arrayOf("*/*")) },
                         enabled = !isTesting,
-                        modifier = Modifier.weight(weight = 1f),
+                        modifier = Modifier.weight(1f).tvFocusRing(),
+                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Text(
                             text = stringResource(
@@ -500,6 +525,7 @@ internal fun AddConnectionScreenContent(
                     if (activeKeyName.isNotBlank()) {
                         TextButton(
                             enabled = !isTesting,
+                            modifier = Modifier.tvFocusRing(),
                             onClick = {
                                 if (selectedPrivateKey != null) {
                                     onAction(AddConnectionAction.RemoveSelectedPrivateKey)
@@ -527,6 +553,7 @@ internal fun AddConnectionScreenContent(
                     enabled = !isTesting,
                     onValueChange = { onChange { privateKeyPassphrase = it } },
                     label = { Text(text = stringResource(R.string.private_key_passphrase)) },
+                    shape = fieldShape,
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(
@@ -543,23 +570,12 @@ internal fun AddConnectionScreenContent(
                 )
             }
             if (protocol == NetworkProtocol.WEBDAV) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.use_https),
-                        modifier = Modifier.weight(weight = 1f),
-                    )
-                    Switch(
-                        checked = useHttps,
-                        onCheckedChange = {
-                            switchHapticFeedback()
-                            onChange { useHttps = it }
-                        },
-                        enabled = !isTesting,
-                    )
-                }
+                ConnectionSwitchRow(
+                    label = stringResource(R.string.use_https),
+                    checked = useHttps,
+                    enabled = !isTesting,
+                    onCheckedChange = { checked -> onChange { useHttps = checked } },
+                )
             }
 
             (saveState as? SaveState.Error)?.let {
@@ -598,15 +614,17 @@ internal fun AddConnectionScreenContent(
             Button(
                 onClick = { submit() },
                 enabled = canSave,
+                shapes = saveButtonShapes,
+                contentPadding = ButtonDefaults.contentPaddingFor(saveButtonSize),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .tvFocusRing(shape = MaterialTheme.shapes.large),
+                    .heightIn(min = saveButtonSize)
+                    .tvFocusRing(shape = saveButtonShapes.shape),
             ) {
                 if (isTesting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary,
+                    LoadingIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = LocalContentColor.current,
                     )
                     Spacer(Modifier.size(8.dp))
                     Text(text = stringResource(R.string.connecting))
@@ -620,36 +638,85 @@ internal fun AddConnectionScreenContent(
     (saveState as? SaveState.ConfirmHostKey)?.confirmation?.let { confirmation ->
         NextDialog(
             onDismissRequest = { onAction(AddConnectionAction.RejectHostKey) },
-            title = { Text(text = stringResource(R.string.confirm_ssh_host_key)) },
+            title = stringResource(R.string.confirm_ssh_host_key),
             content = {
-                Text(text = stringResource(R.string.confirm_ssh_host_key_description))
-                Spacer(Modifier.size(12.dp))
-                Text(text = "${confirmation.host}:${confirmation.port}")
-                Text(
-                    text = stringResource(
-                        R.string.ssh_host_key_algorithm,
-                        confirmation.algorithm,
-                    ),
-                )
-                SelectionContainer {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(text = stringResource(R.string.confirm_ssh_host_key_description))
+                    Text(text = "${confirmation.host}:${confirmation.port}")
                     Text(
                         text = stringResource(
-                            R.string.ssh_host_key_fingerprint,
-                            confirmation.fingerprint,
+                            R.string.ssh_host_key_algorithm,
+                            confirmation.algorithm,
                         ),
                     )
+                    SelectionContainer {
+                        Text(
+                            text = stringResource(
+                                R.string.ssh_host_key_fingerprint,
+                                confirmation.fingerprint,
+                            ),
+                        )
+                    }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { onAction(AddConnectionAction.AcceptHostKey) }) {
+                Button(
+                    onClick = { onAction(AddConnectionAction.AcceptHostKey) },
+                    modifier = Modifier.tvFocusRing(),
+                ) {
                     Text(text = stringResource(R.string.trust))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { onAction(AddConnectionAction.RejectHostKey) }) {
+                FilledTonalButton(
+                    onClick = { onAction(AddConnectionAction.RejectHostKey) },
+                    modifier = Modifier.tvFocusRing(),
+                ) {
                     Text(text = stringResource(R.string.reject))
                 }
             },
+        )
+    }
+}
+
+@Composable
+private fun ConnectionSwitchRow(
+    label: String,
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val shape = MaterialTheme.shapes.large
+    val switchHapticFeedback = rememberSwitchHapticFeedback()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .tvFocusRing(shape = shape)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Switch,
+                onValueChange = {
+                    switchHapticFeedback()
+                    onCheckedChange(it)
+                },
+            )
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        NextSwitch(
+            checked = checked,
+            onCheckedChange = null,
+            enabled = enabled,
         )
     }
 }

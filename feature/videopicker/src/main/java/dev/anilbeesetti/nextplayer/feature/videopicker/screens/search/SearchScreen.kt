@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -300,12 +299,14 @@ private fun SuggestionsContent(
                 }
             }
 
-            items(
+            itemsIndexed(
                 items = searchHistory,
-                key = { "history_$it" },
-            ) { query ->
+                key = { _, query -> "history_$query" },
+            ) { index, query ->
                 SearchHistoryItem(
                     query = query,
+                    isFirstItem = index == 0,
+                    isLastItem = index == searchHistory.lastIndex,
                     onClick = { onHistoryItemClick(query) },
                     onRemove = { onRemoveHistoryItem(query) },
                 )
@@ -354,9 +355,17 @@ private fun SuggestionsContent(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SearchHistoryItem(query: String, onClick: () -> Unit, onRemove: () -> Unit) {
+private fun SearchHistoryItem(
+    query: String,
+    isFirstItem: Boolean,
+    isLastItem: Boolean,
+    onClick: () -> Unit,
+    onRemove: () -> Unit,
+) {
     NextSegmentedListItem(
         modifier = Modifier.padding(horizontal = 8.dp),
+        isFirstItem = isFirstItem,
+        isLastItem = isLastItem,
         contentPadding = PaddingValues(
             horizontal = 16.dp,
             vertical = 12.dp,

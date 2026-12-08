@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -12,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.RadioTextButton
 import dev.anilbeesetti.nextplayer.feature.player.extensions.nameRes
 
 @Composable
@@ -33,9 +35,10 @@ fun BoxScope.VideoContentScaleSelectorView(
                 .padding(bottom = 24.dp)
                 .padding(horizontal = 24.dp)
                 .selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             VideoContentScale.entries.forEach { contentScale ->
-                RadioButtonRow(
+                RadioTextButton(
                     selected = contentScale == videoContentScale,
                     text = stringResource(contentScale.nameRes()),
                     onClick = {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
@@ -16,7 +17,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +41,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSlider
 import dev.anilbeesetti.nextplayer.core.ui.components.SingleSelectablePreference
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusDown
+import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
@@ -228,9 +229,10 @@ private fun ThumbnailPreferencesScreenContent(
                     pendingChange = null
                     frameSliderValue = preferences.thumbnailFramePosition * 100f
                 },
-                title = { Text(text = stringResource(id = R.string.thumbnail_generation)) },
+                title = stringResource(R.string.thumbnail_generation),
                 confirmButton = {
-                    TextButton(
+                    Button(
+                        modifier = Modifier.tvFocusRing(),
                         onClick = {
                             when (change) {
                                 is ThumbnailPreferenceChange.Strategy -> {
@@ -262,7 +264,6 @@ private fun ThumbnailPreferencesScreenContent(
                 content = {
                     Text(
                         text = stringResource(id = R.string.thumbnail_setting_change_confirmation),
-                        style = MaterialTheme.typography.titleSmall,
                     )
                 },
             )

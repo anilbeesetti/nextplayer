@@ -5,10 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,9 +29,12 @@ internal fun ExportSettingsDialog(
 ) {
     NextDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.settings_export)) },
+        title = stringResource(R.string.settings_export),
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(text = stringResource(R.string.export_action)) }
+            Button(
+                onClick = onConfirm,
+                modifier = Modifier.tvFocusRing(),
+            ) { Text(text = stringResource(R.string.export_action)) }
         },
         dismissButton = { CancelButton(onClick = onDismiss) },
         content = {
@@ -66,9 +69,12 @@ internal fun ExportSettingsDialog(
 internal fun ImportSettingsDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     NextDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.settings_import)) },
+        title = stringResource(R.string.settings_import),
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(text = stringResource(R.string.import_action)) }
+            Button(
+                onClick = onConfirm,
+                modifier = Modifier.tvFocusRing(),
+            ) { Text(text = stringResource(R.string.import_action)) }
         },
         dismissButton = { CancelButton(onClick = onDismiss) },
         content = {

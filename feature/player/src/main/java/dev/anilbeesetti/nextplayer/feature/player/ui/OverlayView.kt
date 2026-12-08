@@ -23,8 +23,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,12 +38,16 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.requestFocusUntilLanded
+import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 
@@ -85,7 +89,18 @@ fun BoxScope.OverlayView(
         },
     ) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = if (configuration.isPortrait) {
+                RoundedCornerShape(
+                    topStart = 32.dp,
+                    topEnd = 32.dp,
+                )
+            } else {
+                RoundedCornerShape(
+                    topStart = 32.dp,
+                    bottomStart = 32.dp,
+                )
+            },
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = modifier
                 .then(
                     other = if (configuration.isPortrait) {
@@ -117,9 +132,10 @@ fun BoxScope.OverlayView(
 internal fun OverlayTitle(title: String, onBack: (() -> Unit)? = null) {
     if (onBack == null) {
         Text(
-            modifier = Modifier.padding(horizontal = 24.dp),
+            modifier = Modifier.padding(horizontal = 24.dp).semantics { heading() },
             text = title,
             style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
         )
     } else {
         Row(
@@ -129,15 +145,20 @@ internal fun OverlayTitle(title: String, onBack: (() -> Unit)? = null) {
             ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) {
+            FilledTonalIconButton(
+                onClick = onBack,
+                modifier = Modifier.tvFocusRing(),
+            ) {
                 Icon(
                     imageVector = NextIcons.ArrowBack,
                     contentDescription = stringResource(R.string.navigate_up),
                 )
             }
             Text(
+                modifier = Modifier.padding(start = 8.dp).semantics { heading() },
                 text = title,
                 style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

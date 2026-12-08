@@ -1,12 +1,17 @@
 package dev.anilbeesetti.nextplayer.feature.network.screens.addconnection
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
 import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
@@ -41,7 +46,25 @@ class AddConnectionScreenTest {
     fun `protocol and authentication buttons are disabled while testing the connection`() {
         showSftpConnection(saveState = SaveState.Testing)
         composeRule.onNodeWithText(text = "FTP/SFTP").assertIsNotEnabled().assertIsSelected()
+        composeRule.onNodeWithText(text = "Use SFTP").assertIsNotEnabled()
         composeRule.onNodeWithText(text = "SSH key").performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun `touching the label side of each switch row toggles it`() {
+        showSftpConnection()
+        val labelSideOffset = Offset(
+            x = 8f,
+            y = 0f,
+        )
+        val sftp = composeRule.onNodeWithText(text = "Use SFTP").assertIsOn()
+        sftp.performTouchInput { click(centerLeft + labelSideOffset) }.assertIsOff()
+        sftp.performTouchInput { click(centerLeft + labelSideOffset) }.assertIsOn()
+
+        composeRule.onNodeWithText(text = "WEBDAV").performClick()
+        val https = composeRule.onNodeWithText(text = "Use HTTPS").performScrollTo().assertIsOff()
+        https.performTouchInput { click(centerLeft + labelSideOffset) }.assertIsOn()
+        https.performTouchInput { click(centerLeft + labelSideOffset) }.assertIsOff()
     }
 
     private fun showSftpConnection(saveState: SaveState = SaveState.Idle) {

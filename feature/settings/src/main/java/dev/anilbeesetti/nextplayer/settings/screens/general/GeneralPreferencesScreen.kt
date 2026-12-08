@@ -19,7 +19,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +37,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusDown
+import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import java.text.SimpleDateFormat
@@ -201,15 +201,11 @@ private fun GeneralPreferencesScreenContent(
                         onDismissRequest = {
                             onAction(GeneralPreferencesUiEvent.ShowDialog(value = null))
                         },
-                        title = {
-                            Text(
-                                text = stringResource(R.string.delete_thumbnail_cache),
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        },
+                        title = stringResource(R.string.delete_thumbnail_cache),
                         confirmButton = {
                             Button(
                                 colors = destructiveButtonColors(),
+                                modifier = Modifier.tvFocusRing(),
                                 onClick = {
                                     onAction(GeneralPreferencesUiEvent.ClearThumbnailCache)
                                     onAction(GeneralPreferencesUiEvent.ShowDialog(value = null))
@@ -224,7 +220,6 @@ private fun GeneralPreferencesScreenContent(
                         content = {
                             Text(
                                 text = stringResource(R.string.delete_thumbnail_cache_confirmation),
-                                style = MaterialTheme.typography.titleSmall,
                             )
                         },
                     )
@@ -235,14 +230,11 @@ private fun GeneralPreferencesScreenContent(
                         onDismissRequest = {
                             onAction(GeneralPreferencesUiEvent.ShowDialog(value = null))
                         },
-                        title = {
-                            Text(
-                                text = stringResource(R.string.reset_settings),
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        },
+                        title = stringResource(R.string.reset_settings),
                         confirmButton = {
-                            TextButton(
+                            Button(
+                                colors = destructiveButtonColors(),
+                                modifier = Modifier.tvFocusRing(),
                                 onClick = {
                                     onAction(GeneralPreferencesUiEvent.ResetSettings)
                                     onAction(GeneralPreferencesUiEvent.ShowDialog(value = null))
@@ -257,7 +249,6 @@ private fun GeneralPreferencesScreenContent(
                         content = {
                             Text(
                                 text = stringResource(R.string.reset_settings_confirmation),
-                                style = MaterialTheme.typography.titleSmall,
                             )
                         },
                     )

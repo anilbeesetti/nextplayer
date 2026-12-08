@@ -40,6 +40,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
+import dev.anilbeesetti.nextplayer.core.ui.components.RadioTextButton
 import dev.anilbeesetti.nextplayer.feature.player.extensions.getName
 import dev.anilbeesetti.nextplayer.feature.player.state.SubtitleOptionsEvent
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberSubtitleOptionsState
@@ -79,9 +80,10 @@ fun BoxScope.SubtitleSelectorView(
                 .padding(bottom = 24.dp)
                 .padding(horizontal = 24.dp)
                 .selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             subtitleTracksState.tracks.forEachIndexed { index, track ->
-                RadioButtonRow(
+                RadioTextButton(
                     selected = track.isSelected,
                     text = track.mediaTrackGroup.getName(
                         C.TRACK_TYPE_TEXT,
@@ -93,7 +95,7 @@ fun BoxScope.SubtitleSelectorView(
                     },
                 )
             }
-            RadioButtonRow(
+            RadioTextButton(
                 selected = subtitleTracksState.tracks.none { it.isSelected },
                 text = stringResource(R.string.disable),
                 onClick = {

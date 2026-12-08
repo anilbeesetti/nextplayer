@@ -1,11 +1,12 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
@@ -14,7 +15,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 
 @Composable
 fun DoneButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    TextButton(
+    Button(
         enabled = enabled,
         onClick = onClick,
         modifier = modifier.tvFocusRing(shape = RoundedCornerShape(percent = 50)),
@@ -23,7 +24,7 @@ fun DoneButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Bool
 
 @Composable
 fun CancelButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    TextButton(
+    FilledTonalButton(
         enabled = enabled,
         onClick = onClick,
         modifier = modifier.tvFocusRing(shape = RoundedCornerShape(percent = 50)),

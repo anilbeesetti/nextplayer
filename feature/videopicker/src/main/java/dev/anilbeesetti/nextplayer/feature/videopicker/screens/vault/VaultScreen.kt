@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,7 +35,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,10 +61,9 @@ import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.CancelButton
+import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaInfoSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaQuickSettingsSheet
-import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListViewportShape
@@ -478,7 +477,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                             columns = GridCells.Fixed(1),
                             state = gridState,
                             contentPadding = PaddingValues(
-                                top = 8.dp,
+                                top = 4.dp,
                                 bottom = bottomPadding + 8.dp,
                             ),
                         ) {
@@ -487,7 +486,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                                 columns = columns,
                                 spacing = 0.dp,
                                 itemKey = { it.uriString },
-                            ) { _, video, cellModifier ->
+                            ) { index, video, cellModifier ->
                                 VideoItem(
                                     modifier = cellModifier
                                         .then(dragSelection.trackCell(video.uriString))
@@ -499,6 +498,8 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                                     video = video,
                                     isRecentlyPlayedVideo = false,
                                     preferences = videoPreferences,
+                                    isFirstItem = index == 0,
+                                    isLastItem = index == state.hiddenVideos.lastIndex,
                                     selectionNumber = selectionManager.selectionNumber(
                                         video.uriString,
                                     ),
@@ -609,62 +610,86 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
     }
 
     if (showDeleteConfirmation) {
-        NextDialog(
+        ExpressiveDialog(
             onDismissRequest = { showDeleteConfirmation = false },
-            title = {
-                Text(
-                    text = if (selectedCount == 1) {
-                        stringResource(R.string.delete_one_video_from_vault)
-                    } else {
-                        stringResource(
-                            R.string.delete_videos_from_vault,
-                            selectedCount,
-                        )
-                    },
+            title = if (selectedCount == 1) {
+                stringResource(R.string.delete_one_video_from_vault)
+            } else {
+                stringResource(
+                    R.string.delete_videos_from_vault,
+                    selectedCount,
                 )
             },
-            content = { Text(text = stringResource(R.string.delete_from_vault_info)) },
-            confirmButton = {
+        ) {
+            Text(
+                text = stringResource(R.string.delete_from_vault_info),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(
+                    8.dp,
+                    Alignment.End,
+                ),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilledTonalButton(
+                    onClick = { showDeleteConfirmation = false },
+                    modifier = Modifier.tvFocusRing(),
+                ) { Text(text = stringResource(R.string.cancel)) }
                 Button(
                     colors = destructiveButtonColors(),
+                    modifier = Modifier.tvFocusRing(),
                     onClick = {
                         onAction(VaultAction.DeleteSelected(selectionManager.selectionItems))
                         selectionManager.exitSelectionMode()
                         showDeleteConfirmation = false
                     },
                 ) { Text(text = stringResource(R.string.delete)) }
-            },
-            dismissButton = { CancelButton(onClick = { showDeleteConfirmation = false }) },
-        )
+            }
+        }
     }
 
     if (showUnhideConfirmation) {
-        NextDialog(
+        ExpressiveDialog(
             onDismissRequest = { showUnhideConfirmation = false },
-            title = { Text(text = stringResource(R.string.unhide)) },
-            content = {
-                Text(
-                    text = if (selectedCount == 1) {
-                        stringResource(R.string.unhide_one_video_confirmation)
-                    } else {
-                        stringResource(
-                            R.string.unhide_videos_confirmation,
-                            selectedCount,
-                        )
-                    },
-                )
-            },
-            confirmButton = {
-                TextButton(
+            title = stringResource(R.string.unhide),
+        ) {
+            Text(
+                text = if (selectedCount == 1) {
+                    stringResource(R.string.unhide_one_video_confirmation)
+                } else {
+                    stringResource(
+                        R.string.unhide_videos_confirmation,
+                        selectedCount,
+                    )
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(
+                    8.dp,
+                    Alignment.End,
+                ),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilledTonalButton(
+                    onClick = { showUnhideConfirmation = false },
+                    modifier = Modifier.tvFocusRing(),
+                ) { Text(text = stringResource(R.string.cancel)) }
+                Button(
+                    modifier = Modifier.tvFocusRing(),
                     onClick = {
                         onAction(VaultAction.UnhideSelected(selectionManager.selectionItems))
                         selectionManager.exitSelectionMode()
                         showUnhideConfirmation = false
                     },
                 ) { Text(text = stringResource(R.string.unhide)) }
-            },
-            dismissButton = { CancelButton(onClick = { showUnhideConfirmation = false }) },
-        )
+            }
+        }
     }
 
     state.mediaInfo?.let { mediaInfo ->
