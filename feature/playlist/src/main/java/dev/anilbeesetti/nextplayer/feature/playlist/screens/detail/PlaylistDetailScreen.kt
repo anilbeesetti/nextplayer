@@ -120,7 +120,6 @@ import dev.anilbeesetti.nextplayer.core.ui.components.CapturePlaylistShortcutArt
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
-import dev.anilbeesetti.nextplayer.core.ui.components.NextListViewportShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
@@ -778,7 +777,6 @@ private fun PlaylistDetailContent(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = listPadding)
-                        .clip(NextListViewportShape)
                         .tvListFocus(focusRequester = contentFocusRequester),
                     state = listState,
                     contentPadding = contentPadding,
