@@ -319,7 +319,6 @@ private fun <T> QuickSettingsChoiceList(
 ) {
     val colors = MaterialTheme.colorScheme
     val optionColors = ListItemDefaults.segmentedColors(
-        containerColor = colors.surfaceContainerLow,
         contentColor = colors.onSurface,
         selectedContainerColor = colors.secondaryContainer,
         selectedContentColor = colors.onSecondaryContainer,
