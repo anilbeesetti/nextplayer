@@ -77,7 +77,6 @@ fun SortSheet(
         onDismissRequest = onDismiss,
         modifier = Modifier.statusBarsPadding(),
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentWindowInsets = {
             WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)
                 .union(bottomSheetHorizontalInsets())

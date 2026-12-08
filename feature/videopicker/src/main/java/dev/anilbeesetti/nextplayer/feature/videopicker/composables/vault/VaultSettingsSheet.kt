@@ -39,6 +39,7 @@ internal fun VaultSettingsSheet(
             onDismiss()
             if (changePinRequested) onChangePin()
         },
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) { closeSheet ->
         Text(
             text = stringResource(R.string.vault_settings),
