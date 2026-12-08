@@ -4,6 +4,10 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -165,7 +169,7 @@ fun PlaylistEditorScreen(
         }
     }
 
-    Dialog(
+    PlaylistEditorDialog(
         onDismissRequest = {
             if (pendingImage != null) {
                 pendingImage = null
@@ -173,25 +177,9 @@ fun PlaylistEditorScreen(
                 goBack()
             }
         },
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false,
-        ),
     ) {
-        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        val lightBars = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+        val lightBars = MaterialTheme.colorScheme.surfaceContainer.luminance() > 0.5f
         val titleColor = if (lightBars) Color.Black else MaterialTheme.colorScheme.onSurface
-        SideEffect {
-            if (window != null) {
-                WindowCompat.getInsetsController(
-                    window,
-                    window.decorView,
-                ).apply {
-                    isAppearanceLightStatusBars = lightBars
-                    isAppearanceLightNavigationBars = lightBars
-                }
-            }
-        }
         val bitmap = coverBitmap
         if (bitmap != null) {
             EditPlaylistCover(
@@ -202,7 +190,7 @@ fun PlaylistEditorScreen(
                     pendingImage = null
                 },
             )
-            return@Dialog
+            return@PlaylistEditorDialog
         }
         val focusManager = LocalFocusManager.current
         val advance = {
@@ -222,6 +210,7 @@ fun PlaylistEditorScreen(
         val keyboardVisible = WindowInsets.isImeVisible
         Scaffold(
             modifier = Modifier.fillMaxSize().imePadding(),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             topBar = {
                 NextTopAppBar(
                     title = {
@@ -316,7 +305,9 @@ fun PlaylistEditorScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(contentPadding)
-                    .consumeWindowInsets(contentPadding),
+                    .consumeWindowInsets(contentPadding)
+                    .clip(NextListBackgroundShape)
+                    .background(MaterialTheme.colorScheme.background),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 val contentModifier = Modifier.widthIn(max = 520.dp).fillMaxWidth()
@@ -581,6 +572,41 @@ fun PlaylistEditorScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PlaylistEditorDialog(onDismissRequest: () -> Unit, content: @Composable () -> Unit) {
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        val colors = MaterialTheme.colorScheme
+        val lightStatusBar = colors.surfaceContainer.luminance() > 0.5f
+        val lightNavigationBar = colors.background.luminance() > 0.5f
+        SideEffect {
+            if (window != null) {
+                window.setWindowAnimations(0)
+                window.setDimAmount(0f)
+                WindowCompat.getInsetsController(
+                    window,
+                    window.decorView,
+                ).apply {
+                    isAppearanceLightStatusBars = lightStatusBar
+                    isAppearanceLightNavigationBars = lightNavigationBar
+                }
+            }
+        }
+        AnimatedVisibility(
+            visibleState = remember { MutableTransitionState(false).apply { targetState = true } },
+            enter = slideInVertically { height -> height },
+        ) {
+            content()
         }
     }
 }
