@@ -205,6 +205,13 @@
     <string name="move_to_trash">Move to trash</string>
     <string name="move_to_trash_info">Selected items will be moved to trash.</string>
     <string name="delete_all">Delete all</string>
+    <string name="liked">Liked</string>
+    <string name="like_video">Like</string>
+    <string name="unlike_video">Unlike</string>
+    <string name="date_liked">Date liked</string>
+    <string name="liked_empty_title">No liked videos yet</string>
+    <string name="liked_empty_description">Choose Like in a video’s actions to save it here.</string>
+    <string name="liked_load_error">Couldn’t load liked videos</string>
     <string name="date_deleted">Date deleted</string>
     <string name="trash_retention">Videos are usually deleted after %1$d days in Trash.</string>
     <string name="trash_expiry_unknown">Deletion date unavailable</string>

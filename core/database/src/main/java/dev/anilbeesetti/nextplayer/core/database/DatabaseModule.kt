@@ -29,6 +29,7 @@ class DatabaseModule {
             MediaDatabase.MIGRATION_12_13,
             MediaDatabase.MIGRATION_13_14,
             MediaDatabase.MIGRATION_14_15,
+            MediaDatabase.MIGRATION_15_16,
         )
         fallbackToDestructiveMigration(dropAllTables = false)
     }.build()

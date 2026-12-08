@@ -7,6 +7,8 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import dev.anilbeesetti.nextplayer.feature.more.screens.history.HistoryScreen
 import dev.anilbeesetti.nextplayer.feature.more.screens.history.HistoryViewModel
+import dev.anilbeesetti.nextplayer.feature.more.screens.liked.LikedScreen
+import dev.anilbeesetti.nextplayer.feature.more.screens.liked.LikedViewModel
 import dev.anilbeesetti.nextplayer.feature.more.screens.more.MoreScreen
 import dev.anilbeesetti.nextplayer.feature.more.screens.more.MoreViewModel
 import dev.anilbeesetti.nextplayer.feature.more.screens.trash.TrashScreen
@@ -24,12 +26,16 @@ object HistoryRoute : NavKey
 @Serializable
 object TrashRoute : NavKey
 
+@Serializable
+object LikedRoute : NavKey
+
 fun EntryProviderScope<NavKey>.moreEntry(
     onPlayVideo: (String) -> Unit,
     onHistoryClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onTrashClick: () -> Unit,
     onVaultClick: () -> Unit,
+    onLikedClick: () -> Unit,
 ) {
     entry<MoreRoute> {
         val output = MoreViewModel.Output(
@@ -38,6 +44,7 @@ fun EntryProviderScope<NavKey>.moreEntry(
             openSettings = onSettingsClick,
             openTrash = onTrashClick,
             openVault = onVaultClick,
+            openLiked = onLikedClick,
         )
         val viewModel = koinViewModel<MoreViewModel>(
             parameters = { parametersOf(output) },
@@ -109,6 +116,19 @@ internal fun TrashDestination(
         viewModel = viewModel,
         tabs = tabs,
     )
+}
+
+fun EntryProviderScope<NavKey>.likedEntry(
+    onNavigateUp: () -> Unit,
+    onPlayVideos: (List<String>, String?) -> Unit,
+) {
+    entry<LikedRoute> {
+        LikedScreen(
+            viewModel = koinViewModel<LikedViewModel>(),
+            onNavigateUp = onNavigateUp,
+            onPlayVideos = onPlayVideos,
+        )
+    }
 }
 
 fun NavBackStack<NavKey>.navigateToMore() {

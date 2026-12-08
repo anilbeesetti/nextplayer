@@ -72,6 +72,7 @@ internal fun SelectionActionsSheet(
     showRenameAction: Boolean,
     showInfoAction: Boolean,
     showHideAction: Boolean,
+    likeAction: SelectionBarAction?,
     onPlayAction: () -> Unit,
     onAddToPlaylistAction: () -> Unit,
     onRenameAction: () -> Unit,
@@ -83,6 +84,7 @@ internal fun SelectionActionsSheet(
     onDeleteAction: () -> Unit,
 ) {
     val actions = buildList {
+        likeAction?.let(::add)
         add(
             SelectionBarAction(
                 label = R.string.add_to_playlist,

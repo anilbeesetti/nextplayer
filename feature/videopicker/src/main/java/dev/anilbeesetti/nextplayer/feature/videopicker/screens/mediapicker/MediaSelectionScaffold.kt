@@ -76,6 +76,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.RenameDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.feature.videopicker.composables.SelectionBarAction
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultBiometricSetupDialog
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultPinPad
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultPinPrompt
@@ -167,6 +168,30 @@ internal fun MediaSelectionScaffold(
     }
 
     if (showSelectionActions && hasSelection) {
+        val selection = selectionManager.selectionItems
+        val videoUris = selection.filterIsInstance<SelectionItem.Video>()
+            .mapTo(linkedSetOf()) { it.uriString }
+        val likedCount = mediaHolder?.videos.orEmpty().count {
+            it.uriString in videoUris && it.likedAt != null
+        }
+        val shouldLike = likedCount < videoUris.size
+        val likeAction = if (videoUris.size == selection.size) {
+            SelectionBarAction(
+                label = if (shouldLike) R.string.like_video else R.string.unlike_video,
+                icon = if (shouldLike) NextIcons.FavoriteOutline else NextIcons.Favorite,
+                onClick = {
+                    onAction(
+                        MediaPickerAction.SetVideosLiked(
+                            uris = videoUris,
+                            liked = shouldLike,
+                        ),
+                    )
+                    selectionManager.exitSelectionMode()
+                },
+            )
+        } else {
+            null
+        }
         SelectionActionsSheet(
             selectedCount = stringResource(
                 R.string.m_n_selected,
@@ -179,6 +204,7 @@ internal fun MediaSelectionScaffold(
             showRenameAction = selectionManager.isSingleVideoSelected,
             showInfoAction = selectionManager.isSingleVideoSelected,
             showHideAction = selectionManager.selectionItems.isNotEmpty(),
+            likeAction = likeAction,
             onPlayAction = {
                 onAction(MediaPickerAction.PlaySelectedItems(selectionManager.selectionItems))
                 selectionManager.exitSelectionMode()

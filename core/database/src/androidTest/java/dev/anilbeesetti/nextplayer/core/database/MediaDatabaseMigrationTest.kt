@@ -346,6 +346,38 @@ class MediaDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migrate15To16_preservesPlaybackStateAndStartsUnliked() {
+        helper.createDatabase(
+            name = TEST_DB,
+            version = 15,
+        ).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO media_state
+                    (uri, playback_position, external_subs, video_scale, subtitle_delay, subtitle_speed)
+                VALUES ('content://video/1', 400, '', 1, 0, 1)
+                """.trimIndent(),
+            )
+        }
+
+        helper.runMigrationsAndValidate(
+            name = TEST_DB,
+            version = 16,
+            validateDroppedTables = true,
+            MediaDatabase.MIGRATION_15_16,
+        ).use { db ->
+            db.query("SELECT playback_position, liked_at FROM media_state").use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(
+                    400L,
+                    cursor.getLong(cursor.getColumnIndexOrThrow("playback_position")),
+                )
+                assertTrue(cursor.isNull(cursor.getColumnIndexOrThrow("liked_at")))
+            }
+        }
+    }
+
     private companion object {
         const val TEST_DB = "migration-test"
     }

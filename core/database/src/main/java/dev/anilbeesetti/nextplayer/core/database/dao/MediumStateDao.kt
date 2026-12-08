@@ -21,6 +21,18 @@ interface MediumStateDao {
         upsert(mediumState = transform(get(uri = uri) ?: MediumStateEntity(uriString = uri)))
     }
 
+    @Transaction
+    suspend fun setVideosLiked(uris: Set<String>, likedAt: Long?) {
+        for (uri in uris) {
+            val state = get(uri = uri)
+            if (likedAt != null && state?.likedAt == null) {
+                upsert((state ?: MediumStateEntity(uriString = uri)).copy(likedAt = likedAt))
+            } else if (likedAt == null && state?.likedAt != null) {
+                upsert(state.copy(likedAt = null))
+            }
+        }
+    }
+
     @Query("SELECT * FROM media_state WHERE uri = :uri")
     suspend fun get(uri: String): MediumStateEntity?
 

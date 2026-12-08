@@ -10,6 +10,7 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Lan
 import androidx.compose.material.icons.outlined.Movie
@@ -42,6 +43,7 @@ import androidx.compose.material.icons.rounded.DoubleArrow
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.FilterFrames
 import androidx.compose.material.icons.rounded.Fingerprint
@@ -83,6 +85,7 @@ import androidx.compose.material.icons.rounded.ScreenRotationAlt
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SmartButton
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Storage
@@ -125,6 +128,8 @@ object NextIcons {
     val DoubleTap = Icons.Rounded.DoubleArrow
     val Edit = Icons.Rounded.Edit
     val Fast = Icons.Rounded.FastForward
+    val Favorite = Icons.Rounded.Favorite
+    val FavoriteOutline = Icons.Outlined.FavoriteBorder
     val FileOpen = Icons.Rounded.FileOpen
     val Focus = Icons.Rounded.CenterFocusStrong
     val Folder = Icons.Rounded.Folder
@@ -163,6 +168,7 @@ object NextIcons {
     val Settings = Icons.Outlined.Settings
     val Sort = Icons.AutoMirrored.Rounded.Sort
     val Share = Icons.Rounded.Share
+    val Shuffle = Icons.Rounded.Shuffle
     val SmartButton = Icons.Rounded.SmartButton
     val Style = Icons.Rounded.Style
     val Subtitle = Icons.Rounded.Subtitles

@@ -33,6 +33,8 @@ interface MediaRepository {
 
     fun observePlaybackHistory(): Flow<List<Video>>
     fun observeTrashVideos(): Flow<List<Video>>
+    fun observeLikedVideos(): Flow<List<Video>>
+    suspend fun setVideosLiked(uris: Set<String>, liked: Boolean)
 
     /**
      * Fetches all unique folders containing videos under the given path (one-shot).

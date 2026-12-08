@@ -24,6 +24,7 @@ data class Video(
     val audioStreams: List<AudioStreamInfo> = emptyList(),
     val subtitleStreams: List<SubtitleStreamInfo> = emptyList(),
     val expiresAtEpochSeconds: Long? = null,
+    val likedAt: Long? = null,
 ) : Serializable {
 
     val displayName: String = nameWithExtension.substringBeforeLast(delimiter = ".")

@@ -5,6 +5,7 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -128,9 +129,13 @@ internal fun MoreScreenContent(
                     ),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Row(
+                val supportsTrash = MediaOperationsService.supportsTrash()
+                val shortcutSpacing = Arrangement.spacedBy(8.dp)
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    maxItemsInEachRow = if (supportsTrash) 2 else 1,
+                    horizontalArrangement = shortcutSpacing,
+                    verticalArrangement = shortcutSpacing,
                 ) {
                     OverviewShortcut(
                         label = stringResource(R.string.vault),
@@ -140,7 +145,7 @@ internal fun MoreScreenContent(
                         modifier = Modifier.weight(1f),
                         onClick = { onAction(MoreAction.OpenVault) },
                     )
-                    if (MediaOperationsService.supportsTrash()) {
+                    if (supportsTrash) {
                         OverviewShortcut(
                             label = stringResource(R.string.trash),
                             icon = NextIcons.Delete,
@@ -150,6 +155,15 @@ internal fun MoreScreenContent(
                             onClick = { onAction(MoreAction.OpenTrash) },
                         )
                     }
+                    OverviewShortcut(
+                        label = stringResource(R.string.liked),
+                        icon = NextIcons.Favorite,
+                        containerColor = colors.primaryContainer,
+                        contentColor = colors.onPrimaryContainer,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onAction(MoreAction.OpenLiked) },
+                    )
+                    if (supportsTrash) Spacer(Modifier.weight(1f))
                 }
                 HistorySection(
                     history = state.history,

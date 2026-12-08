@@ -235,6 +235,34 @@ class LocalMediaRepositoryTest {
     }
 
     @Test
+    fun `setting liked state preserves the original timestamp and playback state`() = runTest {
+        val uri = "content://video/1"
+        val uris = setOf(uri)
+        dao.setVideosLiked(
+            uris = uris,
+            likedAt = 100L,
+        )
+        dao.update(uri = uri) { it.copy(playbackPosition = 500L) }
+        dao.setVideosLiked(
+            uris = uris,
+            likedAt = 200L,
+        )
+        assertEquals(
+            100L,
+            dao.get(uri)?.likedAt,
+        )
+        dao.setVideosLiked(
+            uris = uris,
+            likedAt = null,
+        )
+        assertNull(dao.get(uri)?.likedAt)
+        assertEquals(
+            500L,
+            dao.get(uri)?.playbackPosition,
+        )
+    }
+
+    @Test
     fun `concurrent playback state updates preserve each other's changes`() = runTest {
         val uri = "content://concurrent"
         coroutineScope {

@@ -36,6 +36,22 @@ class FakeMediaRepository : MediaRepository {
         videos.filter { it.lastPlayedAt != null }.sortedByDescending { it.lastPlayedAt?.time }
     }
 
+    override fun observeLikedVideos(): Flow<List<Video>> = updates.map {
+        videos.filter { it.likedAt != null }
+    }
+
+    override suspend fun setVideosLiked(uris: Set<String>, liked: Boolean) {
+        val likedAt = if (liked) System.currentTimeMillis() else null
+        videos.replaceAll { video ->
+            if (video.uriString !in uris) {
+                video
+            } else {
+                video.copy(likedAt = if (liked) video.likedAt ?: likedAt else null)
+            }
+        }
+        notifyMediaChanged()
+    }
+
     override fun observeTrashVideos(): Flow<List<Video>> = updates.map { emptyList() }
 
     override suspend fun getVideoByUri(uri: String): Video? = videos.find { it.uriString == uri }

@@ -22,7 +22,7 @@ import dev.anilbeesetti.nextplayer.core.database.entities.PlaylistItemEntity
         PlaylistEntity::class,
         PlaylistItemEntity::class,
     ],
-    version = 15,
+    version = 16,
     exportSchema = true,
 )
 abstract class MediaDatabase : RoomDatabase() {
@@ -474,6 +474,15 @@ abstract class MediaDatabase : RoomDatabase() {
         ) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(sql = "ALTER TABLE `playlist` ADD COLUMN `artwork` TEXT")
+            }
+        }
+
+        val MIGRATION_15_16 = object : Migration(
+            15,
+            16,
+        ) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(sql = "ALTER TABLE `media_state` ADD COLUMN `liked_at` INTEGER")
             }
         }
     }

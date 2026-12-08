@@ -75,11 +75,13 @@ class LocalMediaSynchronizer(
         playlistDao.removeMissingLocalItems(existingUris = currentMediaUris)
 
         val (wantedMediaStates, unwantedMediaStates) = mediumStateDao.getAll().first().partition {
+            val uri = it.uriString.toUri()
             it.uriString in currentMediaUris ||
                 !ContentResolver.SCHEME_CONTENT.equals(
-                    it.uriString.toUri().scheme,
+                    uri.scheme,
                     ignoreCase = true,
-                )
+                ) ||
+                (it.likedAt != null && mediaService.isTrashedMedia(uri))
         }
 
         mediumStateDao.delete(unwantedMediaStates.map { it.uriString })

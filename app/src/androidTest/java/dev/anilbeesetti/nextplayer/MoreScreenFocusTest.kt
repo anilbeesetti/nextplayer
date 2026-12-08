@@ -53,6 +53,13 @@ class MoreScreenFocusTest {
     }
 
     @Test
+    fun downFromVaultVisitsLiked() {
+        showMore()
+        press(Key.DirectionDown)
+        composeRule.onNodeWithText(text = "Liked").assertIsFocused()
+    }
+
+    @Test
     fun downFromTrashVisitsHistoryArrowBeforeVideos() {
         showMore()
         composeRule.onNodeWithText(text = "Trash").requestFocus()
@@ -91,7 +98,7 @@ class MoreScreenFocusTest {
         composeRule.onNode(
             matcher =
                 isFocused() and
-                    (hasText(text = "Vault") or hasText(text = "Trash")),
+                    (hasText(text = "Vault") or hasText(text = "Trash") or hasText(text = "Liked")),
         ).assertExists()
     }
 
@@ -100,6 +107,8 @@ class MoreScreenFocusTest {
         showMore()
         press(Key.Tab)
         composeRule.onNodeWithText(text = "Trash").assertIsFocused()
+        press(Key.Tab)
+        composeRule.onNodeWithText(text = "Liked").assertIsFocused()
         press(Key.Tab)
         composeRule.onNodeWithContentDescription(label = "History").assertIsFocused()
         press(Key.Tab)
