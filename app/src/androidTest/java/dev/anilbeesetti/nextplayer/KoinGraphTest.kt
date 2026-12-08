@@ -16,7 +16,6 @@ import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SearchHistory
 import dev.anilbeesetti.nextplayer.feature.more.screens.history.HistoryViewModel
-import dev.anilbeesetti.nextplayer.feature.more.screens.more.MoreViewModel
 import dev.anilbeesetti.nextplayer.feature.more.screens.trash.TrashViewModel
 import dev.anilbeesetti.nextplayer.feature.network.screens.addconnection.AddConnectionViewModel
 import dev.anilbeesetti.nextplayer.feature.network.screens.browse.NetworkBrowseViewModel
@@ -120,17 +119,6 @@ class KoinGraphTest {
                     HistoryViewModel.Output(
                         navigateUp = {},
                         playVideo = {},
-                    ),
-                )
-                viewModel<MoreViewModel>(
-                    store = store,
-                    MoreViewModel.Output(
-                        openHistory = {},
-                        playVideo = {},
-                        openSettings = {},
-                        openTrash = {},
-                        openVault = {},
-                        openLiked = {},
                     ),
                 )
                 viewModel<TrashViewModel>(

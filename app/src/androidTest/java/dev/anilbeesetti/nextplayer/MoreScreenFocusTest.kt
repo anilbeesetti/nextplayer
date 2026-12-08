@@ -1,13 +1,9 @@
 package dev.anilbeesetti.nextplayer
 
 import androidx.activity.ComponentActivity
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
@@ -15,11 +11,8 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
-import dev.anilbeesetti.nextplayer.core.model.Video
-import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
-import dev.anilbeesetti.nextplayer.feature.more.screens.more.MoreScreenContent
-import dev.anilbeesetti.nextplayer.feature.more.screens.more.MoreUiState
+import dev.anilbeesetti.nextplayer.feature.more.screens.more.MoreScreen
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
@@ -30,9 +23,6 @@ import org.junit.runner.RunWith
 class MoreScreenFocusTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
-
-    private val state =
-        mutableStateOf(value = MoreUiState(history = DataState.Success(value = clips)))
 
     @Before
     fun requireTv() {
@@ -46,13 +36,6 @@ class MoreScreenFocusTest {
     }
 
     @Test
-    fun emptyHistoryKeepsTheFirstActionFocused() {
-        showMore(history = emptyList())
-        composeRule.onNodeWithText(text = "Vault").assertIsFocused()
-        composeRule.onNodeWithContentDescription(label = "History").assertExists()
-    }
-
-    @Test
     fun downFromVaultVisitsLiked() {
         showMore()
         press(Key.DirectionDown)
@@ -60,68 +43,30 @@ class MoreScreenFocusTest {
     }
 
     @Test
-    fun downFromTrashVisitsHistoryArrowBeforeVideos() {
+    fun downFromTrashVisitsHistory() {
         showMore()
         composeRule.onNodeWithText(text = "Trash").requestFocus()
         press(Key.DirectionDown)
-        composeRule.onNodeWithContentDescription(label = "History").assertIsFocused()
-        press(Key.DirectionDown)
-        composeRule.onNodeWithText(text = "Clip 01").assertIsFocused()
+        composeRule.onNodeWithText(text = "History").assertIsFocused()
     }
 
     @Test
-    fun upFromVideoVisitsHistoryArrowAndDownRestoresTheVideo() {
+    fun rightFromLikedVisitsHistory() {
         showMore()
-        composeRule.onNodeWithText(text = "Clip 02").requestFocus()
-        press(Key.DirectionUp)
-        composeRule.onNodeWithContentDescription(label = "History").assertIsFocused()
-        press(Key.DirectionDown)
-        composeRule.onNodeWithText(text = "Clip 02").assertIsFocused()
+        composeRule.onNodeWithText(text = "Liked").requestFocus()
+        press(Key.DirectionRight)
+        composeRule.onNodeWithText(text = "History").assertIsFocused()
     }
 
-    @Test
-    fun historyUpdatesDoNotStealFocusFromActions() {
-        showMore(history = emptyList())
-        composeRule.onNodeWithText(text = "Trash").requestFocus()
-        composeRule.runOnIdle {
-            state.value =
-                MoreUiState(history = DataState.Success(clips.reversed()))
-        }
-        composeRule.onNodeWithText(text = "Trash").assertIsFocused()
-    }
-
-    @Test
-    fun upFromHistoryArrowReturnsToTopActions() {
-        showMore()
-        composeRule.onNodeWithContentDescription(label = "History").requestFocus()
-        press(Key.DirectionUp)
-        composeRule.onNode(
-            matcher =
-                isFocused() and
-                    (hasText(text = "Vault") or hasText(text = "Trash") or hasText(text = "Liked")),
-        ).assertExists()
-    }
-
-    @Test
-    fun tabVisitsHistoryArrowBetweenActionsAndVideos() {
-        showMore()
-        press(Key.Tab)
-        composeRule.onNodeWithText(text = "Trash").assertIsFocused()
-        press(Key.Tab)
-        composeRule.onNodeWithText(text = "Liked").assertIsFocused()
-        press(Key.Tab)
-        composeRule.onNodeWithContentDescription(label = "History").assertIsFocused()
-        press(Key.Tab)
-        composeRule.onNodeWithText(text = "Clip 01").assertIsFocused()
-    }
-
-    private fun showMore(history: List<Video> = clips) {
-        state.value = MoreUiState(history = DataState.Success(value = history))
+    private fun showMore() {
         composeRule.setContent {
             NextPlayerTheme {
-                MoreScreenContent(
-                    state = state.value,
-                    onAction = {},
+                MoreScreen(
+                    onHistoryClick = {},
+                    onSettingsClick = {},
+                    onTrashClick = {},
+                    onVaultClick = {},
+                    onLikedClick = {},
                 )
             }
         }
@@ -130,12 +75,4 @@ class MoreScreenFocusTest {
     private fun press(key: Key) {
         composeRule.onRoot().performKeyInput { pressKey(key = key) }
     }
-}
-
-private val clips = (1..10).map { index ->
-    Video.sample.copy(
-        id = index.toLong(),
-        nameWithExtension = "Clip %02d.mp4".format(index),
-        uriString = "content://video/$index",
-    )
 }

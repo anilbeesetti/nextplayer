@@ -1,21 +1,16 @@
 package dev.anilbeesetti.nextplayer.feature.more.screens.more
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
@@ -26,62 +21,35 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.media.services.MediaOperationsService
-import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
-import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopLevelAppBarTitleStyle
-import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
-import dev.anilbeesetti.nextplayer.core.ui.components.restorableFocusGroup
-import dev.anilbeesetti.nextplayer.core.ui.components.restorableFocusItem
-import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
-import dev.anilbeesetti.nextplayer.feature.more.components.HistoryEmptyState
 import dev.anilbeesetti.nextplayer.feature.more.components.moreListBottomPadding
-import dev.anilbeesetti.nextplayer.feature.videopicker.composables.VideoGridItem
 
 @Composable
-fun MoreScreen(viewModel: MoreViewModel, tabs: @Composable () -> Unit = {}) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-
-    MoreScreenContent(
-        state = state,
-        tabs = tabs,
-        onAction = viewModel::onAction,
-    )
-}
-
-@Composable
-internal fun MoreScreenContent(
-    state: MoreUiState,
+fun MoreScreen(
+    onHistoryClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onTrashClick: () -> Unit,
+    onVaultClick: () -> Unit,
+    onLikedClick: () -> Unit,
     tabs: @Composable () -> Unit = {},
-    onAction: (MoreAction) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
 
@@ -93,7 +61,7 @@ internal fun MoreScreenContent(
                     titleStyle = nextTopLevelAppBarTitleStyle,
                     actions = {
                         NextTopAppBarAction(
-                            onClick = { onAction(MoreAction.OpenSettings) },
+                            onClick = onSettingsClick,
                             modifier = Modifier.tvFocusRing(),
                         ) {
                             Icon(
@@ -127,23 +95,27 @@ internal fun MoreScreenContent(
                             LocalNavigationBottomPadding.current,
                         ),
                     ),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 val supportsTrash = MediaOperationsService.supportsTrash()
                 val shortcutSpacing = Arrangement.spacedBy(8.dp)
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    maxItemsInEachRow = if (supportsTrash) 2 else 1,
+                    maxItemsInEachRow = 2,
                     horizontalArrangement = shortcutSpacing,
                     verticalArrangement = shortcutSpacing,
                 ) {
+                    val vaultModifier = if (supportsTrash) {
+                        Modifier.weight(1f)
+                    } else {
+                        Modifier.fillMaxWidth()
+                    }
                     OverviewShortcut(
                         label = stringResource(R.string.vault),
                         icon = NextIcons.Lock,
                         containerColor = colors.tertiaryContainer,
                         contentColor = colors.onTertiaryContainer,
-                        modifier = Modifier.weight(1f),
-                        onClick = { onAction(MoreAction.OpenVault) },
+                        modifier = vaultModifier,
+                        onClick = onVaultClick,
                     )
                     if (supportsTrash) {
                         OverviewShortcut(
@@ -152,7 +124,7 @@ internal fun MoreScreenContent(
                             containerColor = colors.secondaryContainer,
                             contentColor = colors.onSecondaryContainer,
                             modifier = Modifier.weight(1f),
-                            onClick = { onAction(MoreAction.OpenTrash) },
+                            onClick = onTrashClick,
                         )
                     }
                     OverviewShortcut(
@@ -161,16 +133,17 @@ internal fun MoreScreenContent(
                         containerColor = colors.primaryContainer,
                         contentColor = colors.onPrimaryContainer,
                         modifier = Modifier.weight(1f),
-                        onClick = { onAction(MoreAction.OpenLiked) },
+                        onClick = onLikedClick,
                     )
-                    if (supportsTrash) Spacer(Modifier.weight(1f))
+                    OverviewShortcut(
+                        label = stringResource(R.string.history),
+                        icon = NextIcons.History,
+                        containerColor = colors.surfaceContainerHigh,
+                        contentColor = colors.onSurface,
+                        modifier = Modifier.weight(1f),
+                        onClick = onHistoryClick,
+                    )
                 }
-                HistorySection(
-                    history = state.history,
-                    preferences = state.preferences,
-                    onMoreClick = { onAction(MoreAction.OpenHistory) },
-                    onVideoClick = { onAction(MoreAction.PlayVideo(it.uriString)) },
-                )
             }
         }
     }
@@ -212,102 +185,14 @@ private fun OverviewShortcut(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun HistorySection(
-    history: DataState<List<Video>>,
-    preferences: ApplicationPreferences,
-    onMoreClick: () -> Unit,
-    onVideoClick: (Video) -> Unit,
-) {
-    val videos = history.result.orEmpty().take(n = 10)
-    val isTv = LocalContext.current.isTelevision
-    val historyButtonFocusRequester = remember { FocusRequester() }
-    val historyFocusState = rememberRestorableFocusState()
-    Column(
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Row(
-            // Keep the full header in the vertical focus path, including its empty title area.
-            modifier = Modifier.fillMaxWidth().thenIf(condition = isTv) { focusGroup() },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.history),
-                style = MaterialTheme.typography.titleLargeEmphasized,
-                modifier = Modifier.weight(weight = 1f),
-            )
-            NextTopAppBarAction(
-                onClick = onMoreClick,
-                modifier = Modifier
-                    .focusRequester(focusRequester = historyButtonFocusRequester)
-                    .focusProperties {
-                        if (isTv && !preferences.isHistoryPaused && videos.isNotEmpty()) {
-                            down = historyFocusState.requester
-                        }
-                    }
-                    .tvFocusRing(),
-            ) {
-                Icon(
-                    imageVector = NextIcons.ArrowForward,
-                    contentDescription = stringResource(R.string.history),
-                )
-            }
-        }
-        when {
-            preferences.isHistoryPaused || (history is DataState.Success && videos.isEmpty()) ->
-                HistoryEmptyState(
-                    isHistoryOff = preferences.isHistoryPaused,
-                )
-
-            else -> {
-                LazyRow(
-                    // The screen owns initial focus; this region restores a video only when entered.
-                    modifier = Modifier
-                        .focusProperties {
-                            onExit = {
-                                if (isTv && requestedFocusDirection == FocusDirection.Up) {
-                                    historyButtonFocusRequester.requestFocus()
-                                }
-                            }
-                        }
-                        .restorableFocusGroup(
-                            state = historyFocusState,
-                            ready = false,
-                        ),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    items(
-                        items = videos,
-                        key = { it.uriString },
-                    ) { video ->
-                        VideoGridItem(
-                            video = video,
-                            isRecentlyPlayedVideo = false,
-                            textStyle = MaterialTheme.typography.labelLarge,
-                            preferences = preferences,
-                            modifier = Modifier
-                                .width(140.dp)
-                                .restorableFocusItem(
-                                    state = historyFocusState,
-                                    video.uriString,
-                                ),
-                            onClick = { onVideoClick(video) },
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
 @Preview
 @Composable
-private fun MoreScreenContentPreview() {
-    MoreScreenContent(
-        state = MoreUiState(
-            history = DataState.Success(value = emptyList()),
-        ),
-        onAction = {},
+private fun MoreScreenPreview() {
+    MoreScreen(
+        onHistoryClick = {},
+        onSettingsClick = {},
+        onTrashClick = {},
+        onVaultClick = {},
+        onLikedClick = {},
     )
 }

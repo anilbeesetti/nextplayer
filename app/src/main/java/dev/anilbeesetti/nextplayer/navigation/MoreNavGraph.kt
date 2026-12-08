@@ -18,7 +18,6 @@ import dev.anilbeesetti.nextplayer.settings.navigation.navigateToSettings
 
 fun EntryProviderScope<NavKey>.moreNavGraph(context: Context, backStack: NavBackStack<NavKey>) {
     moreEntry(
-        onPlayVideo = { context.startPlayback(it.toUri()) },
         onHistoryClick = { backStack.add(HistoryRoute) },
         onSettingsClick = backStack::navigateToSettings,
         onTrashClick = { backStack.add(TrashRoute) },

@@ -10,7 +10,6 @@ import dev.anilbeesetti.nextplayer.feature.more.screens.history.HistoryViewModel
 import dev.anilbeesetti.nextplayer.feature.more.screens.liked.LikedScreen
 import dev.anilbeesetti.nextplayer.feature.more.screens.liked.LikedViewModel
 import dev.anilbeesetti.nextplayer.feature.more.screens.more.MoreScreen
-import dev.anilbeesetti.nextplayer.feature.more.screens.more.MoreViewModel
 import dev.anilbeesetti.nextplayer.feature.more.screens.trash.TrashScreen
 import dev.anilbeesetti.nextplayer.feature.more.screens.trash.TrashViewModel
 import kotlinx.serialization.Serializable
@@ -30,7 +29,6 @@ object TrashRoute : NavKey
 object LikedRoute : NavKey
 
 fun EntryProviderScope<NavKey>.moreEntry(
-    onPlayVideo: (String) -> Unit,
     onHistoryClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onTrashClick: () -> Unit,
@@ -38,19 +36,13 @@ fun EntryProviderScope<NavKey>.moreEntry(
     onLikedClick: () -> Unit,
 ) {
     entry<MoreRoute> {
-        val output = MoreViewModel.Output(
-            openHistory = onHistoryClick,
-            playVideo = onPlayVideo,
-            openSettings = onSettingsClick,
-            openTrash = onTrashClick,
-            openVault = onVaultClick,
-            openLiked = onLikedClick,
+        MoreScreen(
+            onHistoryClick = onHistoryClick,
+            onSettingsClick = onSettingsClick,
+            onTrashClick = onTrashClick,
+            onVaultClick = onVaultClick,
+            onLikedClick = onLikedClick,
         )
-        val viewModel = koinViewModel<MoreViewModel>(
-            parameters = { parametersOf(output) },
-        )
-        SideEffect { viewModel.output = output }
-        MoreScreen(viewModel = viewModel)
     }
 }
 
