@@ -43,6 +43,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.model.Sort
@@ -168,6 +169,8 @@ internal fun TrashScreenContent(
                                     R.string.trash_retention,
                                     30,
                                 ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -276,7 +279,7 @@ internal fun TrashScreenContent(
                                 ),
                             contentPadding = PaddingValues(
                                 start = 8.dp,
-                                top = 8.dp,
+                                top = 4.dp,
                                 end = 8.dp,
                                 bottom = if (tabs == null) {
                                     8.dp + navigationBottomPadding

@@ -213,7 +213,7 @@
     <string name="liked_empty_description">Choose Like in a video’s actions to save it here.</string>
     <string name="liked_load_error">Couldn’t load liked videos</string>
     <string name="date_deleted">Date deleted</string>
-    <string name="trash_retention">Videos are usually deleted after %1$d days in Trash.</string>
+    <string name="trash_retention">Videos in Trash will be deleted after %1$d days.</string>
     <string name="trash_expiry_unknown">Deletion date unavailable</string>
     <string name="trash_expiry_due">Ready for automatic deletion</string>
     <plurals name="trash_deletes_in_days">
