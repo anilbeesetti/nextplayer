@@ -46,8 +46,8 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.settings.composables.LanguagePreferenceSheet
 import dev.anilbeesetti.nextplayer.settings.composables.OptionsDialog
 import dev.anilbeesetti.nextplayer.settings.composables.SearchablePreferenceSheet
+import dev.anilbeesetti.nextplayer.settings.composables.languagePreferenceLabel
 import dev.anilbeesetti.nextplayer.settings.extensions.name
-import dev.anilbeesetti.nextplayer.settings.utils.LocalesHelper
 import java.nio.charset.Charset
 
 @Composable
@@ -109,9 +109,7 @@ private fun SubtitlePreferencesScreenContent(
                 ClickablePreferenceItem(
                     title = stringResource(id = R.string.preferred_subtitle_lang),
                     description =
-                        LocalesHelper.getLocaleDisplayLanguage(
-                            state.preferences.preferredSubtitleLanguage,
-                        )
+                        languagePreferenceLabel(state.preferences.preferredSubtitleLanguage)
                             .takeIf { it.isNotBlank() }
                             ?: stringResource(R.string.preferred_subtitle_lang_description),
                     icon = NextIcons.Language,

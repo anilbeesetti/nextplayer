@@ -1,10 +1,15 @@
 package dev.anilbeesetti.nextplayer.settings.composables
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.core.os.ConfigurationCompat
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.settings.utils.LocalesHelper
+import java.util.Locale
 
 @Composable
 internal fun LanguagePreferenceSheet(
@@ -13,17 +18,33 @@ internal fun LanguagePreferenceSheet(
     onSelect: (String) -> Unit,
 ) {
     val noneLabel = stringResource(R.string.none)
-    val languages = remember(noneLabel) {
-        listOf(noneLabel to "") +
-            LocalesHelper.getAvailableLocales().filter { it.second.isNotEmpty() }
-    }
+    val languages by rememberLanguages()
 
     SearchablePreferenceSheet(
         title = stringResource(R.string.preferred_language),
         searchLabel = stringResource(R.string.search_languages),
-        options = languages,
+        options = listOf(noneLabel to "") + languages,
         selectedValue = selectedLanguage,
         onDismiss = onDismiss,
         onSelect = onSelect,
     )
+}
+
+@Composable
+internal fun languagePreferenceLabel(code: String): String {
+    if (code.isEmpty()) return ""
+    val languages by rememberLanguages()
+    return languages.firstOrNull { it.second == code }?.first.orEmpty()
+}
+
+@Composable
+private fun rememberLanguages(): State<List<Pair<String, String>>> {
+    val displayLocale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0]
+        ?: Locale.getDefault()
+    return produceState(
+        initialValue = emptyList(),
+        displayLocale,
+    ) {
+        value = LocalesHelper.getAvailableLocales(displayLocale)
+    }
 }

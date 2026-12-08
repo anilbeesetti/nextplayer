@@ -31,7 +31,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.settings.composables.LanguagePreferenceSheet
-import dev.anilbeesetti.nextplayer.settings.utils.LocalesHelper
+import dev.anilbeesetti.nextplayer.settings.composables.languagePreferenceLabel
 
 @Composable
 fun AudioPreferencesScreen(viewModel: AudioPreferencesViewModel) {
@@ -89,9 +89,7 @@ private fun AudioPreferencesScreenContent(
                 ClickablePreferenceItem(
                     title = stringResource(id = R.string.preferred_audio_lang),
                     description =
-                        LocalesHelper.getLocaleDisplayLanguage(
-                            state.preferences.preferredAudioLanguage,
-                        )
+                        languagePreferenceLabel(state.preferences.preferredAudioLanguage)
                             .takeIf { it.isNotBlank() }
                             ?: stringResource(R.string.preferred_audio_lang_description),
                     icon = NextIcons.Language,

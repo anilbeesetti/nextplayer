@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
 import android.graphics.Bitmap
+import android.graphics.Rect
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import dev.anilbeesetti.nextplayer.core.common.graphics.encodePlaylistCover
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import java.io.IOException
@@ -122,7 +124,12 @@ internal fun EditPlaylistCover(bitmap: Bitmap, onBack: () -> Unit, onDone: (Stri
                                 onDone(
                                     encodePlaylistCover(
                                         bitmap,
-                                        crop,
+                                        Rect(
+                                            crop.left,
+                                            crop.top,
+                                            crop.right,
+                                            crop.bottom,
+                                        ),
                                     ),
                                 )
                             } catch (_: IOException) {

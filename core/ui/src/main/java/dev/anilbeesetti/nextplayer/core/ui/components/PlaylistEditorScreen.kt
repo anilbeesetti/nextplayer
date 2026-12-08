@@ -76,6 +76,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
+import dev.anilbeesetti.nextplayer.core.common.graphics.loadPlaylistCover
 import dev.anilbeesetti.nextplayer.core.model.M3UPlaylistItem
 import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistIcon
@@ -325,9 +326,7 @@ fun PlaylistEditorScreen(
                         videos = videos,
                         selectedUris = selectedUris,
                         onToggle = { uri ->
-                            selectedUris = ArrayList(selectedUris).apply {
-                                if (!remove(uri)) add(uri)
-                            }
+                            selectedUris = selectedUris.togglePlaylistVideo(uri)
                         },
                         searchState = searchState,
                         enabled = !isSaving,
