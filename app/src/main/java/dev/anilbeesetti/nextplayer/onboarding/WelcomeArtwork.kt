@@ -132,38 +132,7 @@ internal fun WelcomeArtwork() {
                 cap = StrokeCap.Round,
             )
 
-            drawPath(
-                Trousers,
-                colors.secondary,
-            )
-            drawPath(
-                Sweater,
-                colors.primaryContainer,
-            )
-            drawPath(
-                FaceAndHand,
-                colors.tertiary,
-            )
-            drawPath(
-                Hair,
-                colors.primary,
-            )
-            drawPath(
-                Sleeve,
-                colors.onPrimaryContainer.copy(alpha = 0.75f),
-            )
-            drawRoundRect(
-                color = colors.secondary,
-                topLeft = Offset(
-                    151f,
-                    116f,
-                ),
-                size = Size(
-                    24f,
-                    9f,
-                ),
-                cornerRadius = CornerRadius(4f),
-            )
+            drawWelcomeViewer(colors)
             drawPath(
                 Sparkles,
                 colors.tertiary,
@@ -182,33 +151,6 @@ internal fun WelcomeArtwork() {
 
 private val PlayTriangle = PathParser().parsePathString(
     "M246 85 Q244 84 244 87 V101 Q244 104 246 103 L258 96 Q261 94 258 92 Z",
-).toPath()
-
-private val Trousers = PathParser().parsePathString(
-    "M66 153 Q87 148 101 152 L130 162 Q138 166 142 175 L154 197 H131 L114 178 L91 184 " +
-        "L104 197 H57 Q45 196 48 185 Z",
-).toPath()
-
-private val Sweater = PathParser().parsePathString(
-    "M82 89 Q98 86 109 100 L124 132 L145 121 L154 136 L124 153 Q113 158 107 149 " +
-        "L99 138 L97 164 Q78 174 49 164 Q50 127 65 103 Q71 93 82 89 Z",
-).toPath()
-
-private val FaceAndHand = PathParser().parsePathString(
-    "M81 65 Q80 48 97 48 Q115 48 118 63 L123 74 Q124 78 119 79 L115 79 Q116 92 105 94 " +
-        "L98 92 L97 106 L79 97 L84 84 Z " +
-        "M142 123 L149 114 Q154 107 159 111 Q161 113 157 118 L169 119 Q173 121 170 125 " +
-        "L161 135 Q157 140 152 137 Z",
-).toPath()
-
-private val Hair = PathParser().parsePathString(
-    "M83 89 Q69 84 69 67 Q69 44 90 42 Q108 36 118 49 Q126 60 115 65 Q106 65 101 59 " +
-        "Q98 70 92 73 Q84 67 83 75 Q82 81 89 81 L88 90 Z",
-).toPath()
-
-private val Sleeve = PathParser().parsePathString(
-    "M75 122 Q73 118 71 122 Q64 135 67 143 L79 157 Q83 159 86 156 L90 152 " +
-        "Q92 149 89 148 L85 151 L73 139 Q72 134 75 122 Z",
 ).toPath()
 
 private val Sparkles = PathParser().parsePathString(
