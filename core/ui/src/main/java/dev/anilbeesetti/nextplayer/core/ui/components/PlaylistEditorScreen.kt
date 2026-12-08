@@ -82,6 +82,9 @@ import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import kotlinx.coroutines.CancellationException
 
+// Match the visible Add button, including its touch target inset.
+private val PlaylistEditorTopPadding = 17.dp
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlaylistEditorScreen(
@@ -340,6 +343,7 @@ fun PlaylistEditorScreen(
                         error = error,
                         bottomContentPadding = bottomScrollPadding,
                         modifier = contentModifier,
+                        searchTopPadding = PlaylistEditorTopPadding,
                     )
                     return@BoxWithConstraints
                 }
@@ -350,8 +354,7 @@ fun PlaylistEditorScreen(
                 Column(
                     modifier = contentModifier.padding(
                         start = 24.dp,
-                        // Match the visible Add button, including its touch target inset.
-                        top = 17.dp,
+                        top = PlaylistEditorTopPadding,
                         end = 24.dp,
                     ),
                     verticalArrangement = Arrangement.spacedBy(12.dp),

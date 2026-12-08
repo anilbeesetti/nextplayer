@@ -63,6 +63,7 @@ fun PlaylistVideoPicker(
     error: String?,
     bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
+    searchTopPadding: Dp = 8.dp,
 ) {
     val query = searchState.text.toString().trim()
     val matches = remember(
@@ -91,8 +92,10 @@ fun PlaylistVideoPicker(
             state = searchState,
             label = stringResource(R.string.playlist_search_videos),
             modifier = Modifier.fillMaxWidth().padding(
-                horizontal = 16.dp,
-                vertical = 8.dp,
+                start = 16.dp,
+                top = searchTopPadding,
+                end = 16.dp,
+                bottom = 8.dp,
             ),
             showSearchIcon = true,
         )
