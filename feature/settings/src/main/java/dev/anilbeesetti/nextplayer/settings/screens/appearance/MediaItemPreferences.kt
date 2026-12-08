@@ -3,17 +3,18 @@ package dev.anilbeesetti.nextplayer.settings.screens.appearance
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
@@ -35,6 +36,7 @@ internal fun MediaItemPreferences(
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         VideoTitlePreference(
             title = stringResource(R.string.max_video_title_lines),
+            description = stringResource(R.string.max_video_title_lines_description),
             icon = NextIcons.Title,
             choices = VideoTitleLineLimit.entries,
             selected = preferences.videoTitleLineLimit,
@@ -43,9 +45,8 @@ internal fun MediaItemPreferences(
                 if (limit == VideoTitleLineLimit.FULL) {
                     stringResource(R.string.video_title_full_length)
                 } else {
-                    pluralStringResource(
-                        R.plurals.video_title_lines,
-                        limit.maxLines,
+                    stringResource(
+                        R.string.video_title_line_count,
                         limit.maxLines,
                     )
                 }
@@ -54,6 +55,7 @@ internal fun MediaItemPreferences(
         )
         VideoTitlePreference(
             title = stringResource(R.string.video_title_ellipsis_position),
+            description = stringResource(R.string.video_title_ellipsis_description),
             icon = NextIcons.More,
             choices = VideoTitleEllipsis.entries,
             selected = preferences.videoTitleEllipsis,
@@ -76,6 +78,7 @@ internal fun MediaItemPreferences(
 @Composable
 private fun <T> VideoTitlePreference(
     title: String,
+    description: String,
     icon: ImageVector,
     choices: List<T>,
     selected: T,
@@ -98,6 +101,11 @@ private fun <T> VideoTitlePreference(
         },
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
                 choices.chunked(3).forEach { row ->
                     ConnectedSingleChoiceButtonGroup(
                         options = row,
