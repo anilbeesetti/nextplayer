@@ -8,6 +8,7 @@ import dev.anilbeesetti.nextplayer.core.model.recentPlayed
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -29,23 +30,18 @@ class GetRecentlyPlayedVideoUseCase(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(folderPath: String? = null): Flow<Video?> =
-        preferencesRepository.applicationPreferences.flatMapLatest { preferences ->
-            // null folderPath scans all storage volumes.
-            getSortedVideosUseCase(folderPath).map { videos ->
-                // Filter based on view mode when folderPath is provided
-                val filteredVideos = if (folderPath != null) {
-                    when (preferences.mediaViewMode) {
-                        MediaViewMode.FOLDER_TREE -> videos
-
-                        // All descendants
-                        MediaViewMode.FOLDERS -> videos.filter { it.parentPath == folderPath }
-
-                        MediaViewMode.VIDEOS -> videos
+        preferencesRepository.applicationPreferences
+            .map { it.mediaViewMode }
+            .distinctUntilChanged()
+            .flatMapLatest { mode ->
+                // null folderPath scans all storage volumes.
+                getSortedVideosUseCase.observeVideos(folderPath).map { videos ->
+                    val visibleVideos = if (folderPath != null && mode == MediaViewMode.FOLDERS) {
+                        videos.filter { it.parentPath == folderPath }
+                    } else {
+                        videos
                     }
-                } else {
-                    videos
+                    visibleVideos.recentPlayed()
                 }
-                filteredVideos.recentPlayed()
-            }
-        }.flowOn(context = defaultDispatcher)
+            }.flowOn(context = defaultDispatcher)
 }

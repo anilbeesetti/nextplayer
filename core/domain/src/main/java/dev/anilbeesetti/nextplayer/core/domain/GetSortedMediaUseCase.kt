@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.core.domain
 
 import dev.anilbeesetti.nextplayer.core.common.di.DiQualifiers
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
+import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.model.MediaViewMode
 import dev.anilbeesetti.nextplayer.core.model.Sort
@@ -9,8 +10,9 @@ import dev.anilbeesetti.nextplayer.core.model.Video
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import org.koin.core.annotation.Factory
@@ -43,57 +45,41 @@ class GetSortedMediaUseCase(
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(folderPath: String? = null): Flow<MediaHolder?> =
-        preferencesRepository.applicationPreferences.flatMapLatest { preferences ->
-            val sort = Sort(
-                preferences.sortBy,
-                preferences.sortOrder,
-            )
-            val preferencesSnapshot = flowOf(preferences)
-            val media = when (preferences.mediaViewMode) {
-                MediaViewMode.FOLDER_TREE -> {
-                    getFolderTreeMediaUseCase(
-                        folderPath,
-                        preferencesSnapshot,
-                    )
-                }
+        preferencesRepository.applicationPreferences
+            .map { it.mediaViewMode }
+            .distinctUntilChanged()
+            .flatMapLatest { mode ->
+                when {
+                    mode == MediaViewMode.FOLDER_TREE -> {
+                        getFolderTreeMediaUseCase.observeMedia(folderPath)
+                    }
 
-                MediaViewMode.FOLDERS -> {
-                    if (folderPath == null) {
-                        // At root: show all folders as a flat list
-                        getSortedFoldersUseCase(preferences = preferencesSnapshot).map { folders ->
+                    mode == MediaViewMode.FOLDERS && folderPath == null -> {
+                        getSortedFoldersUseCase.observeFolders(folderPath).map { folders ->
                             MediaHolder(
                                 videos = emptyList(),
                                 folders = folders,
                             )
                         }
-                    } else {
-                        getSortedVideosUseCase(
-                            folderPath,
-                            preferencesSnapshot,
-                        ).map { videos ->
-                            val directVideos = videos.filter { it.parentPath == folderPath }
+                    }
+
+                    else -> {
+                        getSortedVideosUseCase.observeVideos(folderPath).map { videos ->
+                            val visibleVideos = if (mode == MediaViewMode.FOLDERS) {
+                                videos.filter { it.parentPath == folderPath }
+                            } else {
+                                videos
+                            }
                             MediaHolder(
-                                videos = directVideos,
+                                videos = visibleVideos,
                                 folders = emptyList(),
                             )
                         }
                     }
                 }
-
-                MediaViewMode.VIDEOS -> {
-                    getSortedVideosUseCase(
-                        folderPath,
-                        preferencesSnapshot,
-                    ).map { videos ->
-                        MediaHolder(
-                            videos = videos,
-                            folders = emptyList(),
-                        )
-                    }
-                }
             }
-            media.map { it.copy(sort = sort) }
-        }.flowOn(context = defaultDispatcher)
+            .sortMedia(preferencesRepository.applicationPreferences.mediaSorts())
+            .flowOn(context = defaultDispatcher)
 }
 
 /**
@@ -104,3 +90,19 @@ class GetSortedMediaUseCase(
  * @property sort The sort used for these items, when supplied by the media picker use case.
  */
 data class MediaHolder(val videos: List<Video>, val folders: List<Folder>, val sort: Sort? = null)
+
+internal fun Flow<ApplicationPreferences>.mediaSorts(): Flow<Sort> = map {
+    Sort(
+        by = it.sortBy,
+        order = it.sortOrder,
+    )
+}.distinctUntilChanged()
+
+internal fun Flow<MediaHolder>.sortMedia(sorts: Flow<Sort>): Flow<MediaHolder> =
+    combine(sorts) { media, sort ->
+        MediaHolder(
+            videos = media.videos.sortedWith(sort.videoComparator()),
+            folders = media.folders.sortedWith(sort.folderComparator()),
+            sort = sort,
+        )
+    }
