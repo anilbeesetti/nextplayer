@@ -89,7 +89,11 @@ internal class FakePlaylistRepository : PlaylistRepository {
         }
     }
 
-    override suspend fun replaceOrder(playlistId: Long, orderedUris: List<String>) = Unit
+    var reorderedUris: List<String>? = null
+
+    override suspend fun replaceOrder(playlistId: Long, orderedUris: List<String>) {
+        reorderedUris = orderedUris
+    }
 
     override suspend fun markVideoPlayed(playlistId: Long, itemId: Long) = Unit
 

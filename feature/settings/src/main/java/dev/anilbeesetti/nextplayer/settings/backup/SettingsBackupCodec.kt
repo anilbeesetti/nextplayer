@@ -54,7 +54,10 @@ internal class SettingsBackupCodec(private val subtitleEncodings: Set<String>) {
         )
         put(
             "applicationPreferences",
-            json.encodeToJsonElement(applicationPreferences),
+            // Playlist IDs refer to the local database, which settings backups do not include.
+            JsonObject(
+                json.encodeToJsonElement(applicationPreferences).jsonObject - "playlistItemSorts",
+            ),
         )
         put(
             "playerPreferences",

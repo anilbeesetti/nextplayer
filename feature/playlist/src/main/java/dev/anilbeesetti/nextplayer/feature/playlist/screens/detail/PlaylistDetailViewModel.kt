@@ -4,43 +4,53 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.core.net.toUri
 import androidx.lifecycle.viewModelScope
+import dev.anilbeesetti.nextplayer.core.common.di.DiQualifiers
 import dev.anilbeesetti.nextplayer.core.common.service.system.SystemService
 import dev.anilbeesetti.nextplayer.core.data.playlist.M3UDocumentPermissionManager
 import dev.anilbeesetti.nextplayer.core.data.playlist.M3UParser
 import dev.anilbeesetti.nextplayer.core.data.repository.PlaylistRepository
+import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.domain.GetSortedVideosUseCase
 import dev.anilbeesetti.nextplayer.core.domain.ObservePlaylistUseCase
 import dev.anilbeesetti.nextplayer.core.model.M3UPlaylist
 import dev.anilbeesetti.nextplayer.core.model.Playlist
 import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
+import dev.anilbeesetti.nextplayer.core.model.PlaylistItem
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
+import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.InjectedParam
 import org.koin.core.annotation.KoinViewModel
+import org.koin.core.annotation.Named
 
 @KoinViewModel
 class PlaylistDetailViewModel(
     observePlaylist: ObservePlaylistUseCase,
     private val playlistRepository: PlaylistRepository,
+    private val preferencesRepository: PreferencesRepository,
     private val m3uParser: M3UParser,
     private val documentPermissionManager: M3UDocumentPermissionManager,
     private val systemService: SystemService,
     getSortedVideos: GetSortedVideosUseCase,
+    @Named(DiQualifiers.DEFAULT_DISPATCHER) defaultDispatcher: CoroutineDispatcher,
     @InjectedParam private val input: Input,
     @InjectedParam internal var output: Output,
 ) : MviViewModel<PlaylistDetailUiState, PlaylistDetailUiAction>() {
@@ -79,11 +89,24 @@ class PlaylistDetailViewModel(
 
     init {
         viewModelScope.launch {
-            observePlaylist(input.playlistId).collect { playlist ->
+            val playlistSort = preferencesRepository.storedApplicationPreferences
+                .map { it.playlistItemSorts[input.playlistId] ?: Sort.DEFAULT_PLAYLIST_ORDER }
+                .distinctUntilChanged()
+            val playlists = observePlaylist(input.playlistId)
+            val sortedPlaylist = playlists.combine(playlistSort) { playlist, sort ->
+                Triple(
+                    playlist,
+                    sort,
+                    playlist?.sortedItems(sort).orEmpty(),
+                )
+            }.flowOn(defaultDispatcher)
+            sortedPlaylist.collect { (playlist, sort, items) ->
                 stateInternal.update { currentState ->
                     val pendingRemovals = currentState.pendingRemovalUris
                     currentState.copy(
                         playlistDataState = DataState.Success(value = playlist),
+                        sort = sort,
+                        sortedItems = items,
                         isRemoving = currentState.isRemoving &&
                             playlist?.type == PlaylistType.LOCAL,
                         pendingRemovalUris = if (pendingRemovals.isEmpty()) {
@@ -139,6 +162,10 @@ class PlaylistDetailViewModel(
             is PlaylistDetailUiAction.OnFinishReorderingClick -> stateInternal.update {
                 it.copy(isReordering = false)
             }
+
+            is PlaylistDetailUiAction.ChangeSort -> updatePlaylist(
+                block = { saveSort(action.sort) },
+            )
 
             is PlaylistDetailUiAction.OnPlay -> play(
                 startUri = action.startUri,
@@ -376,8 +403,15 @@ class PlaylistDetailViewModel(
                     input.playlistId,
                     orderedUris = orderedUris,
                 )
+                saveSort(state.value.sort.copy(by = Sort.By.DEFAULT))
             },
         )
+    }
+
+    private suspend fun saveSort(sort: Sort) {
+        preferencesRepository.updateApplicationPreferences {
+            it.copy(playlistItemSorts = it.playlistItemSorts + (input.playlistId to sort))
+        }
     }
 
     private fun markVideoPlayed(itemId: Long) {
@@ -449,6 +483,8 @@ data class PlaylistDetailUiState(
     val isRemoving: Boolean = false,
     val pendingRemovalUris: Set<String> = emptySet(),
     val managementDialog: PlaylistManagementDialog? = null,
+    val sort: Sort = Sort.DEFAULT_PLAYLIST_ORDER,
+    val sortedItems: List<PlaylistItem>? = null,
 )
 
 enum class PlaylistManagementDialog { Edit, Delete }
@@ -460,6 +496,7 @@ sealed interface PlaylistDetailUiAction {
     data object OnCloseSearchClick : PlaylistDetailUiAction
     data object OnReorderClick : PlaylistDetailUiAction
     data object OnFinishReorderingClick : PlaylistDetailUiAction
+    data class ChangeSort(val sort: Sort) : PlaylistDetailUiAction
     data class OnPlay(val startUri: Uri, val itemId: Long) : PlaylistDetailUiAction
     data object Shuffle : PlaylistDetailUiAction
     data object ShowAddVideos : PlaylistDetailUiAction

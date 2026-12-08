@@ -46,7 +46,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -221,6 +220,7 @@ fun SortSettings(
     dateLabel: Int = R.string.date,
 ) {
     val ascending = sort.order == Sort.Order.ASCENDING
+    val hasDirection = sort.by != Sort.By.DEFAULT
     val colors = MaterialTheme.colorScheme
     val orderShapes = ButtonDefaults.shapes(
         shape = MaterialTheme.shapes.large,
@@ -230,8 +230,13 @@ fun SortSettings(
         containerColor = if (ascending) colors.primaryContainer else colors.tertiaryContainer,
         contentColor = if (ascending) colors.onPrimaryContainer else colors.onTertiaryContainer,
     )
+    val orderContentColor = if (hasDirection) {
+        orderColors.contentColor
+    } else {
+        orderColors.disabledContentColor
+    }
     val arrowRotation by animateFloatAsState(
-        targetValue = if (ascending) 180f else 0f,
+        targetValue = if (hasDirection && ascending) 180f else 0f,
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "Sort order arrow",
     )
@@ -242,6 +247,7 @@ fun SortSettings(
         modifier = Modifier
             .fillMaxWidth()
             .tvFocusRing(shape = orderShapes.shape),
+        enabled = hasDirection,
         shapes = orderShapes,
         colors = orderColors,
         contentPadding = PaddingValues(14.dp),
@@ -255,7 +261,7 @@ fun SortSettings(
                 modifier = Modifier
                     .size(44.dp)
                     .background(
-                        orderColors.contentColor.copy(alpha = 0.16f),
+                        orderContentColor.copy(alpha = orderContentColor.alpha * 0.16f),
                         CircleShape,
                     ),
                 contentAlignment = Alignment.Center,
@@ -270,11 +276,15 @@ fun SortSettings(
                 Text(
                     text = stringResource(R.string.sort_order),
                     style = MaterialTheme.typography.labelLarge,
-                    color = orderColors.contentColor.copy(alpha = 0.82f),
+                    color = orderContentColor.copy(alpha = orderContentColor.alpha * 0.82f),
                 )
                 Text(
                     text = stringResource(
-                        if (ascending) R.string.ascending else R.string.descending,
+                        when {
+                            !hasDirection -> R.string.original_order
+                            ascending -> R.string.ascending
+                            else -> R.string.descending
+                        },
                     ),
                     style = MaterialTheme.typography.titleMediumEmphasized,
                 )
@@ -288,11 +298,12 @@ fun SortSettings(
         onSelect = onSortByChange,
     ) { by ->
         when (by) {
-            Sort.By.TITLE -> titleLabel to NextIcons.Title
-            Sort.By.LENGTH -> R.string.duration to NextIcons.Length
-            Sort.By.DATE -> dateLabel to NextIcons.Calendar
-            Sort.By.SIZE -> R.string.size to NextIcons.Size
-            Sort.By.PATH -> R.string.location to NextIcons.Location
+            Sort.By.DEFAULT -> R.string.default_order
+            Sort.By.TITLE -> titleLabel
+            Sort.By.LENGTH -> R.string.duration
+            Sort.By.DATE -> dateLabel
+            Sort.By.SIZE -> R.string.size
+            Sort.By.PATH -> R.string.location
         }
     }
 }
@@ -303,14 +314,13 @@ private fun <T> QuickSettingsChoiceList(
     options: List<T>,
     selectedOption: T,
     onSelect: (T) -> Unit,
-    optionDetails: (T) -> Pair<Int, ImageVector>,
+    optionLabel: (T) -> Int,
 ) {
     val colors = MaterialTheme.colorScheme
     val optionColors = ListItemDefaults.segmentedColors(
         contentColor = colors.onSurface,
         selectedContainerColor = colors.secondaryContainer,
         selectedContentColor = colors.onSecondaryContainer,
-        selectedLeadingContentColor = colors.onSecondaryContainer,
     )
     Column(
         modifier = Modifier.fillMaxWidth().selectableGroup(),
@@ -318,7 +328,6 @@ private fun <T> QuickSettingsChoiceList(
     ) {
         options.forEachIndexed { index, option ->
             val selected = selectedOption == option
-            val (label, icon) = optionDetails(option)
             NextSegmentedListItem(
                 modifier = Modifier.semantics { role = Role.RadioButton },
                 selected = selected,
@@ -329,12 +338,6 @@ private fun <T> QuickSettingsChoiceList(
                     horizontal = 20.dp,
                     vertical = 12.dp,
                 ),
-                leadingContent = {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                    )
-                },
                 trailingContent = {
                     RadioButton(
                         selected = selected,
@@ -342,7 +345,7 @@ private fun <T> QuickSettingsChoiceList(
                     )
                 },
                 onClick = { onSelect(option) },
-                content = { Text(text = stringResource(label)) },
+                content = { Text(text = stringResource(optionLabel(option))) },
             )
         }
     }

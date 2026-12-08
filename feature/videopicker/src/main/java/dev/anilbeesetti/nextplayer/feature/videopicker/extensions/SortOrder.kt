@@ -8,6 +8,8 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 @Composable
 fun Sort.Order.name(sortBy: Sort.By): String {
     val stringRes = when (sortBy) {
+        Sort.By.DEFAULT -> R.string.default_order
+
         Sort.By.TITLE,
         Sort.By.PATH,
         -> when (this) {

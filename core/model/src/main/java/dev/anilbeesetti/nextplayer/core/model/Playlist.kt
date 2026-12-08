@@ -129,6 +129,12 @@ data class Playlist(
     val lastRefreshedAt: Long?,
     val artwork: PlaylistArtwork? = null,
 ) {
+    fun sortedItems(sort: Sort): List<PlaylistItem> = if (sort.by == Sort.By.DEFAULT) {
+        items
+    } else {
+        items.sortedWith(sort.playlistItemComparator())
+    }
+
     val lastPlayedItem: PlaylistItem?
         get() = items
             .maxByOrNull { it.lastPlayedAt ?: Long.MIN_VALUE }

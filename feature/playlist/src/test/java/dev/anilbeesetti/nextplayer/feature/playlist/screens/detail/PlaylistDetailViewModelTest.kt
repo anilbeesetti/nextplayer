@@ -13,6 +13,7 @@ import dev.anilbeesetti.nextplayer.core.model.PlaylistIcon
 import dev.anilbeesetti.nextplayer.core.model.PlaylistItemRecord
 import dev.anilbeesetti.nextplayer.core.model.PlaylistRecord
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
+import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.feature.playlist.FakePlaylistRepository
@@ -45,6 +46,7 @@ class PlaylistDetailViewModelTest {
     private lateinit var repository: FakePlaylistRepository
     private lateinit var systemService: FakeSystemService
     private lateinit var mediaRepository: FakeMediaRepository
+    private lateinit var preferencesRepository: FakePreferencesRepository
 
     @Before
     fun setUp() {
@@ -53,6 +55,7 @@ class PlaylistDetailViewModelTest {
         repository = FakePlaylistRepository()
         systemService = FakeSystemService()
         mediaRepository = FakeMediaRepository()
+        preferencesRepository = FakePreferencesRepository()
     }
 
     @After
@@ -239,12 +242,96 @@ class PlaylistDetailViewModelTest {
         assertTrue(navigatedUp)
     }
 
+    @Test
+    fun sortingPreservesSavedOrderAndDraggingReturnsToDefault() = runTest(context = dispatcher) {
+        val last = Video.sample.copy(
+            uriString = "content://last",
+            nameWithExtension = "Z.mp4",
+        )
+        val first = Video.sample.copy(
+            uriString = "content://first",
+            nameWithExtension = "A.mp4",
+        )
+        mediaRepository.videos.addAll(
+            listOf(
+                last,
+                first,
+            ),
+        )
+        val record = linkedRecord(source = null)
+        val item = record.items.single()
+        val storedItems = listOf(
+            item.copy(
+                uri = last.uriString,
+                title = null,
+            ),
+            item.copy(
+                id = 2,
+                position = 1,
+                uri = first.uriString,
+                title = null,
+            ),
+        )
+        repository.playlist.value = record.copy(
+            type = PlaylistType.LOCAL,
+            items = storedItems,
+        )
+        val sort = Sort(
+            by = Sort.By.TITLE,
+            order = Sort.Order.ASCENDING,
+        )
+        val viewModel = viewModel()
+        runCurrent()
+
+        viewModel.onAction(PlaylistDetailUiAction.ChangeSort(sort))
+        runCurrent()
+        val state = viewModel.state.value
+        assertEquals(
+            listOf(
+                first.uriString,
+                last.uriString,
+            ),
+            state.sortedItems?.map { it.uri },
+        )
+        assertEquals(
+            storedItems,
+            repository.playlist.value?.items,
+        )
+        assertEquals(
+            null,
+            repository.reorderedUris,
+        )
+
+        viewModel.onAction(PlaylistDetailUiAction.OnReorderClick)
+        runCurrent()
+        assertEquals(
+            sort,
+            viewModel.state.value.sort,
+        )
+
+        val draggedOrder = listOf(
+            last.uriString,
+            first.uriString,
+        )
+        viewModel.onAction(PlaylistDetailUiAction.ReplaceOrder(draggedOrder))
+        runCurrent()
+        assertEquals(
+            draggedOrder,
+            repository.reorderedUris,
+        )
+        assertEquals(
+            Sort.DEFAULT_PLAYLIST_ORDER,
+            preferencesRepository.applicationPreferences.value.playlistItemSorts[record.id],
+        )
+    }
+
     private fun viewModel(navigateUp: () -> Unit = {}) = PlaylistDetailViewModel(
         observePlaylist = ObservePlaylistUseCase(
             playlistRepository = repository,
             mediaRepository = mediaRepository,
         ),
         playlistRepository = repository,
+        preferencesRepository = preferencesRepository,
         documentPermissionManager = M3UDocumentPermissionManager(context),
         m3uParser = M3UParser(
             context = context,
@@ -256,6 +343,7 @@ class PlaylistDetailViewModelTest {
             preferencesRepository = FakePreferencesRepository(),
             defaultDispatcher = Dispatchers.Unconfined,
         ),
+        defaultDispatcher = dispatcher,
         input = PlaylistDetailViewModel.Input(playlistId = 7),
         output = PlaylistDetailViewModel.Output(
             navigateUp = navigateUp,

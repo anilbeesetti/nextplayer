@@ -211,19 +211,24 @@ interface PlaylistDao {
         require(value = orderedUris.size == orderedUris.distinct().size) {
             "Playlist order must not contain duplicate URIs"
         }
-        require(
-            value =
-                orderedUris.toSet() == currentItems.mapTo(destination = mutableSetOf()) { it.uri },
-        ) { "Playlist order must contain every current item exactly once" }
-        if (orderedUris == currentItems.map { it.uri }) return
+        val itemsByUri = currentItems.associateBy { it.uri }
+        require(orderedUris.all(itemsByUri::containsKey)) {
+            "Playlist order must contain only current items"
+        }
+        val visibleUris = orderedUris.toSet()
+        val reordered = orderedUris.iterator()
+        // Keep currently unavailable entries in their stored slots.
+        val completeOrder = currentItems.map {
+            if (it.uri in visibleUris) reordered.next() else it.uri
+        }
+        if (completeOrder == currentItems.map { it.uri }) return
 
         shiftPositions(
             playlistId = playlistId,
             offset = currentItems.size + 1,
         )
-        val itemsByUri = currentItems.associateBy { it.uri }
         updateItems(
-            orderedUris.mapIndexed { position, uri ->
+            completeOrder.mapIndexed { position, uri ->
                 itemsByUri.getValue(key = uri).copy(position = position)
             },
         )

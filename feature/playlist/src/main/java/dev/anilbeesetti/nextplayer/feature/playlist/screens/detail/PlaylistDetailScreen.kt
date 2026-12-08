@@ -113,6 +113,7 @@ import dev.anilbeesetti.nextplayer.core.model.Playlist
 import dev.anilbeesetti.nextplayer.core.model.PlaylistItem
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
+import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
@@ -128,6 +129,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarHorizontalPad
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistOverviewArtworkSize
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistThumbnailImage
+import dev.anilbeesetti.nextplayer.core.ui.components.SortSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.VideoTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
@@ -170,6 +172,7 @@ internal fun PlaylistDetailScreenContent(
     val isTv = LocalContext.current.isTelevision
     val playlist = (state.playlistDataState as? DataState.Success)?.value
     val playlistItems = playlist?.items.orEmpty()
+    var showSortSheet by rememberSaveable(playlist?.id) { mutableStateOf(false) }
     val coverUris = remember(playlistItems) {
         playlistItems.asSequence().mapNotNull { item ->
             item.tvgLogo ?: item.uri.takeIf {
@@ -178,7 +181,8 @@ internal fun PlaylistDetailScreenContent(
             }
         }.take(4).toList()
     }
-    val playbackStart = playlist?.lastPlayedItem ?: playlistItems.firstOrNull()
+    val sortedItems = state.sortedItems ?: playlistItems
+    val playbackStart = playlist?.lastPlayedItem ?: sortedItems.firstOrNull()
     val isReordering = state.isReordering &&
         playlist?.type == PlaylistType.LOCAL &&
         !isTv
@@ -320,6 +324,16 @@ internal fun PlaylistDetailScreenContent(
                 )
             }
             if (playlist != null) {
+                NextTopAppBarAction(
+                    onClick = { showSortSheet = true },
+                    enabled = !state.updateActionState.isRunning && !state.isRefreshing,
+                    modifier = Modifier.tvFocusRing(),
+                ) {
+                    Icon(
+                        imageVector = NextIcons.Sort,
+                        contentDescription = stringResource(R.string.sort_by),
+                    )
+                }
                 NextTopAppBarAction(
                     onClick = { showPlaylistActions = true },
                     enabled = !state.updateActionState.isRunning,
@@ -522,6 +536,7 @@ internal fun PlaylistDetailScreenContent(
                             val content: @Composable (Modifier) -> Unit = { modifier ->
                                 PlaylistDetailContent(
                                     playlist = loadedPlaylist,
+                                    sortedItems = sortedItems,
                                     showLastRefreshed = !showOverview && !useCompactHeader,
                                     listState = listState,
                                     contentFocusRequester = contentFocusRequester,
@@ -564,6 +579,36 @@ internal fun PlaylistDetailScreenContent(
                 }
             }
         }
+    }
+
+    if (showSortSheet && playlist != null) {
+        SortSheet(
+            sort = state.sort,
+            sortOptions = if (playlist.type == PlaylistType.LOCAL) {
+                listOf(
+                    Sort.By.DEFAULT,
+                    Sort.By.TITLE,
+                    Sort.By.LENGTH,
+                    Sort.By.DATE,
+                    Sort.By.SIZE,
+                    Sort.By.PATH,
+                )
+            } else {
+                listOf(
+                    Sort.By.DEFAULT,
+                    Sort.By.TITLE,
+                )
+            },
+            onSortByChange = {
+                onAction(PlaylistDetailUiAction.ChangeSort(state.sort.copy(by = it)))
+                listState.requestScrollToItem(0)
+            },
+            onOrderChange = {
+                onAction(PlaylistDetailUiAction.ChangeSort(state.sort.copy(order = it)))
+                listState.requestScrollToItem(0)
+            },
+            onDismiss = { showSortSheet = false },
+        )
     }
 
     if (showPlaylistActions && playlist != null) {
@@ -673,6 +718,7 @@ internal fun PlaylistDetailScreenContent(
 @Composable
 private fun PlaylistDetailContent(
     playlist: Playlist,
+    sortedItems: List<PlaylistItem>,
     showLastRefreshed: Boolean,
     listState: LazyListState,
     contentFocusRequester: FocusRequester,
@@ -686,10 +732,10 @@ private fun PlaylistDetailContent(
     onAction: (PlaylistDetailUiAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var displayedItems by remember { mutableStateOf(playlist.items) }
+    var displayedItems by remember { mutableStateOf(sortedItems) }
     var isDragging by remember { mutableStateOf(value = false) }
     val hapticFeedback = LocalHapticFeedback.current
-    val orderedItems = if (isReordering) displayedItems else playlist.items
+    val orderedItems = if (isReordering) displayedItems else sortedItems
     val remainingItems = remember(
         orderedItems,
         pendingRemovalUris,
@@ -717,8 +763,11 @@ private fun PlaylistDetailContent(
         }
     }
 
-    LaunchedEffect(playlist.items) {
-        if (!isDragging) displayedItems = playlist.items
+    LaunchedEffect(
+        sortedItems,
+        actionsEnabled,
+    ) {
+        if (!isDragging && actionsEnabled) displayedItems = sortedItems
     }
 
     val reorderState = rememberReorderableLazyListState(lazyListState = listState) { from, to ->
@@ -817,11 +866,13 @@ private fun PlaylistDetailContent(
                                         },
                                         onDragStopped = {
                                             isDragging = false
-                                            onAction(
-                                                PlaylistDetailUiAction.ReplaceOrder(
-                                                    displayedItems.map { it.uri },
-                                                ),
-                                            )
+                                            if (displayedItems != sortedItems) {
+                                                onAction(
+                                                    PlaylistDetailUiAction.ReplaceOrder(
+                                                        displayedItems.map { it.uri },
+                                                    ),
+                                                )
+                                            }
                                             hapticFeedback.performHapticFeedback(
                                                 HapticFeedbackType.GestureEnd,
                                             )

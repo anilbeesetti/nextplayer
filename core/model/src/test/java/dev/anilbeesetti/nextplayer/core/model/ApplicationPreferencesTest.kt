@@ -34,4 +34,22 @@ class ApplicationPreferencesTest {
             restored,
         )
     }
+
+    @Test
+    fun `playlist sorts survive serialization`() {
+        val preferences = ApplicationPreferences(
+            playlistItemSorts = mapOf(
+                1L to Sort(
+                    by = Sort.By.TITLE,
+                    order = Sort.Order.DESCENDING,
+                ),
+                2L to Sort.DEFAULT_PLAYLIST_ORDER,
+            ),
+        )
+
+        assertEquals(
+            preferences,
+            Json.decodeFromString<ApplicationPreferences>(Json.encodeToString(preferences)),
+        )
+    }
 }

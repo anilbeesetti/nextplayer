@@ -1,7 +1,10 @@
 package dev.anilbeesetti.nextplayer.core.model
 
 import kotlin.comparisons.reversed as kotlinReversed
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
+@Serializable
 data class Sort(val by: By, val order: Order) {
     enum class By {
         TITLE,
@@ -9,6 +12,7 @@ data class Sort(val by: By, val order: Order) {
         PATH,
         SIZE,
         DATE,
+        DEFAULT,
     }
 
     enum class Order {
@@ -16,6 +20,7 @@ data class Sort(val by: By, val order: Order) {
         DESCENDING,
     }
 
+    @Transient
     private val stringComparator = Comparator<String> { str1, str2 ->
         var str1Marker = 0
         var str2Marker = 0
@@ -83,6 +88,7 @@ data class Sort(val by: By, val order: Order) {
         }
 
         val comparator = when (by) {
+            By.DEFAULT -> return Comparator { _, _ -> 0 }
             By.TITLE -> videoTitleComparator
             By.LENGTH -> compareBy<Video> { it.duration }.then(comparator = videoTitleComparator)
             By.PATH -> videoPathComparator
@@ -112,6 +118,8 @@ data class Sort(val by: By, val order: Order) {
         }
 
         val comparator = when (by) {
+            By.DEFAULT -> return Comparator { _, _ -> 0 }
+
             By.TITLE -> folderNameComparator
 
             By.LENGTH -> compareBy<Folder> {
@@ -139,6 +147,8 @@ data class Sort(val by: By, val order: Order) {
             )
         }
         val comparator = when (by) {
+            By.DEFAULT -> return Comparator { _, _ -> 0 }
+
             By.TITLE, By.LENGTH -> nameComparator
 
             By.PATH -> Comparator<NetworkFile> { first, second ->
@@ -162,6 +172,45 @@ data class Sort(val by: By, val order: Order) {
         return compareByDescending<NetworkFile> {
             it.isDirectory
         }.then(comparator = orderedComparator)
+    }
+
+    fun playlistItemComparator(): Comparator<PlaylistItem> {
+        val byTitle = Comparator<PlaylistItem> { first, second ->
+            stringComparator.compare(
+                first.displayTitle.lowercase(),
+                second.displayTitle.lowercase(),
+            )
+        }
+        val comparator = when (by) {
+            By.DEFAULT -> compareBy { it.position }
+
+            By.TITLE -> byTitle
+
+            By.LENGTH -> compareBy<PlaylistItem> { it.video?.duration ?: 0L }.then(byTitle)
+
+            By.DATE -> compareBy<PlaylistItem> { it.video?.dateModified ?: 0L }.then(byTitle)
+
+            By.SIZE -> compareBy<PlaylistItem> { it.video?.size ?: 0L }.then(byTitle)
+
+            By.PATH -> Comparator<PlaylistItem> { first, second ->
+                stringComparator.compare(
+                    first.supportingText.lowercase(),
+                    second.supportingText.lowercase(),
+                )
+            }.then(byTitle)
+        }
+        return if (order == Order.DESCENDING && by != By.DEFAULT) {
+            comparator.reversedCompat()
+        } else {
+            comparator
+        }
+    }
+
+    companion object {
+        val DEFAULT_PLAYLIST_ORDER = Sort(
+            by = By.DEFAULT,
+            order = Order.ASCENDING,
+        )
     }
 
     private fun getChunk(string: String, length: Int, marker: Int): String {

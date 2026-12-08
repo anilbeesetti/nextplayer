@@ -182,6 +182,27 @@ class PlaylistDaoTest {
     }
 
     @Test
+    fun reorderingVisibleItemsKeepsUnavailableItemsInTheirSlots() = runTest {
+        val videos = (1..3).map { "content://videos/$it" }
+        val playlistId = dao.createPlaylist(
+            name = "Movies",
+            uris = videos,
+        )
+        dao.replaceOrder(
+            playlistId = playlistId,
+            orderedUris = listOf(
+                videos.last(),
+                videos.first(),
+            ),
+        )
+
+        assertEquals(
+            videos.reversed(),
+            dao.getItems(playlistId = playlistId).map { it.uri },
+        )
+    }
+
+    @Test
     fun cleanupRemovesMissingVideosAndDeleteCascades() = runTest {
         val firstId = dao.createPlaylist(
             name = "First",
