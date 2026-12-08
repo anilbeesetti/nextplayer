@@ -560,4 +560,5 @@
     <string name="decoder_hardware_plus_description">Lecteur de conteneurs FFmpeg avec les décodeurs système Android</string>
     <string name="error_sharing_video">Impossible de partager cette vidéo</string>
     <string name="error_renaming_video">Impossible de renommer cette vidéo</string>
+    <string name="remove_from_history">Supprimer de l\'historique</string>
 </resources>
