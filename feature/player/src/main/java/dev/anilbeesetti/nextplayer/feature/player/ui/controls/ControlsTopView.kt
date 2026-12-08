@@ -30,7 +30,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
@@ -41,8 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.NextMoreButton
-import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
+import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
@@ -98,7 +100,7 @@ fun ControlsTopView(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = displayTitle,
-                style = nextTopAppBarTitleStyle.copy(lineBreak = LineBreak.Heading),
+                style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
                 color = Color.White,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -143,10 +145,21 @@ fun ControlsTopView(
                     )
                 }
             }
-            NextMoreButton(
-                contentDescription = stringResource(R.string.more),
+            PlayerButton(
+                modifier = Modifier.semantics {
+                    role = Role.Button
+                    onClick {
+                        onMoreClick()
+                        true
+                    }
+                },
                 onClick = onMoreClick,
-            )
+            ) {
+                Icon(
+                    imageVector = NextIcons.MoreVert,
+                    contentDescription = stringResource(R.string.more),
+                )
+            }
         }
     }
 }
@@ -182,7 +195,7 @@ internal fun inlineTopActionCount(width: Dp): Int {
     val direction = LocalLayoutDirection.current
     val available = width - insets.calculateLeftPadding(direction) -
         insets.calculateRightPadding(direction) - TopControlsHorizontalPadding * 2
-    val trackActionWidth = available - FixedContentWidth - MinTitleWidth - MoreActionSlotWidth
+    val trackActionWidth = available - FixedContentWidth - MinTitleWidth - ActionSlotWidth
     return (trackActionWidth / ActionSlotWidth).toInt().coerceAtLeast(0)
 }
 
@@ -192,7 +205,6 @@ private val DotBetweenLetters = Regex("(?<=\\p{L})\\.(?=\\p{L})")
 
 // 40dp button + 8dp spacing.
 private val ActionSlotWidth = 48.dp
-private val MoreActionSlotWidth = 56.dp
 
 // Back button, its gap, the title-to-actions gap and the decoder button.
 private val FixedContentWidth = 40.dp + 16.dp + 16.dp + 48.dp
