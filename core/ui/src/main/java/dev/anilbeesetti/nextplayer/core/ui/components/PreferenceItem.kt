@@ -1,15 +1,22 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -34,44 +41,97 @@ fun PreferenceItem(
     description: String? = null,
     icon: ImageVector? = null,
     enabled: Boolean,
-    onClick: () -> Unit = {},
+    onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
-    trailingContent: @Composable () -> Unit = {},
+    belowContent: @Composable (() -> Unit)? = null,
+    trailingContent: @Composable (() -> Unit)? = null,
 ) {
-    NextSegmentedListItem(
-        modifier = modifier,
-        onClick = onClick,
-        onLongClick = onLongClick,
-        enabled = enabled,
-        isFirstItem = isFirstItem,
-        isLastItem = isLastItem,
-        leadingContent = icon?.let {
-            {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                )
+    val content: @Composable () -> Unit = {
+        Column {
+            PreferenceControlHeader(
+                title = title,
+                description = description,
+                icon = icon,
+                enabled = enabled,
+            )
+            belowContent?.invoke()
+        }
+    }
+    if (onClick != null || onLongClick != null) {
+        NextSegmentedListItem(
+            modifier = modifier,
+            onClick = onClick ?: {},
+            onLongClick = onLongClick,
+            enabled = enabled,
+            isFirstItem = isFirstItem,
+            isLastItem = isLastItem,
+            trailingContent = trailingContent,
+            content = content,
+        )
+    } else {
+        SegmentedListItem(
+            modifier = modifier,
+            enabled = enabled,
+            verticalAlignment = Alignment.CenterVertically,
+            shapes = groupedListItemShapes(
+                shapes = ListItemDefaults.shapes(),
+                isFirstItem = isFirstItem,
+                isLastItem = isLastItem,
+            ),
+            contentPadding = PaddingValues(16.dp),
+            trailingContent = trailingContent,
+            content = content,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PreferenceControlHeader(
+    title: String,
+    description: String?,
+    icon: ImageVector?,
+    enabled: Boolean = true,
+) {
+    val colors = ListItemDefaults.segmentedColors()
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            val iconColor = if (enabled) {
+                colors.leadingContentColor
+            } else {
+                colors.disabledLeadingContentColor
             }
-        },
-        supportingContent = description?.let {
-            {
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-        },
-        content = {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+                tint = iconColor,
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = preferenceTitleStyle,
             )
-        },
-        trailingContent = trailingContent,
-    )
+            if (description != null) {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (enabled) {
+                        colors.supportingContentColor
+                    } else {
+                        colors.disabledSupportingContentColor
+                    },
+                )
+            }
+        }
+    }
 }
 
 @OptIn(

@@ -1,16 +1,13 @@
 package dev.anilbeesetti.nextplayer.settings.composables
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.SegmentedListItem
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceControlHeader
+import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceItem
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun ConnectedOptionPreference(
     title: String,
@@ -20,19 +17,16 @@ internal fun ConnectedOptionPreference(
     count: Int,
     options: @Composable () -> Unit,
 ) {
-    SegmentedListItem(
-        shapes = ListItemDefaults.segmentedShapes(
-            index = index,
-            count = count,
-        ),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PreferenceControlHeader(
-                title = title,
-                description = description,
-                icon = icon,
-            )
+    PreferenceItem(
+        title = title,
+        description = description,
+        icon = icon,
+        enabled = true,
+        isFirstItem = index == 0,
+        isLastItem = index == count - 1,
+        belowContent = {
+            Spacer(Modifier.height(8.dp))
             options()
-        }
-    }
+        },
+    )
 }

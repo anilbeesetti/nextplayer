@@ -1,7 +1,6 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -55,7 +54,7 @@ fun PreferenceSlider(
         return if (keyStep < 1f) (raw * 10).roundToInt() / 10f else raw.roundToInt().toFloat()
     }
 
-    NextSegmentedListItem(
+    PreferenceItem(
         modifier = modifier.onPreviewKeyEvent { event ->
             if (!enabled || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             when (event.key) {
@@ -81,40 +80,33 @@ fun PreferenceSlider(
                 else -> false
             }
         },
+        title = title,
+        description = description,
+        icon = icon,
         onClick = {},
-        onLongClick = null,
         enabled = enabled,
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
-        colors = colors,
-        content = {
-            Column {
-                PreferenceControlHeader(
-                    title = title,
-                    description = description,
-                    icon = icon,
+        belowContent = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Slider(
+                    modifier = Modifier.weight(1f),
                     enabled = enabled,
+                    value = value,
+                    valueRange = valueRange,
+                    steps = steps,
+                    onValueChange = onValueChange,
+                    onValueChangeFinished = onValueChangeFinished,
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Slider(
-                        modifier = Modifier.weight(1f),
-                        enabled = enabled,
-                        value = value,
-                        valueRange = valueRange,
-                        steps = steps,
-                        onValueChange = onValueChange,
-                        onValueChangeFinished = onValueChangeFinished,
+                CompositionLocalProvider(LocalContentColor provides trailingColor) {
+                    ProvideTextStyle(
+                        value = MaterialTheme.typography.labelSmall,
+                        content = trailingContent,
                     )
-                    CompositionLocalProvider(LocalContentColor provides trailingColor) {
-                        ProvideTextStyle(
-                            value = MaterialTheme.typography.labelSmall,
-                            content = trailingContent,
-                        )
-                    }
                 }
             }
         },

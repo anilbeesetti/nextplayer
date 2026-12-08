@@ -66,32 +66,11 @@ fun NextSegmentedListItem(
         label = "focusScale",
     )
 
-    val itemShapes = remember(
-        isFirstItem,
-        isLastItem,
-        shapes,
-    ) {
-        val defaultBaseShape = shapes.shape
-        if (defaultBaseShape is CornerBasedShape) {
-            shapes.copy(
-                shape = defaultBaseShape.copy(
-                    topStart =
-                        overrideShape.topStart.takeIf { isFirstItem }
-                            ?: defaultBaseShape.topStart,
-                    topEnd =
-                        overrideShape.topEnd.takeIf { isFirstItem } ?: defaultBaseShape.topEnd,
-                    bottomStart =
-                        overrideShape.bottomStart.takeIf { isLastItem }
-                            ?: defaultBaseShape.bottomStart,
-                    bottomEnd =
-                        overrideShape.bottomEnd.takeIf { isLastItem }
-                            ?: defaultBaseShape.bottomEnd,
-                ),
-            )
-        } else {
-            shapes
-        }
-    }
+    val itemShapes = groupedListItemShapes(
+        shapes = shapes,
+        isFirstItem = isFirstItem,
+        isLastItem = isLastItem,
+    )
 
     val selectionShape = if (animateSelection) {
         animatedSelectionShape(
@@ -173,6 +152,29 @@ fun NextSegmentedListItem(
         interactionSource = focusInteractionSource,
         content = content,
     )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun groupedListItemShapes(
+    shapes: ListItemShapes,
+    isFirstItem: Boolean,
+    isLastItem: Boolean,
+): ListItemShapes {
+    val outerShape = MaterialTheme.shapes.large
+    val shape = shapes.shape
+    return if (shape is CornerBasedShape) {
+        shapes.copy(
+            shape = shape.copy(
+                topStart = if (isFirstItem) outerShape.topStart else shape.topStart,
+                topEnd = if (isFirstItem) outerShape.topEnd else shape.topEnd,
+                bottomStart = if (isLastItem) outerShape.bottomStart else shape.bottomStart,
+                bottomEnd = if (isLastItem) outerShape.bottomEnd else shape.bottomEnd,
+            ),
+        )
+    } else {
+        shapes
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
