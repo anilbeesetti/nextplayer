@@ -6,7 +6,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceControlHeader
@@ -32,7 +31,6 @@ internal fun ConnectedOptionPreference(
                 title = title,
                 description = description,
                 icon = icon,
-                iconAlignment = Alignment.Top,
             )
             options()
         }
