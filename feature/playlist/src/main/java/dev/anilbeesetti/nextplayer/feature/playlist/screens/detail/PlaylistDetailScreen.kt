@@ -196,9 +196,10 @@ internal fun PlaylistDetailScreenContent(
     val useCompactHeader = state.isSearching || isEditing
     val listState = rememberLazyListState()
     val scrollToTopOnSort = key(playlist?.id) {
-        rememberScrollToTopOnSort(state.sort) {
-            if (sortedItems.isNotEmpty()) listState.animateScrollToItem(0)
-        }
+        rememberScrollToTopOnSort(
+            appliedSort = state.sort,
+            state = listState,
+        )
     }
 
     fun changeSort(sort: Sort) {

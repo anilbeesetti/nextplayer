@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
@@ -61,7 +62,12 @@ class MediaPickerScreenTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun sortScrollWaitsForTheUpdatedMedia() {
+    fun sortScrollWaitsForTheUpdatedMedia() = changeSortFrom(startIndex = 15)
+
+    @Test
+    fun sortingFromTheTopKeepsTheNewFirstVideoAtTheTop() = changeSortFrom(startIndex = 0)
+
+    private fun changeSortFrom(startIndex: Int) {
         val application = ApplicationProvider.getApplicationContext<Application>()
         shadowOf(application).grantPermissions(Manifest.permission.READ_MEDIA_VIDEO)
         val videos = (0L..29L).map { index ->
@@ -109,24 +115,42 @@ class MediaPickerScreenTest {
             }
         }
 
-        composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(15)
+        val list = composeRule.onNode(hasScrollToIndexAction())
+        list.performScrollToIndex(startIndex)
         composeRule.onNodeWithContentDescription("Quick Settings").performClick()
         composeRule.onNodeWithText("Title").performClick()
-        composeRule.onNodeWithText("Video 15").assertIsDisplayed()
+        composeRule.onNodeWithText(videos[startIndex].displayName).assertIsDisplayed()
 
-        composeRule.runOnIdle {
-            state = state.copy(
-                mediaDataState = DataState.Success(
-                    MediaHolder(
-                        videos = videos.reversed(),
-                        folders = emptyList(),
-                        sort = Sort(
-                            state.preferences.sortBy,
-                            state.preferences.sortOrder,
+        composeRule.mainClock.autoAdvance = false
+        try {
+            composeRule.runOnIdle {
+                state = state.copy(
+                    mediaDataState = DataState.Success(
+                        MediaHolder(
+                            videos = videos.reversed(),
+                            folders = emptyList(),
+                            sort = Sort(
+                                state.preferences.sortBy,
+                                state.preferences.sortOrder,
+                            ),
                         ),
                     ),
-                ),
-            )
+                )
+            }
+            if (startIndex == 0) {
+                repeat(12) {
+                    composeRule.mainClock.advanceTimeByFrame()
+                    val offset = list.fetchSemanticsNode()
+                        .config[SemanticsProperties.VerticalScrollAxisRange].value()
+                    assertEquals(
+                        0f,
+                        offset,
+                        0f,
+                    )
+                }
+            }
+        } finally {
+            composeRule.mainClock.autoAdvance = true
         }
         composeRule.onNodeWithText("Video 29").assertIsDisplayed()
     }

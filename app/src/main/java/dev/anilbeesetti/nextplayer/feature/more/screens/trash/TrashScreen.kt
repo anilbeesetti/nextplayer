@@ -116,9 +116,10 @@ internal fun TrashScreenContent(
         sort,
     ) { videos.sortedForTrash(sort) }
     val listState = rememberLazyListState()
-    val scrollToTopOnSort = rememberScrollToTopOnSort(sort) {
-        if (listState.layoutInfo.totalItemsCount > 0) listState.animateScrollToItem(0)
-    }
+    val scrollToTopOnSort = rememberScrollToTopOnSort(
+        appliedSort = sort,
+        state = listState,
+    )
     val dragSelection = remember(
         sortedVideos,
         selectionManager,

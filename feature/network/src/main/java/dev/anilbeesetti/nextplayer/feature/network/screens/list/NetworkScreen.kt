@@ -103,11 +103,10 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
         order = sortOrder,
     )
     val connectionListState = rememberLazyListState()
-    val scrollToTopOnSort = rememberScrollToTopOnSort(sort) {
-        if (connectionListState.layoutInfo.totalItemsCount > 0) {
-            connectionListState.animateScrollToItem(0)
-        }
-    }
+    val scrollToTopOnSort = rememberScrollToTopOnSort(
+        appliedSort = sort,
+        state = connectionListState,
+    )
     val connections = remember(
         state.connections,
         sortBy,

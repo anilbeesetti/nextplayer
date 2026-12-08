@@ -316,9 +316,10 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
         )
     }
     val gridState = rememberLazyGridState()
-    val scrollToTopOnSort = rememberScrollToTopOnSort(state.appliedSort) {
-        if (state.hiddenVideos.isNotEmpty()) gridState.animateScrollToItem(0)
-    }
+    val scrollToTopOnSort = rememberScrollToTopOnSort(
+        appliedSort = state.appliedSort,
+        state = gridState,
+    )
     var showQuickSettings by rememberSaveable { mutableStateOf(value = false) }
     var showSettings by rememberSaveable { mutableStateOf(value = false) }
     var showDeleteConfirmation by rememberSaveable { mutableStateOf(value = false) }

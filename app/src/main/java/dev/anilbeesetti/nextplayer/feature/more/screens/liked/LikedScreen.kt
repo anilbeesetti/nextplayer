@@ -121,9 +121,10 @@ internal fun LikedScreenContent(
     }
     val selectionManager = rememberSelectionManager()
     val listState = rememberLazyListState()
-    val scrollToTopOnSort = rememberScrollToTopOnSort(sort) {
-        if (listState.layoutInfo.totalItemsCount > 0) listState.animateScrollToItem(0)
-    }
+    val scrollToTopOnSort = rememberScrollToTopOnSort(
+        appliedSort = sort,
+        state = listState,
+    )
     val hapticFeedback = LocalHapticFeedback.current
     val dragSelection = remember(
         sortedVideos,

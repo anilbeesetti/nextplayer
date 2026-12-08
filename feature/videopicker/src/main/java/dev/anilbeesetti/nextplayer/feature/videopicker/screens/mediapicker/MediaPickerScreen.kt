@@ -152,9 +152,10 @@ internal fun MediaPickerScreenContent(
     val lazyGridState = rememberLazyGridState()
     var showQuickSettings by rememberSaveable { mutableStateOf(value = false) }
     val mediaHolder = (state.mediaDataState as? DataState.Success)?.value
-    val scrollToTopOnSort = rememberScrollToTopOnSort(mediaHolder?.sort) {
-        if (lazyGridState.layoutInfo.totalItemsCount > 0) lazyGridState.animateScrollToItem(0)
-    }
+    val scrollToTopOnSort = rememberScrollToTopOnSort(
+        appliedSort = mediaHolder?.sort,
+        state = lazyGridState,
+    )
     val resumeAction = state.recentlyPlayedVideo?.let {
         MediaPickerAction.OnPlayVideo(it.uriString.toUri())
     }

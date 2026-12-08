@@ -113,11 +113,10 @@ internal fun PlaylistListScreenContent(
         order = sortOrder,
     )
     val playlistListState = rememberLazyListState()
-    val scrollToTopOnSort = rememberScrollToTopOnSort(sort) {
-        if (playlistListState.layoutInfo.totalItemsCount > 0) {
-            playlistListState.animateScrollToItem(0)
-        }
-    }
+    val scrollToTopOnSort = rememberScrollToTopOnSort(
+        appliedSort = sort,
+        state = playlistListState,
+    )
 
     val navigationBottomPadding = LocalNavigationBottomPadding.current
 
