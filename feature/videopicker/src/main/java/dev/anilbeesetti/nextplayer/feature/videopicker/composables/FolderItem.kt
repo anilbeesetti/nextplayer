@@ -47,6 +47,7 @@ import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
+import dev.anilbeesetti.nextplayer.core.ui.components.VideoTitle
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 
 @Composable
@@ -148,11 +149,11 @@ private fun FolderListItem(
             }
         },
         content = {
-            Text(
+            VideoTitle(
                 text = folder.name,
-                maxLines = 2,
                 style = MaterialTheme.typography.titleMedium,
-                overflow = TextOverflow.Ellipsis,
+                lineLimit = preferences.videoTitleLineLimit,
+                ellipsis = preferences.videoTitleEllipsis,
             )
         },
         supportingContent = {
@@ -302,17 +303,18 @@ private fun FolderGridItem(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(
+                    VideoTitle(
                         text = folder.name,
-                        maxLines = 2,
-                        style = MaterialTheme.typography.titleMedium,
-                        overflow = TextOverflow.Ellipsis,
-                        color = if (isRecentlyPlayedFolder && preferences.markLastPlayedMedia) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            ListItemDefaults.colors().contentColor
-                        },
-                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = if (isRecentlyPlayedFolder && preferences.markLastPlayedMedia) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                ListItemDefaults.colors().contentColor
+                            },
+                            textAlign = TextAlign.Center,
+                        ),
+                        lineLimit = preferences.videoTitleLineLimit,
+                        ellipsis = preferences.videoTitleEllipsis,
                     )
                     val mediaCount = if (folder.videosCount > 0) {
                         "${folder.videosCount} " +

@@ -19,11 +19,14 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
+import dev.anilbeesetti.nextplayer.core.model.Folder
+import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.model.VideoTitleEllipsis
 import dev.anilbeesetti.nextplayer.core.model.VideoTitleLineLimit
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsTopView
+import dev.anilbeesetti.nextplayer.feature.videopicker.composables.FolderItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.VideoGridItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.VideoListItem
 import org.junit.Assert.assertEquals
@@ -157,6 +160,40 @@ class MediaTitleLineBreakTest {
             composeRule.onNodeWithTag("long").fetchSemanticsNode().boundsInRoot.height,
             composeRule.onNodeWithTag("short").fetchSemanticsNode().boundsInRoot.height,
         )
+    }
+
+    @Test
+    fun folderTitlesUseTheSelectedLineLimitInListAndGrid() {
+        val layout = mutableStateOf(MediaLayoutMode.LIST)
+        val lineLimit = mutableStateOf(VideoTitleLineLimit.ONE)
+        composeRule.setContent {
+            NextPlayerTheme {
+                FolderItem(
+                    modifier = Modifier.requiredWidth(260.dp),
+                    folder = Folder.sample.copy(name = longTitle),
+                    isRecentlyPlayedFolder = false,
+                    preferences = longTitlePreferences.copy(
+                        mediaLayoutMode = layout.value,
+                        videoTitleLineLimit = lineLimit.value,
+                    ),
+                )
+            }
+        }
+        assertEquals(
+            1,
+            titleLayout(longTitle).lineCount,
+        )
+
+        composeRule.runOnIdle { layout.value = MediaLayoutMode.GRID }
+        assertEquals(
+            1,
+            titleLayout(longTitle).lineCount,
+        )
+
+        composeRule.runOnIdle { lineLimit.value = VideoTitleLineLimit.FULL }
+        val full = titleLayout(longTitle)
+        assertTrue(full.lineCount > 2)
+        assertFalse(full.hasVisualOverflow)
     }
 
     private fun assertTitleWraps(content: @Composable () -> Unit) {

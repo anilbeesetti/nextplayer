@@ -49,10 +49,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -407,8 +405,8 @@ private fun NetworkFileItem(
                         playedPercentage = playedPercentage,
                         isGrid = true,
                     )
-                    NetworkFileTitle(
-                        file = file,
+                    VideoTitle(
+                        text = file.name,
                         style = MaterialTheme.typography.titleMedium.copy(
                             lineBreak = LineBreak.Heading,
                             textAlign = TextAlign.Center,
@@ -416,8 +414,8 @@ private fun NetworkFileItem(
                     )
                 }
             } else {
-                NetworkFileTitle(
-                    file = file,
+                VideoTitle(
+                    text = file.name,
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
@@ -438,23 +436,6 @@ private fun NetworkFileItem(
             else -> null
         },
     )
-}
-
-@Composable
-private fun NetworkFileTitle(file: NetworkFile, style: TextStyle) {
-    if (file.isDirectory) {
-        Text(
-            text = file.name,
-            style = style,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-    } else {
-        VideoTitle(
-            text = file.name,
-            style = style,
-        )
-    }
 }
 
 @Composable

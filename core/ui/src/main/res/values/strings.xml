@@ -21,8 +21,8 @@
     <string name="about_description">Version, support, credits</string>
     <string name="about_name">About</string>
     <string name="media_item_customization">Media item customization</string>
-    <string name="max_video_title_lines">Max video title lines</string>
-    <string name="max_video_title_lines_description">Choose how many lines a title can use. Full shows the entire title.</string>
+    <string name="max_video_title_lines">Max video lines</string>
+    <string name="max_video_title_lines_description">Set the line limit for video and folder names. Full shows the entire name.</string>
     <string name="video_title_full_length">Full</string>
     <string name="video_title_line_count" translatable="false">%d</string>
     <string name="video_title_ellipsis_position">Ellipsis position</string>
