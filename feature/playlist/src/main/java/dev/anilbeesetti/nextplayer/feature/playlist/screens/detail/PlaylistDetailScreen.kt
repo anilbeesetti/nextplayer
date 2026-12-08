@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
@@ -23,19 +24,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.paddingFromBaseline
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -424,22 +420,13 @@ internal fun PlaylistDetailScreenContent(
                 label = "Playlist header",
             ) { (hasPlaylist, compactHeader) ->
                 if (hasPlaylist && showOverview && !compactHeader) {
-                    Column {
-                        PlaylistOverviewAppBar(
-                            playlist = playlist,
-                            coverUris = coverUris,
-                            navigationIcon = navigationIcon,
-                            actions = topBarActions,
-                            scrollBehavior = scrollBehavior,
-                        )
-                        PlaylistOverviewActions(
-                            playlist = playlist,
-                            playbackStart = playbackStart,
-                            actionsEnabled = !state.updateActionState.isRunning,
-                            onRemove = { onAction(PlaylistDetailUiAction.EnterRemoveMode) },
-                            onAction = onAction,
-                        )
-                    }
+                    PlaylistOverviewAppBar(
+                        playlist = playlist,
+                        coverUris = coverUris,
+                        navigationIcon = navigationIcon,
+                        actions = topBarActions,
+                        scrollBehavior = scrollBehavior,
+                    )
                 } else {
                     NextTopAppBar(
                         title = {
@@ -486,81 +473,93 @@ internal fun PlaylistDetailScreenContent(
                 override fun calculateBottomPadding() = 0.dp
             }
         }
-        val containerModifier = Modifier
-            .fillMaxSize()
-            .padding(contentPadding)
-            .clip(NextListBackgroundShape)
-            .background(MaterialTheme.colorScheme.background)
-
-        AnimatedContent(
-            targetState = state.playlistDataState,
-            modifier = containerModifier,
-            contentKey = { it.javaClass },
-            transitionSpec = {
-                val enter = fadeIn(
-                    animationSpec = tween(
-                        durationMillis = 150,
-                        delayMillis = 140,
-                    ),
-                )
-                (enter togetherWith fadeOut(animationSpec = tween(90))).using(null)
-            },
-            label = "Playlist content",
-        ) { dataState ->
-            when (dataState) {
-                DataState.Loading ->
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CircularProgressIndicator()
-                    }
-
-                is DataState.Error -> PlaylistUnavailable(modifier = Modifier.fillMaxSize())
-
-                is DataState.Success -> {
-                    val loadedPlaylist = dataState.value
-                    if (loadedPlaylist == null) {
-                        PlaylistUnavailable(modifier = Modifier.fillMaxSize())
-                    } else {
-                        val content: @Composable (Modifier) -> Unit = { modifier ->
-                            PlaylistDetailContent(
-                                playlist = loadedPlaylist,
-                                showLastRefreshed = !showOverview && !useCompactHeader,
-                                listState = listState,
-                                contentFocusRequester = contentFocusRequester,
-                                isTv = isTv,
-                                isReordering = isReordering,
-                                isRemoving = isRemoving,
-                                pendingRemovalUris = state.pendingRemovalUris,
-                                searchQuery = state.searchQuery,
-                                actionsEnabled = !state.updateActionState.isRunning,
-                                scaffoldPadding = scaffoldPadding,
-                                onAction = onAction,
-                                modifier = modifier,
-                            )
+        Column(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
+            AnimatedVisibility(visible = showOverview && !useCompactHeader) {
+                if (playlist != null) {
+                    PlaylistOverviewActions(
+                        playlist = playlist,
+                        playbackStart = playbackStart,
+                        actionsEnabled = !state.updateActionState.isRunning,
+                        onRemove = { onAction(PlaylistDetailUiAction.EnterRemoveMode) },
+                        onAction = onAction,
+                    )
+                }
+            }
+            AnimatedContent(
+                targetState = state.playlistDataState,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .clip(NextListBackgroundShape)
+                    .background(MaterialTheme.colorScheme.background),
+                contentKey = { it.javaClass },
+                transitionSpec = {
+                    val enter = fadeIn(
+                        animationSpec = tween(
+                            durationMillis = 150,
+                            delayMillis = 140,
+                        ),
+                    )
+                    (enter togetherWith fadeOut(animationSpec = tween(90))).using(null)
+                },
+                label = "Playlist content",
+            ) { dataState ->
+                when (dataState) {
+                    DataState.Loading ->
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator()
                         }
-                        if (loadedPlaylist.type == PlaylistType.LOCAL) {
-                            content(Modifier.fillMaxSize())
+
+                    is DataState.Error -> PlaylistUnavailable(modifier = Modifier.fillMaxSize())
+
+                    is DataState.Success -> {
+                        val loadedPlaylist = dataState.value
+                        if (loadedPlaylist == null) {
+                            PlaylistUnavailable(modifier = Modifier.fillMaxSize())
                         } else {
-                            val pullToRefreshState = rememberPullToRefreshState()
-                            val headerExpanded by remember(scrollBehavior) {
-                                derivedStateOf { scrollBehavior.state.collapsedFraction == 0f }
+                            val content: @Composable (Modifier) -> Unit = { modifier ->
+                                PlaylistDetailContent(
+                                    playlist = loadedPlaylist,
+                                    showLastRefreshed = !showOverview && !useCompactHeader,
+                                    listState = listState,
+                                    contentFocusRequester = contentFocusRequester,
+                                    isTv = isTv,
+                                    isReordering = isReordering,
+                                    isRemoving = isRemoving,
+                                    pendingRemovalUris = state.pendingRemovalUris,
+                                    searchQuery = state.searchQuery,
+                                    actionsEnabled = !state.updateActionState.isRunning,
+                                    scaffoldPadding = scaffoldPadding,
+                                    onAction = onAction,
+                                    modifier = modifier,
+                                )
                             }
-                            PullToRefreshBox(
-                                isRefreshing = state.isRefreshing,
-                                onRefresh = { onAction(PlaylistDetailUiAction.Refresh) },
-                                enabled = !state.isSearching && (!showOverview || headerExpanded),
-                                modifier = Modifier.fillMaxSize(),
-                                state = pullToRefreshState,
-                                indicator = {
-                                    PullToRefreshDefaults.LoadingIndicator(
-                                        state = pullToRefreshState,
-                                        isRefreshing = state.isRefreshing,
-                                        modifier = Modifier.align(Alignment.TopCenter),
-                                    )
-                                },
-                            ) { content(Modifier.fillMaxSize()) }
+                            if (loadedPlaylist.type == PlaylistType.LOCAL) {
+                                content(Modifier.fillMaxSize())
+                            } else {
+                                val pullToRefreshState = rememberPullToRefreshState()
+                                val headerExpanded by remember(scrollBehavior) {
+                                    derivedStateOf { scrollBehavior.state.collapsedFraction == 0f }
+                                }
+                                PullToRefreshBox(
+                                    isRefreshing = state.isRefreshing,
+                                    onRefresh = { onAction(PlaylistDetailUiAction.Refresh) },
+                                    enabled = !state.isSearching &&
+                                        (!showOverview || headerExpanded),
+                                    modifier = Modifier.fillMaxSize(),
+                                    state = pullToRefreshState,
+                                    indicator = {
+                                        PullToRefreshDefaults.LoadingIndicator(
+                                            state = pullToRefreshState,
+                                            isRefreshing = state.isRefreshing,
+                                            modifier = Modifier.align(Alignment.TopCenter),
+                                        )
+                                    },
+                                ) { content(Modifier.fillMaxSize()) }
+                            }
                         }
                     }
                 }
@@ -1017,7 +1016,6 @@ private fun PlaylistOverviewActions(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .padding(
                 start = 20.dp,
                 top = 4.dp,
