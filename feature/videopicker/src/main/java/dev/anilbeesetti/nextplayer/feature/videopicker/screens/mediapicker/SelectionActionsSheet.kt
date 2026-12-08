@@ -84,7 +84,6 @@ internal fun SelectionActionsSheet(
     onDeleteAction: () -> Unit,
 ) {
     val actions = buildList {
-        likeAction?.let(::add)
         add(
             SelectionBarAction(
                 label = R.string.add_to_playlist,
@@ -139,6 +138,7 @@ internal fun SelectionActionsSheet(
         onDismiss = onDismiss,
         actions = actions,
         onPlayAction = onPlayAction,
+        likeAction = likeAction,
         onShareAction = onShareAction,
         onRenameAction = onRenameAction.takeIf { showRenameAction },
     )
@@ -156,6 +156,7 @@ internal fun SelectionActionsSheet(
     onDismiss: () -> Unit,
     actions: List<SelectionBarAction>,
     onPlayAction: () -> Unit,
+    likeAction: SelectionBarAction? = null,
     onShareAction: (() -> Unit)? = null,
     onRenameAction: (() -> Unit)? = null,
 ) {
@@ -184,10 +185,10 @@ internal fun SelectionActionsSheet(
 
     val colors = MaterialTheme.colorScheme
     val playHeight = 80.dp
-    val shareSize = 72.dp
+    val actionIconSize = 72.dp
     val actionHeight = 64.dp
     val playShapes = ButtonDefaults.shapesFor(playHeight).copy(shape = RoundedCornerShape(26.dp))
-    val shareShapes = IconButtonDefaults.shapes(
+    val actionIconShapes = IconButtonDefaults.shapes(
         shape = CircleShape,
         pressedShape = IconButtonDefaults.largePressedShape,
     )
@@ -270,12 +271,34 @@ internal fun SelectionActionsSheet(
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
+                if (likeAction != null) {
+                    FilledTonalIconButton(
+                        onClick = { runAction(likeAction.onClick) },
+                        enabled = !applyingAction,
+                        modifier = Modifier
+                            .size(actionIconSize)
+                            .tvFocusRing(shape = actionIconShapes.shape),
+                        shapes = actionIconShapes,
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = colors.surfaceContainerHighest,
+                            contentColor = colors.onSurfaceVariant,
+                        ),
+                    ) {
+                        Icon(
+                            imageVector = likeAction.icon,
+                            contentDescription = stringResource(likeAction.label),
+                            modifier = Modifier.size(32.dp),
+                        )
+                    }
+                }
                 if (onShareAction != null) {
                     FilledTonalIconButton(
                         onClick = { runAction(onShareAction) },
                         enabled = !applyingAction,
-                        modifier = Modifier.size(shareSize).tvFocusRing(shape = shareShapes.shape),
-                        shapes = shareShapes,
+                        modifier = Modifier
+                            .size(actionIconSize)
+                            .tvFocusRing(shape = actionIconShapes.shape),
+                        shapes = actionIconShapes,
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
                             containerColor = colors.secondary,
                             contentColor = colors.onSecondary,
