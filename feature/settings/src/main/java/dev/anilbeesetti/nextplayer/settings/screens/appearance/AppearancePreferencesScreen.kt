@@ -168,6 +168,10 @@ private fun AppearancePreferencesScreenContent(
                 useBlur = state.preferences.useBottomBarBlur,
                 onToggleBlur = { onAction(AppearancePreferencesEvent.ToggleBottomBarBlur) },
             )
+            MediaItemPreferences(
+                preferences = state.preferences,
+                onAction = onAction,
+            )
             Spacer(Modifier.height(16.dp))
         }
     }

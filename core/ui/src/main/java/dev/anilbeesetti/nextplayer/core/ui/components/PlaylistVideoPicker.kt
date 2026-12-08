@@ -158,11 +158,7 @@ fun PlaylistVideoPicker(
                             Text(text = Utils.formatDurationMillis(video.duration))
                         },
                         content = {
-                            Text(
-                                text = video.displayName,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                            VideoTitle(text = video.displayName)
                         },
                     )
                 }
@@ -290,11 +286,7 @@ internal fun ImportedPlaylistPreview(
                     )
                 },
             ) {
-                Text(
-                    text = title,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                VideoTitle(text = title)
             }
         }
     }

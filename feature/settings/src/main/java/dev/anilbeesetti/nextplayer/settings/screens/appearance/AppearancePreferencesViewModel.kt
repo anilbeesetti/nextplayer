@@ -7,6 +7,8 @@ import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.BottomBarStyle
 import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
 import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
+import dev.anilbeesetti.nextplayer.core.model.VideoTitleEllipsis
+import dev.anilbeesetti.nextplayer.core.model.VideoTitleLineLimit
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -54,6 +56,18 @@ class AppearancePreferencesViewModel(
             is AppearancePreferencesEvent.UpdateBottomBarStyle -> viewModelScope.launch {
                 preferencesRepository.updateApplicationPreferences {
                     it.copy(bottomBarStyle = action.style)
+                }
+            }
+
+            is AppearancePreferencesEvent.UpdateVideoTitleLineLimit -> viewModelScope.launch {
+                preferencesRepository.updateApplicationPreferences {
+                    it.copy(videoTitleLineLimit = action.limit)
+                }
+            }
+
+            is AppearancePreferencesEvent.UpdateVideoTitleEllipsis -> viewModelScope.launch {
+                preferencesRepository.updateApplicationPreferences {
+                    it.copy(videoTitleEllipsis = action.ellipsis)
                 }
             }
 
@@ -107,6 +121,10 @@ sealed interface AppearancePreferencesEvent {
     data class UpdateBottomBarStyle(val style: BottomBarStyle) : AppearancePreferencesEvent
     data class UpdateThemeConfig(val themeConfig: ThemeConfig) : AppearancePreferencesEvent
     data class UpdateTypographyStyle(val style: TypographyStyle) : AppearancePreferencesEvent
+    data class UpdateVideoTitleLineLimit(val limit: VideoTitleLineLimit) :
+        AppearancePreferencesEvent
+    data class UpdateVideoTitleEllipsis(val ellipsis: VideoTitleEllipsis) :
+        AppearancePreferencesEvent
     data object ToggleUseDynamicColors : AppearancePreferencesEvent
     data object ToggleUseHighContrastDarkTheme : AppearancePreferencesEvent
 }

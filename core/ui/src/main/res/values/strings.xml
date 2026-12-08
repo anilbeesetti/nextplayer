@@ -20,6 +20,17 @@
     <string name="allow_video_access">Allow video access</string>
     <string name="about_description">Version, support, credits</string>
     <string name="about_name">About</string>
+    <string name="media_item_customization">Media item customization</string>
+    <string name="max_video_title_lines">Max video title lines</string>
+    <string name="video_title_full_length">Full length</string>
+    <plurals name="video_title_lines">
+        <item quantity="one">%d line</item>
+        <item quantity="other">%d lines</item>
+    </plurals>
+    <string name="video_title_ellipsis_position">Ellipsis position</string>
+    <string name="video_title_ellipsis_start">Start</string>
+    <string name="video_title_ellipsis_middle">Middle</string>
+    <string name="video_title_ellipsis_end">End</string>
     <string name="appearance_description">Adjust the app to your liking</string>
     <string name="appearance_name">Appearance</string>
     <string name="ascending">Ascending</string>

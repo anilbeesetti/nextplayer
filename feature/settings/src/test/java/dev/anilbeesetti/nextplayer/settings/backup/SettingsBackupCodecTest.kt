@@ -5,6 +5,8 @@ import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
 import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
+import dev.anilbeesetti.nextplayer.core.model.VideoTitleEllipsis
+import dev.anilbeesetti.nextplayer.core.model.VideoTitleLineLimit
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonObject
@@ -25,6 +27,8 @@ class SettingsBackupCodecTest {
     private val application = ApplicationPreferences(
         useHighContrastDarkTheme = true,
         typographyStyle = TypographyStyle.DEFAULT,
+        videoTitleLineLimit = VideoTitleLineLimit.FULL,
+        videoTitleEllipsis = VideoTitleEllipsis.MIDDLE,
     )
     private val player = PlayerPreferences(
         autoplay = false,

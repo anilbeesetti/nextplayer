@@ -53,7 +53,11 @@ import dev.anilbeesetti.nextplayer.core.media.services.MediaOperationsService
 import dev.anilbeesetti.nextplayer.core.model.BottomBarStyle
 import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
 import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
+import dev.anilbeesetti.nextplayer.core.model.VideoTitleEllipsis
+import dev.anilbeesetti.nextplayer.core.model.VideoTitleLineLimit
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
+import dev.anilbeesetti.nextplayer.core.ui.components.LocalVideoTitleEllipsis
+import dev.anilbeesetti.nextplayer.core.ui.components.LocalVideoTitleLineLimit
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationBar
@@ -209,6 +213,10 @@ class MainActivity : FragmentActivity() {
                         CompositionLocalProvider(
                             LocalNavigationBottomPadding provides
                                 layoutPaddingValues.calculateBottomPadding(),
+                            LocalVideoTitleLineLimit provides
+                                (preferences?.videoTitleLineLimit ?: VideoTitleLineLimit.TWO),
+                            LocalVideoTitleEllipsis provides
+                                (preferences?.videoTitleEllipsis ?: VideoTitleEllipsis.END),
                         ) {
                             NavDisplay(
                                 entries = navState.rememberEntries(

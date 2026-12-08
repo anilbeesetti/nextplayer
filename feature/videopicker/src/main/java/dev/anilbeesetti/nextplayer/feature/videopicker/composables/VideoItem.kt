@@ -52,6 +52,7 @@ import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.model.isNew
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
+import dev.anilbeesetti.nextplayer.core.ui.components.VideoTitle
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import kotlin.time.Duration.Companion.seconds
@@ -157,15 +158,15 @@ fun VideoListItem(
             )
         },
         content = {
-            Text(
+            VideoTitle(
                 text = if (preferences.showExtensionField) {
                     video.nameWithExtension
                 } else {
                     video.displayName
                 },
-                maxLines = 2,
                 style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
-                overflow = TextOverflow.Ellipsis,
+                lineLimit = preferences.videoTitleLineLimit,
+                ellipsis = preferences.videoTitleEllipsis,
             )
         },
         supportingContent = if (extraTag != null || showPath || showSize || showResolution) {
@@ -253,16 +254,18 @@ fun VideoGridItem(
                     preferences = preferences,
                     selectionNumber = selectionNumber,
                 )
-                Text(
+                VideoTitle(
                     text = if (preferences.showExtensionField) {
                         video.nameWithExtension
                     } else {
                         video.displayName
                     },
-                    maxLines = 2,
-                    style = textStyle.copy(lineBreak = LineBreak.Heading),
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
+                    style = textStyle.copy(
+                        lineBreak = LineBreak.Heading,
+                        textAlign = TextAlign.Center,
+                    ),
+                    lineLimit = preferences.videoTitleLineLimit,
+                    ellipsis = preferences.videoTitleEllipsis,
                 )
             }
         },

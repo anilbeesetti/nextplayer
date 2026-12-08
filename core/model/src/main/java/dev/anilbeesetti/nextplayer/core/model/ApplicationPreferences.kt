@@ -40,6 +40,8 @@ data class ApplicationPreferences(
     val typographyStyle: TypographyStyle = TypographyStyle.EXPRESSIVE,
     val bottomBarStyle: BottomBarStyle = BottomBarStyle.FLOATING,
     val useBottomBarBlur: Boolean = false,
+    val videoTitleLineLimit: VideoTitleLineLimit = VideoTitleLineLimit.TWO,
+    val videoTitleEllipsis: VideoTitleEllipsis = VideoTitleEllipsis.END,
 ) {
 
     companion object {

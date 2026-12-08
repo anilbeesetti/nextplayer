@@ -1,11 +1,18 @@
 package dev.anilbeesetti.nextplayer
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
@@ -13,11 +20,14 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.Video
+import dev.anilbeesetti.nextplayer.core.model.VideoTitleEllipsis
+import dev.anilbeesetti.nextplayer.core.model.VideoTitleLineLimit
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsTopView
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.VideoGridItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.VideoListItem
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -66,15 +76,92 @@ class MediaTitleLineBreakTest {
         )
     }
 
+    private val longTitle = "Opening 👩‍💻 " + "Another scene ".repeat(18) + "Final scene.mp4"
+    private val longVideo = Video.sample.copy(nameWithExtension = longTitle)
+    private val longTitlePreferences = preferences.copy(
+        showExtensionField = true,
+        showPathField = false,
+    )
+
+    @Test
+    fun listTitleSupportsOneFiveAndFullLength() {
+        val limit = mutableStateOf(VideoTitleLineLimit.ONE)
+        composeRule.setContent {
+            NextPlayerTheme {
+                VideoListItem(
+                    modifier = Modifier.requiredWidth(280.dp),
+                    video = longVideo,
+                    isRecentlyPlayedVideo = false,
+                    preferences = longTitlePreferences.copy(videoTitleLineLimit = limit.value),
+                )
+            }
+        }
+        assertEquals(
+            1,
+            titleLayout(longTitle).lineCount,
+        )
+
+        composeRule.runOnIdle { limit.value = VideoTitleLineLimit.FIVE }
+        assertEquals(
+            5,
+            titleLayout(longTitle).lineCount,
+        )
+
+        composeRule.runOnIdle { limit.value = VideoTitleLineLimit.FULL }
+        val full = titleLayout(longTitle)
+        assertTrue(full.lineCount > 5)
+        assertFalse(full.hasVisualOverflow)
+    }
+
+    @Test
+    fun gridTitlesSupportStartAndMiddleEllipsisAndKeepRowHeightsAligned() {
+        val ellipsis = mutableStateOf(VideoTitleEllipsis.START)
+        composeRule.setContent {
+            NextPlayerTheme {
+                val gridPreferences = longTitlePreferences.copy(
+                    videoTitleLineLimit = VideoTitleLineLimit.THREE,
+                    videoTitleEllipsis = ellipsis.value,
+                )
+                Row(Modifier.requiredWidth(340.dp).height(IntrinsicSize.Min)) {
+                    VideoGridItem(
+                        modifier = Modifier.weight(1f).fillMaxHeight().testTag("long"),
+                        video = longVideo,
+                        isRecentlyPlayedVideo = false,
+                        preferences = gridPreferences,
+                    )
+                    VideoGridItem(
+                        modifier = Modifier.weight(1f).fillMaxHeight().testTag("short"),
+                        video = longVideo.copy(nameWithExtension = "Short.mp4"),
+                        isRecentlyPlayedVideo = false,
+                        preferences = gridPreferences,
+                    )
+                }
+            }
+        }
+
+        val start = titleLayout(longTitle)
+        assertTrue(start.lineCount in 2..3)
+        assertTrue(start.layoutInput.text.text.startsWith("…"))
+        assertTrue(start.layoutInput.text.text.endsWith("Final scene.mp4"))
+        assertFalse(start.hasVisualOverflow)
+
+        composeRule.runOnIdle { ellipsis.value = VideoTitleEllipsis.MIDDLE }
+        val middle = titleLayout(longTitle)
+        assertTrue(middle.lineCount in 2..3)
+        assertTrue(middle.layoutInput.text.text.startsWith("Opening 👩‍💻"))
+        assertTrue(middle.layoutInput.text.text.contains("…"))
+        assertTrue(middle.layoutInput.text.text.endsWith("Final scene.mp4"))
+        assertFalse(middle.hasVisualOverflow)
+
+        assertEquals(
+            composeRule.onNodeWithTag("long").fetchSemanticsNode().boundsInRoot.height,
+            composeRule.onNodeWithTag("short").fetchSemanticsNode().boundsInRoot.height,
+        )
+    }
+
     private fun assertTitleWraps(content: @Composable () -> Unit) {
         composeRule.setContent { NextPlayerTheme { content() } }
-        val results = mutableListOf<TextLayoutResult>()
-        composeRule.onNodeWithText(
-            text = title,
-            useUnmergedTree = true,
-        )
-            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
-        val layout = results.single()
+        val layout = titleLayout(title)
         assertEquals(
             2,
             layout.lineCount,
@@ -90,5 +177,14 @@ class MediaTitleLineBreakTest {
             title,
             renderedTitle.filterNot { it == '\u200B' },
         )
+    }
+
+    private fun titleLayout(title: String): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        composeRule.onNodeWithText(
+            text = title,
+            useUnmergedTree = true,
+        ).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        return results.single()
     }
 }

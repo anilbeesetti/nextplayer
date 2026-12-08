@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,6 +69,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
+import dev.anilbeesetti.nextplayer.core.ui.components.VideoTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -405,22 +407,18 @@ private fun NetworkFileItem(
                         playedPercentage = playedPercentage,
                         isGrid = true,
                     )
-                    Text(
-                        text = file.name,
-                        maxLines = 2,
+                    NetworkFileTitle(
+                        file = file,
                         style = MaterialTheme.typography.titleMedium.copy(
                             lineBreak = LineBreak.Heading,
+                            textAlign = TextAlign.Center,
                         ),
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
                     )
                 }
             } else {
-                Text(
-                    text = file.name,
-                    maxLines = 2,
+                NetworkFileTitle(
+                    file = file,
                     style = MaterialTheme.typography.titleMedium,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         },
@@ -440,6 +438,23 @@ private fun NetworkFileItem(
             else -> null
         },
     )
+}
+
+@Composable
+private fun NetworkFileTitle(file: NetworkFile, style: TextStyle) {
+    if (file.isDirectory) {
+        Text(
+            text = file.name,
+            style = style,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    } else {
+        VideoTitle(
+            text = file.name,
+            style = style,
+        )
+    }
 }
 
 @Composable

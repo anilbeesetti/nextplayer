@@ -133,6 +133,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarHorizontalPad
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistOverviewArtworkSize
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistThumbnailImage
+import dev.anilbeesetti.nextplayer.core.ui.components.VideoTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
@@ -1217,12 +1218,9 @@ private fun PlaylistVideoRow(
             }
         },
         content = {
-            Text(
+            VideoTitle(
                 text = item.displayTitle,
-                maxLines = 2,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             )
         },
         supportingContent = {
