@@ -1,22 +1,43 @@
 package dev.anilbeesetti.nextplayer.onboarding
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
+import kotlin.math.PI
+import kotlin.math.sin
 
 @Composable
 internal fun WelcomeArtwork() {
     val colors = MaterialTheme.colorScheme
+    val wave = remember { Path() }
+    val wavePhase = rememberInfiniteTransition(label = "Welcome wave").animateFloat(
+        initialValue = 0f,
+        targetValue = 2f * PI.toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = 2_000,
+                easing = LinearEasing,
+            ),
+        ),
+        label = "Wave phase",
+    )
     Canvas(
         modifier = Modifier.fillMaxWidth().aspectRatio(360f / 224f),
     ) {
@@ -137,9 +158,24 @@ internal fun WelcomeArtwork() {
                 Sparkles,
                 colors.tertiary,
             )
+            val phase = wavePhase.value
+            val frequency = 7.6f * 2f * PI.toFloat()
+            wave.reset()
+            wave.moveTo(
+                x = 12f,
+                y = 205f + 5f * sin(phase),
+            )
+            for (sample in 1..192) {
+                val fraction = sample / 192f
+                wave.lineTo(
+                    x = 12f + 336f * fraction,
+                    y = 205f + 5f * sin(frequency * fraction + phase),
+                )
+            }
             drawPath(
-                path = Wave,
+                path = wave,
                 color = colors.primary,
+                alpha = 0.95f,
                 style = Stroke(
                     width = 4f,
                     cap = StrokeCap.Round,
@@ -156,9 +192,4 @@ private val PlayTriangle = PathParser().parsePathString(
 private val Sparkles = PathParser().parsePathString(
     "M154 43 Q154 34 145 34 Q154 34 154 25 Q154 34 163 34 Q154 34 154 43 Z " +
         "M308 36 Q308 25 297 25 Q308 25 308 14 Q308 25 319 25 Q308 25 308 36 Z",
-).toPath()
-
-private val Wave = PathParser().parsePathString(
-    "M12 205 Q24 215 36 205 T60 205 T84 205 T108 205 T132 205 T156 205 T180 205 " +
-        "T204 205 T228 205 T252 205 T276 205 T300 205 T324 205 T348 205",
 ).toPath()
