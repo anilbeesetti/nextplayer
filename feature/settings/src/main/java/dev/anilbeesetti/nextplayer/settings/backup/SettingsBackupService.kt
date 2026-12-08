@@ -108,16 +108,12 @@ class SettingsBackupService(
             )
         }
         val expected = imported.applicationPreferences
-        preferencesRepository.updateApplicationPreferences {
-            expected.copy(onboardingComplete = it.onboardingComplete)
-        }
+        preferencesRepository.updateApplicationPreferences { expected }
         preferencesRepository.updatePlayerPreferences { imported.playerPreferences }
         // Preference data sources log storage failures; do not report an import that did not persist.
         check(
             withTimeoutOrNull(5_000) {
-                preferencesRepository.applicationPreferences.first {
-                    it.copy(onboardingComplete = expected.onboardingComplete) == expected
-                }
+                preferencesRepository.applicationPreferences.first { it == expected }
                 preferencesRepository.playerPreferences.first { it == imported.playerPreferences }
                 true
             } == true,

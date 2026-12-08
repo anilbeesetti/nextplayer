@@ -40,7 +40,6 @@ data class ApplicationPreferences(
     val typographyStyle: TypographyStyle = TypographyStyle.EXPRESSIVE,
     val bottomBarStyle: BottomBarStyle = BottomBarStyle.FLOATING,
     val useBottomBarBlur: Boolean = false,
-    val onboardingComplete: Boolean? = null,
 ) {
 
     companion object {

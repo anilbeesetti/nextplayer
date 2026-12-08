@@ -54,9 +54,7 @@ internal class SettingsBackupCodec(private val subtitleEncodings: Set<String>) {
         )
         put(
             "applicationPreferences",
-            JsonObject(
-                json.encodeToJsonElement(applicationPreferences).jsonObject - "onboardingComplete",
-            ),
+            json.encodeToJsonElement(applicationPreferences),
         )
         put(
             "playerPreferences",
@@ -179,7 +177,7 @@ internal class SettingsBackupCodec(private val subtitleEncodings: Set<String>) {
         var result = current
         fields.forEach { (name, value) ->
             val index = serializer.descriptor.getElementIndex(name)
-            if (index < 0 || name == "useSwipeControls" || name == "onboardingComplete") {
+            if (index < 0 || name == "useSwipeControls") {
                 return@forEach
             }
             if (!isValidValue(

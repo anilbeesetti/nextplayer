@@ -39,7 +39,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
@@ -49,9 +48,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import androidx.window.core.layout.WindowSizeClass
-import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.common.service.system.SystemService
-import dev.anilbeesetti.nextplayer.core.common.storagePermission
 import dev.anilbeesetti.nextplayer.core.media.services.MediaOperationsService
 import dev.anilbeesetti.nextplayer.core.model.BottomBarStyle
 import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
@@ -73,7 +70,6 @@ import dev.anilbeesetti.nextplayer.navigation.playlistNavGraph
 import dev.anilbeesetti.nextplayer.navigation.rememberBottomBarHazeState
 import dev.anilbeesetti.nextplayer.navigation.rememberTopLevelNavState
 import dev.anilbeesetti.nextplayer.navigation.settingsNavGraph
-import dev.anilbeesetti.nextplayer.onboarding.OnboardingScreen
 import dev.chrisbanes.haze.hazeSource
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -87,31 +83,18 @@ class MainActivity : FragmentActivity() {
     private val viewModel: MainViewModel by viewModel()
 
     private var pendingPlaylistId by mutableStateOf<Long?>(value = null)
-    private var bypassOnboarding by mutableStateOf(false)
     private var darkSystemBars = false
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         pendingPlaylistId = PlaylistShortcut.playlistId(intent = intent)
-        if (pendingPlaylistId != null) bypassOnboarding = true
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) {
             pendingPlaylistId = PlaylistShortcut.playlistId(intent = intent)
-        }
-        bypassOnboarding = isTelevision || PlaylistShortcut.playlistId(intent = intent) != null
-        val freshOnboarding = !bypassOnboarding && isFreshInstallWithoutVideoAccess()
-        if (freshOnboarding) {
-            viewModel.updateOnboardingPreferences { preferences ->
-                if (preferences.onboardingComplete == null) {
-                    preferences.copy(onboardingComplete = false)
-                } else {
-                    preferences
-                }
-            }
         }
         systemService.initialize(activity = this@MainActivity)
         mediaOperationsService.initialize(activity = this@MainActivity)
@@ -162,19 +145,6 @@ class MainActivity : FragmentActivity() {
                     color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
                     val preferences = (state as? MainActivityUiState.Success)?.preferences
-                    val setupComplete = preferences?.onboardingComplete ?: !freshOnboarding
-                    if (!bypassOnboarding && preferences != null && !setupComplete) {
-                        OnboardingScreen(
-                            preferences = preferences,
-                            onPreferencesChange = viewModel::updateOnboardingPreferences,
-                            onFinish = {
-                                viewModel.updateOnboardingPreferences {
-                                    it.copy(onboardingComplete = true)
-                                }
-                            },
-                        )
-                        return@Surface
-                    }
                     val navState = rememberTopLevelNavState()
 
                     LaunchedEffect(key1 = pendingPlaylistId) {
@@ -274,24 +244,6 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
-    }
-
-    private fun isFreshInstallWithoutVideoAccess(): Boolean {
-        if (ContextCompat.checkSelfPermission(
-                this,
-                storagePermission,
-            ) ==
-            android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) {
-            return false
-        }
-
-        @Suppress("DEPRECATION")
-        val packageInfo = packageManager.getPackageInfo(
-            packageName,
-            0,
-        )
-        return packageInfo.firstInstallTime == packageInfo.lastUpdateTime
     }
 }
 

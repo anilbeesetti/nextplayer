@@ -48,9 +48,7 @@ class LocalPreferencesRepository(
     }
 
     override suspend fun resetPreferences() {
-        appPreferencesDataSource.update {
-            ApplicationPreferences(onboardingComplete = it.onboardingComplete)
-        }
+        appPreferencesDataSource.update { ApplicationPreferences() }
         playerPreferencesDataSource.update { PlayerPreferences() }
     }
 }

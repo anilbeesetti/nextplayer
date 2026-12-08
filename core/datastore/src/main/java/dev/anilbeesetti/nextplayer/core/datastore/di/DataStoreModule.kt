@@ -35,7 +35,6 @@ class DataStoreModule {
         @Named(DiQualifiers.APPLICATION_SCOPE) scope: CoroutineScope,
     ): DataStore<ApplicationPreferences> = DataStoreFactory.create(
         serializer = ApplicationPreferencesSerializer,
-        migrations = listOf(OnboardingMigration(context)),
         scope = CoroutineScope(context = scope.coroutineContext + ioDispatcher),
         produceFile = { context.dataStoreFile(fileName = APP_PREFERENCES_DATASTORE_FILE) },
     )

@@ -25,12 +25,6 @@ class MainViewModel(private val preferencesRepository: PreferencesRepository) :
         }
     }
 
-    fun updateOnboardingPreferences(transform: (ApplicationPreferences) -> ApplicationPreferences) {
-        viewModelScope.launch {
-            preferencesRepository.updateApplicationPreferences { transform(it) }
-        }
-    }
-
     override fun onAction(action: Nothing) = Unit
 }
 

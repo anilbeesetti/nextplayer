@@ -238,7 +238,7 @@ internal fun MediaPickerScreenContent(
         ) {
             if (!permissionState.status.isGranted) {
                 PermissionDetailView(
-                    text = stringResource(R.string.onboarding_media_description),
+                    text = stringResource(R.string.video_access_description),
                     onRequestVideoAccess = permissionState::launchPermissionRequest,
                 )
                 return@MediaSelectionScaffold

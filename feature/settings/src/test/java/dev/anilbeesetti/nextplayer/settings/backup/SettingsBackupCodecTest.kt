@@ -57,32 +57,6 @@ class SettingsBackupCodecTest {
     }
 
     @Test
-    fun onboardingCompletionStaysLocal() {
-        val current = application.copy(onboardingComplete = true)
-        val exported = codec.parse(
-            codec.encode(
-                current,
-                player,
-            ),
-        )
-        val exportedPreferences = exported.getValue("applicationPreferences").jsonObject
-        assertFalse(exportedPreferences.containsKey("onboardingComplete"))
-
-        val restored = codec.decode(
-            content = codec.parse(
-                """{"applicationPreferences":{"onboardingComplete":false,"showSizeField":true}}""",
-            ),
-            applicationPreferences = current,
-            playerPreferences = player,
-            networkConnections = emptyList(),
-        )
-        assertEquals(
-            current.copy(showSizeField = true),
-            restored.applicationPreferences,
-        )
-    }
-
-    @Test
     fun allSettingsRoundTrip() {
         val restored = codec.decode(
             content = codec.parse(

@@ -60,7 +60,7 @@ fun PermissionDetailView(text: String, onRequestVideoAccess: (() -> Unit)? = nul
         }
         if (onRequestVideoAccess != null) {
             Button(onClick = onRequestVideoAccess) {
-                Text(text = stringResource(R.string.onboarding_allow_media))
+                Text(text = stringResource(R.string.allow_video_access))
             }
             TextButton(onClick = openSettings) {
                 Text(text = stringResource(R.string.open_settings))
