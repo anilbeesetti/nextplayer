@@ -1013,6 +1013,7 @@ private fun PlaylistOverviewActions(
 ) {
     val colors = MaterialTheme.colorScheme
     val isEditable = playlist.type == PlaylistType.LOCAL
+    // The secondary buttons' touch targets add space above and below their visible surfaces.
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1021,9 +1022,9 @@ private fun PlaylistOverviewActions(
                 start = 20.dp,
                 top = 4.dp,
                 end = 20.dp,
-                bottom = if (isEditable) 12.dp else 16.dp,
+                bottom = if (isEditable) 4.dp else 16.dp,
             ),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PlaylistOverviewButton(
