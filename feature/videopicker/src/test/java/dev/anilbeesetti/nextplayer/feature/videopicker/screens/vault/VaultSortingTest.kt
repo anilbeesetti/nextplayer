@@ -383,8 +383,6 @@ class VaultSortingTest {
         override suspend fun isBiometricEnabled(): Boolean = false
         override suspend fun setBiometricEnabled(enabled: Boolean) = Unit
         override suspend fun verifyPin(pin: String): Boolean = true
-        override suspend fun hasShownHideConfirmation(): Boolean = false
-        override suspend fun setHideConfirmationShown() = Unit
     }
 
     private class FakePreferencesRepository(initialPreferences: ApplicationPreferences) :

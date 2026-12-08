@@ -61,13 +61,6 @@ class LocalVaultPinRepository(private val context: Context) : VaultPinRepository
         ) == storedHash
     }
 
-    override suspend fun hasShownHideConfirmation(): Boolean = withContext(Dispatchers.IO) {
-        preferences.getBoolean(
-            KEY_HIDE_CONFIRMATION_SHOWN,
-            false,
-        )
-    }
-
     override suspend fun isBiometricEnabled(): Boolean = withContext(Dispatchers.IO) {
         preferences.getBoolean(
             KEY_BIOMETRIC_ENABLED,
@@ -80,15 +73,6 @@ class LocalVaultPinRepository(private val context: Context) : VaultPinRepository
             putBoolean(
                 KEY_BIOMETRIC_ENABLED,
                 enabled,
-            )
-        }
-    }
-
-    override suspend fun setHideConfirmationShown() = withContext(Dispatchers.IO) {
-        preferences.edit {
-            putBoolean(
-                KEY_HIDE_CONFIRMATION_SHOWN,
-                true,
             )
         }
     }
@@ -110,6 +94,5 @@ class LocalVaultPinRepository(private val context: Context) : VaultPinRepository
         private const val KEY_PIN_HASH = "vault_pin_hash"
         private const val KEY_SALT = "vault_pin_salt"
         private const val KEY_BIOMETRIC_ENABLED = "vault_biometric_enabled"
-        private const val KEY_HIDE_CONFIRMATION_SHOWN = "vault_hide_confirmation_shown"
     }
 }

@@ -548,23 +548,8 @@ class MediaPickerViewModel(
         viewModelScope.launch {
             val videoItems = selectedItems.toVideos()
             if (videoItems.isEmpty()) return@launch
-            val hasPin = vaultPinRepository.hasPinSet()
-            when {
-                !hasPin -> {
-                    stateInternal.update {
-                        it.copy(hideFlow = HideFlowState.SetupPin(items = videoItems))
-                    }
-                }
-
-                !vaultPinRepository.hasShownHideConfirmation() -> {
-                    stateInternal.update {
-                        it.copy(hideFlow = HideFlowState.ConfirmHide(items = videoItems))
-                    }
-                }
-
-                else -> {
-                    hideVideoItems(videos = videoItems)
-                }
+            stateInternal.update {
+                it.copy(hideFlow = HideFlowState.ConfirmHide(items = videoItems))
             }
         }
     }
@@ -574,7 +559,6 @@ class MediaPickerViewModel(
         viewModelScope.launch {
             vaultPinRepository.setPin(pin = pin)
             hideVideoItems(videos = pending)
-            vaultPinRepository.setHideConfirmationShown()
             stateInternal.update { it.copy(hideFlow = HideFlowState.BiometricSetup) }
         }
     }
@@ -588,11 +572,16 @@ class MediaPickerViewModel(
     }
 
     private fun confirmHidePendingItems() {
-        val pending = (stateInternal.value.hideFlow as? HideFlowState.ConfirmHide)?.items ?: return
+        val confirmation = stateInternal.value.hideFlow as? HideFlowState.ConfirmHide ?: return
         viewModelScope.launch {
-            hideVideoItems(videos = pending)
-            vaultPinRepository.setHideConfirmationShown()
-            stateInternal.update { it.copy(hideFlow = HideFlowState.Idle) }
+            val hasPin = vaultPinRepository.hasPinSet()
+            if (stateInternal.value.hideFlow !== confirmation) return@launch
+            if (hasPin) {
+                hideVideoItems(videos = confirmation.items)
+            } else {
+                val setup = HideFlowState.SetupPin(items = confirmation.items)
+                stateInternal.update { it.copy(hideFlow = setup) }
+            }
         }
     }
 

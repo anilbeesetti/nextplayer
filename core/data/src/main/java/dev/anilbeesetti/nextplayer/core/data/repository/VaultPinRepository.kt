@@ -25,16 +25,4 @@ interface VaultPinRepository {
     suspend fun isBiometricEnabled(): Boolean
 
     suspend fun setBiometricEnabled(enabled: Boolean)
-
-    /**
-     * Whether the one-time "hide this video?" confirmation dialog has already been shown to
-     * the user. After the first hide, subsequent hides should happen immediately without
-     * asking for confirmation again.
-     */
-    suspend fun hasShownHideConfirmation(): Boolean
-
-    /**
-     * Marks the one-time hide confirmation as shown so it won't be asked again.
-     */
-    suspend fun setHideConfirmationShown()
 }

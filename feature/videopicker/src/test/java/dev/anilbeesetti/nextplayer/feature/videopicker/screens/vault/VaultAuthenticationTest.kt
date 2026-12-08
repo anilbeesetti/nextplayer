@@ -399,8 +399,6 @@ class VaultAuthenticationTest {
                 biometricEnabled = enabled
             }
             override suspend fun verifyPin(pin: String): Boolean = pin == storedPin
-            override suspend fun hasShownHideConfirmation(): Boolean = false
-            override suspend fun setHideConfirmationShown() = Unit
         },
         getHiddenVideosUseCase = GetHiddenVideosUseCase(
             vaultRepository = vaultRepository,
