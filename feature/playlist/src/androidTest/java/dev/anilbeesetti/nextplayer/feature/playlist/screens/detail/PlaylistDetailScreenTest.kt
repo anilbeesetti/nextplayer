@@ -9,9 +9,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -19,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
@@ -33,6 +36,7 @@ import dev.anilbeesetti.nextplayer.core.model.PlaylistIconShape
 import dev.anilbeesetti.nextplayer.core.model.PlaylistItem
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
+import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
@@ -183,6 +187,67 @@ class PlaylistDetailScreenTest {
             composeRule.onRoot().performTouchInput { up() }
             composeRule.mainClock.autoAdvance = true
         }
+    }
+
+    @Test
+    fun changingSortWaitsForNewOrderAndAnimatesListToTop() {
+        val videos = Array(30) { index ->
+            item(
+                uri = "content://videos/$index",
+                name = "Video $index.mp4",
+                parentPath = "/Movies",
+                position = index,
+            )
+        }
+        val playlist = playlist(*videos)
+        val state = mutableStateOf(
+            value = PlaylistDetailUiState(playlistDataState = DataState.Success(playlist)),
+        )
+        var requestedSort: Sort? = null
+        composeRule.setContent {
+            NextPlayerTheme {
+                PlaylistDetailScreenContent(
+                    state = state.value,
+                    onAction = {
+                        if (it is PlaylistDetailUiAction.ChangeSort) requestedSort = it.sort
+                    },
+                )
+            }
+        }
+
+        val list = composeRule.onNode(hasScrollToIndexAction())
+        fun scrollOffset() = list.fetchSemanticsNode()
+            .config[SemanticsProperties.VerticalScrollAxisRange].value()
+
+        list.performScrollToIndex(20)
+        val originalOffset = scrollOffset()
+        assertTrue(originalOffset > 0f)
+
+        composeRule.onNodeWithContentDescription("Sort by").performClick()
+        composeRule.onNodeWithText("Title").performClick()
+        assertEquals(
+            originalOffset,
+            scrollOffset(),
+            1f,
+        )
+
+        composeRule.mainClock.autoAdvance = false
+        try {
+            composeRule.runOnIdle {
+                val sort = requireNotNull(requestedSort)
+                state.value = state.value.copy(
+                    sort = sort,
+                    sortedItems = playlist.sortedItems(sort),
+                )
+            }
+            composeRule.mainClock.advanceTimeBy(96)
+            val animatedOffset = scrollOffset()
+            assertTrue(animatedOffset < originalOffset)
+            assertTrue(animatedOffset > 0f)
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+        }
+        composeRule.onNodeWithText("Video 0").assertIsDisplayed()
     }
 
     @Test

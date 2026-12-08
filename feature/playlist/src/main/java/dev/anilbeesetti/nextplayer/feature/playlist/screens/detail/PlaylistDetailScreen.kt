@@ -193,6 +193,25 @@ internal fun PlaylistDetailScreenContent(
     val isEditing = isReordering || isRemoving
     val useCompactHeader = state.isSearching || isEditing
     val listState = rememberLazyListState()
+    var requestedSort by remember(playlist?.id) { mutableStateOf<Sort?>(null) }
+    LaunchedEffect(
+        state.sort,
+        requestedSort,
+    ) {
+        val appliedSort = state.sort
+        if (requestedSort != appliedSort) return@LaunchedEffect
+        try {
+            if (sortedItems.isNotEmpty()) listState.animateScrollToItem(0)
+        } finally {
+            if (requestedSort == appliedSort) requestedSort = null
+        }
+    }
+
+    fun changeSort(sort: Sort) {
+        requestedSort = sort
+        onAction(PlaylistDetailUiAction.ChangeSort(sort))
+    }
+
     val showOverview = playlist != null && !isTv
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val exitEditing: () -> Unit = {
@@ -599,14 +618,8 @@ internal fun PlaylistDetailScreenContent(
                     Sort.By.TITLE,
                 )
             },
-            onSortByChange = {
-                onAction(PlaylistDetailUiAction.ChangeSort(state.sort.copy(by = it)))
-                listState.requestScrollToItem(0)
-            },
-            onOrderChange = {
-                onAction(PlaylistDetailUiAction.ChangeSort(state.sort.copy(order = it)))
-                listState.requestScrollToItem(0)
-            },
+            onSortByChange = { changeSort(state.sort.copy(by = it)) },
+            onOrderChange = { changeSort(state.sort.copy(order = it)) },
             onDismiss = { showSortSheet = false },
         )
     }
