@@ -32,9 +32,10 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.BottomBarStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSwitch
-import dev.anilbeesetti.nextplayer.core.ui.components.preferenceTitleStyle
+import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceControlHeader
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberSwitchHapticFeedback
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
+import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 
 @Composable
 internal fun BottomBarStylePreference(
@@ -49,21 +50,20 @@ internal fun BottomBarStylePreference(
         color = MaterialTheme.colorScheme.surface,
     ) {
         Column {
-            Text(
-                text = stringResource(R.string.bottom_bar_title),
+            Box(
                 modifier = Modifier.padding(
                     start = 16.dp,
                     top = 16.dp,
                     end = 16.dp,
                 ),
-                style = preferenceTitleStyle,
-            )
-            Text(
-                text = stringResource(R.string.bottom_bar_description),
-                modifier = Modifier.padding(horizontal = 16.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            ) {
+                PreferenceControlHeader(
+                    title = stringResource(R.string.bottom_bar_title),
+                    description = stringResource(R.string.bottom_bar_description),
+                    icon = NextIcons.NavigationBar,
+                    iconAlignment = Alignment.Top,
+                )
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -174,15 +174,14 @@ internal fun BottomBarStylePreference(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.bottom_bar_background_blur),
-                        style = preferenceTitleStyle,
-                    )
-                    Text(
-                        text = stringResource(R.string.bottom_bar_background_blur_description),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Box(modifier = Modifier.weight(1f)) {
+                    PreferenceControlHeader(
+                        title = stringResource(R.string.bottom_bar_background_blur),
+                        description = stringResource(
+                            R.string.bottom_bar_background_blur_description,
+                        ),
+                        icon = NextIcons.Blur,
+                        iconAlignment = Alignment.Top,
                     )
                 }
                 NextSwitch(

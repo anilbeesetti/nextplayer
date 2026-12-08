@@ -29,8 +29,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.preferenceTitleStyle
+import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceControlHeader
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
+import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.supportsExpressiveTypography
 import dev.anilbeesetti.nextplayer.core.ui.theme.typographyFor
 
@@ -46,27 +47,26 @@ internal fun TypographyPreference(
         color = MaterialTheme.colorScheme.surface,
     ) {
         Column {
-            Text(
-                text = stringResource(R.string.typography_app_font),
+            Box(
                 modifier = Modifier.padding(
                     start = 16.dp,
                     top = 16.dp,
                     end = 16.dp,
                 ),
-                style = preferenceTitleStyle,
-            )
-            Text(
-                text = stringResource(
-                    if (supportsExpressive) {
-                        R.string.typography_description
-                    } else {
-                        R.string.typography_expressive_unavailable
-                    },
-                ),
-                modifier = Modifier.padding(horizontal = 16.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            ) {
+                PreferenceControlHeader(
+                    title = stringResource(R.string.typography_app_font),
+                    description = stringResource(
+                        if (supportsExpressive) {
+                            R.string.typography_description
+                        } else {
+                            R.string.typography_expressive_unavailable
+                        },
+                    ),
+                    icon = NextIcons.Font,
+                    iconAlignment = Alignment.Top,
+                )
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
