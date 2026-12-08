@@ -557,4 +557,8 @@
     <string name="decoder_hardware_plus_description">FFmpeg-i konteinerilugeja koos Androidi süsteemi dekooderitega</string>
     <string name="error_sharing_video">Selle video jagamine ei õnnestu</string>
     <string name="error_renaming_video">Selle video nime muutmine ei õnnestu</string>
+    <string name="playback_stats_overview">Ülevaade</string>
+    <string name="playback_stats_frames">Kaadreid</string>
+    <string name="playback_stats_buffer_tab">Puhver</string>
+    <string name="playback_stats_tracks">Sisuribasid</string>
 </resources>
