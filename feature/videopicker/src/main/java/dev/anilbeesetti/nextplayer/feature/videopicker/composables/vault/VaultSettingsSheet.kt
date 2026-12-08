@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +40,6 @@ internal fun VaultSettingsSheet(
             onDismiss()
             if (changePinRequested) onChangePin()
         },
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) { closeSheet ->
         Text(
             text = stringResource(R.string.vault_settings),
@@ -47,7 +47,7 @@ internal fun VaultSettingsSheet(
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(bottom = 16.dp).semantics { heading() },
         )
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
             PreferenceSwitch(
                 title = stringResource(R.string.unlock_with_biometrics),
                 icon = NextIcons.Fingerprint,
@@ -67,6 +67,7 @@ internal fun VaultSettingsSheet(
             )
             PreferenceItem(
                 title = stringResource(R.string.vault_change_pin),
+                description = stringResource(R.string.vault_current_pin_description),
                 icon = NextIcons.Lock,
                 enabled = !authenticating && !changePinRequested,
                 isLastItem = true,
