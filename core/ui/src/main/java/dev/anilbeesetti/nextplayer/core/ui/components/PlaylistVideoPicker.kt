@@ -31,6 +31,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,16 +68,15 @@ fun PlaylistVideoPicker(
     searchTopPadding: Dp = 8.dp,
 ) {
     val query = searchState.text.toString().trim()
-    val matches = remember(
+    val matches by produceState(
+        initialValue = videos,
         videos,
         query,
     ) {
-        videos.filter {
-            it.nameWithExtension.contains(
-                query,
-                ignoreCase = true,
-            )
-        }
+        value = searchPlaylistVideos(
+            videos,
+            query,
+        )
     }
     val selected = remember(selectedUris) { selectedUris.toHashSet() }
     val listState = rememberLazyListState()

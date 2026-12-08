@@ -12,8 +12,11 @@ import dev.anilbeesetti.nextplayer.core.model.PlaylistItemRecord
 import dev.anilbeesetti.nextplayer.core.model.PlaylistRecord
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import org.koin.core.annotation.Single
@@ -24,13 +27,17 @@ class LocalPlaylistRepository(private val playlistDao: PlaylistDao) : PlaylistRe
     override fun observePlaylists(): Flow<List<PlaylistSummary>> =
         playlistDao.observeSummaries().map { summaries ->
             summaries.map(transform = PlaylistSummaryEntity::toModel)
-        }
+        }.flowOn(Dispatchers.Default)
 
     override fun observePlaylist(playlistId: Long): Flow<PlaylistRecord?> =
-        playlistDao.observePlaylist(playlistId = playlistId).map { it?.toModel() }
+        playlistDao.observePlaylist(playlistId = playlistId)
+            .map { it?.toModel() }
+            .flowOn(Dispatchers.Default)
 
     override suspend fun getPlaylist(playlistId: Long): PlaylistRecord? =
-        playlistDao.getPlaylist(playlistId = playlistId)?.toModel()
+        withContext(Dispatchers.Default) {
+            playlistDao.getPlaylist(playlistId = playlistId)?.toModel()
+        }
 
     override suspend fun create(
         name: String,
@@ -47,10 +54,10 @@ class LocalPlaylistRepository(private val playlistDao: PlaylistDao) : PlaylistRe
         source: String,
         playlist: M3UPlaylist,
         artwork: PlaylistArtwork?,
-    ): Long {
+    ): Long = withContext(Dispatchers.Default) {
         require(value = type == PlaylistType.M3U_URL || type == PlaylistType.M3U_FILE)
         val refreshedAt = System.currentTimeMillis()
-        return playlistDao.createM3UPlaylist(
+        playlistDao.createM3UPlaylist(
             playlist = PlaylistEntity(
                 name = playlist.playlistName.validatedName(),
                 type = type.name,
@@ -63,9 +70,10 @@ class LocalPlaylistRepository(private val playlistDao: PlaylistDao) : PlaylistRe
     }
 
     override suspend fun replaceM3UItems(playlistId: Long, items: List<M3UPlaylistItem>) {
+        val entries = withContext(Dispatchers.Default) { items.toEntities(playlistId = playlistId) }
         playlistDao.replaceM3UItems(
             playlistId = playlistId,
-            items = items.toEntities(playlistId = playlistId),
+            items = entries,
             refreshedAt = System.currentTimeMillis(),
         )
     }

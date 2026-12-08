@@ -41,6 +41,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistVideoPicker
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
+import dev.anilbeesetti.nextplayer.core.ui.components.togglePlaylistVideo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,9 +52,6 @@ internal fun PlaylistAddVideosSheet(
     onDismiss: () -> Unit,
 ) {
     var selectedUris by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
-    val selectedVideos = videos.mapNotNull { video ->
-        video.uriString.takeIf { it in selectedUris }
-    }
     val searchState = rememberTextFieldState()
     val isSaving by rememberUpdatedState(updateState.isRunning)
     val isSaved = updateState == ActionState.Success
@@ -105,8 +103,8 @@ internal fun PlaylistAddVideosSheet(
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             Button(
-                onClick = { onAdd(selectedVideos) },
-                enabled = canInteract && selectedVideos.isNotEmpty(),
+                onClick = { onAdd(selectedUris.toList()) },
+                enabled = canInteract && selectedUris.isNotEmpty(),
             ) {
                 Text(stringResource(R.string.playlist_add))
             }
@@ -115,7 +113,7 @@ internal fun PlaylistAddVideosSheet(
             videos = videos,
             selectedUris = selectedUris,
             onToggle = { uri ->
-                selectedUris = ArrayList(selectedUris).apply { if (!remove(uri)) add(uri) }
+                selectedUris = selectedUris.togglePlaylistVideo(uri)
             },
             searchState = searchState,
             enabled = canInteract,

@@ -246,3 +246,19 @@ data class Sort(val by: By, val order: Order) {
 private fun Char.isAsciiDigit(): Boolean = this in '0'..'9'
 
 fun <T> Comparator<T>.reversedCompat(): Comparator<T> = kotlinReversed()
+
+fun <T> Sort.nameOrDateComparator(
+    name: (T) -> String,
+    createdAt: (T) -> Long,
+    id: (T) -> Long,
+): Comparator<T> {
+    val comparator = if (by == Sort.By.DATE) {
+        compareBy(createdAt)
+    } else {
+        compareBy(
+            String.CASE_INSENSITIVE_ORDER,
+            name,
+        )
+    }.thenBy(id)
+    return if (order == Sort.Order.ASCENDING) comparator else comparator.reversedCompat()
+}

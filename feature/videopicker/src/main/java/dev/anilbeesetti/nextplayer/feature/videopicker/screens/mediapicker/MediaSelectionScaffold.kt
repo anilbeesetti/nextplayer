@@ -41,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -115,8 +116,10 @@ fun MediaSelectionScaffold(
                     totalItemsSize = totalItemsSize,
                     selectionManager = selectionManager,
                     onSelectAll = {
-                        mediaHolder?.folders?.forEach(selectionManager::selectFolder)
-                        mediaHolder?.videos?.forEach(selectionManager::selectVideo)
+                        selectionManager.selectAll(
+                            videos = mediaHolder?.videos.orEmpty(),
+                            folders = mediaHolder?.folders.orEmpty(),
+                        )
                     },
                     modifier = if (listActions == null) {
                         Modifier
@@ -294,7 +297,7 @@ fun MediaSelectionScaffold(
     HideFlowDialogs(
         hideFlow = state.hideFlow,
         onConfirmHide = { onAction(MediaPickerAction.ConfirmHidePendingItems) },
-        onSetPinAndHide = { onAction(MediaPickerAction.SetVaultPinAndHide(pin = it)) },
+        onSubmitHidePin = { onAction(MediaPickerAction.SubmitHidePin(pin = it)) },
         onBiometricSetupComplete = {
             onAction(MediaPickerAction.CompleteBiometricSetup(enabled = it))
         },
@@ -314,6 +317,9 @@ fun MediaSelectionScaffold(
             playlists = state.playlists,
             state = state.addToPlaylistState,
             onDismissRequest = { onAction(MediaPickerAction.DismissAddToPlaylist) },
+            onSearch = { onAction(MediaPickerAction.SearchPlaylistTargets(it)) },
+            onOpenEditor = { onAction(MediaPickerAction.OpenPlaylistEditor) },
+            onCloseEditor = { onAction(MediaPickerAction.ClosePlaylistEditor) },
             onPlaylistSelected = {
                 onAction(MediaPickerAction.AddSelectionToPlaylist(playlistId = it))
                 selectionManager.exitSelectionMode()
@@ -579,7 +585,7 @@ private fun DeleteConfirmationDialog(
 private fun HideFlowDialogs(
     hideFlow: HideFlowState,
     onConfirmHide: () -> Unit,
-    onSetPinAndHide: (String) -> Unit,
+    onSubmitHidePin: (String) -> Unit,
     onBiometricSetupComplete: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -635,7 +641,9 @@ private fun HideFlowDialogs(
         is HideFlowState.SetupPin -> {
             SetupVaultPinDialog(
                 onDismiss = onDismiss,
-                onPinConfirmed = onSetPinAndHide,
+                isConfirming = hideFlow.isConfirming,
+                showError = hideFlow.showError,
+                onPinEntered = onSubmitHidePin,
             )
         }
 
@@ -646,35 +654,23 @@ private fun HideFlowDialogs(
 }
 
 @Composable
-private fun SetupVaultPinDialog(onDismiss: () -> Unit, onPinConfirmed: (String) -> Unit) {
-    var firstPin: String? by rememberSaveable { mutableStateOf(value = null) }
-    var currentPin by rememberSaveable { mutableStateOf(value = "") }
-    var errorCount by rememberSaveable { mutableStateOf(value = 0) }
-
-    val isConfirmStep = firstPin != null
-    val showError = errorCount > 0
+private fun SetupVaultPinDialog(
+    onDismiss: () -> Unit,
+    isConfirming: Boolean,
+    showError: Boolean,
+    onPinEntered: (String) -> Unit,
+) {
+    var currentPin by remember { mutableStateOf("") }
 
     val onDigit: (Char) -> Unit = { digit ->
-        if (currentPin.length < VAULT_PIN_LENGTH) {
-            currentPin += digit
-            if (currentPin.length == VAULT_PIN_LENGTH) {
-                val pinJustEntered = currentPin
-                if (!isConfirmStep) {
-                    firstPin = pinJustEntered
-                    currentPin = ""
-                    errorCount = 0
-                } else if (pinJustEntered == firstPin) {
-                    onPinConfirmed(pinJustEntered)
-                } else {
-                    errorCount++
-                    currentPin = ""
-                }
-            }
+        currentPin += digit
+        if (currentPin.length == VAULT_PIN_LENGTH) {
+            val pin = currentPin
+            currentPin = ""
+            onPinEntered(pin)
         }
     }
-    val onBackspace: () -> Unit = {
-        if (currentPin.isNotEmpty()) currentPin = currentPin.dropLast(n = 1)
-    }
+    val onBackspace = { currentPin = currentPin.dropLast(1) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -689,7 +685,7 @@ private fun SetupVaultPinDialog(onDismiss: () -> Unit, onPinConfirmed: (String) 
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             VaultPinPad(
-                prompt = if (isConfirmStep) VaultPinPrompt.CONFIRM else VaultPinPrompt.SETUP,
+                prompt = if (isConfirming) VaultPinPrompt.CONFIRM else VaultPinPrompt.SETUP,
                 filledCount = currentPin.length,
                 showError = showError,
                 onDigit = onDigit,

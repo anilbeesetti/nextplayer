@@ -34,6 +34,11 @@ class MoreScreenHistoryTest {
 
         composeRule.onNodeWithText(text = "No watch history").assertDoesNotExist()
         composeRule.onNodeWithText(text = "History").performClick()
-        composeRule.runOnIdle { assertEquals(1, clicks) }
+        composeRule.runOnIdle {
+            assertEquals(
+                1,
+                clicks,
+            )
+        }
     }
 }

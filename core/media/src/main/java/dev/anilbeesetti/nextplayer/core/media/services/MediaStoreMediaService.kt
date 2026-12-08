@@ -106,8 +106,10 @@ class MediaStoreMediaService(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) queryTrashVideos() else emptyList()
     }
 
-    override fun observeTrashedVideoUris(): Flow<List<Uri>> = observeMedia {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return@observeMedia emptyList()
+    override fun observeTrashedVideoUris(): Flow<List<Uri>> = observeMedia(::fetchTrashedVideoUris)
+
+    override suspend fun fetchTrashedVideoUris(): List<Uri> = withContext(Dispatchers.IO) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return@withContext emptyList()
         val cursor = checkNotNull(
             context.contentResolver.query(
                 VIDEO_COLLECTION_URI,

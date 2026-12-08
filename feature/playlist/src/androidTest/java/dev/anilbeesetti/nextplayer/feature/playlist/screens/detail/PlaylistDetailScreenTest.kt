@@ -6,6 +6,7 @@ import android.net.Uri
 import android.util.Base64
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.toArgb
@@ -68,7 +69,7 @@ class PlaylistDetailScreenTest {
         )
         composeRule.setContent {
             NextPlayerTheme {
-                PlaylistDetailScreenContent(state = state.value)
+                PlaylistDetailScreenForTest(state = state.value)
             }
         }
 
@@ -206,7 +207,7 @@ class PlaylistDetailScreenTest {
         var requestedSort: Sort? = null
         composeRule.setContent {
             NextPlayerTheme {
-                PlaylistDetailScreenContent(
+                PlaylistDetailScreenForTest(
                     state = state.value,
                     onAction = {
                         if (it is PlaylistDetailUiAction.ChangeSort) requestedSort = it.sort
@@ -367,7 +368,7 @@ class PlaylistDetailScreenTest {
         val actions = mutableListOf<PlaylistDetailUiAction>()
         composeRule.setContent {
             NextPlayerTheme {
-                PlaylistDetailScreenContent(
+                PlaylistDetailScreenForTest(
                     state = state.value,
                     onAction = { action ->
                         if (action is PlaylistDetailUiAction.ShowManagementDialog) {
@@ -402,7 +403,7 @@ class PlaylistDetailScreenTest {
         val actions = mutableListOf<PlaylistDetailUiAction>()
         composeRule.setContent {
             NextPlayerTheme {
-                PlaylistDetailScreenContent(
+                PlaylistDetailScreenForTest(
                     state = state.value,
                     onAction = { action ->
                         if (action is PlaylistDetailUiAction.ShowManagementDialog) {
@@ -440,7 +441,7 @@ class PlaylistDetailScreenTest {
         )
         composeRule.setContent {
             NextPlayerTheme {
-                PlaylistDetailScreenContent(
+                PlaylistDetailScreenForTest(
                     state = PlaylistDetailUiState(
                         playlistDataState = DataState.Success(value = playlist),
                     ),
@@ -598,7 +599,7 @@ class PlaylistDetailScreenTest {
         )
         composeRule.setContent {
             NextPlayerTheme {
-                PlaylistDetailScreenContent(
+                PlaylistDetailScreenForTest(
                     state = state.value,
                     onAction = {
                         when (it) {
@@ -641,7 +642,7 @@ class PlaylistDetailScreenTest {
         val savedUris = mutableListOf<String>()
         composeRule.setContent {
             NextPlayerTheme {
-                PlaylistDetailScreenContent(
+                PlaylistDetailScreenForTest(
                     state = state.value,
                     videosToAdd = listOf(video),
                     onAction = { action ->
@@ -700,7 +701,7 @@ class PlaylistDetailScreenTest {
         )
         composeRule.setContent {
             NextPlayerTheme {
-                PlaylistDetailScreenContent(
+                PlaylistDetailScreenForTest(
                     state = state.value,
                     onAction = actions::add,
                 )
@@ -867,7 +868,7 @@ class PlaylistDetailScreenTest {
         )
         composeRule.setContent {
             NextPlayerTheme {
-                PlaylistDetailScreenContent(
+                PlaylistDetailScreenForTest(
                     state = state.value,
                     onAction = { action ->
                         when (action) {
@@ -985,7 +986,7 @@ class PlaylistDetailScreenTest {
         )
         composeRule.setContent {
             NextPlayerTheme {
-                PlaylistDetailScreenContent(
+                PlaylistDetailScreenForTest(
                     state = PlaylistDetailUiState(
                         playlistDataState = DataState.Success(value = playlist),
                         updateActionState = updateActionState,
@@ -1036,3 +1037,18 @@ private fun item(
         size = 1_000,
     ),
 )
+
+@Composable
+private fun PlaylistDetailScreenForTest(
+    state: PlaylistDetailUiState,
+    videosToAdd: List<Video> = emptyList(),
+    onAddToHomeScreen: ((PlaylistSummary, Bitmap?) -> Unit)? = null,
+    onAction: (PlaylistDetailUiAction) -> Unit = {},
+) {
+    PlaylistDetailScreenContent(
+        state = state.withPresentation(),
+        videosToAdd = videosToAdd,
+        onAddToHomeScreen = onAddToHomeScreen,
+        onAction = onAction,
+    )
+}

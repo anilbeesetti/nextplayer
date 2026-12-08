@@ -52,8 +52,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
 import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
-import dev.anilbeesetti.nextplayer.core.model.Sort
-import dev.anilbeesetti.nextplayer.core.model.reversedCompat
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.ListActionsWithSort
@@ -96,35 +94,13 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
     var streamUrl by rememberSaveable { mutableStateOf(value = "") }
     var showStreamDialog by rememberSaveable { mutableStateOf(false) }
     var showSortSheet by rememberSaveable { mutableStateOf(false) }
-    var sortBy by rememberSaveable { mutableStateOf(Sort.By.TITLE) }
-    var sortOrder by rememberSaveable { mutableStateOf(Sort.Order.ASCENDING) }
-    val sort = Sort(
-        by = sortBy,
-        order = sortOrder,
-    )
+    val sort = state.sort
     val connectionListState = rememberLazyListState()
     val scrollToTopOnSort = rememberScrollToTopOnSort(
         appliedSort = sort,
         state = connectionListState,
     )
-    val connections = remember(
-        state.connections,
-        sortBy,
-        sortOrder,
-    ) {
-        val ascendingComparator = if (sortBy == Sort.By.DATE) {
-            compareBy<NetworkConnection> { it.createdAt }.thenBy { it.id }
-        } else {
-            compareBy<NetworkConnection, String>(String.CASE_INSENSITIVE_ORDER) { it.name }
-                .thenBy { it.id }
-        }
-        val comparator = if (sortOrder == Sort.Order.ASCENDING) {
-            ascendingComparator
-        } else {
-            ascendingComparator.reversedCompat()
-        }
-        state.connections.sortedWith(comparator)
-    }
+    val connections = state.connections
     val trimmedStreamUrl = streamUrl.trim()
 
     val showEmptyState = state.connections.isEmpty() && !state.isLoading
@@ -213,13 +189,9 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
     if (showSortSheet) {
         NameAndDateSortSheet(
             sort = sort,
-            onSortByChange = {
-                if (sortBy != it) scrollToTopOnSort(sort.copy(by = it))
-                sortBy = it
-            },
-            onOrderChange = {
-                scrollToTopOnSort(sort.copy(order = it))
-                sortOrder = it
+            onSortChange = {
+                scrollToTopOnSort(it)
+                onAction(NetworkAction.ChangeSort(it))
             },
             onDismiss = { showSortSheet = false },
         )

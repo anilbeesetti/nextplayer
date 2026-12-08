@@ -150,12 +150,14 @@ class PlaylistDetailViewModelTest {
         val viewModel = viewModel()
         runCurrent()
         viewModel.onAction(PlaylistDetailUiAction.StageVideoRemoval(firstUri))
+        runCurrent()
         assertTrue(viewModel.state.value.isRemoving)
         assertEquals(
             setOf(firstUri),
             viewModel.state.value.pendingRemovalUris,
         )
         viewModel.onAction(PlaylistDetailUiAction.DiscardVideoRemovals)
+        runCurrent()
         assertFalse(viewModel.state.value.isRemoving)
         assertTrue(viewModel.state.value.pendingRemovalUris.isEmpty())
         assertTrue(repository.removalCalls.isEmpty())
@@ -332,7 +334,10 @@ class PlaylistDetailViewModelTest {
         ),
         playlistRepository = repository,
         preferencesRepository = preferencesRepository,
-        documentPermissionManager = M3UDocumentPermissionManager(context),
+        documentPermissionManager = M3UDocumentPermissionManager(
+            context = context,
+            ioDispatcher = Dispatchers.Unconfined,
+        ),
         m3uParser = M3UParser(
             context = context,
             Dispatchers.Unconfined,

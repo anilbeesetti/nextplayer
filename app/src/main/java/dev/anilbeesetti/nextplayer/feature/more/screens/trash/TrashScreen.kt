@@ -32,7 +32,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -48,7 +47,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.model.Video
-import dev.anilbeesetti.nextplayer.core.model.reversedCompat
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
@@ -75,7 +73,6 @@ import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.Media
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.rememberSelectionManager
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.toSelectedVideo
-import kotlinx.coroutines.delay
 
 @Composable
 fun TrashScreen(viewModel: TrashViewModel, tabs: (@Composable () -> Unit)? = null) {
@@ -102,43 +99,25 @@ internal fun TrashScreenContent(
         )
     }
     val navigationBottomPadding = LocalNavigationBottomPadding.current
-    var sortBy by rememberSaveable { mutableStateOf(Sort.By.DATE) }
-    var sortOrder by rememberSaveable { mutableStateOf(Sort.Order.DESCENDING) }
     var showSortSheet by rememberSaveable { mutableStateOf(false) }
     var pendingDeletion by remember { mutableStateOf<Set<SelectionItem>?>(null) }
-    val sort = Sort(
-        sortBy,
-        sortOrder,
-    )
+    val sort = state.sort
     val videos = state.videos.result.orEmpty()
-    val sortedVideos = remember(
-        videos,
-        sort,
-    ) { videos.sortedForTrash(sort) }
     val listState = rememberLazyListState()
     val scrollToTopOnSort = rememberScrollToTopOnSort(
         appliedSort = sort,
         state = listState,
     )
     val dragSelection = remember(
-        sortedVideos,
+        videos,
         selectionManager,
     ) {
         MediaDragSelection(
-            sortedVideos.map { it.toSelectedVideo() },
+            videos.map { it.toSelectedVideo() },
             selectionManager,
         )
     }
     val hapticFeedback = LocalHapticFeedback.current
-    val nowSeconds by produceState(
-        System.currentTimeMillis() / 1000,
-        videos.isNotEmpty(),
-    ) {
-        while (videos.isNotEmpty()) {
-            delay(60_000)
-            value = System.currentTimeMillis() / 1000
-        }
-    }
 
     LaunchedEffect(videos) {
         val ids = videos.mapTo(mutableSetOf()) { it.uriString }
@@ -231,7 +210,7 @@ internal fun TrashScreenContent(
                         selectionCount = count,
                         totalItemsSize = videos.size,
                         selectionManager = selectionManager,
-                        onSelectAll = { sortedVideos.forEach(selectionManager::selectVideo) },
+                        onSelectAll = { selectionManager.selectAll(videos) },
                         modifier = Modifier.padding(
                             horizontal = MediaPickerActionsHorizontalPadding,
                         ),
@@ -259,7 +238,7 @@ internal fun TrashScreenContent(
                         color = MaterialTheme.colorScheme.error,
                     )
 
-                    is DataState.Success -> if (sortedVideos.isEmpty()) {
+                    is DataState.Success -> if (videos.isEmpty()) {
                         NextEmptyState(
                             icon = NextIcons.Delete,
                             title = stringResource(R.string.trash_empty_title),
@@ -291,7 +270,7 @@ internal fun TrashScreenContent(
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
                             itemsIndexed(
-                                sortedVideos,
+                                videos,
                                 key = { _, video -> video.uriString },
                             ) { index, video ->
                                 VideoListItem(
@@ -301,13 +280,13 @@ internal fun TrashScreenContent(
                                     modifier = dragSelection.trackCell(video.uriString),
                                     extraTag = trashExpirationText(
                                         video,
-                                        nowSeconds,
+                                        state.nowSeconds,
                                     ),
                                     selectionNumber = selectionManager.selectionNumber(
                                         video.uriString,
                                     ),
                                     isFirstItem = index == 0,
-                                    isLastItem = index == sortedVideos.lastIndex,
+                                    isLastItem = index == videos.lastIndex,
                                     onClick = {
                                         if (selectionManager.isInSelectionMode) {
                                             selectionManager.toggleVideoSelection(video)
@@ -340,13 +319,9 @@ internal fun TrashScreenContent(
                 Sort.By.LENGTH,
                 Sort.By.SIZE,
             ),
-            onSortByChange = {
-                if (sortBy != it) scrollToTopOnSort(sort.copy(by = it))
-                sortBy = it
-            },
-            onOrderChange = {
-                scrollToTopOnSort(sort.copy(order = it))
-                sortOrder = it
+            onSortChange = {
+                scrollToTopOnSort(it)
+                onAction(TrashAction.ChangeSort(it))
             },
             onDismiss = { showSortSheet = false },
             dateLabel = R.string.date_deleted,
@@ -382,11 +357,7 @@ internal fun TrashScreenContent(
                     colors = destructiveButtonColors(),
                     modifier = Modifier.tvFocusRing(),
                     onClick = {
-                        val trashedIds = videos.mapTo(mutableSetOf()) { it.uriString }
-                        val stillTrashed = items.filterTo(linkedSetOf()) { it.id in trashedIds }
-                        if (stillTrashed.isNotEmpty()) {
-                            onAction(TrashAction.DeletePermanently(stillTrashed))
-                        }
+                        onAction(TrashAction.DeletePermanently(items))
                         selectionManager.exitSelectionMode()
                         pendingDeletion = null
                     },
@@ -486,29 +457,12 @@ private fun TrashListActions(enabled: Boolean, onDeleteAll: () -> Unit, onSort: 
 
 @Composable
 private fun trashExpirationText(video: Video, nowSeconds: Long): String {
-    val expiry = video.expiresAtEpochSeconds ?: return stringResource(R.string.trash_expiry_unknown)
-    val totalSeconds = expiry - nowSeconds
-    if (totalSeconds <= 0) return stringResource(R.string.trash_expiry_due)
-    val days = ((totalSeconds - 1) / (24 * 60 * 60) + 1).coerceAtMost(
-        Int.MAX_VALUE.toLong(),
-    ).toInt()
+    val days = video.trashDaysRemaining(nowSeconds)
+        ?: return stringResource(R.string.trash_expiry_unknown)
+    if (days == 0) return stringResource(R.string.trash_expiry_due)
     return pluralStringResource(
         R.plurals.trash_deletes_in_days,
         days,
         days,
     )
-}
-
-private fun List<Video>.sortedForTrash(sort: Sort): List<Video> {
-    if (sort.by != Sort.By.DATE) return sortedWith(sort.videoComparator())
-    val byExpiry = compareBy<Video> { it.expiresAtEpochSeconds }
-    val byDateDeleted = if (sort.order ==
-        Sort.Order.ASCENDING
-    ) {
-        byExpiry
-    } else {
-        byExpiry.reversedCompat()
-    }
-    // MediaStore exposes expiration, which is calculated when a video is moved to Trash.
-    return sortedWith(compareBy<Video> { it.expiresAtEpochSeconds == null }.then(byDateDeleted))
 }

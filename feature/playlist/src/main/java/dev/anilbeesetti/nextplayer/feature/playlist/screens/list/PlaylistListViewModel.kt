@@ -2,7 +2,9 @@ package dev.anilbeesetti.nextplayer.feature.playlist.screens.list
 
 import android.net.Uri
 import android.widget.Toast
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import dev.anilbeesetti.nextplayer.core.common.di.DiQualifiers
 import dev.anilbeesetti.nextplayer.core.common.service.system.SystemService
 import dev.anilbeesetti.nextplayer.core.data.playlist.M3UDocumentPermissionManager
 import dev.anilbeesetti.nextplayer.core.data.playlist.M3UParser
@@ -14,12 +16,17 @@ import dev.anilbeesetti.nextplayer.core.model.M3UPlaylist
 import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
+import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.model.Video
+import dev.anilbeesetti.nextplayer.core.model.nameOrDateComparator
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
+import dev.anilbeesetti.nextplayer.core.ui.base.SavedListSort
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,7 +34,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
@@ -35,6 +44,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.core.annotation.InjectedParam
 import org.koin.core.annotation.KoinViewModel
+import org.koin.core.annotation.Named
 
 @KoinViewModel
 class PlaylistListViewModel(
@@ -45,6 +55,10 @@ class PlaylistListViewModel(
     private val systemService: SystemService,
     private val getSortedVideos: GetSortedVideosUseCase,
     @InjectedParam internal var output: Output,
+    savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    @Named(
+        DiQualifiers.DEFAULT_DISPATCHER,
+    ) defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : MviViewModel<PlaylistListUiState, PlaylistUiAction>() {
 
     data class Output(val openPlaylist: (Long) -> Unit, val openSettings: () -> Unit)
@@ -52,6 +66,10 @@ class PlaylistListViewModel(
     private var linkedLoadJob: Job? = null
 
     private val stateInternal = MutableStateFlow(value = PlaylistListUiState())
+    private val listSort = SavedListSort(
+        savedStateHandle,
+        stateInternal.value.sort,
+    )
     override val state: StateFlow<PlaylistListUiState> = stateInternal.asStateFlow()
 
     init {
@@ -66,16 +84,33 @@ class PlaylistListViewModel(
         }
 
         viewModelScope.launch {
-            playlistRepository.observePlaylists().collect { playlists ->
-                stateInternal.update {
-                    it.copy(playlistsDataState = DataState.Success(value = playlists))
+            playlistRepository.observePlaylists()
+                .combine(listSort.changes) { items, sort ->
+                    val sortedItems = items.sortedWith(
+                        sort.nameOrDateComparator(
+                            name = PlaylistSummary::name,
+                            createdAt = PlaylistSummary::createdAt,
+                            id = PlaylistSummary::id,
+                        ),
+                    )
+                    sort to sortedItems
                 }
-            }
+                .flowOn(defaultDispatcher)
+                .collect { (sort, items) ->
+                    stateInternal.update {
+                        it.copy(
+                            sort = sort,
+                            playlistsDataState = DataState.Success(value = items),
+                        )
+                    }
+                }
         }
     }
 
     override fun onAction(action: PlaylistUiAction) {
         when (action) {
+            is PlaylistUiAction.ChangeSort -> listSort.update(action.sort)
+
             is PlaylistUiAction.Synchronize -> synchronize()
 
             is PlaylistUiAction.LoadM3UFile -> loadM3UFile(action.uri)
@@ -226,28 +261,27 @@ class PlaylistListViewModel(
         save(errorMessage = {
             it.message ?: systemService.getString(R.string.playlist_save_failed)
         }) {
-            val playlistId = withContext(NonCancellable) {
-                val grant = if (draft.type == PlaylistType.M3U_FILE) {
-                    documentPermissionManager.acquire(Uri.parse(draft.source)).getOrElse {
-                        throw IllegalStateException(
+            val persist: suspend () -> Long = {
+                playlistRepository.createM3U(
+                    type = draft.type,
+                    source = draft.source,
+                    playlist = draft.playlist.copy(playlistName = name),
+                    artwork = artwork,
+                )
+            }
+            val playlistId = if (draft.type == PlaylistType.M3U_FILE) {
+                documentPermissionManager.save(
+                    uri = Uri.parse(draft.source),
+                    permissionError = {
+                        IllegalStateException(
                             systemService.getString(R.string.m3u_file_permission_failed),
                             it,
                         )
-                    }
-                } else {
-                    null
-                }
-                try {
-                    playlistRepository.createM3U(
-                        type = draft.type,
-                        source = draft.source,
-                        playlist = draft.playlist.copy(playlistName = name),
-                        artwork = artwork,
-                    )
-                } catch (error: Throwable) {
-                    grant?.let(documentPermissionManager::release)
-                    throw error
-                }
+                    },
+                    persist = persist,
+                )
+            } else {
+                withContext(NonCancellable) { persist() }
             }
             stateInternal.update {
                 it.copy(
@@ -302,6 +336,10 @@ enum class PlaylistCreationDialog {
 data class ImportedM3U(val type: PlaylistType, val source: String, val playlist: M3UPlaylist)
 
 data class PlaylistListUiState(
+    val sort: Sort = Sort(
+        by = Sort.By.DATE,
+        order = Sort.Order.ASCENDING,
+    ),
     val playlistsDataState: DataState<List<PlaylistSummary>> = DataState.Loading,
     val saveActionState: ActionState = ActionState.Idle,
     val creationDialog: PlaylistCreationDialog = PlaylistCreationDialog.NONE,
@@ -311,6 +349,7 @@ data class PlaylistListUiState(
 )
 
 sealed interface PlaylistUiAction {
+    data class ChangeSort(val sort: Sort) : PlaylistUiAction
     data object Synchronize : PlaylistUiAction
     data class LoadM3UFile(val uri: Uri) : PlaylistUiAction
 

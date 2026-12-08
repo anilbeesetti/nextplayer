@@ -1,6 +1,5 @@
 package dev.anilbeesetti.nextplayer.feature.playlist.screens.detail
 
-import android.content.ContentResolver
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -150,7 +149,7 @@ fun PlaylistDetailScreen(
     onAddToHomeScreen: ((PlaylistSummary, Bitmap?) -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val videosToAdd by viewModel.videosToAdd.collectAsStateWithLifecycle(initialValue = emptyList())
+    val videosToAdd by viewModel.videosToAdd.collectAsStateWithLifecycle()
 
     PlaylistDetailScreenContent(
         state = state,
@@ -173,18 +172,10 @@ internal fun PlaylistDetailScreenContent(
 ) {
     val isTv = LocalContext.current.isTelevision
     val playlist = (state.playlistDataState as? DataState.Success)?.value
-    val playlistItems = playlist?.items.orEmpty()
     var showSortSheet by rememberSaveable(playlist?.id) { mutableStateOf(false) }
-    val coverUris = remember(playlistItems) {
-        playlistItems.asSequence().mapNotNull { item ->
-            item.tvgLogo ?: item.uri.takeIf {
-                val scheme = it.toUri().normalizeScheme().scheme
-                scheme == ContentResolver.SCHEME_CONTENT || scheme == ContentResolver.SCHEME_FILE
-            }
-        }.take(4).toList()
-    }
-    val sortedItems = state.sortedItems ?: playlistItems
-    val playbackStart = playlist?.lastPlayedItem ?: sortedItems.firstOrNull()
+    val coverUris = state.coverUris
+    val sortedItems = state.sortedItems ?: playlist?.items.orEmpty()
+    val playbackStart = state.playbackStart
     val isReordering = state.isReordering &&
         playlist?.type == PlaylistType.LOCAL &&
         !isTv
@@ -293,7 +284,9 @@ internal fun PlaylistDetailScreenContent(
                 )
             }
         } else {
-            if (isTv && playlist?.type == PlaylistType.LOCAL && playlistItems.isNotEmpty()) {
+            if (isTv && playlist?.type == PlaylistType.LOCAL &&
+                playlist?.items.orEmpty().isNotEmpty()
+            ) {
                 NextTopAppBarAction(
                     onClick = { onAction(PlaylistDetailUiAction.EnterRemoveMode) },
                     enabled = !state.updateActionState.isRunning,
@@ -450,6 +443,7 @@ internal fun PlaylistDetailScreenContent(
                     PlaylistOverviewAppBar(
                         playlist = playlist,
                         coverUris = coverUris,
+                        totalDuration = state.totalDuration,
                         navigationIcon = navigationIcon,
                         actions = topBarActions,
                         scrollBehavior = scrollBehavior,
@@ -557,8 +551,8 @@ internal fun PlaylistDetailScreenContent(
                                     isTv = isTv,
                                     isReordering = isReordering,
                                     isRemoving = isRemoving,
-                                    pendingRemovalUris = state.pendingRemovalUris,
-                                    searchQuery = state.searchQuery,
+                                    hasRemainingItems = state.hasRemainingItems,
+                                    visibleItems = state.visibleItems,
                                     actionsEnabled = !state.updateActionState.isRunning,
                                     scaffoldPadding = scaffoldPadding,
                                     onAction = onAction,
@@ -613,8 +607,7 @@ internal fun PlaylistDetailScreenContent(
                     Sort.By.TITLE,
                 )
             },
-            onSortByChange = { changeSort(state.sort.copy(by = it)) },
-            onOrderChange = { changeSort(state.sort.copy(order = it)) },
+            onSortChange = ::changeSort,
             onDismiss = { showSortSheet = false },
         )
     }
@@ -674,15 +667,8 @@ internal fun PlaylistDetailScreenContent(
     }
 
     if (state.isAddingVideos) {
-        val availableVideos = remember(
-            videosToAdd,
-            playlistItems,
-        ) {
-            val existingUris = playlistItems.mapTo(hashSetOf()) { it.uri }
-            videosToAdd.filterNot { it.uriString in existingUris }
-        }
         PlaylistAddVideosSheet(
-            videos = availableVideos,
+            videos = videosToAdd,
             updateState = state.updateActionState,
             onAdd = { onAction(PlaylistDetailUiAction.AddVideos(it)) },
             onDismiss = { onAction(PlaylistDetailUiAction.HideAddVideos) },
@@ -733,8 +719,8 @@ private fun PlaylistDetailContent(
     isTv: Boolean,
     isReordering: Boolean,
     isRemoving: Boolean,
-    pendingRemovalUris: Set<String>,
-    searchQuery: String,
+    hasRemainingItems: Boolean,
+    visibleItems: List<PlaylistItem>,
     actionsEnabled: Boolean,
     scaffoldPadding: PaddingValues,
     onAction: (PlaylistDetailUiAction) -> Unit,
@@ -743,33 +729,7 @@ private fun PlaylistDetailContent(
     var displayedItems by remember { mutableStateOf(sortedItems) }
     var isDragging by remember { mutableStateOf(value = false) }
     val hapticFeedback = LocalHapticFeedback.current
-    val orderedItems = if (isReordering) displayedItems else sortedItems
-    val remainingItems = remember(
-        orderedItems,
-        pendingRemovalUris,
-    ) {
-        orderedItems.filterNot { it.uri in pendingRemovalUris }
-    }
-    val visibleItems = remember(
-        remainingItems,
-        searchQuery,
-    ) {
-        val query = searchQuery.trim()
-        if (query.isEmpty()) {
-            remainingItems
-        } else {
-            remainingItems.filter { item ->
-                item.displayTitle.contains(
-                    other = query,
-                    ignoreCase = true,
-                ) ||
-                    item.supportingText.contains(
-                        other = query,
-                        ignoreCase = true,
-                    )
-            }
-        }
-    }
+    val rows = if (isReordering) displayedItems else visibleItems
 
     LaunchedEffect(
         sortedItems,
@@ -806,14 +766,14 @@ private fun PlaylistDetailContent(
             }
         }
         Box(modifier = Modifier.weight(weight = 1f)) {
-            if (remainingItems.isEmpty()) {
+            if (!hasRemainingItems) {
                 PlaylistEmptyState(
                     playlistType = playlist.type,
                     isRemoving = isRemoving,
                     modifier = Modifier.fillMaxSize()
                         .padding(bottom = scaffoldPadding.calculateBottomPadding()),
                 )
-            } else if (visibleItems.isEmpty()) {
+            } else if (rows.isEmpty()) {
                 PlaylistSearchEmptyState(
                     Modifier.fillMaxSize().padding(
                         bottom = scaffoldPadding.calculateBottomPadding(),
@@ -840,7 +800,7 @@ private fun PlaylistDetailContent(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     itemsIndexed(
-                        items = visibleItems,
+                        items = rows,
                         key = { _, item -> item.id },
                     ) { index, item ->
                         val onPlay = {
@@ -859,7 +819,7 @@ private fun PlaylistDetailContent(
                                 PlaylistVideoRow(
                                     item = item,
                                     isFirstItem = index == 0,
-                                    isLastItem = index == visibleItems.lastIndex,
+                                    isLastItem = index == rows.lastIndex,
                                     isReordering = true,
                                     isEditable = true,
                                     actionsEnabled = actionsEnabled,
@@ -914,7 +874,7 @@ private fun PlaylistDetailContent(
                             PlaylistVideoRow(
                                 item = item,
                                 isFirstItem = index == 0,
-                                isLastItem = index == visibleItems.lastIndex,
+                                isLastItem = index == rows.lastIndex,
                                 isReordering = isReordering,
                                 isRemoving = isRemoving,
                                 isEditable = playlist.type == PlaylistType.LOCAL,
@@ -944,17 +904,13 @@ private fun PlaylistDetailContent(
 private fun PlaylistOverviewAppBar(
     playlist: Playlist,
     coverUris: List<String>,
+    totalDuration: Long,
     navigationIcon: @Composable () -> Unit,
     actions: @Composable RowScope.() -> Unit,
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
     val colors = MaterialTheme.colorScheme
     val showCover = LocalWindowInfo.current.containerDpSize.height >= 560.dp
-    val totalDuration = remember(playlist.items) {
-        playlist.items.sumOf {
-            it.video?.duration?.coerceAtLeast(0) ?: (it.duration.coerceAtLeast(0) * 1000L)
-        }
-    }
     val count = pluralStringResource(
         R.plurals.playlist_video_count,
         playlist.items.size,

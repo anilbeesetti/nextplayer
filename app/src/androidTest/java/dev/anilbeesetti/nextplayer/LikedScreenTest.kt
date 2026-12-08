@@ -13,6 +13,7 @@ import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.more.screens.liked.LikedScreenContent
+import dev.anilbeesetti.nextplayer.feature.more.screens.liked.LikedUiState
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaPickerAction
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaPickerUiState
 import org.junit.Assert.assertEquals
@@ -42,10 +43,10 @@ class LikedScreenTest {
         composeRule.setContent {
             NextPlayerTheme {
                 LikedScreenContent(
-                    data = DataState.Success(videos.value),
+                    state = LikedUiState(data = DataState.Success(videos.value)),
                     pickerState = MediaPickerUiState(folderName = null),
                     onNavigateUp = {},
-                    onPlayVideos = { _, _ -> error("Selection must not start playback") },
+                    onPlay = { error("Selection must not start playback") },
                     onSelectionAction = { action ->
                         actions += action
                         if (action is MediaPickerAction.SetVideosLiked && !action.liked) {

@@ -55,7 +55,7 @@ class M3UParser(
         onProgress: ((M3UUrlProgress) -> Unit)? = null,
     ): Result<M3UPlaylist> = withContext(context = ioDispatcher) {
         resultCatching {
-            val sourceUri = URI(url).takeIf { it.isValidNetworkUri(schemes = HTTP_SCHEMES) }
+            val sourceUri = parseM3UHttpSource(url)
                 ?: throw IllegalArgumentException("M3U URL must use HTTP or HTTPS")
             val connection = URL(sourceUri.toString()).openConnection() as HttpURLConnection
             try {
@@ -205,12 +205,18 @@ class M3UParser(
     private companion object {
         const val NETWORK_TIMEOUT_MILLIS = 15_000
         const val DEFAULT_PLAYLIST_NAME = "M3U Playlist"
-        val HTTP_SCHEMES = setOf(
-            "http",
-            "https",
-        )
     }
 }
+
+fun isValidM3UHttpSource(url: String): Boolean = parseM3UHttpSource(url) != null
+
+private val httpSchemes = setOf(
+    "http",
+    "https",
+)
+
+private fun parseM3UHttpSource(url: String): URI? = runCatching { URI(url.trim()) }
+    .getOrNull()?.takeIf { it.isValidNetworkUri(schemes = httpSchemes) }
 
 private suspend fun InputStream.withDownloadProgress(
     contentLength: Long?,

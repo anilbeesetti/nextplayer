@@ -99,7 +99,7 @@ internal fun NetworkBrowseScreenContent(
     )
     val gridState = rememberLazyGridState()
     val scrollToTopOnSort = rememberScrollToTopOnSort(
-        appliedSort = sort,
+        appliedSort = state.appliedSort,
         state = gridState,
     )
     val isGrid = state.preferences.networkMediaLayoutMode == MediaLayoutMode.GRID

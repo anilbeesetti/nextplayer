@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.playlist.screens.detail
 
+import android.content.ContentResolver
 import android.net.Uri
 import android.widget.Toast
 import androidx.core.net.toUri
@@ -24,10 +25,11 @@ import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -35,8 +37,11 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.runningFold
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.core.annotation.InjectedParam
 import org.koin.core.annotation.KoinViewModel
 import org.koin.core.annotation.Named
@@ -50,7 +55,7 @@ class PlaylistDetailViewModel(
     private val documentPermissionManager: M3UDocumentPermissionManager,
     private val systemService: SystemService,
     getSortedVideos: GetSortedVideosUseCase,
-    @Named(DiQualifiers.DEFAULT_DISPATCHER) defaultDispatcher: CoroutineDispatcher,
+    @Named(DiQualifiers.DEFAULT_DISPATCHER) private val defaultDispatcher: CoroutineDispatcher,
     @InjectedParam private val input: Input,
     @InjectedParam internal var output: Output,
 ) : MviViewModel<PlaylistDetailUiState, PlaylistDetailUiAction>() {
@@ -68,15 +73,32 @@ class PlaylistDetailViewModel(
     )
 
     private val stateInternal = MutableStateFlow(value = PlaylistDetailUiState())
-    override val state: StateFlow<PlaylistDetailUiState> = stateInternal.asStateFlow()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override val state: StateFlow<PlaylistDetailUiState> = stateInternal
+        .runningFold(PlaylistDetailUiState()) { previous, current ->
+            current.withPresentation(previous)
+        }
+        .flowOn(defaultDispatcher)
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            PlaylistDetailUiState(),
+        )
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    val videosToAdd = state
+    val videosToAdd = stateInternal
         .map { it.isAddingVideos }
         .distinctUntilChanged()
         .flatMapLatest { adding ->
             if (adding) {
-                getSortedVideos().catch {
+                val existingUris = stateInternal
+                    .map { it.playlistDataState }
+                    .distinctUntilChanged()
+                    .map { data -> data.result?.items.orEmpty().mapTo(hashSetOf()) { it.uri } }
+                getSortedVideos().combine(existingUris) { videos, existing ->
+                    videos.filterNot { it.uriString in existing }
+                }.flowOn(defaultDispatcher).catch {
                     showToast(systemService.getString(R.string.playlist_videos_load_failed))
                     emit(emptyList())
                 }
@@ -84,6 +106,11 @@ class PlaylistDetailViewModel(
                 flowOf(emptyList())
             }
         }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(),
+            emptyList(),
+        )
 
     private var refreshJob: Job? = null
 
@@ -192,28 +219,17 @@ class PlaylistDetailViewModel(
             }
 
             PlaylistDetailUiAction.HideAddVideos -> {
-                if (!state.value.updateActionState.isRunning) {
+                if (!stateInternal.value.updateActionState.isRunning) {
                     stateInternal.update { it.copy(isAddingVideos = false) }
                 }
             }
 
-            is PlaylistDetailUiAction.AddVideos -> {
-                if (currentPlaylist()?.type == PlaylistType.LOCAL && action.uris.isNotEmpty()) {
-                    updatePlaylist(
-                        block = {
-                            playlistRepository.addVideos(
-                                input.playlistId,
-                                action.uris,
-                            )
-                        },
-                    )
-                }
-            }
+            is PlaylistDetailUiAction.AddVideos -> addVideos(action.uris)
 
             is PlaylistDetailUiAction.Refresh -> refreshM3U()
 
             is PlaylistDetailUiAction.ShowManagementDialog -> {
-                if (!state.value.updateActionState.isRunning) {
+                if (!stateInternal.value.updateActionState.isRunning) {
                     stateInternal.update {
                         it.copy(
                             managementDialog = action.dialog,
@@ -224,7 +240,7 @@ class PlaylistDetailViewModel(
             }
 
             PlaylistDetailUiAction.DismissManagementDialog -> {
-                if (!state.value.updateActionState.isRunning) closeManagementDialog()
+                if (!stateInternal.value.updateActionState.isRunning) closeManagementDialog()
             }
 
             is PlaylistDetailUiAction.EditPlaylist -> updatePlaylist(
@@ -243,7 +259,7 @@ class PlaylistDetailViewModel(
 
             PlaylistDetailUiAction.EnterRemoveMode -> {
                 if (currentPlaylist()?.type == PlaylistType.LOCAL &&
-                    !state.value.updateActionState.isRunning
+                    !stateInternal.value.updateActionState.isRunning
                 ) {
                     stateInternal.update { it.copy(isRemoving = true) }
                 }
@@ -254,7 +270,7 @@ class PlaylistDetailViewModel(
             PlaylistDetailUiAction.SaveVideoRemovals -> saveVideoRemovals()
 
             PlaylistDetailUiAction.DiscardVideoRemovals -> {
-                if (!state.value.updateActionState.isRunning) {
+                if (!stateInternal.value.updateActionState.isRunning) {
                     stateInternal.update {
                         it.copy(
                             isRemoving = false,
@@ -266,6 +282,27 @@ class PlaylistDetailViewModel(
 
             is PlaylistDetailUiAction.ReplaceOrder -> replaceOrder(action.orderedUris)
         }
+    }
+
+    private fun addVideos(selectedUris: List<String>) {
+        if (currentPlaylist()?.type != PlaylistType.LOCAL || selectedUris.isEmpty()) return
+        updatePlaylist(
+            block = {
+                val availableVideos = videosToAdd.value
+                val orderedUris = withContext(defaultDispatcher) {
+                    val selected = selectedUris.toHashSet()
+                    availableVideos.mapNotNull { video ->
+                        video.uriString.takeIf(selected::contains)
+                    }
+                }
+                if (orderedUris.isNotEmpty()) {
+                    playlistRepository.addVideos(
+                        playlistId = input.playlistId,
+                        videoUris = orderedUris,
+                    )
+                }
+            },
+        )
     }
 
     private fun play(startUri: Uri, itemId: Long, shuffled: Boolean = false) {
@@ -287,18 +324,21 @@ class PlaylistDetailViewModel(
         updatePlaylist(
             errorMessageRes = R.string.playlist_delete_failed,
             block = {
-                playlistRepository.delete(input.playlistId)
                 val source = playlist.source
                 if (playlist.type == PlaylistType.M3U_FILE && source != null) {
-                    try {
-                        if (playlistRepository.countFilePlaylistsBySource(source) == 0) {
-                            documentPermissionManager.release(source.toUri())
+                    documentPermissionManager.delete(source.toUri()) {
+                        playlistRepository.delete(input.playlistId)
+                        try {
+                            playlistRepository.countFilePlaylistsBySource(source) == 0
+                        } catch (cancellation: CancellationException) {
+                            throw cancellation
+                        } catch (_: Exception) {
+                            // The playlist was deleted even if the grant could not be released.
+                            false
                         }
-                    } catch (cancellation: CancellationException) {
-                        throw cancellation
-                    } catch (_: Exception) {
-                        // The playlist was deleted even if the grant could not be released.
                     }
+                } else {
+                    playlistRepository.delete(input.playlistId)
                 }
             },
             onSuccess = {
@@ -351,7 +391,8 @@ class PlaylistDetailViewModel(
 
     private fun stageVideoRemoval(videoUri: String) {
         val playlist = currentPlaylist() ?: return
-        if (state.value.updateActionState.isRunning || playlist.type != PlaylistType.LOCAL ||
+        if (stateInternal.value.updateActionState.isRunning ||
+            playlist.type != PlaylistType.LOCAL ||
             playlist.items.none { it.uri == videoUri }
         ) {
             return
@@ -367,7 +408,7 @@ class PlaylistDetailViewModel(
     }
 
     private fun saveVideoRemovals() {
-        val state = state.value
+        val state = stateInternal.value
         if (!state.isRemoving || state.updateActionState.isRunning) return
         val videoUris = state.pendingRemovalUris
         if (videoUris.isEmpty()) {
@@ -382,16 +423,8 @@ class PlaylistDetailViewModel(
                 )
             },
             onSuccess = {
-                val playlist = currentPlaylist()?.let { playlist ->
-                    playlist.copy(items = playlist.items.filterNot { it.uri in videoUris })
-                }
-                stateInternal.update {
-                    it.copy(
-                        playlistDataState = DataState.Success(value = playlist),
-                        isRemoving = false,
-                        pendingRemovalUris = emptySet(),
-                    )
-                }
+                // Keep staged rows hidden until the playlist observer publishes their removal.
+                stateInternal.update { it.copy(isRemoving = false) }
             },
         )
     }
@@ -403,7 +436,7 @@ class PlaylistDetailViewModel(
                     input.playlistId,
                     orderedUris = orderedUris,
                 )
-                saveSort(state.value.sort.copy(by = Sort.By.DEFAULT))
+                saveSort(stateInternal.value.sort.copy(by = Sort.By.DEFAULT))
             },
         )
     }
@@ -434,7 +467,7 @@ class PlaylistDetailViewModel(
         onSuccess: () -> Unit = {},
         errorMessageRes: Int = R.string.playlist_update_failed,
     ) {
-        if (state.value.updateActionState.isRunning) return
+        if (stateInternal.value.updateActionState.isRunning) return
         stateInternal.update { it.copy(updateActionState = ActionState.Running) }
         viewModelScope.launch {
             try {
@@ -462,7 +495,7 @@ class PlaylistDetailViewModel(
     }
 
     private fun currentPlaylist(): Playlist? =
-        (state.value.playlistDataState as? DataState.Success)?.value
+        (stateInternal.value.playlistDataState as? DataState.Success)?.value
 
     private fun showToast(message: String) {
         systemService.showToast(
@@ -485,7 +518,77 @@ data class PlaylistDetailUiState(
     val managementDialog: PlaylistManagementDialog? = null,
     val sort: Sort = Sort.DEFAULT_PLAYLIST_ORDER,
     val sortedItems: List<PlaylistItem>? = null,
+    val coverUris: List<String> = emptyList(),
+    val totalDuration: Long = 0L,
+    val playbackStart: PlaylistItem? = null,
+    val hasRemainingItems: Boolean = false,
+    val visibleItems: List<PlaylistItem> = emptyList(),
 )
+
+internal fun PlaylistDetailUiState.withPresentation(
+    previous: PlaylistDetailUiState? = null,
+): PlaylistDetailUiState {
+    val playlist = playlistDataState.result
+    val items = playlist?.items.orEmpty()
+    val samePlaylist = previous != null && playlist === previous.playlistDataState.result
+    val sorted = sortedItems ?: items
+    val sameOrdering = samePlaylist && sortedItems === previous.sortedItems
+    val sameRemoval = sameOrdering && pendingRemovalUris == previous.pendingRemovalUris
+    val (hasRemaining, visible) =
+        if (sameRemoval && searchQuery == previous.searchQuery) {
+            previous.hasRemainingItems to previous.visibleItems
+        } else {
+            val remaining = if (pendingRemovalUris.isEmpty()) {
+                sorted
+            } else {
+                sorted.filterNot { it.uri in pendingRemovalUris }
+            }
+            val query = searchQuery.trim()
+            val matching = if (query.isEmpty()) {
+                remaining
+            } else {
+                remaining.filter {
+                    it.displayTitle.contains(
+                        other = query,
+                        ignoreCase = true,
+                    ) ||
+                        it.supportingText.contains(
+                            other = query,
+                            ignoreCase = true,
+                        )
+                }
+            }
+            remaining.isNotEmpty() to matching
+        }
+    return copy(
+        coverUris = if (samePlaylist) {
+            previous.coverUris
+        } else {
+            items.asSequence()
+                .mapNotNull { item ->
+                    item.tvgLogo ?: item.uri.takeIf {
+                        val scheme = it.toUri().normalizeScheme().scheme
+                        scheme == ContentResolver.SCHEME_CONTENT ||
+                            scheme == ContentResolver.SCHEME_FILE
+                    }
+                }.take(4).toList()
+        },
+        totalDuration = if (samePlaylist) {
+            previous.totalDuration
+        } else {
+            items.sumOf {
+                it.video?.duration?.coerceAtLeast(0) ?: (it.duration.coerceAtLeast(0) * 1000L)
+            }
+        },
+        playbackStart = if (sameOrdering) {
+            previous.playbackStart
+        } else {
+            playlist?.lastPlayedItem ?: sorted.firstOrNull()
+        },
+        hasRemainingItems = hasRemaining,
+        visibleItems = visible,
+    )
+}
 
 enum class PlaylistManagementDialog { Edit, Delete }
 

@@ -242,18 +242,24 @@ class MediaPickerScreenTest {
 
     @Test
     fun creatingPlaylistFromSelectionShowsAutoCollageLabel() {
+        val state = mutableStateOf(
+            AddToPlaylistState(
+                isVisible = true,
+                hasVideos = true,
+                playlistVideos = listOf(Video.sample),
+                initialVideoUris = listOf(Video.sample.uriString),
+            ),
+        )
         composeRule.setContent {
             NextPlayerTheme {
                 PlaylistTargetSheet(
                     playlists = emptyList(),
-                    state = AddToPlaylistState(
-                        isVisible = true,
-                        hasVideos = true,
-                        playlistVideos = listOf(Video.sample),
-                        initialVideoUris = listOf(Video.sample.uriString),
-                    ),
+                    state = state.value,
                     onDismissRequest = {},
                     onPlaylistSelected = {},
+                    onSearch = {},
+                    onOpenEditor = { state.value = state.value.copy(isEditing = true) },
+                    onCloseEditor = { state.value = state.value.copy(isEditing = false) },
                     onCreatePlaylist = { _, _, _ -> },
                 )
             }
@@ -277,6 +283,9 @@ class MediaPickerScreenTest {
                     ),
                     onDismissRequest = {},
                     onPlaylistSelected = {},
+                    onSearch = {},
+                    onOpenEditor = {},
+                    onCloseEditor = {},
                     onCreatePlaylist = { _, _, _ -> },
                 )
             }
@@ -475,6 +484,8 @@ class MediaPickerScreenTest {
         shadowOf(application).grantPermissions(Manifest.permission.READ_MEDIA_VIDEO)
         var showPlaylistDialog by mutableStateOf(value = false)
         var isSavingPlaylist by mutableStateOf(value = false)
+        var isEditingPlaylist by mutableStateOf(value = false)
+        var query by mutableStateOf("")
         val video = Video.sample.copy(
             nameWithExtension = "Video.mp4",
             uriString = "content://video/1",
@@ -498,14 +509,27 @@ class MediaPickerScreenTest {
                                 itemCount = 2,
                                 lastRefreshedAt = null,
                             ),
-                        ),
+                        ).filter {
+                            it.name.contains(
+                                other = query.trim(),
+                                ignoreCase = true,
+                            )
+                        },
                         addToPlaylistState = AddToPlaylistState(
                             isVisible = showPlaylistDialog,
                             isSaving = isSavingPlaylist,
+                            isEditing = isEditingPlaylist,
                             hasVideos = true,
                         ),
                     ),
-                    onAction = actions::add,
+                    onAction = { action ->
+                        when (action) {
+                            is MediaPickerAction.SearchPlaylistTargets -> query = action.query
+                            MediaPickerAction.OpenPlaylistEditor -> isEditingPlaylist = true
+                            MediaPickerAction.ClosePlaylistEditor -> isEditingPlaylist = false
+                            else -> actions += action
+                        }
+                    },
                 )
             }
         }

@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.feature.network.screens.browse
 import android.net.Uri
 import androidx.core.net.toUri
 import androidx.lifecycle.viewModelScope
+import dev.anilbeesetti.nextplayer.core.common.di.DiQualifiers
 import dev.anilbeesetti.nextplayer.core.data.repository.MediaRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.NetworkConnectionRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
@@ -18,16 +19,21 @@ import dev.anilbeesetti.nextplayer.core.model.NetworkFile
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.InjectedParam
 import org.koin.core.annotation.KoinViewModel
+import org.koin.core.annotation.Named
 
 data class NetworkBrowseUiState(
     val title: String = "",
@@ -35,6 +41,7 @@ data class NetworkBrowseUiState(
     val playbackHistory: Map<String, Video> = emptyMap(),
     val recentlyPlayedPath: String? = null,
     val preferences: ApplicationPreferences = ApplicationPreferences(),
+    val appliedSort: Sort? = null,
     val isLoading: Boolean = true,
     val error: NetworkBrowseError? = null,
 )
@@ -61,6 +68,9 @@ class NetworkBrowseViewModel(
     private val clientFactory: NetworkClientFactory,
     mediaRepository: MediaRepository,
     private val preferencesRepository: PreferencesRepository,
+    @Named(
+        DiQualifiers.DEFAULT_DISPATCHER,
+    ) defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : MviViewModel<NetworkBrowseUiState, NetworkBrowseAction>() {
 
     data class Input(val connectionId: Long, val path: String?)
@@ -76,6 +86,8 @@ class NetworkBrowseViewModel(
     private val connection = MutableStateFlow<NetworkConnection?>(value = null)
     private var client: NetworkClient? = null
     private var currentPath: String? = path
+
+    private val directoryFiles = MutableStateFlow<List<NetworkFile>?>(null)
 
     private val stateInternal = MutableStateFlow(value = NetworkBrowseUiState())
     override val state: StateFlow<NetworkBrowseUiState> = stateInternal.asStateFlow()
@@ -130,16 +142,31 @@ class NetworkBrowseViewModel(
         }
         viewModelScope.launch {
             preferencesRepository.applicationPreferences.collect { preferences ->
-                stateInternal.update {
-                    it.copy(
-                        preferences = preferences,
-                        files = it.files.sortedWith(
-                            Sort(
-                                preferences.networkSortBy,
-                                preferences.networkSortOrder,
-                            ).networkFileComparator(),
-                        ),
-                    )
+                stateInternal.update { it.copy(preferences = preferences) }
+            }
+        }
+        viewModelScope.launch {
+            val sorts = preferencesRepository.applicationPreferences
+                .map(ApplicationPreferences::networkSort)
+                .distinctUntilChanged()
+            directoryFiles.combine(sorts) { files, sort ->
+                val visibleFiles = files.orEmpty()
+                    .filter { it.isDirectory || isNetworkVideoFile(it.name) }
+                    .sortedWith(sort.networkFileComparator())
+                Triple(
+                    files,
+                    sort,
+                    visibleFiles,
+                )
+            }.flowOn(defaultDispatcher).collect { (source, sort, files) ->
+                if (source != null && directoryFiles.value === source) {
+                    stateInternal.update {
+                        it.copy(
+                            files = files,
+                            appliedSort = sort,
+                            isLoading = false,
+                        )
+                    }
                 }
             }
         }
@@ -190,6 +217,7 @@ class NetworkBrowseViewModel(
         val client = client ?: return
         val conn = connection.value ?: return
         val path = currentPath ?: return
+        directoryFiles.value = null
         stateInternal.update {
             it.copy(
                 isLoading = true,
@@ -199,21 +227,8 @@ class NetworkBrowseViewModel(
         viewModelScope.launch {
             client.listFiles(path = path).fold(
                 onSuccess = { files ->
-                    val visible = files
-                        .filter { it.isDirectory || isNetworkVideoFile(it.name) }
-
-                    stateInternal.update {
-                        it.copy(
-                            title = title(conn = conn),
-                            files = visible.sortedWith(
-                                Sort(
-                                    it.preferences.networkSortBy,
-                                    it.preferences.networkSortOrder,
-                                ).networkFileComparator(),
-                            ),
-                            isLoading = false,
-                        )
-                    }
+                    stateInternal.update { it.copy(title = title(conn = conn)) }
+                    directoryFiles.value = files
                 },
                 onFailure = { e ->
                     stateInternal.update {
@@ -319,3 +334,8 @@ private fun Throwable.toNetworkBrowseError(): NetworkBrowseError {
         },
     )
 }
+
+private fun ApplicationPreferences.networkSort(): Sort = Sort(
+    by = networkSortBy,
+    order = networkSortOrder,
+)

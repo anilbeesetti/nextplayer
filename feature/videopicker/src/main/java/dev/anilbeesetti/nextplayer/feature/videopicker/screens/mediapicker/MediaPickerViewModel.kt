@@ -37,19 +37,24 @@ import dev.anilbeesetti.nextplayer.core.model.findClosestFolder
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
+import dev.anilbeesetti.nextplayer.feature.videopicker.screens.vault.isValidVaultPin
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
 import java.io.File
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.core.annotation.InjectedParam
 import org.koin.core.annotation.KoinViewModel
 
@@ -95,6 +100,10 @@ class MediaPickerViewModel(
 
     private var mediaCollectJob: Job? = null
     private var transferJob: Job? = null
+    private var pendingVaultPin: String? = null
+    private var playlistSelectionJob: Job? = null
+    private var playlistLibraryJob: Job? = null
+    private val playlistQuery = MutableStateFlow("")
 
     init {
         if (input.observePickerMedia && ContextCompat.checkSelfPermission(
@@ -174,17 +183,24 @@ class MediaPickerViewModel(
                 action.selectionItems,
             )
 
-            is MediaPickerAction.SetVaultPinAndHide -> setVaultPinAndHide(action.pin)
+            is MediaPickerAction.SubmitHidePin -> submitHidePin(action.pin)
 
             is MediaPickerAction.CompleteBiometricSetup -> completeBiometricSetup(action.enabled)
 
             is MediaPickerAction.ConfirmHidePendingItems -> confirmHidePendingItems()
 
-            is MediaPickerAction.DismissHideFlow -> stateInternal.update {
-                it.copy(hideFlow = HideFlowState.Idle)
+            MediaPickerAction.DismissHideFlow -> {
+                pendingVaultPin = null
+                stateInternal.update { it.copy(hideFlow = HideFlowState.Idle) }
             }
 
             is MediaPickerAction.ShowAddToPlaylist -> showAddToPlaylist(action.selectionItems)
+
+            is MediaPickerAction.SearchPlaylistTargets -> playlistQuery.value = action.query.trim()
+
+            MediaPickerAction.OpenPlaylistEditor -> openPlaylistEditor()
+
+            MediaPickerAction.ClosePlaylistEditor -> closePlaylistEditor()
 
             is MediaPickerAction.AddSelectionToPlaylist -> addSelectionToPlaylist(action.playlistId)
 
@@ -234,14 +250,16 @@ class MediaPickerViewModel(
 
     private fun collectPlaylists() {
         viewModelScope.launch {
-            playlistRepository.observePlaylists().collect { playlists ->
-                stateInternal.update {
-                    it.copy(
-                        playlists = playlists.filter { playlist ->
-                            playlist.type == PlaylistType.LOCAL
-                        },
-                    )
+            playlistRepository.observePlaylists().combine(playlistQuery) { playlists, query ->
+                playlists.filter {
+                    it.type == PlaylistType.LOCAL &&
+                        it.name.contains(
+                            other = query,
+                            ignoreCase = true,
+                        )
                 }
+            }.flowOn(Dispatchers.Default).collect { playlists ->
+                stateInternal.update { it.copy(playlists = playlists) }
             }
         }
     }
@@ -249,6 +267,10 @@ class MediaPickerViewModel(
     private var pendingPlaylistVideos: List<Video> = emptyList()
 
     private fun showAddToPlaylist(selectedItems: Set<SelectionItem>) {
+        playlistSelectionJob?.cancel()
+        playlistLibraryJob?.cancel()
+        playlistQuery.value = ""
+        pendingPlaylistVideos = emptyList()
         stateInternal.update {
             it.copy(
                 addToPlaylistState = AddToPlaylistState(
@@ -257,17 +279,16 @@ class MediaPickerViewModel(
                 ),
             )
         }
-        viewModelScope.launch {
+        playlistSelectionJob = viewModelScope.launch {
             try {
-                val videos = selectedItems.toVideos()
-                val libraryVideos = getSortedVideosUseCase().catch { emit(emptyList()) }.first()
+                val videos = withContext(Dispatchers.Default) { selectedItems.toVideos() }
                 pendingPlaylistVideos = videos
                 stateInternal.update {
                     it.copy(
                         addToPlaylistState = AddToPlaylistState(
                             isVisible = true,
                             hasVideos = videos.isNotEmpty(),
-                            playlistVideos = (videos + libraryVideos).distinctBy(Video::uriString),
+                            playlistVideos = videos,
                             initialVideoUris = videos.map(Video::uriString),
                             errorRes = if (videos.isEmpty()) {
                                 R.string.playlist_selection_empty
@@ -289,6 +310,33 @@ class MediaPickerViewModel(
                     )
                 }
             }
+        }
+    }
+
+    private fun openPlaylistEditor() {
+        val selected = pendingPlaylistVideos
+        if (selected.isEmpty() || stateInternal.value.addToPlaylistState.isSaving) return
+        stateInternal.update {
+            it.copy(addToPlaylistState = it.addToPlaylistState.copy(isEditing = true))
+        }
+        playlistLibraryJob?.cancel()
+        playlistLibraryJob = viewModelScope.launch {
+            val candidates = withContext(Dispatchers.Default) {
+                val library = getSortedVideosUseCase().catch { emit(emptyList()) }.first()
+                (selected + library).distinctBy(Video::uriString)
+            }
+            stateInternal.update {
+                it.copy(
+                    addToPlaylistState = it.addToPlaylistState.copy(playlistVideos = candidates),
+                )
+            }
+        }
+    }
+
+    private fun closePlaylistEditor() {
+        playlistLibraryJob?.cancel()
+        stateInternal.update {
+            it.copy(addToPlaylistState = it.addToPlaylistState.copy(isEditing = false))
         }
     }
 
@@ -331,6 +379,7 @@ class MediaPickerViewModel(
         viewModelScope.launch {
             try {
                 val addedCount = block()
+                playlistLibraryJob?.cancel()
                 pendingPlaylistVideos = emptyList()
                 stateInternal.update { it.copy(addToPlaylistState = AddToPlaylistState()) }
                 showPlaylistItemsAddedToast(addedCount = addedCount)
@@ -354,6 +403,7 @@ class MediaPickerViewModel(
 
     private fun dismissAddToPlaylist() {
         if (stateInternal.value.addToPlaylistState.isSaving) return
+        playlistLibraryJob?.cancel()
         pendingPlaylistVideos = emptyList()
         stateInternal.update { it.copy(addToPlaylistState = AddToPlaylistState()) }
     }
@@ -554,12 +604,24 @@ class MediaPickerViewModel(
         }
     }
 
-    private fun setVaultPinAndHide(pin: String) {
-        val pending = (stateInternal.value.hideFlow as? HideFlowState.SetupPin)?.items ?: return
-        viewModelScope.launch {
-            vaultPinRepository.setPin(pin = pin)
-            hideVideoItems(videos = pending)
-            stateInternal.update { it.copy(hideFlow = HideFlowState.BiometricSetup) }
+    private fun submitHidePin(pin: String) {
+        val setup = stateInternal.value.hideFlow as? HideFlowState.SetupPin ?: return
+        if (!pin.isValidVaultPin()) return
+        val firstPin = pendingVaultPin
+        if (firstPin == null) {
+            pendingVaultPin = pin
+            stateInternal.update { it.copy(hideFlow = setup.copy(isConfirming = true)) }
+        } else if (firstPin != pin) {
+            stateInternal.update { it.copy(hideFlow = setup.copy(showError = true)) }
+        } else {
+            pendingVaultPin = null
+            stateInternal.update { it.copy(hideFlow = HideFlowState.Processing) }
+            viewModelScope.launch {
+                hideVideoItems(
+                    videos = setup.items,
+                    newPin = pin,
+                )
+            }
         }
     }
 
@@ -579,16 +641,37 @@ class MediaPickerViewModel(
             if (hasPin) {
                 hideVideoItems(videos = confirmation.items)
             } else {
+                pendingVaultPin = null
                 val setup = HideFlowState.SetupPin(items = confirmation.items)
                 stateInternal.update { it.copy(hideFlow = setup) }
             }
         }
     }
 
-    private suspend fun hideVideoItems(videos: List<Video>) {
+    private suspend fun hideVideoItems(videos: List<Video>, newPin: String? = null) {
         stateInternal.update { it.copy(hideFlow = HideFlowState.Processing) }
-        vaultRepository.hideVideos(videos = videos)
-        stateInternal.update { it.copy(hideFlow = HideFlowState.Idle) }
+        try {
+            if (newPin != null) vaultPinRepository.setPin(pin = newPin)
+            vaultRepository.hideVideos(videos = videos)
+            if (newPin != null) {
+                stateInternal.update { it.copy(hideFlow = HideFlowState.BiometricSetup) }
+            }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Exception) {
+            systemService.showToast(
+                text = systemService.getString(R.string.unknown_error),
+                Toast.LENGTH_SHORT,
+            )
+        } finally {
+            stateInternal.update {
+                if (it.hideFlow == HideFlowState.Processing) {
+                    it.copy(hideFlow = HideFlowState.Idle)
+                } else {
+                    it
+                }
+            }
+        }
     }
 
     private suspend fun Set<SelectionItem>.toVideos(): List<Video> {
@@ -642,6 +725,7 @@ data class AddToPlaylistState(
     val isSaving: Boolean = false,
     val hasVideos: Boolean = false,
     val errorRes: Int? = null,
+    val isEditing: Boolean = false,
     val playlistVideos: List<Video> = emptyList(),
     val initialVideoUris: List<String> = emptyList(),
 )
@@ -655,7 +739,11 @@ sealed interface TransferFlowState {
 sealed interface HideFlowState {
     data object Idle : HideFlowState
     data class ConfirmHide(val items: List<Video>) : HideFlowState
-    data class SetupPin(val items: List<Video>) : HideFlowState
+    data class SetupPin(
+        val items: List<Video>,
+        val isConfirming: Boolean = false,
+        val showError: Boolean = false,
+    ) : HideFlowState
     data object BiometricSetup : HideFlowState
 
     data object Processing : HideFlowState
@@ -687,11 +775,14 @@ sealed interface MediaPickerAction {
     data class ShowMediaInfo(val video: Video) : MediaPickerAction
     data object DismissMediaInfo : MediaPickerAction
     data class RequestHideSelectedItems(val selectionItems: Set<SelectionItem>) : MediaPickerAction
-    data class SetVaultPinAndHide(val pin: String) : MediaPickerAction
+    data class SubmitHidePin(val pin: String) : MediaPickerAction
     data class CompleteBiometricSetup(val enabled: Boolean) : MediaPickerAction
     data object ConfirmHidePendingItems : MediaPickerAction
     data object DismissHideFlow : MediaPickerAction
     data class ShowAddToPlaylist(val selectionItems: Set<SelectionItem>) : MediaPickerAction
+    data class SearchPlaylistTargets(val query: String) : MediaPickerAction
+    data object OpenPlaylistEditor : MediaPickerAction
+    data object ClosePlaylistEditor : MediaPickerAction
     data class AddSelectionToPlaylist(val playlistId: Long) : MediaPickerAction
     data class CreatePlaylistWithSelection(
         val name: String,

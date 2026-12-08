@@ -242,7 +242,10 @@ class PlaylistListViewModelTest {
             context = context,
             Dispatchers.Unconfined,
         ),
-        documentPermissionManager = M3UDocumentPermissionManager(context = context),
+        documentPermissionManager = M3UDocumentPermissionManager(
+            context = context,
+            ioDispatcher = Dispatchers.Unconfined,
+        ),
         mediaSynchronizer = FakeMediaSynchronizer,
         systemService = systemService,
         getSortedVideos = GetSortedVideosUseCase(

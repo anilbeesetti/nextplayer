@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -17,6 +18,7 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.more.screens.trash.TrashAction
 import dev.anilbeesetti.nextplayer.feature.more.screens.trash.TrashScreenContent
 import dev.anilbeesetti.nextplayer.feature.more.screens.trash.TrashUiState
+import dev.anilbeesetti.nextplayer.feature.more.screens.trash.sortedForTrash
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -103,17 +105,29 @@ class TrashScreenTest {
     }
 
     private fun showTrash() {
+        val initialState = TrashUiState(
+            preferences = ApplicationPreferences(
+                showExtensionField = false,
+                showResolutionField = true,
+            ),
+        )
+        val state = mutableStateOf(
+            initialState.copy(videos = DataState.Success(videos.sortedForTrash(initialState.sort))),
+        )
         composeRule.setContent {
             NextPlayerTheme {
                 TrashScreenContent(
-                    state = TrashUiState(
-                        videos = DataState.Success(videos),
-                        preferences = ApplicationPreferences(
-                            showExtensionField = false,
-                            showResolutionField = true,
-                        ),
-                    ),
-                    onAction = { actions += it },
+                    state = state.value,
+                    onAction = { action ->
+                        if (action is TrashAction.ChangeSort) {
+                            state.value = state.value.copy(
+                                sort = action.sort,
+                                videos = DataState.Success(videos.sortedForTrash(action.sort)),
+                            )
+                        } else {
+                            actions += action
+                        }
+                    },
                 )
             }
         }

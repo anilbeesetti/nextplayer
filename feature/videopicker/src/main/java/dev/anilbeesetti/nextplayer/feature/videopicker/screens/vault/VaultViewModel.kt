@@ -171,7 +171,7 @@ class VaultViewModel(
     }
 
     private fun submitNewPin(pin: String) {
-        if (!pin.isValidPin()) return
+        if (!pin.isValidVaultPin()) return
         val confirmStage = when (stateInternal.value.stage) {
             VaultStage.SET_PIN -> VaultStage.CONFIRM_PIN
             VaultStage.SET_NEW_PIN -> VaultStage.CONFIRM_NEW_PIN
@@ -190,7 +190,7 @@ class VaultViewModel(
         val current = stateInternal.value
         val changingPin = current.stage == VaultStage.CONFIRM_NEW_PIN
         if ((!changingPin && current.stage != VaultStage.CONFIRM_PIN) ||
-            !pin.isValidPin() || pinSubmissionJob?.isActive == true
+            !pin.isValidVaultPin() || pinSubmissionJob?.isActive == true
         ) {
             return
         }
@@ -229,7 +229,7 @@ class VaultViewModel(
     private fun submitUnlockPin(pin: String) {
         val stage = stateInternal.value.stage
         if ((stage != VaultStage.LOCKED && stage != VaultStage.VERIFY_CURRENT_PIN) ||
-            !pin.isValidPin() || pinSubmissionJob?.isActive == true
+            !pin.isValidVaultPin() || pinSubmissionJob?.isActive == true
         ) {
             return
         }
@@ -252,8 +252,6 @@ class VaultViewModel(
             }
         }
     }
-
-    private fun String.isValidPin(): Boolean = length == VAULT_PIN_LENGTH && all { it in '0'..'9' }
 
     private fun completeBiometricSetup(enabled: Boolean) {
         if (stateInternal.value.stage != VaultStage.BIOMETRIC_SETUP) return
@@ -399,3 +397,6 @@ sealed interface VaultAction {
 sealed interface VaultEvent {
     data class VideosRelocated(val count: Int) : VaultEvent
 }
+
+internal fun String.isValidVaultPin(): Boolean =
+    length == VAULT_PIN_LENGTH && all { it in '0'..'9' }

@@ -1,12 +1,14 @@
 package dev.anilbeesetti.nextplayer.feature.network.screens.list
 
 import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
 import dev.anilbeesetti.nextplayer.core.data.repository.NetworkConnectionRepository
 import dev.anilbeesetti.nextplayer.core.media.network.keys.SshKeyStore
 import dev.anilbeesetti.nextplayer.core.media.network.keys.StagedSshKey
 import dev.anilbeesetti.nextplayer.core.model.NetworkAuthentication
 import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
 import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
+import dev.anilbeesetti.nextplayer.core.model.Sort
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +37,76 @@ import org.junit.runner.Description
 class NetworkViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
+
+    @Test
+    fun `the latest sort is published with its rows and survives ViewModel recreation`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val savedState = SavedStateHandle()
+            val livingRoom = connection(privateKeyFileName = "key")
+            val bedroom = livingRoom.copy(
+                id = 8,
+                name = "Bedroom",
+                createdAt = 2,
+            )
+            val unusedOperations = FakeNetworkConnectionRepository(
+                connection = null,
+                events = mutableListOf(),
+            )
+            val repository = object : NetworkConnectionRepository by unusedOperations {
+                override fun getConnections() = flowOf(
+                    listOf(
+                        livingRoom,
+                        bedroom,
+                    ),
+                )
+            }
+            fun createViewModel() = NetworkViewModel(
+                repository = repository,
+                sshKeyStore = FakeSshKeyStore(events = mutableListOf()),
+                output = NetworkViewModel.Output(
+                    addConnection = {},
+                    editConnection = {},
+                    openConnection = {},
+                    openSettings = {},
+                    openStream = {},
+                ),
+                savedStateHandle = savedState,
+                defaultDispatcher = mainDispatcherRule.testDispatcher,
+            )
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+            assertEquals(
+                bedroom,
+                viewModel.state.value.connections.first(),
+            )
+
+            val latest = Sort(
+                by = Sort.By.DATE,
+                order = Sort.Order.ASCENDING,
+            )
+            viewModel.onAction(NetworkAction.ChangeSort(latest.copy(order = Sort.Order.DESCENDING)))
+            viewModel.onAction(NetworkAction.ChangeSort(latest))
+            advanceUntilIdle()
+            assertEquals(
+                latest,
+                viewModel.state.value.sort,
+            )
+            assertEquals(
+                livingRoom,
+                viewModel.state.value.connections.first(),
+            )
+
+            val reopened = createViewModel()
+            advanceUntilIdle()
+            assertEquals(
+                latest,
+                reopened.state.value.sort,
+            )
+            assertEquals(
+                livingRoom,
+                reopened.state.value.connections.first(),
+            )
+        }
 
     @Test
     fun `deleting SSH key connection looks up then deletes row before key`() = runTest {

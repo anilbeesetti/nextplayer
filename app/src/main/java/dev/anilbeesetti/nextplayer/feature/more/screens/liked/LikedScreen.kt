@@ -40,7 +40,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.domain.MediaHolder
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.model.Video
-import dev.anilbeesetti.nextplayer.core.model.reversedCompat
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
@@ -74,43 +73,38 @@ internal fun LikedScreen(
     onNavigateUp: () -> Unit,
     onPlayVideos: (List<String>, String?) -> Unit,
 ) {
-    val data by viewModel.videos.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val pickerState by pickerViewModel.state.collectAsStateWithLifecycle()
     LikedScreenContent(
-        data = data,
+        state = state,
         pickerState = pickerState,
         onNavigateUp = onNavigateUp,
-        onPlayVideos = onPlayVideos,
+        onPlay = {
+            viewModel.play(
+                it,
+                onPlayVideos,
+            )
+        },
+        onSort = viewModel::changeSort,
         onSelectionAction = pickerViewModel::onAction,
     )
 }
 
 @Composable
 internal fun LikedScreenContent(
-    data: DataState<List<Video>>,
+    state: LikedUiState,
     pickerState: MediaPickerUiState,
     onNavigateUp: () -> Unit,
-    onPlayVideos: (List<String>, String?) -> Unit,
+    onPlay: (String?) -> Unit,
+    onSort: (Sort) -> Unit = {},
     onSelectionAction: (MediaPickerAction) -> Unit,
 ) {
     val preferences = pickerState.preferences
     val focusRequester = rememberTvListFocusRequester()
-    var sortBy by rememberSaveable { mutableStateOf(Sort.By.DATE) }
-    var sortOrder by rememberSaveable { mutableStateOf(Sort.Order.DESCENDING) }
     var showSortSheet by rememberSaveable { mutableStateOf(false) }
-    val sort = Sort(
-        by = sortBy,
-        order = sortOrder,
-    )
-    val sortedVideos = remember(
-        data,
-        preferences.excludeFolders,
-        sort,
-    ) {
-        data.result.orEmpty()
-            .filterNot { it.parentPath in preferences.excludeFolders }
-            .sortedWith(sort.likedVideoComparator())
-    }
+    val sort = state.sort
+    val data = state.data
+    val sortedVideos = data.result.orEmpty()
     val sortedUris = remember(sortedVideos) { sortedVideos.map(Video::uriString) }
 
     val mediaHolder = remember(sortedVideos) {
@@ -177,12 +171,7 @@ internal fun LikedScreenContent(
         listActions = {
             LikedListActions(
                 canShuffle = sortedUris.isNotEmpty(),
-                onShuffle = {
-                    onPlayVideos(
-                        sortedUris.shuffled(),
-                        null,
-                    )
-                },
+                onShuffle = { onPlay(null) },
                 onSort = { showSortSheet = true },
             )
         },
@@ -261,10 +250,7 @@ internal fun LikedScreenContent(
                                 if (selectionManager.isInSelectionMode) {
                                     selectionManager.toggleVideoSelection(video)
                                 } else {
-                                    onPlayVideos(
-                                        sortedUris,
-                                        video.uriString,
-                                    )
+                                    onPlay(video.uriString)
                                 }
                             },
                             onLongClick = {
@@ -288,13 +274,9 @@ internal fun LikedScreenContent(
                 Sort.By.LENGTH,
                 Sort.By.SIZE,
             ),
-            onSortByChange = {
-                if (sortBy != it) scrollToTopOnSort(sort.copy(by = it))
-                sortBy = it
-            },
-            onOrderChange = {
-                scrollToTopOnSort(sort.copy(order = it))
-                sortOrder = it
+            onSortChange = {
+                scrollToTopOnSort(it)
+                onSort(it)
             },
             onDismiss = { showSortSheet = false },
             dateLabel = R.string.date_liked,
@@ -340,10 +322,4 @@ private fun LikedListActions(canShuffle: Boolean, onShuffle: () -> Unit, onSort:
             )
         }
     }
-}
-
-internal fun Sort.likedVideoComparator(): Comparator<Video> {
-    if (by != Sort.By.DATE) return videoComparator()
-    val comparator = compareBy<Video> { it.likedAt }.thenBy { it.uriString }
-    return if (order == Sort.Order.DESCENDING) comparator.reversedCompat() else comparator
 }

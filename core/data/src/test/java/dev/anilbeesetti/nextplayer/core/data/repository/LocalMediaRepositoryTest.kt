@@ -44,6 +44,61 @@ class LocalMediaRepositoryTest {
     }
 
     @Test
+    fun `clears a selection larger than a SQLite bind batch`() = runTest {
+        val watched = (1..1_005).map { index ->
+            MediumStateEntity(
+                uriString = "content://test/$index",
+                lastPlayedTime = 1L,
+            )
+        }
+        dao.upsertAll(watched)
+        dao.clearLastPlayedTimes(watched.dropLast(1).map { it.uriString })
+
+        assertEquals(
+            listOf(watched.last().uriString),
+            dao.getAll().first().filter { it.lastPlayedTime != null }.map { it.uriString },
+        )
+    }
+
+    @Test
+    fun `batch likes preserve playback state and existing like timestamps`() = runTest {
+        val entries = (1..1_002).mapTo(linkedSetOf()) { index -> "content://likes/$index" }
+        val first = entries.first()
+        dao.upsert(
+            MediumStateEntity(
+                uriString = first,
+                lastPlayedTime = 10L,
+                likedAt = 5L,
+            ),
+        )
+
+        dao.setVideosLiked(
+            uris = entries,
+            likedAt = 20L,
+        )
+        assertEquals(
+            entries.size,
+            dao.getLiked().first().size,
+        )
+        assertEquals(
+            5L,
+            dao.get(first)?.likedAt,
+        )
+        dao.setVideosLiked(
+            uris = entries,
+            likedAt = null,
+        )
+        assertEquals(
+            emptyList<MediumStateEntity>(),
+            dao.getLiked().first(),
+        )
+        assertEquals(
+            10L,
+            dao.get(first)?.lastPlayedTime,
+        )
+    }
+
+    @Test
     fun `history respects privacy preferences and preserves playback state`() = runTest {
         val file = temporaryFolder.newFile().apply {
             writeText(text = """{"isHistoryPaused":true}""")
@@ -69,6 +124,7 @@ class LocalMediaRepositoryTest {
                 flowOf(value = emptyList<MediaVideo>())
             override fun observeTrashVideos() = observeVideos(folderPath = null)
             override fun observeTrashedVideoUris() = flowOf(listOf(trashedUri.toUri()))
+            override suspend fun fetchTrashedVideoUris() = listOf(trashedUri.toUri())
             override suspend fun isTrashedMedia(uri: Uri) = uri.toString() == trashedUri
             override suspend fun fetchFolders(folderPath: String?) = emptyList<MediaFolder>()
             override suspend fun fetchVideos(folderPath: String?) = emptyList<MediaVideo>()

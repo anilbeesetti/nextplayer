@@ -39,11 +39,8 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,24 +75,17 @@ internal fun PlaylistTargetSheet(
     state: AddToPlaylistState,
     onDismissRequest: () -> Unit,
     onPlaylistSelected: (Long) -> Unit,
+    onSearch: (String) -> Unit,
+    onOpenEditor: () -> Unit,
+    onCloseEditor: () -> Unit,
     onCreatePlaylist: (String, PlaylistArtwork?, List<String>) -> Unit,
 ) {
     val searchState = rememberTextFieldState()
-    var showCreateScreen by rememberSaveable { mutableStateOf(value = false) }
-
     val query = searchState.text.toString().trim()
-    val matchingPlaylists = remember(
-        playlists,
-        query,
-    ) {
-        playlists.filter {
-            it.name.contains(
-                query,
-                ignoreCase = true,
-            )
-        }
-    }
     val listState = rememberLazyListState()
+    LaunchedEffect(searchState) {
+        snapshotFlow { searchState.text.toString() }.collect(onSearch)
+    }
     LaunchedEffect(query) {
         listState.requestScrollToItem(0)
     }
@@ -144,7 +134,7 @@ internal fun PlaylistTargetSheet(
             )
             val shape = RoundedCornerShape(26.dp)
             FilledTonalButton(
-                onClick = { showCreateScreen = true },
+                onClick = onOpenEditor,
                 enabled = !state.isSaving && state.hasVideos,
                 modifier = Modifier
                     .heightIn(min = 42.dp)
@@ -209,9 +199,9 @@ internal fun PlaylistTargetSheet(
             ),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
-            if (matchingPlaylists.isEmpty() && !state.isSaving) {
+            if (playlists.isEmpty() && !state.isSaving) {
                 item {
-                    if (playlists.isEmpty()) {
+                    if (query.isEmpty()) {
                         NextEmptyState(
                             modifier = Modifier.fillParentMaxHeight(),
                             icon = NextIcons.Playlist,
@@ -229,13 +219,13 @@ internal fun PlaylistTargetSheet(
                 }
             }
             itemsIndexed(
-                items = matchingPlaylists,
+                items = playlists,
                 key = { _, playlist -> playlist.id },
             ) { index, playlist ->
                 NextSegmentedListItem(
                     enabled = !state.isSaving && state.hasVideos,
                     isFirstItem = index == 0,
-                    isLastItem = index == matchingPlaylists.lastIndex,
+                    isLastItem = index == playlists.lastIndex,
                     onClick = { onPlaylistSelected(playlist.id) },
                     leadingContent = {
                         PlaylistArtworkImage(
@@ -265,12 +255,12 @@ internal fun PlaylistTargetSheet(
         }
     }
 
-    if (showCreateScreen) {
+    if (state.isEditing) {
         PlaylistEditorScreen(
             isSaving = state.isSaving,
             canCreate = state.hasVideos,
             error = state.errorRes?.let { stringResource(it) },
-            onDismissRequest = { showCreateScreen = false },
+            onDismissRequest = onCloseEditor,
             onSubmit = onCreatePlaylist,
             videos = state.playlistVideos,
             initialVideoUris = state.initialVideoUris,

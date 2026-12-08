@@ -23,15 +23,25 @@ interface MediumStateDao {
 
     @Transaction
     suspend fun setVideosLiked(uris: Set<String>, likedAt: Long?) {
-        for (uri in uris) {
-            val state = get(uri = uri)
-            if (likedAt != null && state?.likedAt == null) {
-                upsert((state ?: MediumStateEntity(uriString = uri)).copy(likedAt = likedAt))
-            } else if (likedAt == null && state?.likedAt != null) {
-                upsert(state.copy(likedAt = null))
+        for (batch in uris.chunked(999)) {
+            if (likedAt == null) {
+                clearLikedTimes(batch)
+            } else {
+                val states = getByUris(batch).associateBy { it.uriString }
+                val updates = batch.mapNotNull { uri ->
+                    val state = states[uri] ?: MediumStateEntity(uriString = uri)
+                    if (state.likedAt == null) state.copy(likedAt = likedAt) else null
+                }
+                if (updates.isNotEmpty()) upsertAll(updates)
             }
         }
     }
+
+    @Query("SELECT * FROM media_state WHERE uri IN (:uris)")
+    suspend fun getByUris(uris: List<String>): List<MediumStateEntity>
+
+    @Query("UPDATE media_state SET liked_at = NULL WHERE uri IN (:uris) AND liked_at IS NOT NULL")
+    suspend fun clearLikedTimes(uris: List<String>)
 
     @Query("SELECT * FROM media_state WHERE uri = :uri")
     suspend fun get(uri: String): MediumStateEntity?
@@ -42,12 +52,25 @@ interface MediumStateDao {
     @Query("SELECT * FROM media_state")
     fun getAll(): Flow<List<MediumStateEntity>>
 
+    @Query("SELECT * FROM media_state WHERE liked_at IS NOT NULL")
+    fun getLiked(): Flow<List<MediumStateEntity>>
+
     @Query("UPDATE media_state SET last_played_time = NULL")
     suspend fun clearPlaybackHistory()
 
-    @Query("UPDATE media_state SET last_played_time = NULL WHERE uri IN (:uris)")
-    suspend fun clearLastPlayedTimes(uris: List<String>)
+    @Transaction
+    suspend fun clearLastPlayedTimes(uris: List<String>) {
+        for (batch in uris.chunked(999)) clearLastPlayedTimesBatch(batch)
+    }
 
-    @Query("DELETE FROM media_state WHERE uri in (:uris)")
-    suspend fun delete(uris: List<String>)
+    @Query("UPDATE media_state SET last_played_time = NULL WHERE uri IN (:uris)")
+    suspend fun clearLastPlayedTimesBatch(uris: List<String>)
+
+    @Transaction
+    suspend fun delete(uris: List<String>) {
+        for (batch in uris.chunked(999)) deleteBatch(batch)
+    }
+
+    @Query("DELETE FROM media_state WHERE uri IN (:uris)")
+    suspend fun deleteBatch(uris: List<String>)
 }

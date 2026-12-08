@@ -181,7 +181,7 @@ internal fun HistoryScreenContent(
                         selectionCount = count,
                         totalItemsSize = videos.size,
                         selectionManager = selectionManager,
-                        onSelectAll = { videos.forEach(selectionManager::selectVideo) },
+                        onSelectAll = { selectionManager.selectAll(videos) },
                         modifier = Modifier.padding(
                             horizontal = MediaPickerActionsHorizontalPadding,
                         ),

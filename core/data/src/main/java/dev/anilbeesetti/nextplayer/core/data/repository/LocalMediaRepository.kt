@@ -30,6 +30,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.koin.core.annotation.Factory
@@ -95,10 +96,17 @@ class LocalMediaRepository(
                 videosByUri[state.uriString]?.toVideo(mediaState = state)
                     ?: state.toHistoryVideo()
             }
-    }
+    }.flowOn(Dispatchers.Default)
 
-    override fun observeLikedVideos(): Flow<List<Video>> =
-        observeVideos().map { videos -> videos.filter { it.likedAt != null } }
+    override fun observeLikedVideos(): Flow<List<Video>> = combine(
+        mediaService.observeVideos(),
+        mediumStateDao.getLiked(),
+    ) { videos, states ->
+        val likedByUri = states.associateBy { it.uriString }
+        videos.mapNotNull { video ->
+            likedByUri[video.uri.toString()]?.let { video.toVideo(mediaState = it) }
+        }
+    }.flowOn(Dispatchers.Default)
 
     override suspend fun setVideosLiked(uris: Set<String>, liked: Boolean) {
         mediumStateDao.setVideosLiked(

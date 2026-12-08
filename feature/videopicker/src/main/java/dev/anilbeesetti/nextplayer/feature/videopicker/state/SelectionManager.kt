@@ -70,6 +70,20 @@ class SelectionManager(
         selectionItems = selectionItems + video.toSelectedVideo()
     }
 
+    fun selectAll(videos: List<Video>, folders: List<Folder> = emptyList()) {
+        val selected = selectionItems.associateByTo(
+            LinkedHashMap(),
+            SelectionItem::id,
+        )
+        folders.forEach { folder ->
+            if (folder.path !in selected) selected[folder.path] = folder.toSelectedFolder()
+        }
+        videos.forEach { video ->
+            if (video.uriString !in selected) selected[video.uriString] = video.toSelectedVideo()
+        }
+        setDragSelection(selected.values.toSet())
+    }
+
     fun retainSelection(predicate: (SelectionItem) -> Boolean) {
         if (selectionItems.isEmpty()) return
         selectionItems = selectionItems.filterTo(

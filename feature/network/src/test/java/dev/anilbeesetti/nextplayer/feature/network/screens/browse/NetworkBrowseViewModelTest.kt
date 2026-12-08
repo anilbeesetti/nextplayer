@@ -474,6 +474,7 @@ class NetworkBrowseViewModelTest {
             clientFactory = factory,
             mediaRepository = mediaRepository,
             preferencesRepository = preferencesRepository,
+            defaultDispatcher = mainDispatcherRule.testDispatcher,
         )
     }
 

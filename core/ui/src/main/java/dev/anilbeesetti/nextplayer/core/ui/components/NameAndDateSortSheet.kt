@@ -33,20 +33,14 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import kotlinx.coroutines.launch
 
 @Composable
-fun NameAndDateSortSheet(
-    sort: Sort,
-    onSortByChange: (Sort.By) -> Unit,
-    onOrderChange: (Sort.Order) -> Unit,
-    onDismiss: () -> Unit,
-) {
+fun NameAndDateSortSheet(sort: Sort, onSortChange: (Sort) -> Unit, onDismiss: () -> Unit) {
     SortSheet(
         sort = sort,
         sortOptions = listOf(
             Sort.By.TITLE,
             Sort.By.DATE,
         ),
-        onSortByChange = onSortByChange,
-        onOrderChange = onOrderChange,
+        onSortChange = onSortChange,
         onDismiss = onDismiss,
         titleLabel = R.string.name,
         dateLabel = R.string.created_date,
@@ -58,14 +52,14 @@ fun NameAndDateSortSheet(
 fun SortSheet(
     sort: Sort,
     sortOptions: List<Sort.By>,
-    onSortByChange: (Sort.By) -> Unit,
-    onOrderChange: (Sort.Order) -> Unit,
+    onSortChange: (Sort) -> Unit,
     onDismiss: () -> Unit,
     titleLabel: Int = R.string.title,
     dateLabel: Int = R.string.date,
 ) {
     val scope = rememberCoroutineScope()
     var isClosing by remember { mutableStateOf(false) }
+    var selectedSort by remember { mutableStateOf(sort) }
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(
@@ -98,13 +92,18 @@ fun SortSheet(
                 modifier = Modifier.padding(bottom = 12.dp).semantics { heading() },
             )
             SortSettings(
-                sort = sort,
+                sort = selectedSort,
                 sortOptions = sortOptions,
-                onOrderChange = { if (!isClosing) onOrderChange(it) },
+                onOrderChange = {
+                    if (!isClosing) {
+                        selectedSort = selectedSort.copy(order = it)
+                        onSortChange(selectedSort)
+                    }
+                },
                 onSortByChange = {
                     if (!isClosing) {
                         isClosing = true
-                        onSortByChange(it)
+                        if (selectedSort.by != it) onSortChange(selectedSort.copy(by = it))
                         scope.launch {
                             try {
                                 sheetState.hide()

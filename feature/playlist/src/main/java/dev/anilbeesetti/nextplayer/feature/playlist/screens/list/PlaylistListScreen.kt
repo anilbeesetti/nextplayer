@@ -1,6 +1,5 @@
 package dev.anilbeesetti.nextplayer.feature.playlist.screens.list
 
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -58,10 +57,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.data.playlist.M3UUrlProgress
+import dev.anilbeesetti.nextplayer.core.data.playlist.isValidM3UHttpSource
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
-import dev.anilbeesetti.nextplayer.core.model.Sort
-import dev.anilbeesetti.nextplayer.core.model.reversedCompat
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
@@ -106,12 +104,7 @@ internal fun PlaylistListScreenContent(
             uri?.let { onAction(PlaylistUiAction.LoadM3UFile(uri = it)) }
         }
     var showSortSheet by rememberSaveable { mutableStateOf(false) }
-    var sortBy by rememberSaveable { mutableStateOf(Sort.By.DATE) }
-    var sortOrder by rememberSaveable { mutableStateOf(Sort.Order.ASCENDING) }
-    val sort = Sort(
-        by = sortBy,
-        order = sortOrder,
-    )
+    val sort = state.sort
     val playlistListState = rememberLazyListState()
     val scrollToTopOnSort = rememberScrollToTopOnSort(
         appliedSort = sort,
@@ -163,27 +156,8 @@ internal fun PlaylistListScreenContent(
                     contentAlignment = Alignment.Center,
                 ) { CircularProgressIndicator() }
             } else {
-                val playlistList = (state.playlistsDataState as? DataState.Success)?.value.orEmpty()
-                val sortedPlaylists = remember(
-                    playlistList,
-                    sortBy,
-                    sortOrder,
-                ) {
-                    val ascendingComparator = if (sortBy == Sort.By.DATE) {
-                        compareBy<PlaylistSummary> { it.createdAt }.thenBy { it.id }
-                    } else {
-                        compareBy<PlaylistSummary, String>(String.CASE_INSENSITIVE_ORDER) {
-                            it.name
-                        }.thenBy { it.id }
-                    }
-                    val comparator = if (sortOrder == Sort.Order.ASCENDING) {
-                        ascendingComparator
-                    } else {
-                        ascendingComparator.reversedCompat()
-                    }
-                    playlistList.sortedWith(comparator)
-                }
-
+                val sortedPlaylists = (state.playlistsDataState as? DataState.Success)
+                    ?.value.orEmpty()
                 val playlistEndPadding = if (sortedPlaylists.isEmpty()) 0.dp else 96.dp
                 LazyColumn(
                     state = playlistListState,
@@ -233,13 +207,9 @@ internal fun PlaylistListScreenContent(
     if (showSortSheet) {
         NameAndDateSortSheet(
             sort = sort,
-            onSortByChange = {
-                if (sortBy != it) scrollToTopOnSort(sort.copy(by = it))
-                sortBy = it
-            },
-            onOrderChange = {
-                scrollToTopOnSort(sort.copy(order = it))
-                sortOrder = it
+            onSortChange = {
+                scrollToTopOnSort(it)
+                onAction(PlaylistUiAction.ChangeSort(it))
             },
             onDismiss = { showSortSheet = false },
         )
@@ -403,7 +373,7 @@ private fun M3UUrlDialog(
 ) {
     var url by rememberSaveable { mutableStateOf(value = "") }
     val trimmedUrl = url.trim()
-    val isValid = remember(trimmedUrl) { trimmedUrl.isHttpUrl() }
+    val isValid = remember(trimmedUrl) { isValidM3UHttpSource(trimmedUrl) }
     val fieldShape = MaterialTheme.shapes.large
     val actionShapes = ButtonDefaults.shapes()
 
@@ -598,20 +568,6 @@ private fun PlaylistType.label(): String = stringResource(
         PlaylistType.M3U_FILE -> R.string.m3u_file_playlist
     },
 )
-
-private fun String.isHttpUrl(): Boolean = runCatching {
-    val uri = Uri.parse(this)
-    (
-        uri.scheme.equals(
-            other = "http",
-            ignoreCase = true,
-        ) ||
-            uri.scheme.equals(
-                other = "https",
-                ignoreCase = true,
-            )
-        ) && !uri.host.isNullOrBlank()
-}.getOrDefault(defaultValue = false)
 
 private val M3U_MIME_TYPES = arrayOf(
     "application/vnd.apple.mpegurl",

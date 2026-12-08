@@ -35,6 +35,8 @@ interface MediaService {
 
     fun observeTrashedVideoUris(): Flow<List<Uri>>
 
+    suspend fun fetchTrashedVideoUris(): List<Uri>
+
     suspend fun isTrashedMedia(uri: Uri): Boolean
 
     /**

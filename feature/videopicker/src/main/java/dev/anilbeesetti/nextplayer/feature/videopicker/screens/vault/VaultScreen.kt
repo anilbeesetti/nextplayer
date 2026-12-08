@@ -414,7 +414,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                         selectionCount = count,
                         totalItemsSize = totalCount,
                         selectionManager = selectionManager,
-                        onSelectAll = { state.hiddenVideos.forEach(selectionManager::selectVideo) },
+                        onSelectAll = { selectionManager.selectAll(state.hiddenVideos) },
                         modifier = Modifier.padding(
                             horizontal = MediaPickerActionsHorizontalPadding,
                         ),
