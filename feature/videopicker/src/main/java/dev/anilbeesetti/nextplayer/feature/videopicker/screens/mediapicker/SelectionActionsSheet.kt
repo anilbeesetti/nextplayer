@@ -1,6 +1,10 @@
 package dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker
 
 import android.content.ContentResolver
+import androidx.compose.animation.animateColor
+import androidx.compose.animation.core.animateDp
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -72,7 +76,8 @@ internal fun SelectionActionsSheet(
     showRenameAction: Boolean,
     showInfoAction: Boolean,
     showHideAction: Boolean,
-    likeAction: SelectionBarAction?,
+    isLiked: Boolean,
+    onLikeChange: ((Boolean) -> Unit)?,
     onPlayAction: () -> Unit,
     onAddToPlaylistAction: () -> Unit,
     onRenameAction: () -> Unit,
@@ -138,7 +143,8 @@ internal fun SelectionActionsSheet(
         onDismiss = onDismiss,
         actions = actions,
         onPlayAction = onPlayAction,
-        likeAction = likeAction,
+        isLiked = isLiked,
+        onLikeChange = onLikeChange,
         onShareAction = onShareAction,
         onRenameAction = onRenameAction.takeIf { showRenameAction },
     )
@@ -156,7 +162,8 @@ internal fun SelectionActionsSheet(
     onDismiss: () -> Unit,
     actions: List<SelectionBarAction>,
     onPlayAction: () -> Unit,
-    likeAction: SelectionBarAction? = null,
+    isLiked: Boolean = false,
+    onLikeChange: ((Boolean) -> Unit)? = null,
     onShareAction: (() -> Unit)? = null,
     onRenameAction: (() -> Unit)? = null,
 ) {
@@ -271,25 +278,13 @@ internal fun SelectionActionsSheet(
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
-                if (likeAction != null) {
-                    FilledTonalIconButton(
-                        onClick = { runAction(likeAction.onClick) },
+                if (onLikeChange != null) {
+                    LikeButton(
+                        isLiked = isLiked,
+                        onClick = { onLikeChange(!isLiked) },
                         enabled = !applyingAction,
-                        modifier = Modifier
-                            .size(actionIconSize)
-                            .tvFocusRing(shape = actionIconShapes.shape),
-                        shapes = actionIconShapes,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = colors.surfaceContainerHighest,
-                            contentColor = colors.onSurfaceVariant,
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = likeAction.icon,
-                            contentDescription = stringResource(likeAction.label),
-                            modifier = Modifier.size(32.dp),
-                        )
-                    }
+                        modifier = Modifier.size(actionIconSize),
+                    )
                 }
                 if (onShareAction != null) {
                     FilledTonalIconButton(
@@ -360,6 +355,51 @@ internal fun SelectionActionsSheet(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LikeButton(
+    isLiked: Boolean,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val transition = updateTransition(
+        targetState = isLiked,
+        label = "Like button",
+    )
+    val radius by transition.animateDp(
+        transitionSpec = { tween(300) },
+        label = "Corner radius",
+    ) { if (it) 26.dp else 36.dp }
+    val containerColor by transition.animateColor(
+        transitionSpec = { tween(300) },
+        label = "Container color",
+    ) { if (it) colors.primary else colors.surfaceVariant }
+    val contentColor by transition.animateColor(
+        transitionSpec = { tween(300) },
+        label = "Icon color",
+    ) { if (it) colors.onPrimary else colors.onSurfaceVariant }
+    val shape = RoundedCornerShape(radius)
+    FilledTonalIconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.tvFocusRing(shape = shape),
+        shape = shape,
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+        ),
+    ) {
+        Icon(
+            imageVector = if (isLiked) NextIcons.Favorite else NextIcons.FavoriteOutline,
+            contentDescription = stringResource(
+                if (isLiked) R.string.unlike_video else R.string.like_video,
+            ),
+            modifier = Modifier.size(32.dp),
+        )
     }
 }
 
