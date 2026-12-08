@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -51,8 +52,7 @@ class HistoryScreenTest {
             }
         }
 
-        composeRule.onNodeWithContentDescription(label = "Menu").performClick()
-        composeRule.onNodeWithText(text = "Turn off watch history").performClick()
+        composeRule.onNodeWithContentDescription(label = "Turn off watch history").performClick()
         composeRule.onNodeWithText(
             text = "Turning off watch history will clear your watch history " +
                 "and stop recording videos you watch.",
@@ -71,8 +71,7 @@ class HistoryScreenTest {
             )
         }
 
-        composeRule.onNodeWithContentDescription(label = "Menu").performClick()
-        composeRule.onNodeWithText(text = "Turn off watch history").performClick()
+        composeRule.onNodeWithContentDescription(label = "Turn off watch history").performClick()
         confirm(text = "Turn off watch history")
         composeRule.onNodeWithText(text = "Watch history is turned off").assertExists()
         composeRule.runOnIdle {
@@ -82,9 +81,8 @@ class HistoryScreenTest {
             )
         }
 
-        composeRule.onNodeWithContentDescription(label = "Menu").performClick()
         composeRule.onNodeWithText(text = "Clear history").assertIsNotEnabled()
-        composeRule.onNodeWithText(text = "Turn on watch history").performClick()
+        composeRule.onNodeWithContentDescription(label = "Turn on watch history").performClick()
         composeRule.onNodeWithText(
             text = "Start recording videos you watch in your watch history?",
         ).assertExists()
@@ -97,8 +95,7 @@ class HistoryScreenTest {
             )
         }
 
-        composeRule.onNodeWithContentDescription(label = "Menu").performClick()
-        composeRule.onNodeWithText(text = "Turn on watch history").performClick()
+        composeRule.onNodeWithContentDescription(label = "Turn on watch history").performClick()
         confirm(text = "Turn on watch history")
         composeRule.onNodeWithText(text = "No watch history").assertExists()
         composeRule.runOnIdle {
@@ -129,7 +126,6 @@ class HistoryScreenTest {
                 }
             }
         }
-        composeRule.onNodeWithContentDescription(label = "Menu").performClick()
         composeRule.onNodeWithText(text = "Clear history").performClick()
         composeRule.onNodeWithText(text = "Remove all watched videos from history?").assertExists()
         composeRule.onNodeWithText(text = "Cancel").performClick()
@@ -139,7 +135,6 @@ class HistoryScreenTest {
                 actions,
             )
         }
-        composeRule.onNodeWithContentDescription(label = "Menu").performClick()
         composeRule.onNodeWithText(text = "Clear history").performClick()
         composeRule.onNodeWithText(text = "Clear all").performClick()
         composeRule.onNodeWithText(text = "No watch history").assertExists()
@@ -152,7 +147,7 @@ class HistoryScreenTest {
     }
 
     @Test
-    fun longPressSelectsVideosAndRemovesOnlyTheSelection() {
+    fun longPressAndDragSelectsVideosAndRemovesOnlyTheSelection() {
         val first = Video.sample.copy(
             uriString = "content://first",
             nameWithExtension = "First.mp4",
@@ -187,14 +182,22 @@ class HistoryScreenTest {
         }
 
         composeRule.onNodeWithText(first.displayName).performTouchInput { longClick() }
-        composeRule.onNodeWithText(text = "1/3 Selected").assertExists()
-        composeRule.onNodeWithContentDescription(label = "Cancel").performClick()
-        composeRule.onNodeWithText(text = "Remove from history").assertDoesNotExist()
+        composeRule.onNodeWithText(text = "1/3").assertExists()
+        composeRule.onNodeWithText(text = "All").performClick()
+        composeRule.onNodeWithText(text = "3/3").assertExists()
+        composeRule.onNode(matcher = hasText(text = "3/3") and hasClickAction()).performClick()
+        composeRule.onNodeWithContentDescription(label = "Remove from history").assertDoesNotExist()
 
-        composeRule.onNodeWithText(first.displayName).performTouchInput { longClick() }
-        composeRule.onNodeWithText(second.displayName).performClick()
-        composeRule.onNodeWithText(text = "2/3 Selected").assertExists()
-        composeRule.onNodeWithText(text = "Remove from history").performClick()
+        val firstRow = composeRule.onNodeWithText(first.displayName).fetchSemanticsNode()
+        val secondRow = composeRule.onNodeWithText(second.displayName).fetchSemanticsNode()
+        composeRule.onRoot().performTouchInput { down(firstRow.boundsInRoot.center) }
+        composeRule.mainClock.advanceTimeBy(650)
+        composeRule.onRoot().performTouchInput {
+            moveTo(secondRow.boundsInRoot.center)
+            up()
+        }
+        composeRule.onNodeWithText(text = "2/3").assertExists()
+        composeRule.onNodeWithContentDescription(label = "Remove from history").performClick()
 
         composeRule.onNodeWithText(first.displayName).assertDoesNotExist()
         composeRule.onNodeWithText(second.displayName).assertDoesNotExist()
