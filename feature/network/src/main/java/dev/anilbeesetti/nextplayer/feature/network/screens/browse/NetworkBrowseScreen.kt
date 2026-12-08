@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
@@ -68,6 +69,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.VideoTitle
+import dev.anilbeesetti.nextplayer.core.ui.components.rememberScrollToTopOnSort
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -91,6 +93,14 @@ internal fun NetworkBrowseScreenContent(
     onAction: (NetworkBrowseAction) -> Unit,
 ) {
     var showQuickSettings by rememberSaveable { mutableStateOf(value = false) }
+    val sort = Sort(
+        state.preferences.networkSortBy,
+        state.preferences.networkSortOrder,
+    )
+    val gridState = rememberLazyGridState()
+    val scrollToTopOnSort = rememberScrollToTopOnSort(sort) {
+        if (state.files.isNotEmpty()) gridState.animateScrollToItem(0)
+    }
     val isGrid = state.preferences.networkMediaLayoutMode == MediaLayoutMode.GRID
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
@@ -249,6 +259,7 @@ internal fun NetworkBrowseScreenContent(
                     } else {
                         LazyVerticalGrid(
                             columns = GridCells.Fixed(count = columns),
+                            state = gridState,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .tvListFocus(),
@@ -331,10 +342,8 @@ internal fun NetworkBrowseScreenContent(
     if (showQuickSettings) {
         MediaQuickSettingsSheet(
             layoutMode = state.preferences.networkMediaLayoutMode,
-            sort = Sort(
-                state.preferences.networkSortBy,
-                state.preferences.networkSortOrder,
-            ),
+            sort = sort,
+            onSortChange = scrollToTopOnSort,
             sortOptions = listOf(
                 Sort.By.TITLE,
                 Sort.By.DATE,

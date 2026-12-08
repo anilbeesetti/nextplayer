@@ -40,6 +40,7 @@ fun MediaPickerQuickSettingsSheet(
     applicationPreferences: ApplicationPreferences,
     onDismiss: () -> Unit,
     updatePreferences: ((ApplicationPreferences) -> ApplicationPreferences) -> Unit,
+    onSortChange: (Sort) -> Unit,
 ) {
     var preferences by remember { mutableStateOf(value = applicationPreferences) }
 
@@ -48,14 +49,19 @@ fun MediaPickerQuickSettingsSheet(
         updatePreferences(change)
     }
 
+    val sort = Sort(
+        preferences.sortBy,
+        preferences.sortOrder,
+    )
     QuickSettingsSheet(onDismiss = onDismiss) { closeSheet ->
         QuickSettingsSortSection(
-            sort = Sort(
-                preferences.sortBy,
-                preferences.sortOrder,
-            ),
-            onOrderChange = { order -> applyChange { it.copy(sortOrder = order) } },
+            sort = sort,
+            onOrderChange = { order ->
+                onSortChange(sort.copy(order = order))
+                applyChange { it.copy(sortOrder = order) }
+            },
             onSortByChange = { sortBy ->
+                if (sortBy != preferences.sortBy) onSortChange(sort.copy(by = sortBy))
                 applyChange { it.copy(sortBy = sortBy) }
                 closeSheet()
             },
@@ -171,6 +177,7 @@ fun QuickSettingsPreview() {
             applicationPreferences = ApplicationPreferences(),
             onDismiss = {},
             updatePreferences = {},
+            onSortChange = {},
         )
     }
 }

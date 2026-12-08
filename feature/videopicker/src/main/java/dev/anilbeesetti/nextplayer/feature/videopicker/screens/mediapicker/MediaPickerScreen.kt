@@ -77,6 +77,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.TextIconToggleButton
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopLevelAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
+import dev.anilbeesetti.nextplayer.core.ui.components.rememberScrollToTopOnSort
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.composables.PermissionDetailView
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -151,6 +152,9 @@ internal fun MediaPickerScreenContent(
     val lazyGridState = rememberLazyGridState()
     var showQuickSettings by rememberSaveable { mutableStateOf(value = false) }
     val mediaHolder = (state.mediaDataState as? DataState.Success)?.value
+    val scrollToTopOnSort = rememberScrollToTopOnSort(mediaHolder?.sort) {
+        if (lazyGridState.layoutInfo.totalItemsCount > 0) lazyGridState.animateScrollToItem(0)
+    }
     val resumeAction = state.recentlyPlayedVideo?.let {
         MediaPickerAction.OnPlayVideo(it.uriString.toUri())
     }
@@ -324,6 +328,7 @@ internal fun MediaPickerScreenContent(
             applicationPreferences = state.preferences,
             onDismiss = { showQuickSettings = false },
             updatePreferences = { onAction(MediaPickerAction.UpdateMenu(transform = it)) },
+            onSortChange = scrollToTopOnSort,
         )
     }
 }

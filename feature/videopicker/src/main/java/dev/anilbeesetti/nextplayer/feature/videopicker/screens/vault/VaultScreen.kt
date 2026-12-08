@@ -72,6 +72,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
+import dev.anilbeesetti.nextplayer.core.ui.components.rememberScrollToTopOnSort
 import dev.anilbeesetti.nextplayer.core.ui.components.restorableFocusGroup
 import dev.anilbeesetti.nextplayer.core.ui.components.restorableFocusItem
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
@@ -315,6 +316,10 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
             selectionManager,
         )
     }
+    val gridState = rememberLazyGridState()
+    val scrollToTopOnSort = rememberScrollToTopOnSort(state.appliedSort) {
+        if (state.hiddenVideos.isNotEmpty()) gridState.animateScrollToItem(0)
+    }
     var showQuickSettings by rememberSaveable { mutableStateOf(value = false) }
     var showSettings by rememberSaveable { mutableStateOf(value = false) }
     var showDeleteConfirmation by rememberSaveable { mutableStateOf(value = false) }
@@ -430,7 +435,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
             }
             val bottomPadding = padding.calculateBottomPadding()
             when {
-                state.isLoading -> {
+                state.isLoading && state.hiddenVideos.isEmpty() -> {
                     Box(
                         modifier = Modifier.fillMaxSize().padding(bottom = bottomPadding),
                         contentAlignment = Alignment.Center,
@@ -450,7 +455,6 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                         } else {
                             1
                         }
-                        val gridState = rememberLazyGridState()
                         PreserveMediaGridAnchor(
                             state = gridState,
                             folderColumns = 1,
@@ -584,6 +588,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
         MediaQuickSettingsSheet(
             layoutMode = state.preferences.mediaLayoutMode,
             sort = state.sort,
+            onSortChange = scrollToTopOnSort,
             sortOptions = listOf(
                 Sort.By.TITLE,
                 Sort.By.LENGTH,

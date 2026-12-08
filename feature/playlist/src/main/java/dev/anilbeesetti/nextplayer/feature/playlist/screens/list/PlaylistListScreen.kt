@@ -78,6 +78,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistEditorScreen
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopLevelAppBarTitleStyle
+import dev.anilbeesetti.nextplayer.core.ui.components.rememberScrollToTopOnSort
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -107,7 +108,16 @@ internal fun PlaylistListScreenContent(
     var showSortSheet by rememberSaveable { mutableStateOf(false) }
     var sortBy by rememberSaveable { mutableStateOf(Sort.By.DATE) }
     var sortOrder by rememberSaveable { mutableStateOf(Sort.Order.ASCENDING) }
+    val sort = Sort(
+        by = sortBy,
+        order = sortOrder,
+    )
     val playlistListState = rememberLazyListState()
+    val scrollToTopOnSort = rememberScrollToTopOnSort(sort) {
+        if (playlistListState.layoutInfo.totalItemsCount > 0) {
+            playlistListState.animateScrollToItem(0)
+        }
+    }
 
     val navigationBottomPadding = LocalNavigationBottomPadding.current
 
@@ -223,16 +233,13 @@ internal fun PlaylistListScreenContent(
 
     if (showSortSheet) {
         NameAndDateSortSheet(
-            sort = Sort(
-                by = sortBy,
-                order = sortOrder,
-            ),
+            sort = sort,
             onSortByChange = {
-                if (sortBy != it) playlistListState.requestScrollToItem(0)
+                if (sortBy != it) scrollToTopOnSort(sort.copy(by = it))
                 sortBy = it
             },
             onOrderChange = {
-                playlistListState.requestScrollToItem(0)
+                scrollToTopOnSort(sort.copy(order = it))
                 sortOrder = it
             },
             onDismiss = { showSortSheet = false },

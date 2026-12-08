@@ -284,12 +284,14 @@ class VaultViewModel(
 
     private fun collectHiddenVideos() {
         hiddenVideosJob?.cancel()
+        val sort = stateInternal.value.sort
         hiddenVideosJob = viewModelScope.launch {
             stateInternal.update { it.copy(isLoading = true) }
-            getHiddenVideosUseCase(stateInternal.value.sort).collect { videos ->
+            getHiddenVideosUseCase(sort).collect { videos ->
                 stateInternal.update {
                     it.copy(
                         hiddenVideos = videos,
+                        appliedSort = sort,
                         isLoading = false,
                     )
                 }
@@ -368,6 +370,7 @@ data class VaultUiState(
         by = Sort.By.DATE,
         order = Sort.Order.DESCENDING,
     ),
+    val appliedSort: Sort? = null,
     val mediaInfo: MediaInfo? = null,
     val preferences: ApplicationPreferences = ApplicationPreferences(),
 )

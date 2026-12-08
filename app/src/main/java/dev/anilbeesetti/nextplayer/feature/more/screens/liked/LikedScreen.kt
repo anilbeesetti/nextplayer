@@ -48,6 +48,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListViewportShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.SortSheet
+import dev.anilbeesetti.nextplayer.core.ui.components.rememberScrollToTopOnSort
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusDown
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
@@ -120,6 +121,9 @@ internal fun LikedScreenContent(
     }
     val selectionManager = rememberSelectionManager()
     val listState = rememberLazyListState()
+    val scrollToTopOnSort = rememberScrollToTopOnSort(sort) {
+        if (listState.layoutInfo.totalItemsCount > 0) listState.animateScrollToItem(0)
+    }
     val hapticFeedback = LocalHapticFeedback.current
     val dragSelection = remember(
         sortedVideos,
@@ -283,8 +287,14 @@ internal fun LikedScreenContent(
                 Sort.By.LENGTH,
                 Sort.By.SIZE,
             ),
-            onSortByChange = { sortBy = it },
-            onOrderChange = { sortOrder = it },
+            onSortByChange = {
+                if (sortBy != it) scrollToTopOnSort(sort.copy(by = it))
+                sortBy = it
+            },
+            onOrderChange = {
+                scrollToTopOnSort(sort.copy(order = it))
+                sortOrder = it
+            },
             onDismiss = { showSortSheet = false },
             dateLabel = R.string.date_liked,
         )

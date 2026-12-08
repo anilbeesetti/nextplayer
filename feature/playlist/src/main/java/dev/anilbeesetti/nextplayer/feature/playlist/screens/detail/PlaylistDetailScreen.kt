@@ -71,6 +71,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -132,6 +133,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistThumbnailImage
 import dev.anilbeesetti.nextplayer.core.ui.components.SortSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.VideoTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
+import dev.anilbeesetti.nextplayer.core.ui.components.rememberScrollToTopOnSort
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
@@ -193,22 +195,14 @@ internal fun PlaylistDetailScreenContent(
     val isEditing = isReordering || isRemoving
     val useCompactHeader = state.isSearching || isEditing
     val listState = rememberLazyListState()
-    var requestedSort by remember(playlist?.id) { mutableStateOf<Sort?>(null) }
-    LaunchedEffect(
-        state.sort,
-        requestedSort,
-    ) {
-        val appliedSort = state.sort
-        if (requestedSort != appliedSort) return@LaunchedEffect
-        try {
+    val scrollToTopOnSort = key(playlist?.id) {
+        rememberScrollToTopOnSort(state.sort) {
             if (sortedItems.isNotEmpty()) listState.animateScrollToItem(0)
-        } finally {
-            if (requestedSort == appliedSort) requestedSort = null
         }
     }
 
     fun changeSort(sort: Sort) {
-        requestedSort = sort
+        scrollToTopOnSort(sort)
         onAction(PlaylistDetailUiAction.ChangeSort(sort))
     }
 

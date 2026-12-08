@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
@@ -37,6 +39,7 @@ import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.MediaViewMode
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
+import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
@@ -56,6 +59,77 @@ class MediaPickerScreenTest {
 
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun sortScrollWaitsForTheUpdatedMedia() {
+        val application = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(application).grantPermissions(Manifest.permission.READ_MEDIA_VIDEO)
+        val videos = (0L..29L).map { index ->
+            val number = index.toString().padStart(
+                length = 2,
+                padChar = '0',
+            )
+            Video.sample.copy(
+                id = index,
+                uriString = "content://media/external/video/media/$index",
+                nameWithExtension = "Video $number.mp4",
+            )
+        }
+        val initialPreferences = ApplicationPreferences(
+            mediaLayoutMode = MediaLayoutMode.LIST,
+            sortBy = Sort.By.DATE,
+            sortOrder = Sort.Order.DESCENDING,
+        )
+        var state by mutableStateOf(
+            MediaPickerUiState(
+                folderName = null,
+                preferences = initialPreferences,
+                mediaDataState = DataState.Success(
+                    MediaHolder(
+                        videos = videos,
+                        folders = emptyList(),
+                        sort = Sort(
+                            initialPreferences.sortBy,
+                            initialPreferences.sortOrder,
+                        ),
+                    ),
+                ),
+            ),
+        )
+        composeRule.setContent {
+            NextPlayerTheme {
+                MediaPickerScreenContent(
+                    state = state,
+                    onAction = { action ->
+                        if (action is MediaPickerAction.UpdateMenu) {
+                            state = state.copy(preferences = action.transform(state.preferences))
+                        }
+                    },
+                )
+            }
+        }
+
+        composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(15)
+        composeRule.onNodeWithContentDescription("Quick Settings").performClick()
+        composeRule.onNodeWithText("Title").performClick()
+        composeRule.onNodeWithText("Video 15").assertIsDisplayed()
+
+        composeRule.runOnIdle {
+            state = state.copy(
+                mediaDataState = DataState.Success(
+                    MediaHolder(
+                        videos = videos.reversed(),
+                        folders = emptyList(),
+                        sort = Sort(
+                            state.preferences.sortBy,
+                            state.preferences.sortOrder,
+                        ),
+                    ),
+                ),
+            )
+        }
+        composeRule.onNodeWithText("Video 29").assertIsDisplayed()
+    }
 
     @Test
     @Config(qualifiers = "land")

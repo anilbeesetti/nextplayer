@@ -68,6 +68,7 @@ fun MediaQuickSettingsSheet(
     onDismiss: () -> Unit,
     onChange: (MediaLayoutMode, Sort) -> Unit,
     dateLabel: Int = R.string.date,
+    onSortChange: (Sort) -> Unit,
 ) {
     var selectedLayout by remember { mutableStateOf(value = layoutMode) }
     var selectedSort by remember { mutableStateOf(value = sort) }
@@ -76,14 +77,18 @@ fun MediaQuickSettingsSheet(
         QuickSettingsSortSection(
             sort = selectedSort,
             onOrderChange = {
-                selectedSort = selectedSort.copy(order = it)
+                val newSort = selectedSort.copy(order = it)
+                if (newSort != selectedSort) onSortChange(newSort)
+                selectedSort = newSort
                 onChange(
                     selectedLayout,
                     selectedSort,
                 )
             },
             onSortByChange = {
-                selectedSort = selectedSort.copy(by = it)
+                val newSort = selectedSort.copy(by = it)
+                if (newSort != selectedSort) onSortChange(newSort)
+                selectedSort = newSort
                 onChange(
                     selectedLayout,
                     selectedSort,

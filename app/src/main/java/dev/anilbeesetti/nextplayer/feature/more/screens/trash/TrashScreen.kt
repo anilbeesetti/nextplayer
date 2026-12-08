@@ -60,6 +60,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.SortSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopLevelAppBarTitleStyle
+import dev.anilbeesetti.nextplayer.core.ui.components.rememberScrollToTopOnSort
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
@@ -114,6 +115,9 @@ internal fun TrashScreenContent(
         sort,
     ) { videos.sortedForTrash(sort) }
     val listState = rememberLazyListState()
+    val scrollToTopOnSort = rememberScrollToTopOnSort(sort) {
+        if (listState.layoutInfo.totalItemsCount > 0) listState.animateScrollToItem(0)
+    }
     val dragSelection = remember(
         sortedVideos,
         selectionManager,
@@ -332,8 +336,14 @@ internal fun TrashScreenContent(
                 Sort.By.LENGTH,
                 Sort.By.SIZE,
             ),
-            onSortByChange = { sortBy = it },
-            onOrderChange = { sortOrder = it },
+            onSortByChange = {
+                if (sortBy != it) scrollToTopOnSort(sort.copy(by = it))
+                sortBy = it
+            },
+            onOrderChange = {
+                scrollToTopOnSort(sort.copy(order = it))
+                sortOrder = it
+            },
             onDismiss = { showSortSheet = false },
             dateLabel = R.string.date_deleted,
         )

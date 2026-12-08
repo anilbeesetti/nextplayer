@@ -71,6 +71,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopLevelAppBarTitleStyle
+import dev.anilbeesetti.nextplayer.core.ui.components.rememberScrollToTopOnSort
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -97,7 +98,16 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
     var showSortSheet by rememberSaveable { mutableStateOf(false) }
     var sortBy by rememberSaveable { mutableStateOf(Sort.By.TITLE) }
     var sortOrder by rememberSaveable { mutableStateOf(Sort.Order.ASCENDING) }
+    val sort = Sort(
+        by = sortBy,
+        order = sortOrder,
+    )
     val connectionListState = rememberLazyListState()
+    val scrollToTopOnSort = rememberScrollToTopOnSort(sort) {
+        if (connectionListState.layoutInfo.totalItemsCount > 0) {
+            connectionListState.animateScrollToItem(0)
+        }
+    }
     val connections = remember(
         state.connections,
         sortBy,
@@ -203,16 +213,13 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
 
     if (showSortSheet) {
         NameAndDateSortSheet(
-            sort = Sort(
-                by = sortBy,
-                order = sortOrder,
-            ),
+            sort = sort,
             onSortByChange = {
-                if (sortBy != it) connectionListState.requestScrollToItem(0)
+                if (sortBy != it) scrollToTopOnSort(sort.copy(by = it))
                 sortBy = it
             },
             onOrderChange = {
-                connectionListState.requestScrollToItem(0)
+                scrollToTopOnSort(sort.copy(order = it))
                 sortOrder = it
             },
             onDismiss = { showSortSheet = false },
