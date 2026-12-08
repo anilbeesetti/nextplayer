@@ -1,6 +1,5 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
-import android.content.ContentResolver
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
@@ -29,7 +28,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import dev.anilbeesetti.nextplayer.core.common.extensions.getMediaContentUri
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.requestFocusUntilLanded
@@ -48,12 +46,11 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayShowView
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerGestureIndicators
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.inlineTopActionCount
-import dev.anilbeesetti.nextplayer.feature.player.utils.createVideoShareIntent
 import dev.anilbeesetti.nextplayer.feature.player.utils.isMediaStoreVideo
+import dev.anilbeesetti.nextplayer.feature.player.utils.isShareableVideo
+import dev.anilbeesetti.nextplayer.feature.player.utils.sharePlayerVideo
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /** Controls and overlays shared by live playback and the previewable content. */
 @OptIn(UnstableApi::class)
@@ -115,22 +112,13 @@ internal fun MediaPlayerControls(
     val videoUri = player.currentMediaItem?.localConfiguration?.uri
     val scope = rememberCoroutineScope()
     fun currentShareUri() = player.currentMediaItem?.localConfiguration?.uri?.takeIf {
-        it.scheme == ContentResolver.SCHEME_CONTENT || it.scheme == ContentResolver.SCHEME_FILE
+        it.isShareableVideo()
     }
 
     fun shareCurrentVideo() {
         val uri = currentShareUri() ?: return
         scope.launch {
-            val contentUri = if (uri.scheme == ContentResolver.SCHEME_FILE) {
-                // shortcut: file URIs need a MediaStore entry until unindexed videos have an export path.
-                withContext(Dispatchers.IO) { context.getMediaContentUri(uri) }
-            } else {
-                uri
-            }
-            val shared = contentUri?.let {
-                runCatching { context.startActivity(createVideoShareIntent(it)) }.isSuccess
-            } ?: false
-            if (shared) {
+            if (context.sharePlayerVideo(uri)) {
                 dismissOverlay()
             } else {
                 Toast.makeText(

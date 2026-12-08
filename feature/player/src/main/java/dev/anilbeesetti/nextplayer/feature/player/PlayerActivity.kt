@@ -35,11 +35,9 @@ import dev.anilbeesetti.nextplayer.core.common.extensions.getFilenameFromContent
 import dev.anilbeesetti.nextplayer.core.common.extensions.getInitialDirectoryUri
 import dev.anilbeesetti.nextplayer.core.common.extensions.getMediaContentUri
 import dev.anilbeesetti.nextplayer.core.common.service.registerForSuspendActivityResult
-import dev.anilbeesetti.nextplayer.core.data.repository.PlaylistRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
-import dev.anilbeesetti.nextplayer.core.domain.ObservePlaylistUseCase
+import dev.anilbeesetti.nextplayer.core.domain.GetSavedPlaylistPlaybackUseCase
 import dev.anilbeesetti.nextplayer.core.media.services.LocalMediaOperationsService
-import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.core.ui.components.RenameDialog
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
@@ -90,8 +88,7 @@ internal fun shouldResumeExistingPlayback(
 @SuppressLint("UnsafeOptInUsageError")
 class PlayerActivity : ComponentActivity() {
 
-    private val playlistRepository: PlaylistRepository by inject()
-    private val observePlaylist: ObservePlaylistUseCase by inject()
+    private val getSavedPlaylistPlayback: GetSavedPlaylistPlaybackUseCase by inject()
     private val preferencesRepository: PreferencesRepository by inject()
     private val mediaOperations by lazy { LocalMediaOperationsService(applicationContext) }
 
@@ -521,20 +518,7 @@ class PlayerActivity : ComponentActivity() {
             0,
         ).takeIf { it > 0 }
         val savedQueue = playlistId
-            ?.let { id ->
-                val playlist = playlistRepository.getPlaylist(playlistId = id)
-                val sort = preferencesRepository.storedApplicationPreferences.first()
-                    .playlistItemSorts[id]
-                if (playlist != null && sort != null && sort.by != Sort.By.DEFAULT) {
-                    val itemOrder = observePlaylist(id).first()?.sortedItems(sort).orEmpty()
-                        .mapIndexed { index, item -> item.id to index }.toMap()
-                    playlist.copy(
-                        items = playlist.items.sortedBy { itemOrder[it.id] ?: Int.MAX_VALUE },
-                    )
-                } else {
-                    playlist
-                }
-            }
+            ?.let { getSavedPlaylistPlayback(it) }
             ?.toMediaQueue(
                 selectedUri = uri.toString(),
                 itemId = itemId,

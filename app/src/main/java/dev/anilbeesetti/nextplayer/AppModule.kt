@@ -8,6 +8,7 @@ import coil3.request.CachePolicy
 import coil3.request.crossfade
 import dev.anilbeesetti.nextplayer.core.common.di.DispatchersModule
 import dev.anilbeesetti.nextplayer.core.data.DataModule
+import dev.anilbeesetti.nextplayer.core.data.repository.PlaylistRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.model.ThumbnailGenerationStrategy
 import dev.anilbeesetti.nextplayer.feature.network.NetworkModule
@@ -36,8 +37,15 @@ import org.koin.core.annotation.Single
 class AppModule {
 
     @KoinViewModel
-    fun provideMainViewModel(preferencesRepository: PreferencesRepository) =
-        MainViewModel(preferencesRepository = preferencesRepository)
+    fun provideMainViewModel(
+        preferencesRepository: PreferencesRepository,
+        playlistRepository: PlaylistRepository,
+        context: Context,
+    ) = MainViewModel(
+        preferencesRepository,
+        playlistRepository,
+        context,
+    )
 
     @Single
     fun provideImageLoader(

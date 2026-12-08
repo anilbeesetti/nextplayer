@@ -52,6 +52,23 @@ class PlaylistPlaybackContractTest {
     }
 
     @Test
+    fun refreshedEntryIdFallsBackToTheRequestedUri() {
+        val queue = playlistRecord().toMediaQueue(
+            selectedUri = "https://example.com/two",
+            itemId = 100L,
+        )
+
+        assertEquals(
+            1,
+            queue?.startIndex,
+        )
+        assertEquals(
+            2,
+            queue?.mediaItems?.size,
+        )
+    }
+
+    @Test
     fun queueSelectsTheRepeatedUriByEntryId() {
         val playlist = playlistRecord()
         val first = playlist.items.first()

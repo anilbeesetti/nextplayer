@@ -43,9 +43,13 @@ internal fun PlaylistRecord.toMediaQueue(
     selectedUri: String,
     itemId: Long? = null,
 ): PlaylistMediaQueue? {
-    val startIndex = items.indexOfFirst { item ->
-        item.uri == selectedUri && (itemId == null || item.id == itemId)
-    }.takeIf { it >= 0 } ?: return null
+    val exact = if (itemId == null) {
+        -1
+    } else {
+        items.indexOfFirst { it.id == itemId && it.uri == selectedUri }
+    }
+    val startIndex = if (exact >= 0) exact else items.indexOfFirst { it.uri == selectedUri }
+    if (startIndex < 0) return null
 
     return PlaylistMediaQueue(
         mediaItems = items.map { item ->

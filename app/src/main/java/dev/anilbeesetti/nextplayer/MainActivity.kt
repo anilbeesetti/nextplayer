@@ -143,7 +143,7 @@ class MainActivity : FragmentActivity() {
                 dynamicColor = shouldUseDynamicTheming(state = state),
                 typographyStyle = typographyStyle(state),
             ) {
-                SyncPinnedPlaylistShortcuts()
+                SyncPinnedPlaylistShortcuts(viewModel)
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.surfaceContainer,
