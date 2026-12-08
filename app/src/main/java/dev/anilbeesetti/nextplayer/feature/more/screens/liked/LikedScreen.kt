@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.feature.more.screens.liked
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,15 +14,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,9 +32,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.anilbeesetti.nextplayer.core.domain.MediaHolder
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.model.reversedCompat
@@ -50,18 +55,44 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.CenterCircularProgressBar
+import dev.anilbeesetti.nextplayer.feature.videopicker.composables.MediaDragSelection
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.VideoListItem
+import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaPickerAction
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaPickerActionsHorizontalPadding
+import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaPickerUiState
+import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaPickerViewModel
+import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaSelectionScaffold
+import dev.anilbeesetti.nextplayer.feature.videopicker.state.rememberSelectionManager
+import dev.anilbeesetti.nextplayer.feature.videopicker.state.toSelectedVideo
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun LikedScreen(
     viewModel: LikedViewModel,
+    pickerViewModel: MediaPickerViewModel,
     onNavigateUp: () -> Unit,
     onPlayVideos: (List<String>, String?) -> Unit,
 ) {
     val data by viewModel.videos.collectAsStateWithLifecycle()
-    val preferences by viewModel.preferences.collectAsStateWithLifecycle()
+    val pickerState by pickerViewModel.state.collectAsStateWithLifecycle()
+    LikedScreenContent(
+        data = data,
+        pickerState = pickerState,
+        onNavigateUp = onNavigateUp,
+        onPlayVideos = onPlayVideos,
+        onSelectionAction = pickerViewModel::onAction,
+    )
+}
+
+@Composable
+internal fun LikedScreenContent(
+    data: DataState<List<Video>>,
+    pickerState: MediaPickerUiState,
+    onNavigateUp: () -> Unit,
+    onPlayVideos: (List<String>, String?) -> Unit,
+    onSelectionAction: (MediaPickerAction) -> Unit,
+) {
+    val preferences = pickerState.preferences
     val focusRequester = rememberTvListFocusRequester()
     var sortBy by rememberSaveable { mutableStateOf(Sort.By.DATE) }
     var sortOrder by rememberSaveable { mutableStateOf(Sort.Order.DESCENDING) }
@@ -81,13 +112,53 @@ internal fun LikedScreen(
     }
     val sortedUris = remember(sortedVideos) { sortedVideos.map(Video::uriString) }
 
-    Scaffold(
+    val mediaHolder = remember(sortedVideos) {
+        MediaHolder(
+            videos = sortedVideos,
+            folders = emptyList(),
+        )
+    }
+    val selectionManager = rememberSelectionManager()
+    val listState = rememberLazyListState()
+    val hapticFeedback = LocalHapticFeedback.current
+    val dragSelection = remember(
+        sortedVideos,
+        selectionManager,
+    ) {
+        MediaDragSelection(
+            sortedVideos.map(Video::toSelectedVideo),
+            selectionManager,
+        )
+    }
+
+    LaunchedEffect(
+        data,
+        sortedUris,
+    ) {
+        if (data !is DataState.Loading) {
+            val visibleUris = sortedUris.toHashSet()
+            selectionManager.retainSelection { it.id in visibleUris }
+        }
+    }
+
+    MediaSelectionScaffold(
+        state = pickerState,
+        mediaHolder = mediaHolder,
+        selectionManager = selectionManager,
+        onAction = onSelectionAction,
+        topBarDownModifier = Modifier.tvFocusDown(focusRequester),
         topBar = {
             NextTopAppBar(
                 title = stringResource(R.string.liked),
                 navigationIcon = {
                     FilledTonalIconButton(
-                        onClick = onNavigateUp,
+                        onClick = {
+                            if (selectionManager.isInSelectionMode) {
+                                selectionManager.exitSelectionMode()
+                            } else {
+                                onNavigateUp()
+                            }
+                        },
                         modifier = Modifier.tvFocusDown(focusRequester),
                     ) {
                         Icon(
@@ -98,16 +169,7 @@ internal fun LikedScreen(
                 },
             )
         },
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-    ) { scaffoldPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(scaffoldPadding.copy(bottom = 0.dp))
-                .clip(NextListBackgroundShape)
-                .background(MaterialTheme.colorScheme.background)
-                .tvListFocus(focusRequester),
-        ) {
+        listActions = {
             LikedListActions(
                 canShuffle = sortedUris.isNotEmpty(),
                 onShuffle = {
@@ -118,6 +180,28 @@ internal fun LikedScreen(
                 },
                 onSort = { showSortSheet = true },
             )
+        },
+    ) { scaffoldPadding, listActions ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(scaffoldPadding.copy(bottom = 0.dp))
+                .clip(NextListBackgroundShape)
+                .background(MaterialTheme.colorScheme.background)
+                .tvListFocus(focusRequester),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        top = 13.dp,
+                        bottom = 8.dp,
+                    )
+                    .heightIn(min = 48.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                listActions()
+            }
             when {
                 data is DataState.Loading -> CenterCircularProgressBar()
 
@@ -139,11 +223,17 @@ internal fun LikedScreen(
                 )
 
                 else -> LazyColumn(
+                    state = listState,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
                         .padding(horizontal = 8.dp)
-                        .clip(NextListViewportShape),
+                        .clip(NextListViewportShape)
+                        .then(
+                            dragSelection.gestureModifier(listState) {
+                                listState.layoutInfo.afterContentPadding
+                            },
+                        ),
                     contentPadding = PaddingValues(
                         top = 4.dp,
                         bottom = 8.dp + scaffoldPadding.calculateBottomPadding(),
@@ -157,14 +247,25 @@ internal fun LikedScreen(
                         VideoListItem(
                             video = video,
                             preferences = preferences,
+                            modifier = dragSelection.trackCell(video.uriString),
+                            selectionNumber = selectionManager.selectionNumber(video.uriString),
                             isRecentlyPlayedVideo = false,
                             isFirstItem = index == 0,
                             isLastItem = index == sortedVideos.lastIndex,
                             onClick = {
-                                onPlayVideos(
-                                    sortedUris,
-                                    video.uriString,
-                                )
+                                if (selectionManager.isInSelectionMode) {
+                                    selectionManager.toggleVideoSelection(video)
+                                } else {
+                                    onPlayVideos(
+                                        sortedUris,
+                                        video.uriString,
+                                    )
+                                }
+                            },
+                            onLongClick = {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                                selectionManager.toggleVideoSelection(video)
+                                dragSelection.arm(video.toSelectedVideo())
                             },
                         )
                     }
@@ -196,13 +297,7 @@ private fun LikedListActions(canShuffle: Boolean, onShuffle: () -> Unit, onSort:
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(
-                start = MediaPickerActionsHorizontalPadding,
-                top = 13.dp,
-                end = MediaPickerActionsHorizontalPadding,
-                bottom = 8.dp,
-            )
-            .heightIn(min = 48.dp),
+            .padding(horizontal = MediaPickerActionsHorizontalPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         FilledTonalButton(

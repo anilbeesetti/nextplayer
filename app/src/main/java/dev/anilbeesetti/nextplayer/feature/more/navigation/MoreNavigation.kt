@@ -12,6 +12,8 @@ import dev.anilbeesetti.nextplayer.feature.more.screens.liked.LikedViewModel
 import dev.anilbeesetti.nextplayer.feature.more.screens.more.MoreScreen
 import dev.anilbeesetti.nextplayer.feature.more.screens.trash.TrashScreen
 import dev.anilbeesetti.nextplayer.feature.more.screens.trash.TrashViewModel
+import dev.anilbeesetti.nextplayer.feature.videopicker.navigation.rememberMediaActionsViewModel
+import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaPickerViewModel
 import kotlinx.serialization.Serializable
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -115,7 +117,29 @@ fun EntryProviderScope<NavKey>.likedEntry(
     onPlayVideos: (List<String>, String?) -> Unit,
 ) {
     entry<LikedRoute> {
+        val pickerViewModel = rememberMediaActionsViewModel(
+            output = MediaPickerViewModel.Output(
+                navigateUp = onNavigateUp,
+                playVideo = {
+                    onPlayVideos(
+                        listOf(it.toString()),
+                        null,
+                    )
+                },
+                playVideos = { uris ->
+                    onPlayVideos(
+                        uris.map { it.toString() },
+                        null,
+                    )
+                },
+                openFolder = {},
+                openSettings = {},
+                openSearch = {},
+                openVault = {},
+            ),
+        )
         LikedScreen(
+            pickerViewModel = pickerViewModel,
             viewModel = koinViewModel<LikedViewModel>(),
             onNavigateUp = onNavigateUp,
             onPlayVideos = onPlayVideos,

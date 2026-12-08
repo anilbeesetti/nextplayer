@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.videopicker.navigation
 
 import android.net.Uri
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
@@ -48,4 +49,21 @@ fun EntryProviderScope<NavKey>.mediaPickerEntry(
         SideEffect { viewModel.output = output }
         MediaPickerScreen(viewModel = viewModel)
     }
+}
+
+@Composable
+fun rememberMediaActionsViewModel(output: MediaPickerViewModel.Output): MediaPickerViewModel {
+    val viewModel = koinViewModel<MediaPickerViewModel>(
+        parameters = {
+            parametersOf(
+                MediaPickerViewModel.Input(
+                    folderId = null,
+                    observePickerMedia = false,
+                ),
+                output,
+            )
+        },
+    )
+    SideEffect { viewModel.output = output }
+    return viewModel
 }

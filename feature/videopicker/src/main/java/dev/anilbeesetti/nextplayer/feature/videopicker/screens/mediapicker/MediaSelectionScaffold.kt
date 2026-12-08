@@ -90,7 +90,7 @@ import kotlin.math.roundToInt
     ExperimentalMaterial3ExpressiveApi::class,
 )
 @Composable
-internal fun MediaSelectionScaffold(
+fun MediaSelectionScaffold(
     state: MediaPickerUiState,
     mediaHolder: MediaHolder?,
     selectionManager: SelectionManager,

@@ -43,21 +43,8 @@ fun EntryProviderScope<NavKey>.searchEntry(
             openSearch = {},
             openVault = {},
         )
-        val pickerViewModel = koinViewModel<MediaPickerViewModel>(
-            parameters = {
-                parametersOf(
-                    MediaPickerViewModel.Input(
-                        folderId = null,
-                        observePickerMedia = false,
-                    ),
-                    pickerOutput,
-                )
-            },
-        )
-        SideEffect {
-            viewModel.output = output
-            pickerViewModel.output = pickerOutput
-        }
+        val pickerViewModel = rememberMediaActionsViewModel(pickerOutput)
+        SideEffect { viewModel.output = output }
         SearchScreen(
             viewModel = viewModel,
             pickerViewModel = pickerViewModel,
