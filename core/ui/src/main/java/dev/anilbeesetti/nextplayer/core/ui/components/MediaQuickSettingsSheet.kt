@@ -112,6 +112,7 @@ fun MediaQuickSettingsSheet(
 fun QuickSettingsSheet(
     onDismiss: () -> Unit,
     containerColor: Color = BottomSheetDefaults.ContainerColor,
+    horizontalPadding: Dp = 24.dp,
     content: @Composable (closeSheet: () -> Unit) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -138,11 +139,8 @@ fun QuickSettingsSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(
-                    start = 24.dp,
-                    end = 24.dp,
-                    bottom = 16.dp,
-                ),
+                .padding(horizontal = horizontalPadding)
+                .padding(bottom = 16.dp),
         ) {
             content {
                 if (!isClosing) {

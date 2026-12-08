@@ -40,6 +40,7 @@ internal fun VaultSettingsSheet(
             onDismiss()
             if (changePinRequested) onChangePin()
         },
+        horizontalPadding = 16.dp,
     ) { closeSheet ->
         Text(
             text = stringResource(R.string.vault_settings),
