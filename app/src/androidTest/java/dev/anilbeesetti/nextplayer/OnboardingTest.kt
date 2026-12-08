@@ -47,11 +47,11 @@ class OnboardingTest {
             }
         }
 
-        composeRule.onNodeWithText("Welcome to Next Player").assertIsDisplayed()
+        composeRule.onNodeWithText("Next Player").assertIsDisplayed()
         composeRule.onNodeWithText("Continue").performClick()
         composeRule.onNodeWithText("Find your videos").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Navigate up").performClick()
-        composeRule.onNodeWithText("Welcome to Next Player").assertIsDisplayed()
+        composeRule.onNodeWithText("Next Player").assertIsDisplayed()
         composeRule.onNodeWithText("Continue").performClick()
         composeRule.onNodeWithText("Skip for now").performClick()
         composeRule.onNodeWithText("Make it yours").assertIsDisplayed()

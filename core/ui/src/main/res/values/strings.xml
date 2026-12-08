@@ -16,7 +16,8 @@
     <string name="settings_import_failed">Could not finish importing settings. Please try again.</string>
     <string name="settings_import_invalid">Could not read this file, or it contains no supported JSON settings</string>
     <string name="app_name" translatable="false">Next Player</string>
-    <string name="onboarding_welcome">Welcome to Next Player</string>
+    <string name="onboarding_welcome">Welcome to</string>
+    <string name="onboarding_app_name" translatable="false">Next Player</string>
     <string name="onboarding_welcome_description">Watch videos from your device or network, and organize them into playlists.</string>
     <string name="onboarding_media_title">Find your videos</string>
     <string name="onboarding_media_description">Allow video access to browse and play videos stored on this device.</string>
