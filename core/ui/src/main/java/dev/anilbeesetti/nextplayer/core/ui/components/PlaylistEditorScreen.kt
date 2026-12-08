@@ -350,7 +350,8 @@ fun PlaylistEditorScreen(
                 Column(
                     modifier = contentModifier.padding(
                         start = 24.dp,
-                        top = 12.dp,
+                        // Match the visible Add button, including its touch target inset.
+                        top = 17.dp,
                         end = 24.dp,
                     ),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
