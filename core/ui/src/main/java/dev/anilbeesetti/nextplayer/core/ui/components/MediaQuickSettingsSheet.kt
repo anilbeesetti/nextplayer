@@ -35,7 +35,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -201,7 +200,6 @@ fun QuickSettingsLayoutSection(
         options = MediaLayoutMode.entries,
         selectedOption = layoutMode,
         onSelect = onLayoutModeChange,
-        colors = quickSettingsViewColors(),
         label = { mode ->
             stringResource(
                 id = if (mode == MediaLayoutMode.LIST) {
@@ -213,14 +211,6 @@ fun QuickSettingsLayoutSection(
         },
     )
 }
-
-@Composable
-fun quickSettingsViewColors() = ToggleButtonDefaults.colors(
-    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    checkedContainerColor = MaterialTheme.colorScheme.primary,
-    checkedContentColor = MaterialTheme.colorScheme.onPrimary,
-)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
