@@ -1062,6 +1062,10 @@ private fun PlaylistOverviewActions(
             )
         }
         if (isEditable) {
+            val editButtonColors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = colors.surfaceContainerHigh,
+                contentColor = colors.onSurface,
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PlaylistOverviewButton(
                     modifier = Modifier.weight(1f),
@@ -1079,7 +1083,7 @@ private fun PlaylistOverviewActions(
                     text = stringResource(R.string.remove),
                     icon = Icons.Rounded.RemoveCircleOutline,
                     enabled = playlist.items.isNotEmpty() && actionsEnabled,
-                    colors = ButtonDefaults.filledTonalButtonColors(),
+                    colors = editButtonColors,
                     onClick = onRemove,
                 )
                 PlaylistOverviewButton(
@@ -1088,7 +1092,7 @@ private fun PlaylistOverviewActions(
                     icon = NextIcons.Reorder,
                     iconDescription = stringResource(R.string.reorder_playlist),
                     enabled = playlist.items.size > 1 && actionsEnabled,
-                    colors = ButtonDefaults.filledTonalButtonColors(),
+                    colors = editButtonColors,
                     onClick = { onAction(PlaylistDetailUiAction.OnReorderClick) },
                 )
             }
