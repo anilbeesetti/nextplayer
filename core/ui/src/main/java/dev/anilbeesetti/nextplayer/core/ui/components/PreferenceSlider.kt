@@ -47,6 +47,10 @@ fun PreferenceSlider(
         if (enabled) colors.trailingContentColor else colors.disabledTrailingContentColor
 
     fun nudged(direction: Int): Float {
+        if (steps > 0) {
+            val stepSize = span / (steps + 1)
+            return (value + direction * stepSize).coerceIn(valueRange)
+        }
         val raw = (value + direction * keyStep).coerceIn(
             valueRange.start,
             valueRange.endInclusive,
