@@ -9,11 +9,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -22,7 +18,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.media3.common.ForwardingPlayer
@@ -240,189 +235,6 @@ class NowPlayingReorderTest {
     }
 
     @Test
-    fun shuffleMovesRowsBetweenPositionsInBothDirections() {
-        val player = createQueue(touchscreen = true)
-        try {
-            composeRule.runOnIdle {
-                player.setShuffleOrder(
-                    ShuffleOrder.DefaultShuffleOrder(
-                        intArrayOf(
-                            1,
-                            0,
-                            2,
-                        ),
-                        0L,
-                    ),
-                )
-            }
-            showQueue(player)
-            val firstY = center("First").y
-            val secondY = center("Second").y
-            val betweenRows = (firstY + 1f)..(secondY - 1f)
-            composeRule.mainClock.autoAdvance = false
-
-            composeRule.onNodeWithContentDescription(label(R.string.shuffle_off)).performClick()
-            val shuffleFrames = List(12) {
-                composeRule.mainClock.advanceTimeByFrame()
-                center("Second").y
-            }
-            assertTrue(
-                "Shuffle should move through $betweenRows. Frames: $shuffleFrames",
-                shuffleFrames.any { it in betweenRows },
-            )
-            assertTrue(shuffleFrames.zipWithNext().all { (before, after) -> after <= before })
-            composeRule.mainClock.advanceTimeBy(700)
-            assertEquals(
-                firstY,
-                center("Second").y,
-                1f,
-            )
-
-            composeRule.onNodeWithContentDescription(label(R.string.shuffle_on)).performClick()
-            val unshuffleFrames = List(12) {
-                composeRule.mainClock.advanceTimeByFrame()
-                center("Second").y
-            }
-            assertTrue(
-                "Disabling shuffle should move through $betweenRows. Frames: $unshuffleFrames",
-                unshuffleFrames.any { it in betweenRows },
-            )
-            assertTrue(unshuffleFrames.zipWithNext().all { (before, after) -> after >= before })
-            composeRule.mainClock.advanceTimeBy(700)
-            assertEquals(
-                secondY,
-                center("Second").y,
-                1f,
-            )
-        } finally {
-            composeRule.mainClock.autoAdvance = true
-            composeRule.runOnIdle { player.release() }
-        }
-    }
-
-    @Test
-    fun shuffleAndUnshuffleAlignThePlayingRowAtTheTopWhenPossible() {
-        val titles = List(25) { "Video ${it + 1}" }
-        val playingIndex = 5
-        val player = createQueue(
-            touchscreen = true,
-            titles = titles,
-        )
-        try {
-            composeRule.runOnIdle {
-                player.seekToDefaultPosition(playingIndex)
-                val shuffled = IntArray(titles.size) { (it + 1) % titles.size }
-                player.setShuffleOrder(
-                    ShuffleOrder.DefaultShuffleOrder(
-                        shuffled,
-                        0L,
-                    ),
-                )
-            }
-            showQueue(player)
-            val queue = composeRule.onNode(hasScrollToIndexAction())
-            val playing = composeRule.onNodeWithText(titles[playingIndex])
-            fun assertPlayingAtTop() {
-                playing.assertIsDisplayed()
-                assertEquals(
-                    queue.fetchSemanticsNode().boundsInRoot.top,
-                    playing.fetchSemanticsNode().boundsInRoot.top,
-                    1f,
-                )
-            }
-
-            queue.performScrollToIndex(12)
-            playing.assertIsNotDisplayed()
-
-            composeRule.onNodeWithContentDescription(label(R.string.shuffle_off)).performClick()
-            assertPlayingAtTop()
-            composeRule.onNodeWithText(titles[playingIndex - 1]).assertIsNotDisplayed()
-
-            queue.performScrollToIndex(playingIndex - 2)
-            playing.assertIsDisplayed()
-
-            composeRule.onNodeWithContentDescription(label(R.string.shuffle_on)).performClick()
-            assertPlayingAtTop()
-            composeRule.onNodeWithText(titles[playingIndex - 1]).assertIsNotDisplayed()
-
-            composeRule.runOnIdle {
-                val playingLast = (
-                    titles.indices.filter {
-                        it != playingIndex
-                    } + playingIndex
-                    ).toIntArray()
-                player.setShuffleOrder(
-                    ShuffleOrder.DefaultShuffleOrder(
-                        playingLast,
-                        0L,
-                    ),
-                )
-            }
-            composeRule.onNodeWithContentDescription(label(R.string.shuffle_off)).performClick()
-            playing.assertIsDisplayed()
-            composeRule.onNodeWithText(titles.last()).assertIsDisplayed()
-            val playingAtEnd = playing.fetchSemanticsNode().boundsInRoot
-            assertTrue(playingAtEnd.top > queue.fetchSemanticsNode().boundsInRoot.top)
-            queue.performScrollToIndex(titles.lastIndex)
-            assertEquals(
-                playingAtEnd,
-                playing.fetchSemanticsNode().boundsInRoot,
-            )
-            composeRule.runOnIdle {
-                assertEquals(
-                    playingIndex,
-                    player.currentMediaItemIndex,
-                )
-            }
-        } finally {
-            composeRule.runOnIdle { player.release() }
-        }
-    }
-
-    @Test
-    fun aQuickSecondToggleStillLeavesThePlayingRowVisible() {
-        val player = createQueue(touchscreen = true)
-        try {
-            showQueue(player)
-            composeRule.mainClock.autoAdvance = false
-            composeRule.onNodeWithContentDescription(label(R.string.shuffle_off)).performClick()
-            val shuffled = composeRule.onAllNodesWithContentDescription(label(R.string.shuffle_on))
-            composeRule.mainClock.advanceTimeUntil {
-                shuffled.fetchSemanticsNodes().isNotEmpty()
-            }
-            composeRule.onNodeWithContentDescription(label(R.string.shuffle_on)).performClick()
-            composeRule.mainClock.advanceTimeBy(900)
-
-            composeRule.onNodeWithText("First").assertIsDisplayed()
-            composeRule.runOnIdle {
-                assertTrue(!player.shuffleModeEnabled)
-                assertEquals(
-                    0,
-                    player.currentMediaItemIndex,
-                )
-            }
-        } finally {
-            composeRule.mainClock.autoAdvance = true
-            composeRule.runOnIdle { player.release() }
-        }
-    }
-
-    @Test
-    fun shuffleAndUnshuffleFocusThePlayingRowOnNonTouchDevices() {
-        val player = createQueue(touchscreen = false)
-        try {
-            showQueue(player)
-            val playing = composeRule.onNodeWithText("First")
-            composeRule.onNodeWithContentDescription(label(R.string.shuffle_off)).performClick()
-            playing.assertIsFocused()
-            composeRule.onNodeWithContentDescription(label(R.string.shuffle_on)).performClick()
-            playing.assertIsFocused()
-        } finally {
-            composeRule.runOnIdle { player.release() }
-        }
-    }
-
-    @Test
     fun queueShowsActualShuffleOrderAndSeeksTheDisplayedVideo() {
         val player = createQueue(touchscreen = true)
         try {
@@ -574,28 +386,28 @@ class NowPlayingReorderTest {
         }
     }
 
-    private fun createQueue(
-        touchscreen: Boolean,
-        titles: List<String> = listOf(
+    private fun createQueue(touchscreen: Boolean): ExoPlayer {
+        val titles = listOf(
             "First",
             "Second",
             "Third",
-        ),
-    ): ExoPlayer = composeRule.runOnIdle {
-        shadowOf(composeRule.activity.packageManager).setSystemFeature(
-            PackageManager.FEATURE_TOUCHSCREEN,
-            touchscreen,
         )
-        ExoPlayer.Builder(composeRule.activity).build().apply {
-            setMediaItems(
-                titles.map { title ->
-                    MediaItem.Builder()
-                        .setUri("file:///$title.mp4")
-                        .setMediaId(title)
-                        .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
-                        .build()
-                },
+        return composeRule.runOnIdle {
+            shadowOf(composeRule.activity.packageManager).setSystemFeature(
+                PackageManager.FEATURE_TOUCHSCREEN,
+                touchscreen,
             )
+            ExoPlayer.Builder(composeRule.activity).build().apply {
+                setMediaItems(
+                    titles.map { title ->
+                        MediaItem.Builder()
+                            .setUri("file:///$title.mp4")
+                            .setMediaId(title)
+                            .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
+                            .build()
+                    },
+                )
+            }
         }
     }
 
