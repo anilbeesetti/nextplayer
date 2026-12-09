@@ -112,7 +112,7 @@ fun BoxScope.OverlayView(
                 modifier = Modifier
                     .focusRequester(focusRequester = focusRequester)
                     .focusGroup()
-                    .padding(top = 24.dp)
+                    .padding(top = 12.dp)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End)),
             ) {
                 if (title != null) {
