@@ -1,7 +1,17 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui
 
+import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.annotation.OptIn
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -13,15 +23,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -53,8 +67,10 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextListItemIconButton
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistReorderHandle
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.feature.player.state.RemovedQueueItem
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlaylistState
 import dev.anilbeesetti.nextplayer.feature.player.utils.playlistQueueKey
+import kotlinx.coroutines.delay
 import sh.calvin.reorderable.DragGestureDetector
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
@@ -70,6 +86,10 @@ fun BoxScope.PlaylistView(
     onDismiss: () -> Unit,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val hasTouchscreen = remember(context) {
+        context.packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
+    }
     val playlistState = rememberPlaylistState(player = player)
     val lazyListState = rememberLazyListState()
     val reorderableLazyListState =
@@ -92,6 +112,14 @@ fun BoxScope.PlaylistView(
         val currentIndex = playlistState.currentMediaItemIndex
         if (currentIndex in 0 until playlistState.mediaItemCount) {
             lazyListState.scrollToItem(index = currentIndex)
+        }
+    }
+
+    val removedItem = playlistState.removedQueueItem
+    LaunchedEffect(removedItem) {
+        if (removedItem != null) {
+            delay(4_000)
+            playlistState.expireQueueRemoval(removedItem)
         }
     }
 
@@ -131,10 +159,27 @@ fun BoxScope.PlaylistView(
                         },
                     ) { index ->
                         val mediaItem = playlistState.getMediaItemAt(index = index)
+                        val mediaKey = mediaItem.playlistQueueKey
                         ReorderableItem(
                             state = reorderableLazyListState,
-                            key = mediaItem.playlistQueueKey,
-                        ) {
+                            key = mediaKey,
+                            animateItemModifier = if (hasTouchscreen &&
+                                !playlistState.isReordering
+                            ) {
+                                Modifier.animateItem(
+                                    fadeInSpec = tween(140),
+                                    fadeOutSpec = tween(120),
+                                    placementSpec = tween(180),
+                                )
+                            } else {
+                                Modifier.animateItem(
+                                    placementSpec = spring(
+                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                        stiffness = Spring.StiffnessMediumLow,
+                                    ),
+                                )
+                            },
+                        ) { isDragging ->
                             val isCurrentItem = mediaItem.playlistQueueKey == currentItemKey
                             val uri = mediaItem.localConfiguration?.uri
                             PlaylistItemView(
@@ -144,7 +189,12 @@ fun BoxScope.PlaylistView(
                                 isFirstItem = index == 0,
                                 isLastItem = index == playlistState.mediaItemCount - 1,
                                 isCurrentItem = isCurrentItem,
-                                canDelete = playlistState.mediaItemCount > 1,
+                                showRemoveButton = !hasTouchscreen && playlistState.canEditQueue &&
+                                    playlistState.mediaItemCount > 1,
+                                allowSwipe = hasTouchscreen && playlistState.canEditQueue &&
+                                    index > playlistState.currentMediaItemIndex &&
+                                    !isDragging && !playlistState.isReordering,
+                                onSwipeRemove = { playlistState.swipeRemoveItem(mediaKey) },
                                 onDrop = playlistState::commitMove,
                                 onClick = { playlistState.seekToItem(index = index) },
                                 onDelete = { playlistState.removeItem(index = index) },
@@ -152,6 +202,17 @@ fun BoxScope.PlaylistView(
                         }
                     }
                 }
+                QueueRemovalUndo(
+                    item = removedItem,
+                    title = removedItem?.mediaItem?.let {
+                        renamedVideoTitles[it.localConfiguration?.uri] ?: it.mediaMetadata.title
+                    }?.toString(),
+                    onUndo = playlistState::undoQueueRemoval,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(16.dp),
+                )
             }
         }
     }
@@ -166,76 +227,147 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
     isCurrentItem: Boolean,
-    canDelete: Boolean,
+    showRemoveButton: Boolean,
+    allowSwipe: Boolean,
+    onSwipeRemove: () -> Boolean,
     onDrop: () -> Unit,
     onClick: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val hapticFeedback = LocalHapticFeedback.current
-    NextSegmentedListItem(
-        modifier = Modifier
-            .fillMaxWidth()
-            .draggableHandle(
-                onDragStarted = {
-                    hapticFeedback.performHapticFeedback(
-                        HapticFeedbackType.GestureThresholdActivate,
-                    )
-                },
-                onDragStopped = {
-                    onDrop()
-                    hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                },
-                interactionSource = interactionSource,
-                dragGestureDetector = DragGestureDetector.LongPress,
-            ),
-        selected = isCurrentItem,
-        contentPadding = PaddingValues(
-            top = 8.dp,
-            end = 8.dp,
-            bottom = 8.dp,
-        ),
-        interactionSource = interactionSource,
-        colors = ListItemDefaults.segmentedColors(
-            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
-        shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.small),
-        isFirstItem = isFirstItem,
-        isLastItem = isLastItem,
-        onClick = onClick,
-        leadingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                PlaylistReorderHandle()
-                ThumbnailView(
-                    mediaItem = mediaItem,
-                    modifier = Modifier.width(thumbnailWidth),
-                )
-            }
-        },
-        content = {
-            Text(
-                text = renamedTitle ?: mediaItem.mediaMetadata.title?.toString() ?: stringResource(
-                    R.string.unknown,
+    QueueSwipeItem(
+        enabled = allowSwipe,
+        removeLabel = stringResource(R.string.remove),
+        onRemove = onSwipeRemove,
+    ) { rowModifier, canPlay ->
+        NextSegmentedListItem(
+            modifier = rowModifier
+                .fillMaxWidth()
+                .draggableHandle(
+                    onDragStarted = {
+                        hapticFeedback.performHapticFeedback(
+                            HapticFeedbackType.GestureThresholdActivate,
+                        )
+                    },
+                    onDragStopped = {
+                        onDrop()
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                    },
+                    interactionSource = interactionSource,
+                    dragGestureDetector = DragGestureDetector.LongPress,
                 ),
-                maxLines = 2,
-                style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-        trailingContent = if (canDelete) {
-            {
-                NextListItemIconButton(
-                    icon = NextIcons.Close,
-                    contentDescription = stringResource(R.string.remove),
-                    onClick = onDelete,
-                    highlighted = isCurrentItem,
+            selected = isCurrentItem,
+            contentPadding = PaddingValues(
+                top = 8.dp,
+                end = 8.dp,
+                bottom = 8.dp,
+            ),
+            interactionSource = interactionSource,
+            colors = ListItemDefaults.segmentedColors(
+                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ),
+            shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.small),
+            isFirstItem = isFirstItem,
+            isLastItem = isLastItem,
+            onClick = { if (canPlay) onClick() },
+            leadingContent = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PlaylistReorderHandle()
+                    ThumbnailView(
+                        mediaItem = mediaItem,
+                        modifier = Modifier.width(thumbnailWidth),
+                    )
+                }
+            },
+            content = {
+                Text(
+                    text =
+                        renamedTitle ?: mediaItem.mediaMetadata.title?.toString() ?: stringResource(
+                            R.string.unknown,
+                        ),
+                    maxLines = 2,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        lineBreak = LineBreak.Heading,
+                    ),
+                    overflow = TextOverflow.Ellipsis,
                 )
-            }
-        } else {
-            null
+            },
+            trailingContent = if (showRemoveButton) {
+                {
+                    NextListItemIconButton(
+                        icon = NextIcons.Close,
+                        contentDescription = stringResource(R.string.remove),
+                        onClick = onDelete,
+                        highlighted = isCurrentItem,
+                    )
+                }
+            } else {
+                null
+            },
+        )
+    }
+}
+
+@Composable
+private fun QueueRemovalUndo(
+    item: RemovedQueueItem?,
+    title: String?,
+    onUndo: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val removedTitle = if (item != null) title ?: stringResource(R.string.unknown) else null
+    AnimatedContent(
+        targetState = removedTitle,
+        modifier = modifier,
+        transitionSpec = {
+            (fadeIn() + slideInVertically { it }) togetherWith
+                (fadeOut() + slideOutVertically { it })
         },
-    )
+        label = "Queue removal",
+    ) { name ->
+        if (name != null) {
+            val colors = MaterialTheme.colorScheme
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = colors.inverseSurface,
+                contentColor = colors.inverseOnSurface,
+                shadowElevation = 6.dp,
+            ) {
+                Row(
+                    modifier = Modifier.padding(
+                        start = 16.dp,
+                        top = 4.dp,
+                        end = 4.dp,
+                        bottom = 4.dp,
+                    ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.removed_from_playback_queue,
+                            name,
+                        ),
+                        modifier = Modifier.weight(
+                            1f,
+                            fill = false,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    TextButton(onClick = onUndo) {
+                        Text(
+                            text = stringResource(R.string.undo),
+                            color = colors.inversePrimary,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable

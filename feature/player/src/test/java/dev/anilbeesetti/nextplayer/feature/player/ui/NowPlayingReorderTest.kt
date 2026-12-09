@@ -1,23 +1,34 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui
 
+import android.content.pm.PackageManager
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -31,24 +42,7 @@ class NowPlayingReorderTest {
 
     @Test
     fun previewsQueueOrderDuringDragAndCommitsOnceOnRelease() {
-        val titles = listOf(
-            "First",
-            "Second",
-            "Third",
-        )
-        val player = composeRule.runOnIdle {
-            ExoPlayer.Builder(composeRule.activity).build().apply {
-                setMediaItems(
-                    titles.map { title ->
-                        MediaItem.Builder()
-                            .setUri("file:///$title.mp4")
-                            .setMediaId(title)
-                            .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
-                            .build()
-                    },
-                )
-            }
-        }
+        val player = createQueue(touchscreen = true)
         val moves = mutableListOf<Pair<Int, Int>>()
         val playerWithMoves = object : ForwardingPlayer(player) {
             override fun moveMediaItem(currentIndex: Int, newIndex: Int) {
@@ -61,20 +55,7 @@ class NowPlayingReorderTest {
         }
 
         try {
-            composeRule.setContent {
-                NextPlayerTheme {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        PlaylistView(
-                            show = true,
-                            player = playerWithMoves,
-                            renamedVideoTitles = emptyMap(),
-                            onDismiss = {},
-                        )
-                    }
-                }
-            }
-            fun center(title: String) =
-                composeRule.onNodeWithText(title).fetchSemanticsNode().boundsInRoot.center
+            showQueue(playerWithMoves)
 
             val first = center("First")
             val second = center("Second")
@@ -119,6 +100,135 @@ class NowPlayingReorderTest {
             }
         } finally {
             composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
+    fun touchQueueSwipesOnlyUpcomingItemsAndCanUndo() {
+        val player = createQueue(touchscreen = true)
+        try {
+            showQueue(player)
+            val remove = composeRule.activity.getString(R.string.remove)
+            composeRule.onAllNodesWithContentDescription(remove).assertCountEquals(0)
+            val nextRow = composeRule.onNodeWithText("Second").fetchSemanticsNode()
+            assertEquals(
+                listOf(remove),
+                nextRow.config.getOrNull(SemanticsActions.CustomActions)?.map { it.label },
+            )
+
+            swipeRow(
+                "First",
+                0.85f,
+                0.1f,
+            )
+            swipeRow(
+                "Second",
+                0.3f,
+                0.85f,
+            )
+            swipeRow(
+                "Second",
+                0.7f,
+                0.55f,
+            )
+            composeRule.runOnIdle {
+                assertEquals(
+                    3,
+                    player.mediaItemCount,
+                )
+            }
+
+            swipeRow(
+                "Second",
+                0.85f,
+                0.1f,
+            )
+            composeRule.waitUntil { composeRule.runOnIdle { player.mediaItemCount == 2 } }
+            composeRule.onNodeWithText(composeRule.activity.getString(R.string.undo)).performClick()
+            composeRule.runOnIdle {
+                assertEquals(
+                    3,
+                    player.mediaItemCount,
+                )
+                assertEquals(
+                    "Second",
+                    player.getMediaItemAt(1).mediaId,
+                )
+            }
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
+    fun queueWithoutTouchscreenShowsRemoveButton() {
+        val player = createQueue(touchscreen = false)
+        try {
+            showQueue(player)
+            val remove = composeRule.activity.getString(R.string.remove)
+            composeRule.onAllNodesWithContentDescription(remove).assertCountEquals(3)
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    private fun createQueue(touchscreen: Boolean): ExoPlayer {
+        val titles = listOf(
+            "First",
+            "Second",
+            "Third",
+        )
+        return composeRule.runOnIdle {
+            shadowOf(composeRule.activity.packageManager).setSystemFeature(
+                PackageManager.FEATURE_TOUCHSCREEN,
+                touchscreen,
+            )
+            ExoPlayer.Builder(composeRule.activity).build().apply {
+                setMediaItems(
+                    titles.map { title ->
+                        MediaItem.Builder()
+                            .setUri("file:///$title.mp4")
+                            .setMediaId(title)
+                            .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
+                            .build()
+                    },
+                )
+            }
+        }
+    }
+
+    private fun showQueue(player: Player) {
+        composeRule.setContent {
+            NextPlayerTheme {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    PlaylistView(
+                        show = true,
+                        player = player,
+                        renamedVideoTitles = emptyMap(),
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+    }
+
+    private fun center(title: String) =
+        composeRule.onNodeWithText(title).fetchSemanticsNode().boundsInRoot.center
+
+    private fun swipeRow(title: String, start: Float, end: Float) {
+        val y = center(title).y
+        composeRule.onRoot().performTouchInput {
+            swipe(
+                start = Offset(
+                    width * start,
+                    y,
+                ),
+                end = Offset(
+                    width * end,
+                    y,
+                ),
+                durationMillis = 460,
+            )
         }
     }
 }

@@ -30,6 +30,14 @@ class PlaylistState(private val player: Player?) {
     private var canGetMetadata: Boolean = false
     private var preview by mutableStateOf<QueueMove?>(null)
 
+    internal var removedQueueItem by mutableStateOf<RemovedQueueItem?>(null)
+        private set
+
+    val isReordering: Boolean get() = preview != null
+
+    var canEditQueue by mutableStateOf(false)
+        private set
+
     private var timeline: Timeline by mutableStateOf(Timeline.EMPTY)
         private set
 
@@ -60,6 +68,8 @@ class PlaylistState(private val player: Player?) {
     ) { player ->
         canGetTimeline = player.isCommandAvailable(Player.COMMAND_GET_TIMELINE)
         canGetMetadata = player.isCommandAvailable(Player.COMMAND_GET_METADATA)
+        canEditQueue =
+            canGetTimeline && player.isCommandAvailable(Player.COMMAND_CHANGE_MEDIA_ITEMS)
 
         playlistMetadata = if (canGetMetadata) player.playlistMetadata else MediaMetadata.EMPTY
         timeline = if (canGetTimeline) player.currentTimeline else Timeline.EMPTY
@@ -121,6 +131,70 @@ class PlaylistState(private val player: Player?) {
         player?.removeMediaItem(index)
     }
 
+    fun swipeRemoveItem(key: Any): Boolean {
+        val player = player ?: return false
+        if (isReordering || !canEditQueue) return false
+        val current = player.currentTimeline
+        val index = current.indexOfQueueKey(key)
+        if (index <= player.currentMediaItemIndex || index <= 0 ||
+            current.windowCount <= 1
+        ) {
+            return false
+        }
+
+        val window = Timeline.Window()
+        val item = current.getWindow(
+            index,
+            window,
+        ).mediaItem
+        val previousKey = current.getWindow(
+            index - 1,
+            window,
+        ).mediaItem.playlistQueueKey
+        val nextKey = if (index + 1 < current.windowCount) {
+            current.getWindow(
+                index + 1,
+                window,
+            ).mediaItem.playlistQueueKey
+        } else {
+            null
+        }
+        player.removeMediaItem(index)
+        removedQueueItem = RemovedQueueItem(
+            item,
+            previousKey,
+            nextKey,
+        )
+        return true
+    }
+
+    fun undoQueueRemoval() {
+        val item = removedQueueItem ?: return
+        val player = player ?: return
+        if (isReordering || !canEditQueue) return
+        removedQueueItem = null
+
+        val current = player.currentTimeline
+        val nextIndex = current.indexOfQueueKey(item.nextKey)
+        val previousIndex = current.indexOfQueueKey(item.previousKey)
+        if (current.indexOfQueueKey(item.mediaItem.playlistQueueKey) >= 0) return
+        if (nextIndex >= 0) {
+            player.addMediaItem(
+                nextIndex,
+                item.mediaItem,
+            )
+        } else if (previousIndex >= 0) {
+            player.addMediaItem(
+                previousIndex + 1,
+                item.mediaItem,
+            )
+        }
+    }
+
+    internal fun expireQueueRemoval(item: RemovedQueueItem) {
+        if (removedQueueItem === item) removedQueueItem = null
+    }
+
     fun seekToItem(index: Int) {
         if (preview != null || index !in 0 until timeline.windowCount) return
         if (player?.currentMediaItemIndex == index) return
@@ -136,6 +210,22 @@ class PlaylistState(private val player: Player?) {
             Timeline.Window(),
         ).mediaItem
     }
+}
+
+internal class RemovedQueueItem(val mediaItem: MediaItem, val previousKey: Any, val nextKey: Any?)
+
+@UnstableApi
+private fun Timeline.indexOfQueueKey(key: Any?): Int {
+    if (key == null) return -1
+    val window = Timeline.Window()
+    return (0 until windowCount).firstOrNull {
+        getWindow(
+            it,
+            window,
+        ).mediaItem.playlistQueueKey ==
+            key
+    }
+        ?: -1
 }
 
 @UnstableApi
