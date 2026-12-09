@@ -199,8 +199,8 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
         ),
         interactionSource = interactionSource,
         colors = ListItemDefaults.segmentedColors(
-            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ),
         shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.small),
         isFirstItem = isFirstItem,
