@@ -184,10 +184,13 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
                 dragGestureDetector = DragGestureDetector.LongPress,
             ),
         selected = isCurrentItem,
-        contentPadding = PaddingValues(8.dp),
+        contentPadding = PaddingValues(
+            top = 8.dp,
+            end = 8.dp,
+            bottom = 8.dp,
+        ),
         interactionSource = interactionSource,
         colors = ListItemDefaults.segmentedColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
             selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ),
