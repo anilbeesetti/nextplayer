@@ -165,7 +165,7 @@ class PlaylistState(private val player: Player?) {
             item,
             previousKey,
             nextKey,
-            deadline = SystemClock.elapsedRealtime() + QueueRemovalUndoDurationMillis,
+            deadline = SystemClock.elapsedRealtime() + 4_000,
         )
         return true
     }
@@ -213,8 +213,6 @@ class PlaylistState(private val player: Player?) {
         ).mediaItem
     }
 }
-
-internal const val QueueRemovalUndoDurationMillis = 4_000L
 
 internal class RemovedQueueItem(
     val mediaItem: MediaItem,
