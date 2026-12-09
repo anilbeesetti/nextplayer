@@ -77,7 +77,7 @@ internal fun ResumePlaybackPrompt(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .padding(vertical = 10.dp)
+                .padding(vertical = 12.dp)
                 .clip(pillShape)
                 .drawBehind {
                     drawRect(color = pillColor)

@@ -15,6 +15,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -23,7 +24,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -73,6 +74,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.titleOrDefault
 private const val MILLISECONDS_PER_SECOND = 1_000L
 
 @OptIn(UnstableApi::class)
+@kotlin.OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ControlsBottomView(
     modifier: Modifier = Modifier,
@@ -96,7 +98,7 @@ fun ControlsBottomView(
     resumePrompt: @Composable (() -> Unit)? = null,
     controlsVisible: Boolean = true,
 ) {
-    val systemBarsPadding = WindowInsets.systemBars.union(
+    val systemBarsPadding = WindowInsets.systemBarsIgnoringVisibility.union(
         WindowInsets.displayCutout,
     ).asPaddingValues()
     val context = LocalContext.current
@@ -113,7 +115,6 @@ fun ControlsBottomView(
                     bottom =
                         16.dp.takeIf { systemBarsPadding.calculateBottomPadding() == 0.dp } ?: 0.dp,
                 ),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(
                 modifier = Modifier
@@ -257,7 +258,10 @@ fun ControlsBottomView(
                 visible = controlsVisible,
                 movePrompt = resumePrompt != null,
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(
+                    modifier = Modifier.padding(top = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     PlayerSeekbar(
                         position = progressState.currentPositionMs.toFloat(),
                         duration = progressState.durationMs.toFloat(),
