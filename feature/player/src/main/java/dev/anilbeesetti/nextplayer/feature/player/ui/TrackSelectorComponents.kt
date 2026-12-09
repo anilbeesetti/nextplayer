@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.feature.player.ui
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +65,7 @@ internal fun AddLocalTrackButton(descriptionRes: Int, onClick: () -> Unit) {
         label = stringResource(R.string.add),
         icon = NextIcons.Add,
         onClick = onClick,
+        shape = CircleShape,
         modifier = Modifier.semantics { contentDescription = description },
     )
 }
