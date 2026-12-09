@@ -104,6 +104,7 @@ fun ControlsBottomView(
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
     val timeButtonFocusRequester = remember { FocusRequester() }
+    val promptGap = if (resumePrompt != null) 6.dp else 0.dp
     BoxWithConstraints(modifier = modifier) {
         val useCompactControls = maxWidth < 600.dp && !isTv
         Column(
@@ -143,6 +144,7 @@ fun ControlsBottomView(
                         movePrompt = resumePrompt != null,
                     ) {
                         Row(
+                            modifier = Modifier.padding(top = promptGap),
                             verticalAlignment = Alignment.Bottom,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {

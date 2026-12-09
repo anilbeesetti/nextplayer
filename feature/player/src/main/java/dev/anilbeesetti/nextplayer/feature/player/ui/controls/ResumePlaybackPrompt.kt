@@ -108,11 +108,7 @@ internal fun ResumePlaybackPrompt(
                 },
         )
         Row(
-            modifier = Modifier.padding(
-                start = 16.dp,
-                top = 4.dp,
-                bottom = 4.dp,
-            ),
+            modifier = Modifier.padding(start = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
