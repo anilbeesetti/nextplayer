@@ -44,7 +44,7 @@ fun BoxScope.DecoderSelectorView(
         Column(
             modifier = Modifier
                 .verticalScroll(state = rememberScrollState())
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 16.dp)
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
