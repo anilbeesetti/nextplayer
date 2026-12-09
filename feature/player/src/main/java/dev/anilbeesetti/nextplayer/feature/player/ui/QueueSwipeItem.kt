@@ -25,7 +25,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -38,6 +37,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.view.HapticFeedbackConstantsCompat
@@ -51,6 +51,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun QueueSwipeItem(
     enabled: Boolean,
+    leadingInset: Dp,
     removeLabel: String,
     onRemove: () -> Boolean,
     content: @Composable (Modifier, Boolean) -> Unit,
@@ -72,6 +73,7 @@ internal fun QueueSwipeItem(
     val density = LocalDensity.current
     val resistance = with(density) { 100.dp.toPx() }
     val fullIconReveal = with(density) { 56.dp.toPx() }
+    val exitInset = with(density) { leadingInset.roundToPx().toFloat() }
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) -1f else 1f
 
     LaunchedEffect(
@@ -94,6 +96,7 @@ internal fun QueueSwipeItem(
         Modifier.pointerInput(
             swipe,
             resistance,
+            exitInset,
             direction,
         ) {
             detectHorizontalDragGestures(
@@ -103,10 +106,16 @@ internal fun QueueSwipeItem(
                     swipe.drag(
                         delta = delta * direction,
                         width = size.width.toFloat(),
+                        exitInset = exitInset,
                         resistance = resistance,
                     )
                 },
-                onDragEnd = { swipe.finish(size.width.toFloat()) { remove() } },
+                onDragEnd = {
+                    swipe.finish(
+                        size.width.toFloat(),
+                        exitInset,
+                    ) { remove() }
+                },
                 onDragCancel = swipe::settle,
             )
         }
@@ -114,7 +123,7 @@ internal fun QueueSwipeItem(
         Modifier
     }
     val canPlay by remember(swipe) { derivedStateOf { swipe.offset == 0f && !swipe.isDismissing } }
-    Box(modifier = Modifier.clipToBounds().then(gesture)) {
+    Box(modifier = gesture) {
         if (enabled) {
             val colors = MaterialTheme.colorScheme
             val background by animateColorAsState(
@@ -211,11 +220,11 @@ private class QueueSwipeMotion(
         snapProgress = 0f
     }
 
-    fun drag(delta: Float, width: Float, resistance: Float) {
+    fun drag(delta: Float, width: Float, exitInset: Float, resistance: Float) {
         if (isDismissing) return
         distance = (distance + delta).coerceIn(
             0f,
-            width,
+            width + exitInset,
         )
         if (phase == SwipePhase.Resisted && distance >= resistance) {
             phase = SwipePhase.Snapping
@@ -267,7 +276,7 @@ private class QueueSwipeMotion(
         }
     }
 
-    fun finish(width: Float, remove: () -> Boolean) {
+    fun finish(width: Float, exitInset: Float, remove: () -> Boolean) {
         if (isDismissing) return
         if (width <= 0f || distance <= width * 0.4f) {
             settle()
@@ -278,7 +287,7 @@ private class QueueSwipeMotion(
         motion?.cancel()
         motion = scope.launch {
             AnimationState(offset).animateTo(
-                width,
+                width + exitInset,
                 tween(
                     180,
                     easing = FastOutSlowInEasing,

@@ -46,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -83,6 +84,8 @@ import sh.calvin.reorderable.DragGestureDetector
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+
+private val QueueRowHorizontalInset = 16.dp
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -151,11 +154,11 @@ fun BoxScope.PlaylistView(
                     maxWidth * 0.25f,
                 )
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().clipToBounds(),
                     state = lazyListState,
                     contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
+                        start = QueueRowHorizontalInset,
+                        end = QueueRowHorizontalInset,
                         bottom = 16.dp,
                     ),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -245,6 +248,7 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
     val hapticFeedback = LocalHapticFeedback.current
     QueueSwipeItem(
         enabled = allowSwipe,
+        leadingInset = QueueRowHorizontalInset,
         removeLabel = stringResource(R.string.remove),
         onRemove = onSwipeRemove,
     ) { rowModifier, canPlay ->

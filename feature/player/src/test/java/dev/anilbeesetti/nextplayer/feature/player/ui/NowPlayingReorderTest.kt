@@ -201,7 +201,14 @@ class NowPlayingReorderTest {
             )
             root.performTouchInput { moveTo(start.copy(x = start.x - 3.5f * step)) }
             composeRule.mainClock.advanceTimeBy(700)
-            val firstRight = row.fetchSemanticsNode().boundsInRoot.right
+            val swipedBounds = row.fetchSemanticsNode().boundsInRoot
+            assertEquals(
+                "The row should draw through its inset to the queue edge",
+                root.fetchSemanticsNode().boundsInRoot.left,
+                swipedBounds.left,
+                1f,
+            )
+            val firstRight = swipedBounds.right
             root.performTouchInput { moveTo(start.copy(x = start.x - 4.5f * step)) }
             composeRule.mainClock.advanceTimeByFrame()
             assertEquals(
