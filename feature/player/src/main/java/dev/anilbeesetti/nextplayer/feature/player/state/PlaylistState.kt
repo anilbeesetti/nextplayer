@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player.state
 
+import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -164,6 +165,7 @@ class PlaylistState(private val player: Player?) {
             item,
             previousKey,
             nextKey,
+            deadline = SystemClock.elapsedRealtime() + QueueRemovalUndoDurationMillis,
         )
         return true
     }
@@ -212,7 +214,14 @@ class PlaylistState(private val player: Player?) {
     }
 }
 
-internal class RemovedQueueItem(val mediaItem: MediaItem, val previousKey: Any, val nextKey: Any?)
+internal const val QueueRemovalUndoDurationMillis = 4_000L
+
+internal class RemovedQueueItem(
+    val mediaItem: MediaItem,
+    val previousKey: Any,
+    val nextKey: Any?,
+    val deadline: Long,
+)
 
 @UnstableApi
 private fun Timeline.indexOfQueueKey(key: Any?): Int {

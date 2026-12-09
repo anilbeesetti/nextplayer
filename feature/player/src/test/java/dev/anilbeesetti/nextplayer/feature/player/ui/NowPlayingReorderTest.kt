@@ -9,6 +9,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -138,11 +141,13 @@ class NowPlayingReorderTest {
                 )
             }
 
+            composeRule.mainClock.autoAdvance = false
             swipeRow(
                 "Second",
                 0.85f,
                 0.1f,
             )
+            composeRule.mainClock.advanceTimeBy(700)
             composeRule.waitUntil { composeRule.runOnIdle { player.mediaItemCount == 2 } }
             composeRule.onNodeWithText(composeRule.activity.getString(R.string.undo)).performClick()
             composeRule.runOnIdle {
@@ -156,6 +161,41 @@ class NowPlayingReorderTest {
                 )
             }
         } finally {
+            composeRule.mainClock.autoAdvance = true
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
+    fun closingQueueUndoKeepsTheItemRemoved() {
+        val player = createQueue(touchscreen = true)
+        try {
+            showQueue(player)
+            composeRule.mainClock.autoAdvance = false
+            swipeRow(
+                "Second",
+                0.85f,
+                0.1f,
+            )
+            composeRule.mainClock.advanceTimeBy(700)
+            composeRule.waitUntil { composeRule.runOnIdle { player.mediaItemCount == 2 } }
+            val dismiss = composeRule.activity.getString(R.string.dismiss_queue_undo)
+            composeRule.onNode(
+                hasContentDescription(dismiss) and
+                    hasAnyAncestor(hasTestTag("queue_removal_undo")),
+            ).performClick()
+            composeRule.mainClock.advanceTimeBy(500)
+            composeRule.onNodeWithText(
+                composeRule.activity.getString(R.string.undo),
+            ).assertDoesNotExist()
+            composeRule.runOnIdle {
+                assertEquals(
+                    2,
+                    player.mediaItemCount,
+                )
+            }
+        } finally {
+            composeRule.mainClock.autoAdvance = true
             composeRule.runOnIdle { player.release() }
         }
     }

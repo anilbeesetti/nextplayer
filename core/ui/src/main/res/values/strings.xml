@@ -433,6 +433,7 @@
     <string name="search_results">Search results</string>
     <string name="now_playing">Now playing</string>
     <string name="removed_from_playback_queue">%1$s removed</string>
+    <string name="dismiss_queue_undo">Dismiss Undo</string>
     <string name="undo">Undo</string>
     <string name="no_videos_in_queue">No videos in queue</string>
     <string name="reorder">Reorder</string>
