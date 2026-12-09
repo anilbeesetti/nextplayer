@@ -255,6 +255,7 @@ private fun NumberChooserInput(
             8.dp,
             Alignment.End,
         ),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
