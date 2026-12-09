@@ -1,0 +1,68 @@
+package dev.anilbeesetti.nextplayer.feature.player.buttons
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
+import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
+import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun PlaybackSkipButton(
+    modifier: Modifier,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val buttonModifier = modifier.size(48.dp)
+    if (LocalUseMaterialYouControls.current) {
+        val interactionSource = remember { MutableInteractionSource() }
+        val colors = MaterialTheme.colorScheme
+        FilledIconButton(
+            modifier = buttonModifier
+                .playbackButtonBounce(interactionSource)
+                .tvFocusRing(),
+            onClick = onClick,
+            enabled = enabled,
+            shapes = IconButtonDefaults.shapes(),
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = colors.secondaryFixedDim,
+                contentColor = colors.onSecondaryFixed,
+            ),
+            interactionSource = interactionSource,
+            content = content,
+        )
+    } else {
+        PlayerButton(
+            modifier = buttonModifier,
+            onClick = onClick,
+            enabled = enabled,
+        ) { content() }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun Modifier.playbackButtonBounce(interactionSource: MutableInteractionSource): Modifier {
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.9f else 1f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "Playback button scale",
+    )
+    return graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
+}

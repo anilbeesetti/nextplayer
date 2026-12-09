@@ -20,8 +20,8 @@ internal fun NextButton(modifier: Modifier = Modifier, player: Player?) {
     val state = rememberNextButtonState(player = player)
     val controlsVisibilityState = LocalControlsVisibilityState.current
 
-    PlayerButton(
-        modifier = modifier.size(48.dp),
+    PlaybackSkipButton(
+        modifier = modifier,
         enabled = state.isEnabled,
         onClick = {
             state.onClick()

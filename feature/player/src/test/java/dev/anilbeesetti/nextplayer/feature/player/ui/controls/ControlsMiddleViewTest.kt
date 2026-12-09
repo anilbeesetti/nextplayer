@@ -5,16 +5,21 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.media3.common.Player
@@ -23,6 +28,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -70,13 +76,20 @@ class ControlsMiddleViewTest {
     }
 
     @Test
-    fun activationKeysInvokeOnlyTheFocusedButton() {
+    fun activationKeysInvokeOnlyTheFocusedButton() = assertActivationKeys(useMaterialYou = false)
+
+    @Test
+    fun materialYouActivationKeysInvokeOnlyTheFocusedButton() =
+        assertActivationKeys(useMaterialYou = true)
+
+    private fun assertActivationKeys(useMaterialYou: Boolean) {
         val groupFocusRequester = FocusRequester()
         val player = composeRule.runOnIdle { TestPlayer() }
         try {
             showControls(
                 player = player,
                 groupFocusRequester = groupFocusRequester,
+                useMaterialYou = useMaterialYou,
             )
             val playPause = composeRule.onNodeWithContentDescription(
                 composeRule.activity.getString(R.string.play_pause),
@@ -124,14 +137,66 @@ class ControlsMiddleViewTest {
         }
     }
 
-    private fun showControls(player: Player, groupFocusRequester: FocusRequester) {
+    @Test
+    fun materialYouButtonsSkipAndReflectPlaybackState() {
+        val player = composeRule.runOnIdle { TestPlayer() }
+        try {
+            composeRule.setContent {
+                NextPlayerTheme {
+                    CompositionLocalProvider(LocalUseMaterialYouControls provides true) {
+                        ControlsMiddleView(player = player)
+                    }
+                }
+            }
+            val playPause = composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.play_pause),
+            )
+            val next = composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.player_controls_next),
+            )
+            val previous = composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.player_controls_previous),
+            )
+
+            playPause.assertIsOff().performTouchInput { click() }
+            playPause.assertIsOn()
+            next.performTouchInput { click() }
+            composeRule.runOnIdle {
+                assertEquals(
+                    2,
+                    player.currentMediaItemIndex,
+                )
+            }
+            previous.performTouchInput { click() }
+            composeRule.runOnIdle {
+                assertEquals(
+                    1,
+                    player.currentMediaItemIndex,
+                )
+            }
+            playPause.performTouchInput { click() }
+            playPause.assertIsOff()
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    private fun showControls(
+        player: Player,
+        groupFocusRequester: FocusRequester,
+        useMaterialYou: Boolean = false,
+    ) {
         composeRule.setContent {
             NextPlayerTheme {
                 Column {
-                    ControlsMiddleView(
-                        modifier = Modifier.focusRequester(focusRequester = groupFocusRequester),
-                        player = player,
-                    )
+                    CompositionLocalProvider(LocalUseMaterialYouControls provides useMaterialYou) {
+                        ControlsMiddleView(
+                            modifier = Modifier.focusRequester(
+                                focusRequester = groupFocusRequester,
+                            ),
+                            player = player,
+                        )
+                    }
                     Button(
                         modifier = Modifier.testTag(tag = "other-control"),
                         onClick = {},
