@@ -161,6 +161,47 @@ class NowPlayingReorderTest {
     }
 
     @Test
+    fun swipeTracksTheFingerAndReturnsAfterCancellation() {
+        val player = createQueue(touchscreen = true)
+        try {
+            showQueue(player)
+            val row = composeRule.onNodeWithText("Second")
+            val initialBounds = row.fetchSemanticsNode().boundsInRoot
+            val root = composeRule.onRoot()
+            composeRule.mainClock.autoAdvance = false
+            val step = initialBounds.width * 0.1f
+            val start = Offset(
+                initialBounds.right - step,
+                initialBounds.center.y,
+            )
+            root.performTouchInput {
+                down(start)
+                moveTo(start.copy(x = start.x - 3f * step))
+            }
+            composeRule.mainClock.advanceTimeByFrame()
+            val firstRight = row.fetchSemanticsNode().boundsInRoot.right
+            root.performTouchInput { moveTo(start.copy(x = start.x - 4f * step)) }
+            composeRule.mainClock.advanceTimeByFrame()
+            assertEquals(
+                "The row should follow the next drag event within one frame",
+                firstRight - step,
+                row.fetchSemanticsNode().boundsInRoot.right,
+                1f,
+            )
+            root.performTouchInput { cancel() }
+            composeRule.mainClock.advanceTimeBy(800)
+            assertEquals(
+                initialBounds.right,
+                row.fetchSemanticsNode().boundsInRoot.right,
+                1f,
+            )
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
     fun queueWithoutTouchscreenShowsRemoveButton() {
         val player = createQueue(touchscreen = false)
         try {
