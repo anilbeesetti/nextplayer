@@ -70,7 +70,7 @@ internal fun QueueSwipeItem(
     }
     val remove by rememberUpdatedState(onRemove)
     val density = LocalDensity.current
-    val resistance = with(density) { 60.dp.toPx() }
+    val resistance = with(density) { 100.dp.toPx() }
     val fullIconReveal = with(density) { 56.dp.toPx() }
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Ltr) -1f else 1f
 
@@ -181,6 +181,10 @@ internal fun QueueSwipeItem(
     }
 }
 
+private const val ResistedTravelRatio = 0.3f
+
+private enum class SwipePhase { Resisted, Snapping, Free }
+
 private class QueueSwipeMotion(
     private val scope: CoroutineScope,
     private val feedback: (Int) -> Unit,
@@ -193,26 +197,49 @@ private class QueueSwipeMotion(
         private set
 
     private var distance = 0f
+    private var phase = SwipePhase.Resisted
+    private var snapProgress = 0f
     private var motion: Job? = null
 
     fun start(resistance: Float) {
         if (isDismissing) return
         motion?.cancel()
-        // Recover the finger distance when a new swipe catches a row that is springing back.
-        distance = when {
-            offset <= resistance / 3f -> offset * 3f
-            offset < resistance * 1.5f -> (offset + resistance * 2f) * 3f / 7f
-            else -> offset
-        }
+        // Keep the row under the finger when a new swipe catches the return animation.
+        val stillResisted = offset < resistance * ResistedTravelRatio
+        phase = if (stillResisted) SwipePhase.Resisted else SwipePhase.Free
+        distance = if (stillResisted) offset / ResistedTravelRatio else offset
+        snapProgress = 0f
     }
 
     fun drag(delta: Float, width: Float, resistance: Float) {
         if (isDismissing) return
-        val previousDistance = distance
         distance = (distance + delta).coerceIn(
             0f,
             width,
         )
+        if (phase == SwipePhase.Resisted && distance >= resistance) {
+            phase = SwipePhase.Snapping
+            feedback(HapticFeedbackConstantsCompat.LONG_PRESS)
+            // Animate the release of resistance once while continuing to track new drag events.
+            motion = scope.launch {
+                AnimationState(0f).animateTo(
+                    1f,
+                    spring(
+                        dampingRatio = 0.8f,
+                        stiffness = Spring.StiffnessLow,
+                    ),
+                ) {
+                    snapProgress = value.coerceIn(
+                        0f,
+                        1f,
+                    )
+                    updateDragOffset(resistance)
+                }
+                phase = SwipePhase.Free
+                updateDragOffset(resistance)
+            }
+        }
+
         val atThreshold = distance > width * 0.4f
         if (atThreshold != inDismissZone) {
             inDismissZone = atThreshold
@@ -225,14 +252,18 @@ private class QueueSwipeMotion(
             )
         }
 
-        if (!atThreshold && previousDistance < resistance && distance >= resistance) {
-            feedback(HapticFeedbackConstantsCompat.GESTURE_THRESHOLD_ACTIVATE)
-        }
-        // Ease out of the resisted range without a jump or an animation chasing the finger.
-        offset = when {
-            distance <= resistance -> distance / 3f
-            distance < resistance * 1.5f -> distance * 7f / 3f - resistance * 2f
-            else -> distance
+        updateDragOffset(resistance)
+    }
+
+    private fun updateDragOffset(resistance: Float) {
+        val resistedOffset = minOf(
+            distance,
+            resistance,
+        ) * ResistedTravelRatio
+        offset = when (phase) {
+            SwipePhase.Resisted -> resistedOffset
+            SwipePhase.Snapping -> resistedOffset + (distance - resistedOffset) * snapProgress
+            SwipePhase.Free -> distance
         }
     }
 
@@ -269,6 +300,8 @@ private class QueueSwipeMotion(
         motion?.cancel()
         isDismissing = false
         distance = 0f
+        phase = SwipePhase.Resisted
+        snapProgress = 0f
         inDismissZone = false
         offset = 0f
     }

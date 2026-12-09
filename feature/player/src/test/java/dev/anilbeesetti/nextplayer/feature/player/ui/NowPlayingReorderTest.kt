@@ -176,11 +176,22 @@ class NowPlayingReorderTest {
             )
             root.performTouchInput {
                 down(start)
-                moveTo(start.copy(x = start.x - 3f * step))
+                moveTo(start.copy(x = start.x - 1.5f * step))
             }
             composeRule.mainClock.advanceTimeByFrame()
+            val resistedRight = row.fetchSemanticsNode().boundsInRoot.right
+            root.performTouchInput { moveTo(start.copy(x = start.x - 2f * step)) }
+            composeRule.mainClock.advanceTimeByFrame()
+            assertEquals(
+                "The initial swipe should travel 30% of the finger movement",
+                resistedRight - 0.15f * step,
+                row.fetchSemanticsNode().boundsInRoot.right,
+                1f,
+            )
+            root.performTouchInput { moveTo(start.copy(x = start.x - 3.5f * step)) }
+            composeRule.mainClock.advanceTimeBy(700)
             val firstRight = row.fetchSemanticsNode().boundsInRoot.right
-            root.performTouchInput { moveTo(start.copy(x = start.x - 4f * step)) }
+            root.performTouchInput { moveTo(start.copy(x = start.x - 4.5f * step)) }
             composeRule.mainClock.advanceTimeByFrame()
             assertEquals(
                 "The row should follow the next drag event within one frame",
