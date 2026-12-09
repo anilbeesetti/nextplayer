@@ -11,6 +11,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -34,6 +35,7 @@ import dev.anilbeesetti.nextplayer.feature.player.state.rememberControlsVisibili
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberCuesState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberDisplayHdrTypes
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberErrorState
+import dev.anilbeesetti.nextplayer.feature.player.state.rememberMetadataState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberPictureInPictureState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberSeekGestureState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberSubtitlePositionState
@@ -41,6 +43,7 @@ import dev.anilbeesetti.nextplayer.feature.player.state.rememberTapGestureState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVideoZoomAndContentScaleState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVolumeAndBrightnessGestureState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVolumeState
+import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerErrorDialogs
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerGestures
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerVerticalGestureIndicators
@@ -84,6 +87,9 @@ internal fun MediaPlayerContent(
     } else {
         null
     }
+    // Stopping the activity releases the controller and removes its controls from composition.
+    var overlayView by rememberSaveable { mutableStateOf<OverlayView?>(null) }
+    var chaptersMediaId by rememberSaveable { mutableStateOf<String?>(null) }
     if (player == null) {
         Box(Modifier.fillMaxSize().background(Color.Black))
         return
@@ -99,9 +105,18 @@ internal fun MediaPlayerContent(
         displayHdrTypes = displayHdrTypes,
     )
 
+    val metadataState = rememberMetadataState(player = player)
+    LaunchedEffect(metadataState.mediaId) {
+        if (overlayView == OverlayView.CHAPTERS &&
+            chaptersMediaId != player.currentMediaItem?.mediaId
+        ) {
+            overlayView = null
+        }
+    }
     val controlsVisibilityState = rememberControlsVisibilityState(
         player = player,
         hideAfter = playerPreferences.controllerAutoHideTimeout.seconds,
+        initiallyVisible = overlayView == null,
     )
     val tapGestureState = rememberTapGestureState(
         player = player,
@@ -228,6 +243,14 @@ internal fun MediaPlayerContent(
         }
         MediaPlayerControls(
             player = player,
+            mediaTitle = metadataState.title.orEmpty(),
+            overlayView = overlayView,
+            onOverlayViewChange = { overlay ->
+                overlayView = overlay
+                chaptersMediaId = player.currentMediaItem?.mediaId.takeIf {
+                    overlay == OverlayView.CHAPTERS
+                }
+            },
             state = state,
             onAction = onAction,
             controlsVisibilityState = controlsVisibilityState,

@@ -38,7 +38,6 @@ import dev.anilbeesetti.nextplayer.feature.player.state.TapGestureState
 import dev.anilbeesetti.nextplayer.feature.player.state.VideoZoomAndContentScaleState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberMediaPresentationState
-import dev.anilbeesetti.nextplayer.feature.player.state.rememberMetadataState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlayerKeyInputState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVisiblePlaybackProgress
 import dev.anilbeesetti.nextplayer.feature.player.ui.DpadSeekIndicator
@@ -58,6 +57,9 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun MediaPlayerControls(
     player: Player,
+    mediaTitle: String,
+    overlayView: OverlayView?,
+    onOverlayViewChange: (OverlayView?) -> Unit,
     state: PlayerUiState,
     onAction: (PlayerAction) -> Unit,
     controlsVisibilityState: ControlsVisibilityState,
@@ -73,9 +75,7 @@ internal fun MediaPlayerControls(
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
 ) {
     val playerPreferences = state.playerPreferences
-    val metadataState = rememberMetadataState(player = player)
     val mediaPresentationState = rememberMediaPresentationState(player = player)
-    var overlayView by remember { mutableStateOf<OverlayView?>(value = null) }
     val progressState = rememberVisiblePlaybackProgress(
         player = player,
         visible =
@@ -92,21 +92,19 @@ internal fun MediaPlayerControls(
         seekIncrementMs = playerPreferences.seekIncrement.seconds.inWholeMilliseconds,
         dpadUpDown = dpadUpDown,
     )
-    LaunchedEffect(metadataState.mediaId) {
-        if (overlayView == OverlayView.CHAPTERS) overlayView = null
-    }
-
     LaunchedEffect(isInPictureInPicture) {
-        if (isInPictureInPicture && overlayView == OverlayView.PLAYBACK_STATS) overlayView = null
+        if (isInPictureInPicture && overlayView == OverlayView.PLAYBACK_STATS) {
+            onOverlayViewChange(null)
+        }
     }
 
     fun showOverlay(overlay: OverlayView) {
         controlsVisibilityState.hideControls()
-        overlayView = overlay
+        onOverlayViewChange(overlay)
     }
 
     fun dismissOverlay() {
-        overlayView = null
+        onOverlayViewChange(null)
     }
 
     val context = LocalContext.current
@@ -210,7 +208,7 @@ internal fun MediaPlayerControls(
                 }
                 PlayerControls(
                     player = player,
-                    title = state.renamedVideoTitles[videoUri] ?: metadataState.title.orEmpty(),
+                    title = state.renamedVideoTitles[videoUri] ?: mediaTitle,
                     dynamicRangeLabelRes = dynamicRangeLabelRes,
                     playerPreferences = playerPreferences,
                     videoDecoderMode = state.decoderServiceState.videoMode,
@@ -264,7 +262,7 @@ internal fun MediaPlayerControls(
                 onChapterSelected = { chapter ->
                     if (player.isCurrentMediaItemSeekable) {
                         player.seekTo(chapter.startTimeMs)
-                        overlayView = null
+                        dismissOverlay()
                         controlsVisibilityState.showControls()
                     }
                 },

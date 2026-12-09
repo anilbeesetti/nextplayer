@@ -19,7 +19,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-fun rememberControlsVisibilityState(player: Player, hideAfter: Duration): ControlsVisibilityState {
+fun rememberControlsVisibilityState(
+    player: Player,
+    hideAfter: Duration,
+    initiallyVisible: Boolean,
+): ControlsVisibilityState {
     val activity = LocalActivity.current
     val coroutineScope = rememberCoroutineScope()
     val controlsVisibilityState = remember {
@@ -27,6 +31,7 @@ fun rememberControlsVisibilityState(player: Player, hideAfter: Duration): Contro
             player = player,
             hideAfter = hideAfter,
             scope = coroutineScope,
+            initiallyVisible = initiallyVisible,
         )
     }
     LaunchedEffect(key1 = player) { controlsVisibilityState.observe() }
@@ -52,10 +57,11 @@ class ControlsVisibilityState(
     private val player: Player,
     private val hideAfter: Duration,
     private val scope: CoroutineScope,
+    initiallyVisible: Boolean = true,
 ) {
     private var autoHideControlsJob: Job? = null
 
-    var controlsVisible: Boolean by mutableStateOf(value = true)
+    var controlsVisible: Boolean by mutableStateOf(value = initiallyVisible)
         private set
 
     var controlsLocked: Boolean by mutableStateOf(value = false)
