@@ -221,10 +221,7 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
                     R.string.unknown,
                 ),
                 maxLines = 2,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    lineBreak = LineBreak.Heading,
-                ),
+                style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
                 overflow = TextOverflow.Ellipsis,
             )
         },
