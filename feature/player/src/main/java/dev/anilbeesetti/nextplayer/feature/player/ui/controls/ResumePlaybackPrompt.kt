@@ -120,6 +120,7 @@ internal fun ResumePlaybackPrompt(
                         1f,
                         fill = false,
                     )
+                    .padding(vertical = 2.dp)
                     .semantics { liveRegion = LiveRegionMode.Polite },
             )
             TextButton(
