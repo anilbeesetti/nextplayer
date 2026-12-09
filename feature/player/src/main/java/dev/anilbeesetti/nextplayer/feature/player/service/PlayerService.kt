@@ -85,6 +85,7 @@ import dev.anilbeesetti.nextplayer.feature.player.extensions.videoZoom
 import dev.anilbeesetti.nextplayer.feature.player.extensions.withExternalAudio
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderTrackType
+import dev.anilbeesetti.nextplayer.feature.player.model.RESUME_PROMPT_DURATION_MS
 import dev.anilbeesetti.nextplayer.feature.player.model.VideoDynamicRange
 import dev.anilbeesetti.nextplayer.feature.player.model.playerMode
 import dev.anilbeesetti.nextplayer.feature.player.model.videoDynamicRange
@@ -1421,14 +1422,19 @@ class PlayerService : MediaSessionService() {
         val session = mediaSession ?: return
         if (!player.isCurrentMediaItemSeekable || id != playbackRequestGeneration) return
 
+        val expiresAtMs = SystemClock.elapsedRealtime() + RESUME_PROMPT_DURATION_MS
         session.sessionExtras = Bundle(session.sessionExtras).apply {
+            putLong(
+                CustomCommands.RESUME_PROMPT_EXPIRY_KEY,
+                expiresAtMs,
+            )
             putLong(
                 CustomCommands.RESUME_PROMPT_ID_KEY,
                 id,
             )
         }
         resumePromptExpiry = serviceScope.launch {
-            delay(4_000L)
+            delay((expiresAtMs - SystemClock.elapsedRealtime()).coerceAtLeast(0L))
             clearResumePrompt()
         }
     }
@@ -1441,6 +1447,7 @@ class PlayerService : MediaSessionService() {
         if (session.sessionExtras.resumePromptId() != null) {
             session.sessionExtras = Bundle(session.sessionExtras).apply {
                 remove(CustomCommands.RESUME_PROMPT_ID_KEY)
+                remove(CustomCommands.RESUME_PROMPT_EXPIRY_KEY)
             }
         }
     }

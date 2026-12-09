@@ -7,6 +7,7 @@ import dev.anilbeesetti.nextplayer.core.domain.GetSortedPlaylistUseCase
 import dev.anilbeesetti.nextplayer.core.domain.GetSortedVideosUseCase
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderServiceState
+import dev.anilbeesetti.nextplayer.feature.player.model.ResumePrompt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -102,7 +103,14 @@ class PlayerViewModelTest {
 
     @Test
     fun `only the current resume prompt can restart playback`() {
-        viewModel.onAction(PlayerAction.UpdateResumePrompt(id = 2))
+        viewModel.onAction(
+            PlayerAction.UpdateResumePrompt(
+                prompt = ResumePrompt(
+                    id = 2,
+                    expiresAtMs = 4_000,
+                ),
+            ),
+        )
         viewModel.onAction(
             PlayerAction.ResolveResumePrompt(
                 id = 1,
@@ -122,7 +130,7 @@ class PlayerViewModelTest {
             resumePromptActions,
         )
 
-        viewModel.onAction(PlayerAction.UpdateResumePrompt(id = null))
+        viewModel.onAction(PlayerAction.UpdateResumePrompt(prompt = null))
         viewModel.onAction(
             PlayerAction.ResolveResumePrompt(
                 id = 2,

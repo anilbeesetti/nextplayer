@@ -13,6 +13,7 @@ import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderServiceState
+import dev.anilbeesetti.nextplayer.feature.player.model.ResumePrompt
 import dev.anilbeesetti.nextplayer.feature.player.state.SubtitleOptionsEvent
 import dev.anilbeesetti.nextplayer.feature.player.state.VideoZoomEvent
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -84,11 +85,11 @@ class PlayerViewModel(
             }
 
             is PlayerAction.UpdateResumePrompt -> stateInternal.update {
-                it.copy(resumePromptId = action.id)
+                it.copy(resumePrompt = action.prompt)
             }
 
             is PlayerAction.ResolveResumePrompt -> {
-                if (stateInternal.value.resumePromptId == action.id) {
+                if (stateInternal.value.resumePrompt?.id == action.id) {
                     output.resolveResumePrompt(
                         action.id,
                         action.startOver,
@@ -222,7 +223,7 @@ data class PlayerUiState(
     val playerPreferences: PlayerPreferences = PlayerPreferences(),
     val playWhenReady: Boolean = true,
     val decoderServiceState: DecoderServiceState = DecoderServiceState(),
-    val resumePromptId: Long? = null,
+    val resumePrompt: ResumePrompt? = null,
     // shortcut: titles update only in the player UI until the session supports metadata-only edits.
     val renamedVideoTitles: Map<Uri, String> = emptyMap(),
 )
@@ -238,7 +239,7 @@ sealed interface PlayerAction {
     data class SetHdrEnabled(val enabled: Boolean) : PlayerAction
     data object TryDecoderFallback : PlayerAction
     data class UpdateDecoderServiceState(val state: DecoderServiceState) : PlayerAction
-    data class UpdateResumePrompt(val id: Long?) : PlayerAction
+    data class UpdateResumePrompt(val prompt: ResumePrompt?) : PlayerAction
     data class ResolveResumePrompt(val id: Long, val startOver: Boolean) : PlayerAction
     data class UpdatePlayWhenReady(val playWhenReady: Boolean) : PlayerAction
     data class UpdatePlayerBrightness(val value: Float) : PlayerAction

@@ -10,6 +10,7 @@ import dev.anilbeesetti.nextplayer.feature.player.model.DecoderRecoveryState
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderRecoveryStatus
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderServiceState
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderTrackType
+import dev.anilbeesetti.nextplayer.feature.player.model.ResumePrompt
 import dev.anilbeesetti.nextplayer.feature.player.model.VideoDynamicRange
 import kotlinx.coroutines.guava.await
 
@@ -48,6 +49,7 @@ enum class CustomCommands(val customAction: String) {
         fun asSessionCommands(): List<SessionCommand> = entries.map { it.sessionCommand }
 
         internal const val RESUME_PROMPT_ID_KEY = "resume_prompt_id"
+        internal const val RESUME_PROMPT_EXPIRY_KEY = "resume_prompt_expiry"
         internal const val RESUME_START_OVER_KEY = "resume_start_over"
         const val BACKGROUND_MEDIA_ITEMS_KEY = "background_media_items"
         const val BACKGROUND_START_INDEX_KEY = "background_start_index"
@@ -336,3 +338,12 @@ internal fun MediaController.resolveResumePrompt(id: Long, startOver: Boolean) {
 
 internal fun Bundle.resumePromptId(): Long? =
     getLong(CustomCommands.RESUME_PROMPT_ID_KEY).takeIf { it > 0L }
+
+internal fun Bundle.resumePrompt(): ResumePrompt? {
+    val id = resumePromptId() ?: return null
+    val expiry = getLong(CustomCommands.RESUME_PROMPT_EXPIRY_KEY)
+    return ResumePrompt(
+        id = id,
+        expiresAtMs = expiry,
+    )
+}

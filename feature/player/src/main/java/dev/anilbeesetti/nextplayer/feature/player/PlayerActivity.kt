@@ -50,7 +50,7 @@ import dev.anilbeesetti.nextplayer.feature.player.service.addAudioTrack
 import dev.anilbeesetti.nextplayer.feature.player.service.addSubtitleTrack
 import dev.anilbeesetti.nextplayer.feature.player.service.decoderServiceState
 import dev.anilbeesetti.nextplayer.feature.player.service.resolveResumePrompt
-import dev.anilbeesetti.nextplayer.feature.player.service.resumePromptId
+import dev.anilbeesetti.nextplayer.feature.player.service.resumePrompt
 import dev.anilbeesetti.nextplayer.feature.player.service.retainPlaybackUriPermissions
 import dev.anilbeesetti.nextplayer.feature.player.service.setAudioDecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.service.setHdrEnabled
@@ -306,7 +306,7 @@ class PlayerActivity : ComponentActivity() {
 
     private fun updateSessionExtras(extras: Bundle) {
         viewModel.onAction(PlayerAction.UpdateDecoderServiceState(extras.decoderServiceState()))
-        viewModel.onAction(PlayerAction.UpdateResumePrompt(extras.resumePromptId()))
+        viewModel.onAction(PlayerAction.UpdateResumePrompt(extras.resumePrompt()))
     }
 
     private fun playerOutput() = PlayerViewModel.Output(

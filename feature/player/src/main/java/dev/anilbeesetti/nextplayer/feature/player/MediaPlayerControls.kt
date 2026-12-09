@@ -204,7 +204,7 @@ internal fun MediaPlayerControls(
                     },
                 )
             } else {
-                val promptId = state.resumePromptId.takeUnless { isInPictureInPicture }
+                val prompt = state.resumePrompt.takeUnless { isInPictureInPicture }
                 PlayerControls(
                     player = player,
                     title = state.renamedVideoTitles[videoUri] ?: metadataState.title.orEmpty(),
@@ -223,13 +223,14 @@ internal fun MediaPlayerControls(
                     onPlayInBackgroundClick = { onAction(PlayerAction.PlayInBackground) },
                     onToggleTimeDisplay = { onAction(PlayerAction.ToggleTimeDisplay) },
                     onPictureInPictureClick = onPictureInPictureClick,
-                    resumePrompt = promptId?.let { id ->
+                    resumePrompt = prompt?.let { activePrompt ->
                         {
                             ResumePlaybackPrompt(
+                                expiresAtMs = activePrompt.expiresAtMs,
                                 onStartOver = {
                                     onAction(
                                         PlayerAction.ResolveResumePrompt(
-                                            id,
+                                            activePrompt.id,
                                             startOver = true,
                                         ),
                                     )
@@ -237,7 +238,7 @@ internal fun MediaPlayerControls(
                                 onDismiss = {
                                     onAction(
                                         PlayerAction.ResolveResumePrompt(
-                                            id,
+                                            activePrompt.id,
                                             startOver = false,
                                         ),
                                     )

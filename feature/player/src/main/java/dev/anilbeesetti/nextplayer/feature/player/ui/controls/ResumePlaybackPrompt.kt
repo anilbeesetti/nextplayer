@@ -1,6 +1,9 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
-import androidx.compose.foundation.background
+import android.os.SystemClock
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -13,37 +16,89 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonBlackAlpha
+import dev.anilbeesetti.nextplayer.feature.player.model.RESUME_PROMPT_DURATION_MS
 
 @Composable
-internal fun ResumePlaybackPrompt(onStartOver: () -> Unit, onDismiss: () -> Unit) {
+internal fun ResumePlaybackPrompt(
+    expiresAtMs: Long,
+    onStartOver: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val remaining = remember(expiresAtMs) {
+        val fraction = (expiresAtMs - SystemClock.elapsedRealtime()).toFloat() /
+            RESUME_PROMPT_DURATION_MS
+        Animatable(
+            fraction.coerceIn(
+                0f,
+                1f,
+            ),
+        )
+    }
+    LaunchedEffect(remaining) {
+        val duration = (expiresAtMs - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+        remaining.animateTo(
+            targetValue = 0f,
+            animationSpec = tween(
+                durationMillis = duration.toInt(),
+                easing = LinearEasing,
+            ),
+        )
+    }
     val useMaterialYou = LocalUseMaterialYouControls.current
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     val contentColor = if (useMaterialYou) colors.onSurface else Color.White
     val pillColor = if (useMaterialYou) colors.surfaceContainerHigh else PlayerButtonBlackAlpha
+    val countdownColor = contentColor.copy(alpha = 0.16f)
+    val pillShape = if (useMaterialYou) MaterialTheme.shapes.large else CircleShape
     Box(modifier = Modifier.widthIn(max = 500.dp)) {
         // Inset the background so the pill is shorter while the actions retain their touch targets.
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .padding(vertical = 8.dp)
-                .background(
-                    color = pillColor,
-                    shape = if (useMaterialYou) MaterialTheme.shapes.large else CircleShape,
-                ),
+                .padding(vertical = 10.dp)
+                .clip(pillShape)
+                .drawBehind {
+                    drawRect(color = pillColor)
+                    val width = size.width * remaining.value
+                    drawRect(
+                        color = countdownColor,
+                        topLeft = Offset(
+                            x = if (layoutDirection ==
+                                LayoutDirection.Ltr
+                            ) {
+                                0f
+                            } else {
+                                size.width - width
+                            },
+                            y = 0f,
+                        ),
+                        size = Size(
+                            width,
+                            size.height,
+                        ),
+                    )
+                },
         )
         Row(
             modifier = Modifier.padding(start = 16.dp),
