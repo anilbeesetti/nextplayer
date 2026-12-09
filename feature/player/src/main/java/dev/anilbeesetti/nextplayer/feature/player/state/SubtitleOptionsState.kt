@@ -25,6 +25,9 @@ import io.github.anilbeesetti.nextlib.media3ext.renderer.subtitleSpeed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
+internal const val DEFAULT_SUBTITLE_DELAY_MILLISECONDS = 0L
+internal const val DEFAULT_SUBTITLE_SPEED = 1f
+
 @UnstableApi
 @Composable
 fun rememberSubtitleOptionsState(
@@ -50,10 +53,10 @@ class SubtitleOptionsState(
     val onEvent: (SubtitleOptionsEvent) -> Unit = {},
 ) {
 
-    var delayMilliseconds: Long by mutableLongStateOf(value = 0L)
+    var delayMilliseconds: Long by mutableLongStateOf(value = DEFAULT_SUBTITLE_DELAY_MILLISECONDS)
         private set
 
-    var speedMultiplier: Float by mutableFloatStateOf(value = 1f)
+    var speedMultiplier: Float by mutableFloatStateOf(value = DEFAULT_SUBTITLE_SPEED)
         private set
 
     fun setDelay(delayMillis: Long) {

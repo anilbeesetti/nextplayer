@@ -8,10 +8,12 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -30,7 +32,7 @@ import org.koin.core.context.GlobalContext
 @RunWith(AndroidJUnit4::class)
 class PlayerOverlayLifecycleTest {
     @Test
-    fun subtitleAndDecoderOverlaysStayOpenAfterStopAndResume() {
+    fun playerTrackAndDecoderOverlaysStayOpenAfterStopAndResume() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val preferences = GlobalContext.get().get<PreferencesRepository>()
@@ -60,56 +62,37 @@ class PlayerOverlayLifecycleTest {
             ).setData(Uri.fromFile(media))
             for ((button, title) in listOf(
                 CoreUiR.string.subtitle_track to CoreUiR.string.subtitle,
+                CoreUiR.string.audio_track to CoreUiR.string.audio,
                 CoreUiR.string.select_decoders to CoreUiR.string.select_decoders,
             )) {
                 ActivityScenario.launch<PlayerActivity>(intent).use { scenario ->
                     val action = context.getString(button)
                     val overlay = context.getString(title)
-                    var buttonCenter: Offset? = null
-                    scenario.await("Find $action") { activity ->
-                        val decor = activity.window.decorView
-                        if (!decor.hasWindowFocus() || decor.width <= decor.height) {
-                            return@await false
+                    scenario.openOverlay(
+                        action,
+                        overlay,
+                    )
+                    if (button == CoreUiR.string.subtitle_track) {
+                        scenario.await("Open local subtitle is available") {
+                            it.hasText(context.getString(CoreUiR.string.open_subtitle))
                         }
-                        val screen = IntArray(2).also(decor::getLocationOnScreen)
-                        val window = IntArray(2).also(decor::getLocationInWindow)
-                        buttonCenter = semantics(decor).firstOrNull {
-                            action in it.config.getOrNull(SemanticsProperties.ContentDescription)
-                                .orEmpty()
-                        }?.boundsInWindow?.takeUnless { it.isEmpty }?.center?.let {
-                            Offset(
-                                it.x + screen[0] - window[0],
-                                it.y + screen[1] - window[1],
-                            )
-                        }
-                        buttonCenter != null
-                    }
-                    val center = checkNotNull(buttonCenter)
-                    val downTime = SystemClock.uptimeMillis()
-                    for (actionType in listOf(
-                        MotionEvent.ACTION_DOWN,
-                        MotionEvent.ACTION_UP,
-                    )) {
-                        val event = MotionEvent.obtain(
-                            downTime,
-                            SystemClock.uptimeMillis(),
-                            actionType,
-                            center.x,
-                            center.y,
-                            0,
+                        scenario.verifySubtitleReset(
+                            delayReset = context.getString(CoreUiR.string.reset_subtitle_delay),
+                            speedReset = context.getString(CoreUiR.string.reset_subtitle_speed),
                         )
-                        instrumentation.sendPointerSync(event)
-                        event.recycle()
-                        if (actionType == MotionEvent.ACTION_DOWN) SystemClock.sleep(150)
                     }
-                    scenario.await("$overlay opens") { it.hasOverlay(overlay) }
+                    if (button == CoreUiR.string.audio_track) {
+                        scenario.await("Open local audio is available") {
+                            it.hasText(context.getString(CoreUiR.string.open_audio))
+                        }
+                    }
 
                     scenario.moveToState(Lifecycle.State.CREATED)
                     scenario.moveToState(Lifecycle.State.RESUMED)
 
-                    scenario.await("$overlay remains open after resume") { it.hasOverlay(overlay) }
+                    scenario.await("$overlay remains open after resume") { it.hasText(overlay) }
                     scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-                    scenario.await("$overlay dismisses on Back") { !it.hasOverlay(overlay) }
+                    scenario.await("$overlay dismisses on Back") { !it.hasText(overlay) }
                 }
             }
         } finally {
@@ -118,7 +101,99 @@ class PlayerOverlayLifecycleTest {
         }
     }
 
-    private fun PlayerActivity.hasOverlay(title: String): Boolean =
+    private fun ActivityScenario<PlayerActivity>.openOverlay(action: String, overlay: String) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        repeat(3) {
+            var open = false
+            onActivity { open = it.hasText(overlay) }
+            if (open) return
+            var buttonCenter: Offset? = null
+            await("Find $action") { activity ->
+                val decor = activity.window.decorView
+                if (!decor.hasWindowFocus() || decor.width <= decor.height) {
+                    return@await false
+                }
+                val screen = IntArray(2).also(decor::getLocationOnScreen)
+                val window = IntArray(2).also(decor::getLocationInWindow)
+                buttonCenter = semantics(decor).firstOrNull {
+                    action in it.config.getOrNull(SemanticsProperties.ContentDescription)
+                        .orEmpty()
+                }?.boundsInWindow?.takeUnless { it.isEmpty }?.center?.let {
+                    Offset(
+                        it.x + screen[0] - window[0],
+                        it.y + screen[1] - window[1],
+                    )
+                }
+                buttonCenter != null
+            }
+            val center = checkNotNull(buttonCenter)
+            val downTime = SystemClock.uptimeMillis()
+            for (actionType in listOf(
+                MotionEvent.ACTION_DOWN,
+                MotionEvent.ACTION_UP,
+            )) {
+                val event = MotionEvent.obtain(
+                    downTime,
+                    SystemClock.uptimeMillis(),
+                    actionType,
+                    center.x,
+                    center.y,
+                    0,
+                )
+                instrumentation.sendPointerSync(event)
+                event.recycle()
+                if (actionType == MotionEvent.ACTION_DOWN) SystemClock.sleep(150)
+            }
+            SystemClock.sleep(350)
+        }
+        await("$overlay opens") { it.hasText(overlay) }
+    }
+
+    private fun ActivityScenario<PlayerActivity>.verifySubtitleReset(
+        delayReset: String,
+        speedReset: String,
+    ) {
+        onActivity { activity ->
+            val fields = semantics(activity.window.decorView).mapNotNull {
+                it.config.getOrNull(SemanticsActions.SetText)?.action
+            }
+            assertTrue(fields[0](AnnotatedString("0.5")))
+            assertTrue(fields[1](AnnotatedString("1.25")))
+        }
+        await("Subtitle delay and speed are edited") {
+            it.editableTexts() == listOf(
+                "0.5",
+                "1.25",
+            )
+        }
+        onActivity { activity ->
+            val nodes = semantics(activity.window.decorView)
+            for (reset in listOf(
+                delayReset,
+                speedReset,
+            )) {
+                val button = nodes.first {
+                    reset in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                }
+                assertTrue(
+                    button.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true,
+                )
+            }
+        }
+        await("Subtitle delay and speed have reset to their defaults") {
+            it.editableTexts() == listOf(
+                "0",
+                "1",
+            )
+        }
+    }
+
+    private fun PlayerActivity.editableTexts(): List<String> =
+        semantics(window.decorView).mapNotNull {
+            it.config.getOrNull(SemanticsProperties.EditableText)?.text
+        }
+
+    private fun PlayerActivity.hasText(title: String): Boolean =
         semantics(window.decorView).any { node ->
             node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == title }
         }

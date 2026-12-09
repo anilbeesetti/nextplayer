@@ -4,15 +4,11 @@ import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,7 +24,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.common.extensions.getFilenameFromUri
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.RadioTextButton
 import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudio
 import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudioIndex
 import dev.anilbeesetti.nextplayer.feature.player.extensions.getName
@@ -69,41 +64,45 @@ fun BoxScope.AudioTrackSelectorView(
             modifier = Modifier
                 .verticalScroll(state = rememberScrollState())
                 .padding(bottom = 24.dp)
-                .padding(horizontal = 24.dp)
-                .selectableGroup(),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            audioTracksState.tracks.forEachIndexed { index, track ->
-                RadioTextButton(
-                    selected = track.isSelected,
-                    text = track.mediaTrackGroup.externalAudioIndex
-                        ?.let { audioNames.getOrNull(index = it) }
-                        ?: track.mediaTrackGroup.getName(
-                            C.TRACK_TYPE_AUDIO,
-                            index = index,
-                        ),
+            Column(
+                modifier = Modifier.fillMaxWidth().selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                val tracks = audioTracksState.tracks
+                tracks.forEachIndexed { index, track ->
+                    TrackSelectorRow(
+                        text = track.mediaTrackGroup.externalAudioIndex
+                            ?.let { audioNames.getOrNull(index = it) }
+                            ?: track.mediaTrackGroup.getName(
+                                C.TRACK_TYPE_AUDIO,
+                                index = index,
+                            ),
+                        selected = track.isSelected,
+                        isFirstItem = index == 0,
+                        onClick = {
+                            audioTracksState.switchTrack(index = index)
+                            onDismiss()
+                        },
+                    )
+                }
+                TrackSelectorRow(
+                    text = stringResource(R.string.disable),
+                    selected = tracks.none { it.isSelected },
+                    isFirstItem = tracks.isEmpty(),
+                    isLastItem = true,
                     onClick = {
-                        audioTracksState.switchTrack(index = index)
+                        audioTracksState.switchTrack(index = -1)
                         onDismiss()
                     },
                 )
             }
-            RadioTextButton(
-                selected = audioTracksState.tracks.none { it.isSelected },
-                text = stringResource(R.string.disable),
-                onClick = {
-                    audioTracksState.switchTrack(index = -1)
-                    onDismiss()
-                },
-            )
-            Spacer(modifier = Modifier.size(16.dp))
-            FilledTonalButton(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = {
-                    onSelectAudioClick()
-                    onDismiss()
-                },
-            ) { Text(text = stringResource(R.string.open_audio)) }
+            OpenLocalTrackButton(labelRes = R.string.open_audio) {
+                onSelectAudioClick()
+                onDismiss()
+            }
         }
     }
 }

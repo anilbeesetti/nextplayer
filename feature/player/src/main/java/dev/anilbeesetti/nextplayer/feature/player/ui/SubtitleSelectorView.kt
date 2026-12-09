@@ -7,23 +7,18 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,9 +33,6 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
@@ -48,10 +40,11 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
-import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.extensions.getName
+import dev.anilbeesetti.nextplayer.feature.player.state.DEFAULT_SUBTITLE_DELAY_MILLISECONDS
+import dev.anilbeesetti.nextplayer.feature.player.state.DEFAULT_SUBTITLE_SPEED
 import dev.anilbeesetti.nextplayer.feature.player.state.SubtitleOptionsEvent
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberSubtitleOptionsState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberTracksState
@@ -61,7 +54,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(UnstableApi::class)
-@kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BoxScope.SubtitleSelectorView(
     modifier: Modifier = Modifier,
@@ -98,7 +90,7 @@ fun BoxScope.SubtitleSelectorView(
             ) {
                 val tracks = subtitleTracksState.tracks
                 tracks.forEachIndexed { index, track ->
-                    SubtitleTrackRow(
+                    TrackSelectorRow(
                         text = track.mediaTrackGroup.getName(
                             C.TRACK_TYPE_TEXT,
                             index = index,
@@ -111,7 +103,7 @@ fun BoxScope.SubtitleSelectorView(
                         },
                     )
                 }
-                SubtitleTrackRow(
+                TrackSelectorRow(
                     text = stringResource(R.string.disable),
                     selected = tracks.none { it.isSelected },
                     isFirstItem = tracks.isEmpty(),
@@ -122,22 +114,9 @@ fun BoxScope.SubtitleSelectorView(
                     },
                 )
             }
-            Button(
-                modifier = Modifier.fillMaxWidth().tvFocusRing(),
-                shapes = ButtonDefaults.shapes(),
-                onClick = {
-                    onSelectSubtitleClick()
-                    onDismiss()
-                },
-            ) {
-                Icon(
-                    imageVector = NextIcons.FileOpen,
-                    contentDescription = null,
-                )
-                Text(
-                    text = stringResource(R.string.open_subtitle),
-                    modifier = Modifier.padding(start = ButtonDefaults.IconSpacing),
-                )
+            OpenLocalTrackButton(labelRes = R.string.open_subtitle) {
+                onSelectSubtitleClick()
+                onDismiss()
             }
             DelayInput(
                 value = subtitleOptionsState.delayMilliseconds,
@@ -149,41 +128,6 @@ fun BoxScope.SubtitleSelectorView(
             )
         }
     }
-}
-
-@kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun SubtitleTrackRow(
-    text: String,
-    selected: Boolean,
-    isFirstItem: Boolean,
-    onClick: () -> Unit,
-    isLastItem: Boolean = false,
-) {
-    val colors = MaterialTheme.colorScheme
-    NextSegmentedListItem(
-        modifier = Modifier.fillMaxWidth().semantics { role = Role.RadioButton },
-        selected = selected,
-        isFirstItem = isFirstItem,
-        isLastItem = isLastItem,
-        colors = ListItemDefaults.segmentedColors(
-            contentColor = colors.onSurface,
-            selectedContainerColor = colors.secondaryContainer,
-            selectedContentColor = colors.onSecondaryContainer,
-        ),
-        contentPadding = PaddingValues(
-            horizontal = 16.dp,
-            vertical = 12.dp,
-        ),
-        trailingContent = {
-            RadioButton(
-                selected = selected,
-                onClick = null,
-            )
-        },
-        content = { Text(text = text) },
-        onClick = onClick,
-    )
 }
 
 @Composable
@@ -231,6 +175,11 @@ private fun DelayInput(value: Long, onValueChange: (Long) -> Unit) {
         },
         onIncrement = { onValueChange(value + 100) },
         onDecrement = { onValueChange(value - 100) },
+        resetLabel = stringResource(R.string.reset_subtitle_delay),
+        onReset = {
+            valueString = "0"
+            onValueChange(DEFAULT_SUBTITLE_DELAY_MILLISECONDS)
+        },
     )
 }
 
@@ -278,6 +227,11 @@ private fun SpeedInput(value: Float, onValueChange: (Float) -> Unit) {
         },
         onIncrement = { onValueChange(value + 0.1f) },
         onDecrement = { onValueChange(value - 0.1f) },
+        resetLabel = stringResource(R.string.reset_subtitle_speed),
+        onReset = {
+            valueString = "1"
+            onValueChange(DEFAULT_SUBTITLE_SPEED)
+        },
     )
 }
 
@@ -287,46 +241,66 @@ private fun NumberChooserInput(
     title: String,
     value: String,
     onValueChange: (String) -> Unit,
+    resetLabel: String,
+    onReset: () -> Unit,
     onIncrement: () -> Unit = {},
     onDecrement: () -> Unit = {},
     suffix: @Composable (() -> Unit)? = null,
 ) {
     val fieldShape = MaterialTheme.shapes.large
-    Row(
-        modifier = modifier.fillMaxWidth().padding(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    FlowRow(
+        modifier = modifier.fillMaxWidth().padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(
+            8.dp,
+            Alignment.End,
+        ),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        FilledTonalIconButton(
-            onClick = {},
-            modifier = Modifier.tvFocusRing().repeatingClickable(onClick = onDecrement),
+        Row(
+            modifier = Modifier.widthIn(min = 204.dp).weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_remove),
-                contentDescription = null,
+            FilledTonalIconButton(
+                onClick = {},
+                modifier = Modifier.tvFocusRing().repeatingClickable(onClick = onDecrement),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_remove),
+                    contentDescription = null,
+                )
+            }
+            NextOutlinedTextField(
+                label = { Text(text = title) },
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier
+                    .weight(weight = 1f)
+                    .tvFocusRing(shape = fieldShape),
+                suffix = suffix,
+                singleLine = true,
+                shape = fieldShape,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Decimal,
+                ),
             )
+            FilledTonalIconButton(
+                onClick = {},
+                modifier = Modifier.tvFocusRing().repeatingClickable(onClick = onIncrement),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_add),
+                    contentDescription = null,
+                )
+            }
         }
-        NextOutlinedTextField(
-            label = { Text(text = title) },
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier
-                .weight(weight = 1f)
-                .tvFocusRing(shape = fieldShape),
-            suffix = suffix,
-            singleLine = true,
-            shape = fieldShape,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Decimal,
-            ),
-        )
         FilledTonalIconButton(
-            onClick = {},
-            modifier = Modifier.tvFocusRing().repeatingClickable(onClick = onIncrement),
+            modifier = Modifier.tvFocusRing(),
+            onClick = onReset,
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_add),
-                contentDescription = null,
+                imageVector = NextIcons.History,
+                contentDescription = resetLabel,
             )
         }
     }
