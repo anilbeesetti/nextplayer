@@ -84,6 +84,7 @@ fun ControlsBottomView(
     onPlayInBackgroundClick: () -> Unit,
     onSeek: (Long) -> Unit,
     onSeekEnd: () -> Unit,
+    resumePrompt: @Composable (() -> Unit)? = null,
 ) {
     val systemBarsPadding = WindowInsets.systemBars.union(
         WindowInsets.displayCutout,
@@ -104,6 +105,7 @@ fun ControlsBottomView(
                 ),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            resumePrompt?.invoke()
             Row(
                 modifier = Modifier
                     .focusProperties { onEnter = { timeButtonFocusRequester.requestFocus() } }

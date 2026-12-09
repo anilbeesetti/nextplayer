@@ -33,6 +33,7 @@ enum class CustomCommands(val customAction: String) {
     SET_AUDIO_DECODER_MODE(customAction = "SET_AUDIO_DECODER_MODE"),
     GET_PLAYBACK_STATS(customAction = "GET_PLAYBACK_STATS"),
     TRY_DECODER_FALLBACK(customAction = "TRY_DECODER_FALLBACK"),
+    RESOLVE_RESUME_PROMPT(customAction = "RESOLVE_RESUME_PROMPT"),
     ;
 
     val sessionCommand = SessionCommand(
@@ -46,6 +47,8 @@ enum class CustomCommands(val customAction: String) {
 
         fun asSessionCommands(): List<SessionCommand> = entries.map { it.sessionCommand }
 
+        internal const val RESUME_PROMPT_ID_KEY = "resume_prompt_id"
+        internal const val RESUME_START_OVER_KEY = "resume_start_over"
         const val BACKGROUND_MEDIA_ITEMS_KEY = "background_media_items"
         const val BACKGROUND_START_INDEX_KEY = "background_start_index"
         const val BACKGROUND_START_POSITION_KEY = "background_start_position_ms"
@@ -314,3 +317,22 @@ internal fun Bundle.decoderMode(key: String): DecoderMode? {
         DecoderMode.entries.find { it.name == value }
     }
 }
+
+internal fun MediaController.resolveResumePrompt(id: Long, startOver: Boolean) {
+    sendCustomCommand(
+        CustomCommands.RESOLVE_RESUME_PROMPT.sessionCommand,
+        Bundle().apply {
+            putLong(
+                CustomCommands.RESUME_PROMPT_ID_KEY,
+                id,
+            )
+            putBoolean(
+                CustomCommands.RESUME_START_OVER_KEY,
+                startOver,
+            )
+        },
+    )
+}
+
+internal fun Bundle.resumePromptId(): Long? =
+    getLong(CustomCommands.RESUME_PROMPT_ID_KEY).takeIf { it > 0L }

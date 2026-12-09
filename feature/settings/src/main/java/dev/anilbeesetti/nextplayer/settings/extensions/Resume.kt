@@ -10,6 +10,7 @@ fun Resume.name(): String {
     val stringRes = when (this) {
         Resume.YES -> R.string.yes
         Resume.NO -> R.string.no
+        Resume.ASK -> R.string.resume_ask_at_startup
     }
 
     return stringResource(id = stringRes)

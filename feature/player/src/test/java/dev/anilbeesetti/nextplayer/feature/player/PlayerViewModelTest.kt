@@ -30,6 +30,7 @@ import org.robolectric.RuntimeEnvironment
 class PlayerViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val preferences = FakePreferencesRepository()
+    private val resumePromptActions = mutableListOf<Pair<Long, Boolean>>()
     private lateinit var viewModel: PlayerViewModel
 
     @Before
@@ -59,6 +60,7 @@ class PlayerViewModelTest {
                 setHdrEnabled = {},
                 tryDecoderFallback = {},
                 requestRename = {},
+                resolveResumePrompt = { id, startOver -> resumePromptActions.add(id to startOver) },
             ),
         )
     }
@@ -97,6 +99,41 @@ class PlayerViewModelTest {
                 viewModel.state.value.playerPreferences.playerBrightness,
             )
         }
+
+    @Test
+    fun `only the current resume prompt can restart playback`() {
+        viewModel.onAction(PlayerAction.UpdateResumePrompt(id = 2))
+        viewModel.onAction(
+            PlayerAction.ResolveResumePrompt(
+                id = 1,
+                startOver = true,
+            ),
+        )
+        assertTrue(resumePromptActions.isEmpty())
+
+        viewModel.onAction(
+            PlayerAction.ResolveResumePrompt(
+                id = 2,
+                startOver = true,
+            ),
+        )
+        assertEquals(
+            listOf(2L to true),
+            resumePromptActions,
+        )
+
+        viewModel.onAction(PlayerAction.UpdateResumePrompt(id = null))
+        viewModel.onAction(
+            PlayerAction.ResolveResumePrompt(
+                id = 2,
+                startOver = true,
+            ),
+        )
+        assertEquals(
+            listOf(2L to true),
+            resumePromptActions,
+        )
+    }
 
     @Test
     fun `subtitle offset update is saved to preferences`() = runTest(context = dispatcher) {

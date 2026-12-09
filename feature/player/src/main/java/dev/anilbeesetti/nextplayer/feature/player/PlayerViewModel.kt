@@ -41,6 +41,7 @@ class PlayerViewModel(
         val setHdrEnabled: (Boolean) -> Unit,
         val tryDecoderFallback: () -> Unit,
         val requestRename: () -> Unit,
+        val resolveResumePrompt: (id: Long, startOver: Boolean) -> Unit = { _, _ -> },
     )
 
     private val stateInternal = MutableStateFlow(
@@ -80,6 +81,19 @@ class PlayerViewModel(
 
             is PlayerAction.UpdateDecoderServiceState -> stateInternal.update {
                 it.copy(decoderServiceState = action.state)
+            }
+
+            is PlayerAction.UpdateResumePrompt -> stateInternal.update {
+                it.copy(resumePromptId = action.id)
+            }
+
+            is PlayerAction.ResolveResumePrompt -> {
+                if (stateInternal.value.resumePromptId == action.id) {
+                    output.resolveResumePrompt(
+                        action.id,
+                        action.startOver,
+                    )
+                }
             }
 
             is PlayerAction.UpdatePlayWhenReady -> stateInternal.update {
@@ -208,6 +222,7 @@ data class PlayerUiState(
     val playerPreferences: PlayerPreferences = PlayerPreferences(),
     val playWhenReady: Boolean = true,
     val decoderServiceState: DecoderServiceState = DecoderServiceState(),
+    val resumePromptId: Long? = null,
     // shortcut: titles update only in the player UI until the session supports metadata-only edits.
     val renamedVideoTitles: Map<Uri, String> = emptyMap(),
 )
@@ -223,6 +238,8 @@ sealed interface PlayerAction {
     data class SetHdrEnabled(val enabled: Boolean) : PlayerAction
     data object TryDecoderFallback : PlayerAction
     data class UpdateDecoderServiceState(val state: DecoderServiceState) : PlayerAction
+    data class UpdateResumePrompt(val id: Long?) : PlayerAction
+    data class ResolveResumePrompt(val id: Long, val startOver: Boolean) : PlayerAction
     data class UpdatePlayWhenReady(val playWhenReady: Boolean) : PlayerAction
     data class UpdatePlayerBrightness(val value: Float) : PlayerAction
     data class UpdateSubtitleOffset(val y: Float) : PlayerAction

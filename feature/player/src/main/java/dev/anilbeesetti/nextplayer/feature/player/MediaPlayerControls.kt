@@ -45,6 +45,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.DpadSeekIndicator
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayShowView
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerGestureIndicators
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ResumePlaybackPrompt
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.inlineTopActionCount
 import dev.anilbeesetti.nextplayer.feature.player.utils.isMediaStoreVideo
 import dev.anilbeesetti.nextplayer.feature.player.utils.isShareableVideo
@@ -203,6 +204,7 @@ internal fun MediaPlayerControls(
                     },
                 )
             } else {
+                val promptId = state.resumePromptId.takeUnless { isInPictureInPicture }
                 PlayerControls(
                     player = player,
                     title = state.renamedVideoTitles[videoUri] ?: metadataState.title.orEmpty(),
@@ -221,6 +223,28 @@ internal fun MediaPlayerControls(
                     onPlayInBackgroundClick = { onAction(PlayerAction.PlayInBackground) },
                     onToggleTimeDisplay = { onAction(PlayerAction.ToggleTimeDisplay) },
                     onPictureInPictureClick = onPictureInPictureClick,
+                    resumePrompt = promptId?.let { id ->
+                        {
+                            ResumePlaybackPrompt(
+                                onStartOver = {
+                                    onAction(
+                                        PlayerAction.ResolveResumePrompt(
+                                            id,
+                                            startOver = true,
+                                        ),
+                                    )
+                                },
+                                onDismiss = {
+                                    onAction(
+                                        PlayerAction.ResolveResumePrompt(
+                                            id,
+                                            startOver = false,
+                                        ),
+                                    )
+                                },
+                            )
+                        }
+                    },
                     middleControlsModifier = Modifier.thenIf(condition = isTv) {
                         focusRequester(focusRequester = middleControlsFocusRequester)
                             .onFocusChanged { isMiddleControlsFocused = it.hasFocus }

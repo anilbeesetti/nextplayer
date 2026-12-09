@@ -76,6 +76,10 @@
     <string name="remember_selections">Remember selections</string>
     <string name="remember_selections_description">Remember selections for each file like audio track, subtitle track, etc.</string>
     <string name="resume">Resume</string>
+    <string name="resume_ask_at_startup">Ask at startup</string>
+    <string name="resumed_from_last_position">Resumed from your last position</string>
+    <string name="resume_start_over">Start over</string>
+    <string name="dismiss_resume_prompt">Dismiss resume prompt</string>
     <string name="resume_description">Select whether to resume played videos from the point where you stopped</string>
     <string name="seek_gesture">Seek gesture</string>
     <string name="seek_gesture_description">Swipe horizontally to seek forwards or backwards</string>

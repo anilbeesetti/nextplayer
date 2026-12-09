@@ -53,6 +53,7 @@ fun PlayerControls(
     modifier: Modifier = Modifier,
     middleControlsModifier: Modifier = Modifier,
     dynamicRangeLabelRes: Int? = null,
+    resumePrompt: @Composable (() -> Unit)? = null,
 ) {
     Box(
         modifier = modifier.fillMaxSize(),
@@ -88,6 +89,7 @@ fun PlayerControls(
                 ControlsBottomView(
                     player = player,
                     progressState = progressState,
+                    resumePrompt = resumePrompt,
                     chaptersState = chaptersState,
                     onChaptersClick = { onShowOverlay(OverlayView.CHAPTERS) },
                     controlsAlignment = when (playerPreferences.controlButtonsPosition) {

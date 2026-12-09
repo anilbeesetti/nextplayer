@@ -105,6 +105,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
@@ -139,6 +140,9 @@ class PlayerService : MediaSessionService() {
     private var isMediaItemReady = false
     private var pendingSourceReloadId: String? = null
     private var playbackRequestGeneration = 0L
+    private var resumePromptRequest: Long? = null
+    private var pendingResumePrompt: Long? = null
+    private var resumePromptExpiry: Job? = null
     private var pendingMediaItemsRequest:
         ListenableFuture<MediaSession.MediaItemsWithStartPosition>? = null
     private var pendingAudioSelection: Pair<String, Uri>? = null
@@ -309,6 +313,10 @@ class PlayerService : MediaSessionService() {
                 reason,
             )
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
+            clearResumePrompt()
+            val offerResumePrompt = resumePromptRequest == playbackRequestGeneration &&
+                reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED
+            resumePromptRequest = null
             pendingHdrSwitch = null
             val sourceReload =
                 mediaItem?.mediaId == pendingSourceReloadId && pendingSourceReloadId != null
@@ -331,11 +339,18 @@ class PlayerService : MediaSessionService() {
                     playerSpecificSubtitleSpeed = metadata.subtitleSpeed ?: 1f
                 }
 
-                metadata.positionMs?.takeIf {
-                    mediaItem.hasApiPosition ||
-                        playerPreferences.resume == Resume.YES
-                }?.let {
-                    mediaSession?.player?.seekTo(it)
+                val resume = playerPreferences.resume
+                val position = metadata.positionMs
+                if (position != null &&
+                    (mediaItem.hasApiPosition || resume != Resume.NO)
+                ) {
+                    val player = mediaSession?.player ?: return
+                    if (offerResumePrompt && !sourceReload && resume == Resume.ASK &&
+                        !mediaItem.hasApiPosition && position > 0L
+                    ) {
+                        pendingResumePrompt = playbackRequestGeneration
+                    }
+                    player.seekTo(position)
                 }
             }
         }
@@ -488,6 +503,7 @@ class PlayerService : MediaSessionService() {
         }
 
         override fun onPlayerError(error: PlaybackException) {
+            clearResumePrompt()
             pendingHdrSwitch = null
             val item = mediaSession?.player?.currentMediaItem
             val primaryParserError = item != null &&
@@ -546,6 +562,7 @@ class PlayerService : MediaSessionService() {
                 return
             }
             val currentMediaItem = player.currentMediaItem ?: return
+            showResumePromptIfSeekable(player)
             val duration = player.duration.validDurationOrNull()
             // Update the media metadata duration so that it will be used later in position discontinuity handling
             player.replaceMediaItem(
@@ -641,10 +658,17 @@ class PlayerService : MediaSessionService() {
             startPositionMs: Long,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
             cancelPendingMediaItems()
-            playbackRequestGeneration++
+            val generation = ++playbackRequestGeneration
+            clearResumePrompt()
+            resumePromptRequest = null
             val request = serviceScope.future {
                 val updatedMediaItems = withContext(Dispatchers.Default) {
                     updatedMediaItemsWithMetadata(mediaItems = mediaItems)
+                }
+                if (generation == playbackRequestGeneration && controller.uid == Process.myUid() &&
+                    startPositionMs == C.TIME_UNSET
+                ) {
+                    resumePromptRequest = generation
                 }
                 MediaSession.MediaItemsWithStartPosition(
                     updatedMediaItems,
@@ -681,6 +705,26 @@ class PlayerService : MediaSessionService() {
                 ?: return@future SessionResult(SessionError.ERROR_BAD_VALUE)
 
             when (command) {
+                CustomCommands.RESOLVE_RESUME_PROMPT -> {
+                    if (controller.uid != Process.myUid()) {
+                        return@future SessionResult(SessionError.ERROR_PERMISSION_DENIED)
+                    }
+                    val id = args.resumePromptId()
+                    if (id == null || id != playbackRequestGeneration ||
+                        id != session.sessionExtras.resumePromptId()
+                    ) {
+                        return@future SessionResult(SessionError.ERROR_INVALID_STATE)
+                    }
+                    val player = session.player
+                    clearResumePrompt()
+                    if (args.getBoolean(CustomCommands.RESUME_START_OVER_KEY) &&
+                        player.isCurrentMediaItemSeekable
+                    ) {
+                        player.seekTo(0)
+                    }
+                    return@future SessionResult(SessionResult.RESULT_SUCCESS)
+                }
+
                 CustomCommands.GET_PLAYBACK_STATS -> {
                     if (controller.uid != Process.myUid()) {
                         return@future SessionResult(SessionError.ERROR_PERMISSION_DENIED)
@@ -1369,6 +1413,36 @@ class PlayerService : MediaSessionService() {
                     .build()
             }
         }.setLooper(player.applicationLooper).send()
+    }
+
+    private fun showResumePromptIfSeekable(player: Player) {
+        val id = pendingResumePrompt ?: return
+        pendingResumePrompt = null
+        val session = mediaSession ?: return
+        if (!player.isCurrentMediaItemSeekable || id != playbackRequestGeneration) return
+
+        session.sessionExtras = Bundle(session.sessionExtras).apply {
+            putLong(
+                CustomCommands.RESUME_PROMPT_ID_KEY,
+                id,
+            )
+        }
+        resumePromptExpiry = serviceScope.launch {
+            delay(4_000L)
+            clearResumePrompt()
+        }
+    }
+
+    private fun clearResumePrompt() {
+        pendingResumePrompt = null
+        resumePromptExpiry?.cancel()
+        resumePromptExpiry = null
+        val session = mediaSession ?: return
+        if (session.sessionExtras.resumePromptId() != null) {
+            session.sessionExtras = Bundle(session.sessionExtras).apply {
+                remove(CustomCommands.RESUME_PROMPT_ID_KEY)
+            }
+        }
     }
 
     private fun publishDecoderState() {

@@ -49,6 +49,8 @@ import dev.anilbeesetti.nextplayer.feature.player.service.PlayerService
 import dev.anilbeesetti.nextplayer.feature.player.service.addAudioTrack
 import dev.anilbeesetti.nextplayer.feature.player.service.addSubtitleTrack
 import dev.anilbeesetti.nextplayer.feature.player.service.decoderServiceState
+import dev.anilbeesetti.nextplayer.feature.player.service.resolveResumePrompt
+import dev.anilbeesetti.nextplayer.feature.player.service.resumePromptId
 import dev.anilbeesetti.nextplayer.feature.player.service.retainPlaybackUriPermissions
 import dev.anilbeesetti.nextplayer.feature.player.service.setAudioDecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.service.setHdrEnabled
@@ -227,20 +229,12 @@ class PlayerActivity : ComponentActivity() {
         setContent {
             val player = rememberMediaController(
                 onBeforeRelease = ::onControllerStopped,
-                onExtrasChanged = { extras ->
-                    viewModel.onAction(
-                        PlayerAction.UpdateDecoderServiceState(extras.decoderServiceState()),
-                    )
-                },
+                onExtrasChanged = ::updateSessionExtras,
             )
             LaunchedEffect(key1 = player) {
                 if (player == null || !player.isConnected) return@LaunchedEffect
                 mediaController = player
-                viewModel.onAction(
-                    PlayerAction.UpdateDecoderServiceState(
-                        player.sessionExtras.decoderServiceState(),
-                    ),
-                )
+                updateSessionExtras(player.sessionExtras)
                 if (!playerApi.launchInBackground) player.addListener(playbackStateListener)
                 updateKeepScreenOnFlag()
                 startPlayback()
@@ -310,6 +304,11 @@ class PlayerActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    private fun updateSessionExtras(extras: Bundle) {
+        viewModel.onAction(PlayerAction.UpdateDecoderServiceState(extras.decoderServiceState()))
+        viewModel.onAction(PlayerAction.UpdateResumePrompt(extras.resumePromptId()))
+    }
+
     private fun playerOutput() = PlayerViewModel.Output(
         navigateUp = ::finishAndStopPlayerSession,
         selectSubtitle = ::selectSubtitle,
@@ -327,6 +326,12 @@ class PlayerActivity : ComponentActivity() {
         },
         tryDecoderFallback = { lifecycleScope.launch { mediaController?.tryDecoderFallback() } },
         requestRename = ::requestVideoRename,
+        resolveResumePrompt = { id, startOver ->
+            mediaController?.resolveResumePrompt(
+                id,
+                startOver,
+            )
+        },
     )
 
     private fun requestVideoRename() {
