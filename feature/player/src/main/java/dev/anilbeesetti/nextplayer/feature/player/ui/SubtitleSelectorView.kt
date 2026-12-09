@@ -292,6 +292,7 @@ private fun NumberChooserInput(
     onDecrement: () -> Unit = {},
     suffix: @Composable (() -> Unit)? = null,
 ) {
+    val fieldShape = MaterialTheme.shapes.large
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -315,9 +316,12 @@ private fun NumberChooserInput(
                 label = { Text(text = title) },
                 value = value,
                 onValueChange = onValueChange,
-                modifier = Modifier.weight(weight = 1f),
+                modifier = Modifier
+                    .weight(weight = 1f)
+                    .tvFocusRing(shape = fieldShape),
                 suffix = suffix,
                 singleLine = true,
+                shape = fieldShape,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Decimal,
                 ),
