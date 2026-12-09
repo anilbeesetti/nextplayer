@@ -60,6 +60,7 @@ fun BoxScope.OverlayView(
     show: Boolean,
     title: String?,
     onDismiss: () -> Unit,
+    titleAction: @Composable (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val configuration = LocalConfiguration.current
@@ -119,6 +120,7 @@ fun BoxScope.OverlayView(
                     OverlayTitle(
                         title = title,
                         onDismiss = onDismiss,
+                        titleAction = titleAction,
                     )
                 }
                 content()
@@ -128,7 +130,12 @@ fun BoxScope.OverlayView(
 }
 
 @Composable
-internal fun OverlayTitle(title: String, onDismiss: () -> Unit, onBack: (() -> Unit)? = null) {
+internal fun OverlayTitle(
+    title: String,
+    onDismiss: () -> Unit,
+    onBack: (() -> Unit)? = null,
+    titleAction: @Composable (() -> Unit)? = null,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -163,6 +170,9 @@ internal fun OverlayTitle(title: String, onDismiss: () -> Unit, onBack: (() -> U
             maxLines = if (onBack == null) 2 else 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (titleAction != null) {
+            Box(modifier = Modifier.padding(end = 4.dp)) { titleAction() }
+        }
         FilledTonalIconButton(
             modifier = Modifier.tvFocusRing(),
             onClick = onDismiss,

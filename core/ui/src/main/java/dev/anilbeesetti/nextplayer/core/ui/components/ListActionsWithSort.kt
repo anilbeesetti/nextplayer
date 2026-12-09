@@ -56,31 +56,11 @@ fun ListActionsWithSort(
             SplitButtonLayout(
                 spacing = 4.dp,
                 leadingButton = {
-                    SplitButtonDefaults.TonalLeadingButton(
+                    TertiaryLeadingActionButton(
+                        label = leadingLabel,
+                        icon = leadingIcon,
                         onClick = onLeadingClick,
-                        modifier = Modifier.tvFocusRing(
-                            shape = SplitButtonDefaults.leadingButtonShapesFor(
-                                SplitButtonDefaults.SmallContainerHeight,
-                            ).shape,
-                        ),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = colors.tertiaryContainer,
-                            contentColor = colors.onTertiaryContainer,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 14.dp),
-                    ) {
-                        Icon(
-                            imageVector = leadingIcon,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.size(6.dp))
-                        Text(
-                            text = leadingLabel,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    )
                 },
                 trailingButton = {
                     SplitButtonDefaults.TrailingButton(
@@ -120,5 +100,41 @@ fun ListActionsWithSort(
                 contentDescription = stringResource(R.string.sort_by),
             )
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun TertiaryLeadingActionButton(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    SplitButtonDefaults.TonalLeadingButton(
+        onClick = onClick,
+        modifier = modifier.tvFocusRing(
+            shape = SplitButtonDefaults.leadingButtonShapesFor(
+                SplitButtonDefaults.SmallContainerHeight,
+            ).shape,
+        ),
+        colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = colors.tertiaryContainer,
+            contentColor = colors.onTertiaryContainer,
+        ),
+        contentPadding = PaddingValues(horizontal = 14.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.size(6.dp))
+        Text(
+            text = label,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

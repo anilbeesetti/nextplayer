@@ -4,7 +4,6 @@ import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
@@ -60,50 +59,48 @@ fun BoxScope.AudioTrackSelectorView(
         show = show,
         title = stringResource(R.string.audio),
         onDismiss = onDismiss,
+        titleAction = {
+            AddLocalTrackButton(descriptionRes = R.string.open_audio) {
+                onSelectAudioClick()
+                onDismiss()
+            }
+        },
     ) {
         Column(
             modifier = Modifier
                 .verticalScroll(state = rememberScrollState())
                 .padding(bottom = 24.dp)
-                .padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 24.dp)
+                .selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                val tracks = audioTracksState.tracks
-                tracks.forEachIndexed { index, track ->
-                    TrackSelectorRow(
-                        text = track.mediaTrackGroup.externalAudioIndex
-                            ?.let { audioNames.getOrNull(index = it) }
-                            ?: track.mediaTrackGroup.getName(
-                                C.TRACK_TYPE_AUDIO,
-                                index = index,
-                            ),
-                        selected = track.isSelected,
-                        isFirstItem = index == 0,
-                        onClick = {
-                            audioTracksState.switchTrack(index = index)
-                            onDismiss()
-                        },
-                    )
-                }
+            val tracks = audioTracksState.tracks
+            tracks.forEachIndexed { index, track ->
                 TrackSelectorRow(
-                    text = stringResource(R.string.disable),
-                    selected = tracks.none { it.isSelected },
-                    isFirstItem = tracks.isEmpty(),
-                    isLastItem = true,
+                    text = track.mediaTrackGroup.externalAudioIndex
+                        ?.let { audioNames.getOrNull(index = it) }
+                        ?: track.mediaTrackGroup.getName(
+                            C.TRACK_TYPE_AUDIO,
+                            index = index,
+                        ),
+                    selected = track.isSelected,
+                    isFirstItem = index == 0,
                     onClick = {
-                        audioTracksState.switchTrack(index = -1)
+                        audioTracksState.switchTrack(index = index)
                         onDismiss()
                     },
                 )
             }
-            OpenLocalTrackButton(labelRes = R.string.open_audio) {
-                onSelectAudioClick()
-                onDismiss()
-            }
+            TrackSelectorRow(
+                text = stringResource(R.string.disable),
+                selected = tracks.none { it.isSelected },
+                isFirstItem = tracks.isEmpty(),
+                isLastItem = true,
+                onClick = {
+                    audioTracksState.switchTrack(index = -1)
+                    onDismiss()
+                },
+            )
         }
     }
 }

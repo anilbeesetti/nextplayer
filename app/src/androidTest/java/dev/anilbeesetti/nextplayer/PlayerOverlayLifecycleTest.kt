@@ -74,18 +74,22 @@ class PlayerOverlayLifecycleTest {
                         overlay,
                     )
                     if (button == CoreUiR.string.subtitle_track) {
-                        scenario.await("Open local subtitle is available") {
-                            it.hasText(context.getString(CoreUiR.string.open_subtitle))
-                        }
+                        scenario.verifyTrackAddButton(
+                            label = context.getString(CoreUiR.string.add),
+                            description = context.getString(CoreUiR.string.open_subtitle),
+                            close = context.getString(CoreUiR.string.close_player_overlay),
+                        )
                         scenario.verifySubtitleReset(
                             delayReset = context.getString(CoreUiR.string.reset_subtitle_delay),
                             speedReset = context.getString(CoreUiR.string.reset_subtitle_speed),
                         )
                     }
                     if (button == CoreUiR.string.audio_track) {
-                        scenario.await("Open local audio is available") {
-                            it.hasText(context.getString(CoreUiR.string.open_audio))
-                        }
+                        scenario.verifyTrackAddButton(
+                            label = context.getString(CoreUiR.string.add),
+                            description = context.getString(CoreUiR.string.open_audio),
+                            close = context.getString(CoreUiR.string.close_player_overlay),
+                        )
                     }
 
                     if (button == CoreUiR.string.select_decoders) {
@@ -172,6 +176,27 @@ class PlayerOverlayLifecycleTest {
         await("$overlay opens") { it.hasText(overlay) }
     }
 
+    private fun ActivityScenario<PlayerActivity>.verifyTrackAddButton(
+        label: String,
+        description: String,
+        close: String,
+    ) {
+        await("Add local track appears next to Close") { activity ->
+            val nodes = semantics(activity.window.decorView)
+            val addButton = nodes.firstOrNull {
+                description in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+            } ?: return@await false
+            val closeButton = nodes.firstOrNull {
+                close in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+            } ?: return@await false
+            activity.hasText(label) &&
+                addButton.config.getOrNull(SemanticsActions.OnClick)?.action != null &&
+                abs(centerY(addButton) - centerY(closeButton)) <= 1f
+        }
+    }
+
+    private fun centerY(node: SemanticsNode): Float = node.positionInRoot.y + node.size.height / 2f
+
     private fun ActivityScenario<PlayerActivity>.verifySubtitleReset(
         delayReset: String,
         speedReset: String,
@@ -203,11 +228,9 @@ class PlayerOverlayLifecycleTest {
                     reset in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
                 }
                 val field = fields[index]
-                val fieldCenterY = field.positionInRoot.y + field.size.height / 2f
-                val buttonCenterY = button.positionInRoot.y + button.size.height / 2f
                 assertTrue(
                     "$reset is on the same row as its field",
-                    abs(fieldCenterY - buttonCenterY) <= 1f,
+                    abs(centerY(field) - centerY(button)) <= 1f,
                 )
                 assertTrue(
                     button.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true,

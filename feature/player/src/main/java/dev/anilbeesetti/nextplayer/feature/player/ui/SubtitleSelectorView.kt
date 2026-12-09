@@ -76,6 +76,12 @@ fun BoxScope.SubtitleSelectorView(
         show = show,
         title = stringResource(R.string.subtitle),
         onDismiss = onDismiss,
+        titleAction = {
+            AddLocalTrackButton(descriptionRes = R.string.open_subtitle) {
+                onSelectSubtitleClick()
+                onDismiss()
+            }
+        },
     ) {
         Column(
             modifier = Modifier
@@ -113,10 +119,6 @@ fun BoxScope.SubtitleSelectorView(
                         onDismiss()
                     },
                 )
-            }
-            OpenLocalTrackButton(labelRes = R.string.open_subtitle) {
-                onSelectSubtitleClick()
-                onDismiss()
             }
             DelayInput(
                 value = subtitleOptionsState.delayMilliseconds,
