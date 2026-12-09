@@ -14,12 +14,10 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -51,9 +49,9 @@ import coil3.request.crossfade
 import dev.anilbeesetti.nextplayer.core.common.Utils
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
+import dev.anilbeesetti.nextplayer.core.ui.components.NextListItemIconButton
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistReorderHandle
-import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlaylistState
 import dev.anilbeesetti.nextplayer.feature.player.utils.playlistQueueKey
@@ -227,16 +225,12 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
         },
         trailingContent = if (canDelete) {
             {
-                FilledTonalIconButton(
+                NextListItemIconButton(
+                    icon = NextIcons.Close,
+                    contentDescription = stringResource(R.string.remove),
                     onClick = onDelete,
-                    modifier = Modifier.tvFocusRing(),
-                ) {
-                    Icon(
-                        imageVector = NextIcons.Close,
-                        contentDescription = stringResource(R.string.remove),
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
+                    highlighted = isCurrentItem,
+                )
             }
         } else {
             null

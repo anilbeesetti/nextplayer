@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -82,12 +81,16 @@ fun NextOverflowMenu(
 }
 
 @Composable
-fun NextMoreButton(
+fun NextListItemIconButton(
+    icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    highlighted: Boolean = false,
 ) {
+    val colors = MaterialTheme.colorScheme
+    val containerColor = if (highlighted) colors.onPrimaryContainer else colors.surfaceContainerHigh
     FilledIconButton(
         onClick = onClick,
         enabled = enabled,
@@ -97,12 +100,12 @@ fun NextMoreButton(
             .padding(end = 4.dp)
             .tvFocusRing(),
         colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurface,
+            containerColor = containerColor,
+            contentColor = if (highlighted) colors.primaryContainer else colors.onSurface,
         ),
     ) {
         Icon(
-            imageVector = NextIcons.MoreVert,
+            imageVector = icon,
             contentDescription = contentDescription,
         )
     }

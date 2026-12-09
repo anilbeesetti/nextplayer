@@ -59,8 +59,8 @@ import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPaddi
 import dev.anilbeesetti.nextplayer.core.ui.components.NameAndDateSortSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
+import dev.anilbeesetti.nextplayer.core.ui.components.NextListItemIconButton
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListViewportShape
-import dev.anilbeesetti.nextplayer.core.ui.components.NextMoreButton
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
@@ -360,7 +360,8 @@ private fun ConnectionItem(
         },
         trailingContent = {
             Box {
-                NextMoreButton(
+                NextListItemIconButton(
+                    icon = NextIcons.MoreVert,
                     contentDescription = stringResource(R.string.more),
                     onClick = { menuExpanded = true },
                 )
