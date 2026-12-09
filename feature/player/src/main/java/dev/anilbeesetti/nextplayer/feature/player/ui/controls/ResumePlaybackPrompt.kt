@@ -5,7 +5,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -126,14 +128,15 @@ internal fun ResumePlaybackPrompt(
             )
             TextButton(
                 onClick = onStartOver,
-                modifier = Modifier.tvFocusRing(),
+                modifier = Modifier.height(32.dp).tvFocusRing(),
                 colors = ButtonDefaults.textButtonColors(contentColor = colors.primary),
+                contentPadding = PaddingValues(horizontal = 12.dp),
             ) {
                 Text(text = stringResource(R.string.resume_start_over))
             }
             IconButton(
                 onClick = onDismiss,
-                modifier = Modifier.tvFocusRing(),
+                modifier = Modifier.height(32.dp).tvFocusRing(),
             ) {
                 Icon(
                     imageVector = NextIcons.Close,
