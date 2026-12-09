@@ -24,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -293,48 +292,42 @@ private fun NumberChooserInput(
     suffix: @Composable (() -> Unit)? = null,
 ) {
     val fieldShape = MaterialTheme.shapes.large
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    Row(
+        modifier = modifier.fillMaxWidth().padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        FilledTonalIconButton(
+            onClick = {},
+            modifier = Modifier.tvFocusRing().repeatingClickable(onClick = onDecrement),
         ) {
-            FilledTonalIconButton(
-                onClick = {},
-                modifier = Modifier.tvFocusRing().repeatingClickable(onClick = onDecrement),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_remove),
-                    contentDescription = null,
-                )
-            }
-            NextOutlinedTextField(
-                label = { Text(text = title) },
-                value = value,
-                onValueChange = onValueChange,
-                modifier = Modifier
-                    .weight(weight = 1f)
-                    .tvFocusRing(shape = fieldShape),
-                suffix = suffix,
-                singleLine = true,
-                shape = fieldShape,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Decimal,
-                ),
+            Icon(
+                painter = painterResource(R.drawable.ic_remove),
+                contentDescription = null,
             )
-            FilledTonalIconButton(
-                onClick = {},
-                modifier = Modifier.tvFocusRing().repeatingClickable(onClick = onIncrement),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_add),
-                    contentDescription = null,
-                )
-            }
+        }
+        NextOutlinedTextField(
+            label = { Text(text = title) },
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier
+                .weight(weight = 1f)
+                .tvFocusRing(shape = fieldShape),
+            suffix = suffix,
+            singleLine = true,
+            shape = fieldShape,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Decimal,
+            ),
+        )
+        FilledTonalIconButton(
+            onClick = {},
+            modifier = Modifier.tvFocusRing().repeatingClickable(onClick = onIncrement),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_add),
+                contentDescription = null,
+            )
         }
     }
 }
