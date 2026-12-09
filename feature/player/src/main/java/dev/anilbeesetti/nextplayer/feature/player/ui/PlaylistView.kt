@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import androidx.compose.ui.zIndex
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -174,7 +175,7 @@ fun BoxScope.PlaylistView(
             withFrameNanos {}
             val scrollInterrupted = coroutineScope {
                 val scroll = launch {
-                    lazyListState.revealPlayingRow { playlistState.currentQueueIndex }
+                    lazyListState.scrollPlayingRowToTop { playlistState.currentQueueIndex }
                 }
                 scroll.join()
                 scroll.isCancelled
@@ -243,9 +244,11 @@ fun BoxScope.PlaylistView(
                     ) { index ->
                         val mediaItem = playlistState.getMediaItemAt(index = index)
                         val mediaKey = mediaItem.playlistQueueKey
+                        val isCurrentItem = mediaKey == currentItemKey
                         ReorderableItem(
                             state = reorderableLazyListState,
                             key = mediaKey,
+                            modifier = if (isCurrentItem) Modifier.zIndex(0.5f) else Modifier,
                             animateItemModifier = if (hasTouchscreen &&
                                 !playlistState.isReordering
                             ) {
@@ -267,7 +270,6 @@ fun BoxScope.PlaylistView(
                                 )
                             },
                         ) { isDragging ->
-                            val isCurrentItem = mediaItem.playlistQueueKey == currentItemKey
                             val uri = mediaItem.localConfiguration?.uri
                             PlaylistItemView(
                                 mediaItem = mediaItem,
@@ -311,7 +313,7 @@ fun BoxScope.PlaylistView(
     }
 }
 
-private suspend fun LazyListState.revealPlayingRow(currentIndex: () -> Int) {
+private suspend fun LazyListState.scrollPlayingRowToTop(currentIndex: () -> Int) {
     scroll {
         fun remainingDistance(): Int {
             val index = currentIndex()
@@ -319,17 +321,17 @@ private suspend fun LazyListState.revealPlayingRow(currentIndex: () -> Int) {
             if (index !in 0 until info.totalItemsCount) return 0
             val visible = info.visibleItemsInfo
             if (visible.isEmpty()) return 0
-            val viewportHeight = info.viewportEndOffset - info.viewportStartOffset
             val item = visible.firstOrNull { it.index == index }
-            if (item == null) {
+            val distance = if (item == null) {
                 val rowStride = visible.sumOf { it.size } / visible.size + info.mainAxisItemSpacing
-                return (index - firstVisibleItemIndex) * rowStride - firstVisibleItemScrollOffset
-            }
-            val start = item.offset - info.viewportStartOffset
-            return if (start < 0 || item.size > viewportHeight) {
-                start
+                (index - firstVisibleItemIndex) * rowStride - firstVisibleItemScrollOffset
             } else {
-                (start + item.size - viewportHeight).coerceAtLeast(0)
+                item.offset - info.viewportStartOffset
+            }
+            return when {
+                distance > 0 && !canScrollForward -> 0
+                distance < 0 && !canScrollBackward -> 0
+                else -> distance
             }
         }
 

@@ -301,14 +301,16 @@ class NowPlayingReorderTest {
     }
 
     @Test
-    fun shuffleAndUnshuffleRevealThePlayingRowAfterScrollingAway() {
+    fun shuffleAndUnshuffleAlignThePlayingRowAtTheTopWhenPossible() {
         val titles = List(25) { "Video ${it + 1}" }
+        val playingIndex = 5
         val player = createQueue(
             touchscreen = true,
             titles = titles,
         )
         try {
             composeRule.runOnIdle {
+                player.seekToDefaultPosition(playingIndex)
                 val shuffled = IntArray(titles.size) { (it + 1) % titles.size }
                 player.setShuffleOrder(
                     ShuffleOrder.DefaultShuffleOrder(
@@ -319,20 +321,56 @@ class NowPlayingReorderTest {
             }
             showQueue(player)
             val queue = composeRule.onNode(hasScrollToIndexAction())
-            val playing = composeRule.onNodeWithText(titles.first())
+            val playing = composeRule.onNodeWithText(titles[playingIndex])
+            fun assertPlayingAtTop() {
+                playing.assertIsDisplayed()
+                assertEquals(
+                    queue.fetchSemanticsNode().boundsInRoot.top,
+                    playing.fetchSemanticsNode().boundsInRoot.top,
+                    1f,
+                )
+            }
+
             queue.performScrollToIndex(12)
             playing.assertIsNotDisplayed()
 
             composeRule.onNodeWithContentDescription(label(R.string.shuffle_off)).performClick()
+            assertPlayingAtTop()
+            composeRule.onNodeWithText(titles[playingIndex - 1]).assertIsNotDisplayed()
+
+            queue.performScrollToIndex(playingIndex - 2)
             playing.assertIsDisplayed()
-            queue.performScrollToIndex(12)
-            playing.assertIsNotDisplayed()
 
             composeRule.onNodeWithContentDescription(label(R.string.shuffle_on)).performClick()
+            assertPlayingAtTop()
+            composeRule.onNodeWithText(titles[playingIndex - 1]).assertIsNotDisplayed()
+
+            composeRule.runOnIdle {
+                val playingLast = (
+                    titles.indices.filter {
+                        it != playingIndex
+                    } + playingIndex
+                    ).toIntArray()
+                player.setShuffleOrder(
+                    ShuffleOrder.DefaultShuffleOrder(
+                        playingLast,
+                        0L,
+                    ),
+                )
+            }
+            composeRule.onNodeWithContentDescription(label(R.string.shuffle_off)).performClick()
             playing.assertIsDisplayed()
+            composeRule.onNodeWithText(titles.last()).assertIsDisplayed()
+            val playingAtEnd = playing.fetchSemanticsNode().boundsInRoot
+            assertTrue(playingAtEnd.top > queue.fetchSemanticsNode().boundsInRoot.top)
+            queue.performScrollToIndex(titles.lastIndex)
+            assertEquals(
+                playingAtEnd,
+                playing.fetchSemanticsNode().boundsInRoot,
+            )
             composeRule.runOnIdle {
                 assertEquals(
-                    0,
+                    playingIndex,
                     player.currentMediaItemIndex,
                 )
             }
