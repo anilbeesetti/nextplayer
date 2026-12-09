@@ -7,7 +7,6 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -73,7 +72,7 @@ fun BoxScope.SubtitleSelectorView(
     )
 
     OverlayView(
-        modifier = modifier,
+        modifier = modifier.widthIn(min = 320.dp),
         show = show,
         title = stringResource(R.string.subtitle),
         onDismiss = onDismiss,
@@ -249,52 +248,42 @@ private fun NumberChooserInput(
     suffix: @Composable (() -> Unit)? = null,
 ) {
     val fieldShape = MaterialTheme.shapes.large
-    FlowRow(
+    Row(
         modifier = modifier.fillMaxWidth().padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(
-            8.dp,
-            Alignment.End,
-        ),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.widthIn(min = 204.dp).weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        FilledTonalIconButton(
+            onClick = {},
+            modifier = Modifier.tvFocusRing().repeatingClickable(onClick = onDecrement),
         ) {
-            FilledTonalIconButton(
-                onClick = {},
-                modifier = Modifier.tvFocusRing().repeatingClickable(onClick = onDecrement),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_remove),
-                    contentDescription = null,
-                )
-            }
-            NextOutlinedTextField(
-                label = { Text(text = title) },
-                value = value,
-                onValueChange = onValueChange,
-                modifier = Modifier
-                    .weight(weight = 1f)
-                    .tvFocusRing(shape = fieldShape),
-                suffix = suffix,
-                singleLine = true,
-                shape = fieldShape,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Decimal,
-                ),
+            Icon(
+                painter = painterResource(R.drawable.ic_remove),
+                contentDescription = null,
             )
-            FilledTonalIconButton(
-                onClick = {},
-                modifier = Modifier.tvFocusRing().repeatingClickable(onClick = onIncrement),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_add),
-                    contentDescription = null,
-                )
-            }
+        }
+        NextOutlinedTextField(
+            label = { Text(text = title) },
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier
+                .weight(weight = 1f)
+                .tvFocusRing(shape = fieldShape),
+            suffix = suffix,
+            singleLine = true,
+            shape = fieldShape,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Decimal,
+            ),
+        )
+        FilledTonalIconButton(
+            onClick = {},
+            modifier = Modifier.tvFocusRing().repeatingClickable(onClick = onIncrement),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_add),
+                contentDescription = null,
+            )
         }
         FilledTonalIconButton(
             modifier = Modifier.tvFocusRing(),

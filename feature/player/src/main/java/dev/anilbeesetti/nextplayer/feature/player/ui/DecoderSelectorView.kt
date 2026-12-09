@@ -3,13 +3,10 @@ package dev.anilbeesetti.nextplayer.feature.player.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,7 +17,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ConnectedSingleChoiceButtonGroup
-import dev.anilbeesetti.nextplayer.core.ui.components.RadioTextButton
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderTrackType
 import dev.anilbeesetti.nextplayer.feature.player.model.descriptionRes
@@ -42,7 +38,7 @@ fun BoxScope.DecoderSelectorView(
     OverlayView(
         modifier = modifier,
         show = show,
-        title = stringResource(R.string.select_decoders),
+        title = stringResource(R.string.decoder),
         onDismiss = onDismiss,
     ) {
         Column(
@@ -50,7 +46,7 @@ fun BoxScope.DecoderSelectorView(
                 .verticalScroll(state = rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             DecoderTrackTypeSelector(
                 selectedTrackType = selectedTrackType,
@@ -97,29 +93,22 @@ private fun DecoderModeGroup(
     trackType: DecoderTrackType,
     onModeSelected: (DecoderMode) -> Unit,
 ) {
+    val modes = selectableDecoderModes.filter {
+        trackType == DecoderTrackType.VIDEO || it != DecoderMode.HW_PLUS
+    }
     Column(
         modifier = Modifier.selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        selectableDecoderModes.filter {
-            trackType == DecoderTrackType.VIDEO ||
-                it != DecoderMode.HW_PLUS
-        }.forEach { mode ->
-            DecoderModeRow(
-                mode = mode,
+        modes.forEachIndexed { index, mode ->
+            TrackSelectorRow(
+                text = stringResource(mode.labelRes),
+                description = stringResource(mode.descriptionRes),
                 selected = mode == selectedMode,
+                isFirstItem = index == 0,
+                isLastItem = index == modes.lastIndex,
                 onClick = { onModeSelected(mode) },
             )
         }
     }
-}
-
-@Composable
-private fun DecoderModeRow(mode: DecoderMode, selected: Boolean, onClick: () -> Unit) {
-    RadioTextButton(
-        text = stringResource(mode.labelRes),
-        description = stringResource(mode.descriptionRes),
-        selected = selected,
-        onClick = onClick,
-    )
 }

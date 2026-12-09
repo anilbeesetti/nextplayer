@@ -23,6 +23,7 @@ import dev.anilbeesetti.nextplayer.core.model.ScreenOrientation
 import dev.anilbeesetti.nextplayer.core.ui.R as CoreUiR
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 import java.io.File
+import kotlin.math.abs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -63,7 +64,7 @@ class PlayerOverlayLifecycleTest {
             for ((button, title) in listOf(
                 CoreUiR.string.subtitle_track to CoreUiR.string.subtitle,
                 CoreUiR.string.audio_track to CoreUiR.string.audio,
-                CoreUiR.string.select_decoders to CoreUiR.string.select_decoders,
+                CoreUiR.string.select_decoders to CoreUiR.string.decoder,
             )) {
                 ActivityScenario.launch<PlayerActivity>(intent).use { scenario ->
                     val action = context.getString(button)
@@ -84,6 +85,14 @@ class PlayerOverlayLifecycleTest {
                     if (button == CoreUiR.string.audio_track) {
                         scenario.await("Open local audio is available") {
                             it.hasText(context.getString(CoreUiR.string.open_audio))
+                        }
+                    }
+
+                    if (button == CoreUiR.string.select_decoders) {
+                        scenario.await("Decoder mode descriptions are available") {
+                            it.hasText(
+                                context.getString(CoreUiR.string.decoder_hardware_plus_description),
+                            )
                         }
                     }
 
@@ -182,13 +191,24 @@ class PlayerOverlayLifecycleTest {
         }
         onActivity { activity ->
             val nodes = semantics(activity.window.decorView)
-            for (reset in listOf(
+            val fields = nodes.filter {
+                it.config.getOrNull(SemanticsProperties.EditableText) !=
+                    null
+            }
+            listOf(
                 delayReset,
                 speedReset,
-            )) {
+            ).forEachIndexed { index, reset ->
                 val button = nodes.first {
                     reset in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
                 }
+                val field = fields[index]
+                val fieldCenterY = field.positionInRoot.y + field.size.height / 2f
+                val buttonCenterY = button.positionInRoot.y + button.size.height / 2f
+                assertTrue(
+                    "$reset is on the same row as its field",
+                    abs(fieldCenterY - buttonCenterY) <= 1f,
+                )
                 assertTrue(
                     button.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true,
                 )

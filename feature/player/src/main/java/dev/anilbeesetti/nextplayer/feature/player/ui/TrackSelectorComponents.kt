@@ -31,6 +31,7 @@ internal fun TrackSelectorRow(
     isFirstItem: Boolean,
     onClick: () -> Unit,
     isLastItem: Boolean = false,
+    description: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     NextSegmentedListItem(
@@ -54,6 +55,7 @@ internal fun TrackSelectorRow(
             )
         },
         content = { Text(text = text) },
+        supportingContent = description?.let { { Text(text = it) } },
         onClick = onClick,
     )
 }
