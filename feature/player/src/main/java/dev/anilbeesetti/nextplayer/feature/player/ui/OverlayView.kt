@@ -139,10 +139,7 @@ internal fun OverlayTitle(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(
-                start = if (onBack == null) 24.dp else 12.dp,
-                end = 12.dp,
-            ),
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
