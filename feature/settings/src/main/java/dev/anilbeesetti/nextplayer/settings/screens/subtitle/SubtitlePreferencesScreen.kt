@@ -45,7 +45,7 @@ import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.settings.composables.LanguagePreferenceSheet
 import dev.anilbeesetti.nextplayer.settings.composables.OptionsDialog
-import dev.anilbeesetti.nextplayer.settings.composables.SearchablePreferenceSheet
+import dev.anilbeesetti.nextplayer.settings.composables.PreferenceOptionsSheet
 import dev.anilbeesetti.nextplayer.settings.composables.languagePreferenceLabel
 import dev.anilbeesetti.nextplayer.settings.extensions.name
 import java.nio.charset.Charset
@@ -280,7 +280,7 @@ private fun SubtitlePreferencesScreenContent(
                             }
                         }
                     }
-                    SearchablePreferenceSheet(
+                    PreferenceOptionsSheet(
                         title = stringResource(R.string.subtitle_text_encoding),
                         searchLabel = stringResource(R.string.search_encodings),
                         options = encodings,

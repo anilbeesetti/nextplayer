@@ -41,6 +41,7 @@ import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.preview.DayNightPreview
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.settings.composables.OptionsDialog
+import dev.anilbeesetti.nextplayer.settings.composables.PreferenceOptionsSheet
 import dev.anilbeesetti.nextplayer.settings.extensions.name
 import dev.anilbeesetti.nextplayer.settings.screens.player.PlayerPreferencesUiEvent.UpdatePreferredControlButtonsPosition
 
@@ -285,27 +286,21 @@ private fun PlayerPreferencesScreenContent(
                 }
 
                 PlayerPreferenceDialog.PlayerScreenOrientationDialog -> {
-                    OptionsDialog(
-                        text = stringResource(id = R.string.player_screen_orientation),
-                        onDismissClick = {
+                    PreferenceOptionsSheet(
+                        title = stringResource(id = R.string.player_screen_orientation),
+                        options = ScreenOrientation.entries.map { it.name() to it },
+                        selectedValue = state.preferences.playerScreenOrientation,
+                        onDismiss = {
                             onAction(PlayerPreferencesUiEvent.ShowDialog(value = null))
                         },
-                    ) {
-                        items(ScreenOrientation.entries.toTypedArray()) {
-                            RadioTextButton(
-                                text = it.name(),
-                                selected = it == state.preferences.playerScreenOrientation,
-                                onClick = {
-                                    onAction(
-                                        PlayerPreferencesUiEvent.UpdatePreferredPlayerOrientation(
-                                            value = it,
-                                        ),
-                                    )
-                                    onAction(PlayerPreferencesUiEvent.ShowDialog(value = null))
-                                },
+                        onSelect = {
+                            onAction(
+                                PlayerPreferencesUiEvent.UpdatePreferredPlayerOrientation(
+                                    value = it,
+                                ),
                             )
-                        }
-                    }
+                        },
+                    )
                 }
 
                 PlayerPreferenceDialog.ControlButtonsDialog -> {

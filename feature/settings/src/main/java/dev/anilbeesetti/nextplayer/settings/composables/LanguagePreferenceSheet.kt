@@ -20,7 +20,7 @@ internal fun LanguagePreferenceSheet(
     val noneLabel = stringResource(R.string.none)
     val languages by rememberLanguages()
 
-    SearchablePreferenceSheet(
+    PreferenceOptionsSheet(
         title = stringResource(R.string.preferred_language),
         searchLabel = stringResource(R.string.search_languages),
         options = listOf(noneLabel to "") + languages,

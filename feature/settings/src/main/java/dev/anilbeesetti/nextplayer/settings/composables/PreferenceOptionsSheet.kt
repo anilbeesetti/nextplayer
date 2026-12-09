@@ -56,33 +56,39 @@ import kotlinx.coroutines.launch
     ExperimentalMaterial3ExpressiveApi::class,
 )
 @Composable
-internal fun SearchablePreferenceSheet(
+internal fun <T> PreferenceOptionsSheet(
     title: String,
-    searchLabel: String,
-    options: List<Pair<String, String>>,
-    selectedValue: String,
+    options: List<Pair<String, T>>,
+    selectedValue: T,
     onDismiss: () -> Unit,
-    onSelect: (String) -> Unit,
+    onSelect: (T) -> Unit,
+    searchLabel: String? = null,
 ) {
-    val searchState = rememberTextFieldState()
-    val query = searchState.text.toString()
+    val searchState = if (searchLabel != null) rememberTextFieldState() else null
+    val query = searchState?.text?.toString().orEmpty()
     val matchingOptions = remember(
         options,
         query,
     ) {
         val search = query.trim()
-        options.filter { (label, _) ->
-            label.contains(
-                other = search,
-                ignoreCase = true,
-            )
+        if (search.isEmpty()) {
+            options
+        } else {
+            options.filter { (label, _) ->
+                label.contains(
+                    other = search,
+                    ignoreCase = true,
+                )
+            }
         }
     }
     val listState = rememberLazyListState()
-    LaunchedEffect(searchState) {
-        snapshotFlow { searchState.text.toString() }
-            .drop(1)
-            .collect { listState.requestScrollToItem(0) }
+    if (searchState != null) {
+        LaunchedEffect(searchState) {
+            snapshotFlow { searchState.text.toString() }
+                .drop(1)
+                .collect { listState.requestScrollToItem(0) }
+        }
     }
 
     val scope = rememberCoroutineScope()
@@ -113,19 +119,24 @@ internal fun SearchablePreferenceSheet(
                 .padding(bottom = 12.dp)
                 .semantics { heading() },
         )
-        NextSearchTextField(
-            state = searchState,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 12.dp),
-            label = searchLabel,
-        )
+        if (searchLabel != null && searchState != null) {
+            NextSearchTextField(
+                state = searchState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 12.dp),
+                label = searchLabel,
+            )
+        }
         LazyColumn(
             state = listState,
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f)
+                .weight(
+                    1f,
+                    fill = searchLabel != null,
+                )
                 .selectableGroup()
                 .tvListFocus(),
             contentPadding = PaddingValues(
