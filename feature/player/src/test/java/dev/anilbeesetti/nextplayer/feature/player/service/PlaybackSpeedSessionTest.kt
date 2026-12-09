@@ -21,6 +21,7 @@ import dev.anilbeesetti.nextplayer.core.media.network.NetworkClientFactory
 import dev.anilbeesetti.nextplayer.core.media.network.NetworkConnectionResolver
 import dev.anilbeesetti.nextplayer.core.media.network.datasource.NetworkSessions
 import dev.anilbeesetti.nextplayer.core.media.network.datasource.NextDataSourceFactory
+import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.feature.player.utils.PlayerApi
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -49,6 +50,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [28])
 class PlaybackSpeedSessionTest {
     private val preferences = FakePreferencesRepository()
+    private val mediaRepository = FakeMediaRepository()
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var metadataGate: CompletableDeferred<Unit>? = null
     private var delayedMediaId: String? = null
@@ -67,7 +69,7 @@ class PlaybackSpeedSessionTest {
                     }
                     single<PreferencesRepository> { preferences }
                     single<MediaRepository> {
-                        object : MediaRepository by FakeMediaRepository() {
+                        object : MediaRepository by mediaRepository {
                             override suspend fun getVideoState(uri: String): VideoState? {
                                 if (delayedMediaId == null || delayedMediaId == uri) {
                                     metadataStarted?.complete(Unit)
@@ -98,6 +100,56 @@ class PlaybackSpeedSessionTest {
     fun tearDown() {
         applicationScope.cancel()
         stopKoin()
+    }
+
+    @Test
+    fun queueKeepsKnownDurationsBeforePlayback() = withSession { service, _ ->
+        val supplied = video(
+            "supplied",
+            1f,
+        ).buildUpon()
+            .setMediaMetadata(MediaMetadata.Builder().setDurationMs(24_000L).build())
+            .build()
+        val library = video(
+            "library",
+            1f,
+        )
+        val unknown = video(
+            "unknown",
+            1f,
+        )
+        mediaRepository.videos += listOf(
+            Video.sample.copy(
+                uriString = supplied.mediaId,
+                duration = 60_000L,
+            ),
+            Video.sample.copy(
+                uriString = library.mediaId,
+                duration = 38_000L,
+            ),
+        )
+
+        val result = serviceCallback(service).onSetMediaItems(
+            serviceSession(service),
+            controllerInfo(),
+            mutableListOf(
+                supplied,
+                library,
+                unknown,
+            ),
+            0,
+            0,
+        )
+        awaitResult(result)
+
+        assertEquals(
+            listOf(
+                24_000L,
+                38_000L,
+                null,
+            ),
+            result.get().mediaItems.map { it.mediaMetadata.durationMs },
+        )
     }
 
     @Test
@@ -664,14 +716,14 @@ class PlaybackSpeedSessionTest {
         true,
     )
 
-    private fun awaitResult(result: ListenableFuture<SessionResult>) {
+    private fun awaitResult(result: ListenableFuture<*>) {
         val deadline = System.nanoTime() + 5_000_000_000L
         while (!result.isDone && System.nanoTime() < deadline) {
             shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(5)
         }
         assertTrue(
-            "Background request did not complete",
+            "Playback request did not complete",
             result.isDone,
         )
     }

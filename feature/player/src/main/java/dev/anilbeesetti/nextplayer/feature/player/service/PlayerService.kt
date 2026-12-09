@@ -1366,6 +1366,10 @@ class PlayerService : MediaSessionService() {
                     setMediaMetadata(
                         MediaMetadata.Builder().apply {
                             setTitle(title)
+                            setDurationMs(
+                                mediaItem.mediaMetadata.durationMs?.takeIf { it > 0 }
+                                    ?: video?.duration?.takeIf { it > 0 },
+                            )
                             setArtworkUri(artworkUri)
                             setExtras(
                                 positionMs = positionMs,
