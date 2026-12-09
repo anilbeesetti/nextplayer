@@ -83,7 +83,7 @@ fun BoxScope.SubtitleSelectorView(
     OverlayView(
         modifier = modifier,
         show = show,
-        title = stringResource(R.string.select_subtitle_track),
+        title = stringResource(R.string.subtitle),
     ) {
         Column(
             modifier = Modifier

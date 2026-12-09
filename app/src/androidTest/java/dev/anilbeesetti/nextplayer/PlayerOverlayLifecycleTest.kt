@@ -59,7 +59,7 @@ class PlayerOverlayLifecycleTest {
                 PlayerActivity::class.java,
             ).setData(Uri.fromFile(media))
             for ((button, title) in listOf(
-                CoreUiR.string.subtitle_track to CoreUiR.string.select_subtitle_track,
+                CoreUiR.string.subtitle_track to CoreUiR.string.subtitle,
                 CoreUiR.string.select_decoders to CoreUiR.string.select_decoders,
             )) {
                 ActivityScenario.launch<PlayerActivity>(intent).use { scenario ->
