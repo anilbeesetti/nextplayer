@@ -7,11 +7,13 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
@@ -121,9 +123,11 @@ fun ControlsTopView(
         ) {
             PlayerButton(
                 modifier = Modifier
+                    .heightIn(min = TopControlSize)
                     .semantics { contentDescription = decoderDescription }
                     .focusRequester(focusRequester = firstControlFocusRequester),
                 onClick = onDecoderClick,
+                contentPadding = PaddingValues(horizontal = 8.dp),
             ) {
                 Text(
                     text = stringResource((videoDecoderMode ?: DecoderMode.HARDWARE).labelRes),
@@ -200,14 +204,14 @@ internal fun inlineTopActionCount(width: Dp): Int {
 }
 
 private val TopControlsHorizontalPadding = 16.dp
+private val TopControlSize = 40.dp
 private val MinTitleWidth = 160.dp
 private val DotBetweenLetters = Regex("(?<=\\p{L})\\.(?=\\p{L})")
 
-// 40dp button + 8dp spacing.
-private val ActionSlotWidth = 48.dp
+private val ActionSlotWidth = TopControlSize + 8.dp
 
 // Back button, its gap, the title-to-actions gap and the decoder button.
-private val FixedContentWidth = 40.dp + 16.dp + 16.dp + 48.dp
+private val FixedContentWidth = TopControlSize + 16.dp + 16.dp + 48.dp
 
 @Preview
 @Composable

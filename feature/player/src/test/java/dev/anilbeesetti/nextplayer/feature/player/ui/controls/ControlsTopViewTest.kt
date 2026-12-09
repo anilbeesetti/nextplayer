@@ -23,6 +23,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.ui.MoreOptionsView
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -87,6 +88,18 @@ class ControlsTopViewTest {
         node(R.string.audio_track).assertExists()
         node(R.string.subtitle_track).assertExists()
         node(R.string.more).assertExists()
+    }
+
+    @Test
+    fun decoderAndSubtitleButtonsHaveTheSameHeight() {
+        setTopView(width = 900.dp)
+
+        val subtitle = node(R.string.subtitle_track).getUnclippedBoundsInRoot()
+        val decoder = node(R.string.select_decoders).getUnclippedBoundsInRoot()
+        assertEquals(
+            subtitle.bottom - subtitle.top,
+            decoder.bottom - decoder.top,
+        )
     }
 
     @Test
