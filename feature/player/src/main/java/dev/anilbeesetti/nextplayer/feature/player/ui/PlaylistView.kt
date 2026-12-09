@@ -5,7 +5,9 @@ import android.net.Uri
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -29,6 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,16 +48,26 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -81,21 +94,27 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListItemIconButton
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistReorderHandle
+import dev.anilbeesetti.nextplayer.core.ui.components.requestFocusUntilLanded
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.state.RemovedQueueItem
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlaylistState
 import dev.anilbeesetti.nextplayer.feature.player.utils.playlistQueueKey
+import kotlin.math.abs
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import sh.calvin.reorderable.DragGestureDetector
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 private val QueueRowHorizontalInset = 16.dp
+private const val QueuePlacementDurationMillis = 260
 
 @OptIn(UnstableApi::class)
-@kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BoxScope.PlaylistView(
     modifier: Modifier = Modifier,
@@ -110,6 +129,8 @@ fun BoxScope.PlaylistView(
     }
     val playlistState = rememberPlaylistState(player = player)
     val lazyListState = rememberLazyListState()
+    val currentItemFocus = remember { FocusRequester() }
+    val inputModeManager = LocalInputModeManager.current
     val reorderableLazyListState =
         rememberReorderableLazyListState(lazyListState = lazyListState) { from, to ->
             if (playlistState.previewMove(
@@ -121,16 +142,52 @@ fun BoxScope.PlaylistView(
             }
         }
 
-    // Jump to the current video only on open. During queue changes, lazy item keys
-    // preserve the viewport anchor and let visible rows animate to their new positions.
-    LaunchedEffect(show) {
+    val shuffled = playlistState.isShuffled
+    var viewportOrder by remember(playlistState) { mutableStateOf(shuffled) }
+    if (viewportOrder != shuffled) {
+        SideEffect {
+            viewportOrder = shuffled
+            if (show) {
+                // Keep the same viewport when the keys change order. Then ease to the active row.
+                lazyListState.requestScrollToItem(
+                    lazyListState.firstVisibleItemIndex,
+                    lazyListState.firstVisibleItemScrollOffset,
+                )
+            }
+        }
+    }
+
+    LaunchedEffect(
+        show,
+        playlistState,
+    ) {
         if (!show) {
             playlistState.cancelMove()
             return@LaunchedEffect
         }
-        val currentIndex = playlistState.currentQueueIndex
-        if (currentIndex in 0 until playlistState.mediaItemCount) {
-            lazyListState.scrollToItem(index = currentIndex)
+        val openingIndex = playlistState.currentQueueIndex
+        if (openingIndex >= 0) lazyListState.scrollToItem(openingIndex)
+
+        snapshotFlow { playlistState.isShuffled }.drop(1).collectLatest {
+            // Measure the new arrangement before calculating any scroll distance.
+            val placementStartedAt = withFrameNanos { it }
+            withFrameNanos {}
+            val scrollInterrupted = coroutineScope {
+                val scroll = launch {
+                    lazyListState.revealPlayingRow { playlistState.currentQueueIndex }
+                }
+                scroll.join()
+                scroll.isCancelled
+            }
+            if (!scrollInterrupted &&
+                (!hasTouchscreen || inputModeManager.inputMode == InputMode.Keyboard)
+            ) {
+                val placementDurationNanos = QueuePlacementDurationMillis * 1_000_000L
+                while (withFrameNanos { it } - placementStartedAt < placementDurationNanos) {
+                    // Wait for the row's visible position to settle before requesting focus.
+                }
+                currentItemFocus.requestFocusUntilLanded(attempts = 5)
+            }
         }
     }
 
@@ -157,7 +214,12 @@ fun BoxScope.PlaylistView(
         } else {
             val currentItemKey = playlistState.currentMediaItemKey
             val currentQueueIndex = playlistState.currentQueueIndex
-            val queuePlacementSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>()
+            val queuePlacementSpec = remember {
+                tween<IntOffset>(
+                    QueuePlacementDurationMillis,
+                    easing = FastOutSlowInEasing,
+                )
+            }
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val thumbnailWidth = min(
                     100.dp,
@@ -209,6 +271,13 @@ fun BoxScope.PlaylistView(
                             val uri = mediaItem.localConfiguration?.uri
                             PlaylistItemView(
                                 mediaItem = mediaItem,
+                                modifier = if (isCurrentItem) {
+                                    Modifier.focusRequester(
+                                        currentItemFocus,
+                                    )
+                                } else {
+                                    Modifier
+                                },
                                 thumbnailWidth = thumbnailWidth,
                                 renamedTitle = renamedVideoTitles[uri],
                                 isFirstItem = index == 0,
@@ -237,6 +306,55 @@ fun BoxScope.PlaylistView(
                         .navigationBarsPadding()
                         .padding(16.dp),
                 )
+            }
+        }
+    }
+}
+
+private suspend fun LazyListState.revealPlayingRow(currentIndex: () -> Int) {
+    scroll {
+        fun remainingDistance(): Int {
+            val index = currentIndex()
+            val info = layoutInfo
+            if (index !in 0 until info.totalItemsCount) return 0
+            val visible = info.visibleItemsInfo
+            if (visible.isEmpty()) return 0
+            val viewportHeight = info.viewportEndOffset - info.viewportStartOffset
+            val item = visible.firstOrNull { it.index == index }
+            if (item == null) {
+                val rowStride = visible.sumOf { it.size } / visible.size + info.mainAxisItemSpacing
+                return (index - firstVisibleItemIndex) * rowStride - firstVisibleItemScrollOffset
+            }
+            val start = item.offset - info.viewportStartOffset
+            return if (start < 0 || item.size > viewportHeight) {
+                start
+            } else {
+                (start + item.size - viewportHeight).coerceAtLeast(0)
+            }
+        }
+
+        // Recalculate as rows come into view because their heights can differ.
+        repeat(2) {
+            val distance = remainingDistance()
+            if (distance == 0) return@scroll
+            var previousProgress = 0f
+            animate(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = if (abs(distance) >
+                        layoutInfo.viewportSize.height
+                    ) {
+                        380
+                    } else {
+                        QueuePlacementDurationMillis
+                    },
+                    easing = FastOutSlowInEasing,
+                ),
+            ) { progress, _ ->
+                val step = (progress - previousProgress) / (1f - previousProgress)
+                if (step.isFinite()) scrollBy(remainingDistance() * step)
+                previousProgress = progress
             }
         }
     }
@@ -318,6 +436,7 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
     onDrop: () -> Unit,
     onClick: () -> Unit,
     onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val hapticFeedback = LocalHapticFeedback.current
@@ -328,7 +447,7 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
         onRemove = onSwipeRemove,
     ) { rowModifier, canPlay ->
         NextSegmentedListItem(
-            modifier = rowModifier
+            modifier = rowModifier.then(modifier)
                 .fillMaxWidth()
                 .draggableHandle(
                     onDragStarted = {

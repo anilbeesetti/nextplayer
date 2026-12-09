@@ -9,7 +9,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -18,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.media3.common.ForwardingPlayer
@@ -265,6 +270,7 @@ class NowPlayingReorderTest {
                 "Shuffle should move through $betweenRows. Frames: $shuffleFrames",
                 shuffleFrames.any { it in betweenRows },
             )
+            assertTrue(shuffleFrames.zipWithNext().all { (before, after) -> after <= before })
             composeRule.mainClock.advanceTimeBy(700)
             assertEquals(
                 firstY,
@@ -281,6 +287,7 @@ class NowPlayingReorderTest {
                 "Disabling shuffle should move through $betweenRows. Frames: $unshuffleFrames",
                 unshuffleFrames.any { it in betweenRows },
             )
+            assertTrue(unshuffleFrames.zipWithNext().all { (before, after) -> after >= before })
             composeRule.mainClock.advanceTimeBy(700)
             assertEquals(
                 secondY,
@@ -289,6 +296,90 @@ class NowPlayingReorderTest {
             )
         } finally {
             composeRule.mainClock.autoAdvance = true
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
+    fun shuffleAndUnshuffleRevealThePlayingRowAfterScrollingAway() {
+        val titles = List(25) { "Video ${it + 1}" }
+        val player = createQueue(
+            touchscreen = true,
+            titles = titles,
+        )
+        try {
+            composeRule.runOnIdle {
+                val shuffled = IntArray(titles.size) { (it + 1) % titles.size }
+                player.setShuffleOrder(
+                    ShuffleOrder.DefaultShuffleOrder(
+                        shuffled,
+                        0L,
+                    ),
+                )
+            }
+            showQueue(player)
+            val queue = composeRule.onNode(hasScrollToIndexAction())
+            val playing = composeRule.onNodeWithText(titles.first())
+            queue.performScrollToIndex(12)
+            playing.assertIsNotDisplayed()
+
+            composeRule.onNodeWithContentDescription(label(R.string.shuffle_off)).performClick()
+            playing.assertIsDisplayed()
+            queue.performScrollToIndex(12)
+            playing.assertIsNotDisplayed()
+
+            composeRule.onNodeWithContentDescription(label(R.string.shuffle_on)).performClick()
+            playing.assertIsDisplayed()
+            composeRule.runOnIdle {
+                assertEquals(
+                    0,
+                    player.currentMediaItemIndex,
+                )
+            }
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
+    fun aQuickSecondToggleStillLeavesThePlayingRowVisible() {
+        val player = createQueue(touchscreen = true)
+        try {
+            showQueue(player)
+            composeRule.mainClock.autoAdvance = false
+            composeRule.onNodeWithContentDescription(label(R.string.shuffle_off)).performClick()
+            val shuffled = composeRule.onAllNodesWithContentDescription(label(R.string.shuffle_on))
+            composeRule.mainClock.advanceTimeUntil {
+                shuffled.fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithContentDescription(label(R.string.shuffle_on)).performClick()
+            composeRule.mainClock.advanceTimeBy(900)
+
+            composeRule.onNodeWithText("First").assertIsDisplayed()
+            composeRule.runOnIdle {
+                assertTrue(!player.shuffleModeEnabled)
+                assertEquals(
+                    0,
+                    player.currentMediaItemIndex,
+                )
+            }
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
+    fun shuffleAndUnshuffleFocusThePlayingRowOnNonTouchDevices() {
+        val player = createQueue(touchscreen = false)
+        try {
+            showQueue(player)
+            val playing = composeRule.onNodeWithText("First")
+            composeRule.onNodeWithContentDescription(label(R.string.shuffle_off)).performClick()
+            playing.assertIsFocused()
+            composeRule.onNodeWithContentDescription(label(R.string.shuffle_on)).performClick()
+            playing.assertIsFocused()
+        } finally {
             composeRule.runOnIdle { player.release() }
         }
     }
@@ -445,28 +536,28 @@ class NowPlayingReorderTest {
         }
     }
 
-    private fun createQueue(touchscreen: Boolean): ExoPlayer {
-        val titles = listOf(
+    private fun createQueue(
+        touchscreen: Boolean,
+        titles: List<String> = listOf(
             "First",
             "Second",
             "Third",
+        ),
+    ): ExoPlayer = composeRule.runOnIdle {
+        shadowOf(composeRule.activity.packageManager).setSystemFeature(
+            PackageManager.FEATURE_TOUCHSCREEN,
+            touchscreen,
         )
-        return composeRule.runOnIdle {
-            shadowOf(composeRule.activity.packageManager).setSystemFeature(
-                PackageManager.FEATURE_TOUCHSCREEN,
-                touchscreen,
+        ExoPlayer.Builder(composeRule.activity).build().apply {
+            setMediaItems(
+                titles.map { title ->
+                    MediaItem.Builder()
+                        .setUri("file:///$title.mp4")
+                        .setMediaId(title)
+                        .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
+                        .build()
+                },
             )
-            ExoPlayer.Builder(composeRule.activity).build().apply {
-                setMediaItems(
-                    titles.map { title ->
-                        MediaItem.Builder()
-                            .setUri("file:///$title.mp4")
-                            .setMediaId(title)
-                            .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
-                            .build()
-                    },
-                )
-            }
         }
     }
 
