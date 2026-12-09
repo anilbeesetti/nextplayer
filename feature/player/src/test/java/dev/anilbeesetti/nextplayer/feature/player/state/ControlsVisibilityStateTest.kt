@@ -4,6 +4,7 @@ import android.os.Looper
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -77,6 +78,25 @@ class ControlsVisibilityStateTest {
         assertTrue(controls.controlsVisible)
 
         advanceTimeBy(delayTimeMillis = 1)
+        runCurrent()
+        assertFalse(controls.controlsVisible)
+    }
+
+    @Test
+    fun activeResumePromptExtendsAutomaticHidingUntilTheCountdownEnds() = runTest {
+        val controls = ControlsVisibilityState(
+            player = TestPlayer(),
+            hideAfter = 4.seconds,
+            scope = backgroundScope,
+            remainingVisibilityHold = { (5_000L - testScheduler.currentTime).milliseconds },
+        )
+        controls.showControls()
+
+        advanceTimeBy(4_999)
+        runCurrent()
+        assertTrue(controls.controlsVisible)
+
+        advanceTimeBy(1)
         runCurrent()
         assertFalse(controls.controlsVisible)
     }

@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -81,8 +82,14 @@ internal fun ResumePlaybackPrompt(
                 .drawBehind {
                     drawRect(color = pillColor)
                     val width = size.width * remaining.value
-                    drawRect(
+                    val radius = minOf(
+                        12.dp.toPx(),
+                        size.height / 2,
+                        width / 2,
+                    )
+                    drawRoundRect(
                         color = countdownColor,
+                        cornerRadius = CornerRadius(radius),
                         topLeft = Offset(
                             x = if (layoutDirection ==
                                 LayoutDirection.Ltr

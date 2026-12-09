@@ -102,6 +102,7 @@ internal fun MediaPlayerContent(
     val controlsVisibilityState = rememberControlsVisibilityState(
         player = player,
         hideAfter = playerPreferences.controllerAutoHideTimeout.seconds,
+        keepVisibleUntilMs = state.resumePrompt?.expiresAtMs ?: 0L,
     )
     val tapGestureState = rememberTapGestureState(
         player = player,

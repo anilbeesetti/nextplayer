@@ -1,6 +1,12 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
 import androidx.annotation.OptIn
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -115,7 +121,18 @@ fun ControlsBottomView(
                 Column(
                     modifier = Modifier.weight(weight = 1f),
                 ) {
-                    resumePrompt?.invoke()
+                    AnimatedContent(
+                        targetState = resumePrompt,
+                        contentKey = { it != null },
+                        transitionSpec = {
+                            (slideInHorizontally { it } + fadeIn())
+                                .togetherWith(slideOutHorizontally { -it } + fadeOut())
+                                .using(null)
+                        },
+                        label = "Resume prompt",
+                    ) { prompt ->
+                        prompt?.invoke()
+                    }
                     Row(
                         verticalAlignment = Alignment.Bottom,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
