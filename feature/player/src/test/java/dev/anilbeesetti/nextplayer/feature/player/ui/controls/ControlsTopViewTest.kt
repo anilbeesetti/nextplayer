@@ -141,6 +141,7 @@ class ControlsTopViewTest {
                         onRename = {},
                         onInfo = {},
                         onDismissInfo = {},
+                        onDismiss = {},
                     )
                 }
             }

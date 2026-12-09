@@ -35,6 +35,7 @@ fun BoxScope.DecoderSelectorView(
     audioMode: DecoderMode?,
     onVideoModeSelected: (DecoderMode) -> Unit,
     onAudioModeSelected: (DecoderMode) -> Unit,
+    onDismiss: () -> Unit,
 ) {
     var selectedTrackType by rememberSaveable { mutableStateOf(DecoderTrackType.VIDEO) }
 
@@ -42,6 +43,7 @@ fun BoxScope.DecoderSelectorView(
         modifier = modifier,
         show = show,
         title = stringResource(R.string.select_decoders),
+        onDismiss = onDismiss,
     ) {
         Column(
             modifier = Modifier

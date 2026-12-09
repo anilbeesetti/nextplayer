@@ -91,8 +91,22 @@ class PlayerOverlayLifecycleTest {
                     scenario.moveToState(Lifecycle.State.RESUMED)
 
                     scenario.await("$overlay remains open after resume") { it.hasText(overlay) }
-                    scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-                    scenario.await("$overlay dismisses on Back") { !it.hasText(overlay) }
+                    scenario.onActivity { activity ->
+                        if (button == CoreUiR.string.subtitle_track) {
+                            val close = context.getString(CoreUiR.string.close_player_overlay)
+                            val closeButton = semantics(activity.window.decorView).first {
+                                close in it.config.getOrNull(SemanticsProperties.ContentDescription)
+                                    .orEmpty()
+                            }
+                            assertTrue(
+                                closeButton.config.getOrNull(SemanticsActions.OnClick)
+                                    ?.action?.invoke() == true,
+                            )
+                        } else {
+                            activity.onBackPressedDispatcher.onBackPressed()
+                        }
+                    }
+                    scenario.await("$overlay dismisses") { !it.hasText(overlay) }
                 }
             }
         } finally {

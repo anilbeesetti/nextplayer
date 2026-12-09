@@ -67,6 +67,7 @@ fun BoxScope.PlaylistView(
     show: Boolean,
     player: Player,
     renamedVideoTitles: Map<Uri, String>,
+    onDismiss: () -> Unit,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val playlistState = rememberPlaylistState(player = player)
@@ -94,6 +95,7 @@ fun BoxScope.PlaylistView(
         modifier = modifier,
         show = show,
         title = stringResource(R.string.now_playing),
+        onDismiss = onDismiss,
     ) {
         if (playlistState.mediaItemCount == 0) {
             NextEmptyState(

@@ -59,6 +59,7 @@ fun BoxScope.OverlayView(
     modifier: Modifier = Modifier,
     show: Boolean,
     title: String?,
+    onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val configuration = LocalConfiguration.current
@@ -114,7 +115,12 @@ fun BoxScope.OverlayView(
                     .padding(top = 24.dp)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End)),
             ) {
-                if (title != null) OverlayTitle(title = title)
+                if (title != null) {
+                    OverlayTitle(
+                        title = title,
+                        onDismiss = onDismiss,
+                    )
+                }
                 content()
             }
         }
@@ -122,22 +128,17 @@ fun BoxScope.OverlayView(
 }
 
 @Composable
-internal fun OverlayTitle(title: String, onBack: (() -> Unit)? = null) {
-    if (onBack == null) {
-        Text(
-            modifier = Modifier.padding(horizontal = 24.dp).semantics { heading() },
-            text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-        )
-    } else {
-        Row(
-            modifier = Modifier.padding(
-                start = 12.dp,
-                end = 24.dp,
+internal fun OverlayTitle(title: String, onDismiss: () -> Unit, onBack: (() -> Unit)? = null) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                start = if (onBack == null) 24.dp else 12.dp,
+                end = 12.dp,
             ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (onBack != null) {
             FilledTonalIconButton(
                 onClick = onBack,
                 modifier = Modifier.tvFocusRing(),
@@ -147,13 +148,28 @@ internal fun OverlayTitle(title: String, onBack: (() -> Unit)? = null) {
                     contentDescription = stringResource(R.string.navigate_up),
                 )
             }
-            Text(
-                modifier = Modifier.padding(start = 8.dp).semantics { heading() },
-                text = title,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        }
+        Text(
+            modifier = Modifier
+                .weight(1f)
+                .padding(
+                    start = if (onBack == null) 0.dp else 8.dp,
+                    end = 8.dp,
+                )
+                .semantics { heading() },
+            text = title,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            maxLines = if (onBack == null) 2 else 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        FilledTonalIconButton(
+            modifier = Modifier.tvFocusRing(),
+            onClick = onDismiss,
+        ) {
+            Icon(
+                imageVector = NextIcons.Close,
+                contentDescription = stringResource(R.string.close_player_overlay),
             )
         }
     }
@@ -169,6 +185,7 @@ private fun PreviewOverlayView() {
                 modifier = Modifier.align(Alignment.BottomCenter),
                 title = "Selector view",
                 show = true,
+                onDismiss = {},
             ) {
                 Text(text = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum")
             }

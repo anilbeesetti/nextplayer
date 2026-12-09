@@ -703,6 +703,7 @@
     <string name="playlist_shortcut_failed">Couldn\'t add the playlist shortcut. Try again.</string>
     <string name="search_playlist">Search playlist</string>
     <string name="close_search">Close search</string>
+    <string name="close_player_overlay">Close player overlay</string>
     <string name="no_matching_videos">No matching videos</string>
     <string name="add_to_playlist">Add to playlist</string>
     <string name="choose_playlist">Add to</string>

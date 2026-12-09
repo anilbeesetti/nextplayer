@@ -41,6 +41,7 @@ class MoreOptionsViewTest {
 
     @Test
     fun infoReplacesTheButtonsAndBackReturnsToThem() {
+        var show by mutableStateOf(true)
         var showingInfo by mutableStateOf(false)
         var inlineActionCount by mutableIntStateOf(0)
         composeRule.setContent {
@@ -49,7 +50,7 @@ class MoreOptionsViewTest {
                 LaunchedEffect(Unit) { inputModeManager.requestInputMode(InputMode.Keyboard) }
                 Box(modifier = Modifier.fillMaxSize()) {
                     MoreOptionsView(
-                        show = true,
+                        show = show,
                         inlineActionCount = inlineActionCount,
                         player = rememberPreviewPlayer(),
                         showingInfo = showingInfo,
@@ -58,6 +59,7 @@ class MoreOptionsViewTest {
                         onRename = null,
                         onInfo = { showingInfo = true },
                         onDismissInfo = { showingInfo = false },
+                        onDismiss = { show = false },
                     )
                 }
             }
@@ -98,6 +100,14 @@ class MoreOptionsViewTest {
         composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.share),
         ).assertIsFocused()
+
+        info.performClick()
+        overview.assertExists()
+        composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.close_player_overlay),
+        ).performClick()
+        overview.assertDoesNotExist()
+        menuTitle.assertDoesNotExist()
     }
 
     @Test
@@ -118,6 +128,7 @@ class MoreOptionsViewTest {
                         onRename = {},
                         onInfo = {},
                         onDismissInfo = {},
+                        onDismiss = {},
                         hdrEnabled = enabled,
                         hdrSwitchInProgress = switching,
                         onHdrEnabledChange = if (canToggleHdr) {

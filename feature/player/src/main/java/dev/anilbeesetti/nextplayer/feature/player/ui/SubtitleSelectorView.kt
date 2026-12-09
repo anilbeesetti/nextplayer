@@ -76,6 +76,7 @@ fun BoxScope.SubtitleSelectorView(
         modifier = modifier,
         show = show,
         title = stringResource(R.string.subtitle),
+        onDismiss = onDismiss,
     ) {
         Column(
             modifier = Modifier

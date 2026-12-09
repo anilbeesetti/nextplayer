@@ -59,6 +59,7 @@ fun BoxScope.AudioTrackSelectorView(
         modifier = modifier,
         show = show,
         title = stringResource(R.string.audio),
+        onDismiss = onDismiss,
     ) {
         Column(
             modifier = Modifier

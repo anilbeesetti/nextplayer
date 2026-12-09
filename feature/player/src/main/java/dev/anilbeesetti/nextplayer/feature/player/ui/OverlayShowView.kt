@@ -64,6 +64,7 @@ internal fun BoxScope.OverlayShowView(
         audioMode = audioDecoderMode,
         onVideoModeSelected = onVideoDecoderModeSelected,
         onAudioModeSelected = onAudioDecoderModeSelected,
+        onDismiss = onDismiss,
     )
 
     SubtitleSelectorView(
@@ -77,6 +78,7 @@ internal fun BoxScope.OverlayShowView(
     PlaybackSpeedSelectorView(
         show = overlayView == OverlayView.PLAYBACK_SPEED,
         player = player,
+        onDismiss = onDismiss,
     )
 
     VideoContentScaleSelectorView(
@@ -90,6 +92,7 @@ internal fun BoxScope.OverlayShowView(
         show = overlayView == OverlayView.PLAYLIST,
         player = player,
         renamedVideoTitles = renamedVideoTitles,
+        onDismiss = onDismiss,
     )
 
     MoreOptionsView(
@@ -109,6 +112,7 @@ internal fun BoxScope.OverlayShowView(
         hdrEnabled = hdrEnabled,
         hdrSwitchInProgress = hdrSwitchInProgress,
         onHdrEnabledChange = onHdrEnabledChange,
+        onDismiss = onDismiss,
     )
 
     ChaptersView(
@@ -116,6 +120,7 @@ internal fun BoxScope.OverlayShowView(
         chapters = chapters,
         currentChapterIndex = currentChapterIndex,
         onChapterSelected = onChapterSelected,
+        onDismiss = onDismiss,
     )
 }
 

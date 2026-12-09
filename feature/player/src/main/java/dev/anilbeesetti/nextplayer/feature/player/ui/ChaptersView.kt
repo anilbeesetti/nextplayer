@@ -28,10 +28,12 @@ fun BoxScope.ChaptersView(
     chapters: List<Chapter>,
     currentChapterIndex: Int,
     onChapterSelected: (Chapter) -> Unit,
+    onDismiss: () -> Unit,
 ) {
     OverlayView(
         show = show,
         title = stringResource(R.string.chapters),
+        onDismiss = onDismiss,
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().navigationBarsPadding(),
