@@ -39,7 +39,7 @@ internal fun ResumePlaybackPrompt(onStartOver: () -> Unit, onDismiss: () -> Unit
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .padding(vertical = 4.dp)
+                .padding(vertical = 8.dp)
                 .background(
                     color = pillColor,
                     shape = if (useMaterialYou) MaterialTheme.shapes.large else CircleShape,
