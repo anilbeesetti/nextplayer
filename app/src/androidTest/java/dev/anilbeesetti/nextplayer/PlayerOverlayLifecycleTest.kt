@@ -33,7 +33,7 @@ import org.koin.core.context.GlobalContext
 @RunWith(AndroidJUnit4::class)
 class PlayerOverlayLifecycleTest {
     @Test
-    fun playerTrackAndDecoderOverlaysStayOpenAfterStopAndResume() {
+    fun playerOverlaysStayOpenAfterStopAndResume() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val preferences = GlobalContext.get().get<PreferencesRepository>()
@@ -65,6 +65,7 @@ class PlayerOverlayLifecycleTest {
                 CoreUiR.string.subtitle_track to CoreUiR.string.subtitle,
                 CoreUiR.string.audio_track to CoreUiR.string.audio,
                 CoreUiR.string.select_decoders to CoreUiR.string.decoder,
+                CoreUiR.string.now_playing to CoreUiR.string.now_playing,
             )) {
                 ActivityScenario.launch<PlayerActivity>(intent).use { scenario ->
                     val action = context.getString(button)
@@ -97,6 +98,17 @@ class PlayerOverlayLifecycleTest {
                             it.hasText(
                                 context.getString(CoreUiR.string.decoder_hardware_plus_description),
                             )
+                        }
+                    }
+
+                    if (button == CoreUiR.string.now_playing) {
+                        val reorder = context.getString(CoreUiR.string.reorder_playlist_item)
+                        scenario.await("Now Playing has a playlist reorder handle") { activity ->
+                            semantics(activity.window.decorView).any {
+                                reorder in
+                                    it.config.getOrNull(SemanticsProperties.ContentDescription)
+                                        .orEmpty()
+                            }
                         }
                     }
 

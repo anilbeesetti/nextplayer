@@ -128,6 +128,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarHorizontalPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistOverviewArtworkSize
+import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistReorderHandle
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistThumbnailImage
 import dev.anilbeesetti.nextplayer.core.ui.components.SortSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.VideoTitle
@@ -846,20 +847,7 @@ private fun PlaylistDetailContent(
                                             )
                                         },
                                     ),
-                                    reorderHandle = {
-                                        Box(
-                                            modifier = Modifier.size(40.dp),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Icon(
-                                                imageVector = NextIcons.DragHandle,
-                                                contentDescription = stringResource(
-                                                    R.string.reorder_playlist_item,
-                                                ),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        }
-                                    },
+                                    reorderHandle = { PlaylistReorderHandle() },
                                     onClick = onPlay,
                                     onRemove = {
                                         onAction(

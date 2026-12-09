@@ -7,22 +7,23 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -32,14 +33,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.media3.common.MediaItem
@@ -52,6 +52,8 @@ import dev.anilbeesetti.nextplayer.core.common.Utils
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
+import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistReorderHandle
+import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlaylistState
 import dev.anilbeesetti.nextplayer.feature.player.utils.playlistQueueKey
@@ -104,32 +106,46 @@ fun BoxScope.PlaylistView(
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                state = lazyListState,
-                contentPadding = PaddingValues(8.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                items(
-                    count = playlistState.mediaItemCount,
-                    key = { index -> playlistState.getMediaItemAt(index = index).playlistQueueKey },
-                ) { index ->
-                    val mediaItem = playlistState.getMediaItemAt(index = index)
-                    ReorderableItem(
-                        state = reorderableLazyListState,
-                        key = mediaItem.playlistQueueKey,
-                    ) {
-                        val isCurrentItem = index == playlistState.currentMediaItemIndex
-                        PlaylistItemView(
-                            mediaItem = mediaItem,
-                            renamedTitle = renamedVideoTitles[mediaItem.localConfiguration?.uri],
-                            isFirstItem = index == 0,
-                            isLastItem = index == playlistState.mediaItemCount - 1,
-                            isCurrentItem = isCurrentItem,
-                            canDelete = playlistState.mediaItemCount > 1,
-                            onClick = { playlistState.seekToItem(index = index) },
-                            onDelete = { playlistState.removeItem(index = index) },
-                        )
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val thumbnailWidth = min(
+                    100.dp,
+                    maxWidth * 0.25f,
+                )
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    state = lazyListState,
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = 16.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    items(
+                        count = playlistState.mediaItemCount,
+                        key = { index ->
+                            playlistState.getMediaItemAt(index = index).playlistQueueKey
+                        },
+                    ) { index ->
+                        val mediaItem = playlistState.getMediaItemAt(index = index)
+                        ReorderableItem(
+                            state = reorderableLazyListState,
+                            key = mediaItem.playlistQueueKey,
+                        ) {
+                            val isCurrentItem = index == playlistState.currentMediaItemIndex
+                            val uri = mediaItem.localConfiguration?.uri
+                            PlaylistItemView(
+                                mediaItem = mediaItem,
+                                thumbnailWidth = thumbnailWidth,
+                                renamedTitle = renamedVideoTitles[uri],
+                                isFirstItem = index == 0,
+                                isLastItem = index == playlistState.mediaItemCount - 1,
+                                isCurrentItem = isCurrentItem,
+                                canDelete = playlistState.mediaItemCount > 1,
+                                onClick = { playlistState.seekToItem(index = index) },
+                                onDelete = { playlistState.removeItem(index = index) },
+                            )
+                        }
                     }
                 }
             }
@@ -141,6 +157,7 @@ fun BoxScope.PlaylistView(
 @Composable
 private fun ReorderableCollectionItemScope.PlaylistItemView(
     mediaItem: MediaItem,
+    thumbnailWidth: Dp,
     renamedTitle: String?,
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
@@ -170,41 +187,20 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
         contentPadding = PaddingValues(8.dp),
         interactionSource = interactionSource,
         colors = ListItemDefaults.segmentedColors(
-            contentColor = if (isCurrentItem) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                ListItemDefaults.segmentedColors().contentColor
-            },
-            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+            selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ),
+        shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.small),
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
         onClick = onClick,
         leadingContent = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_drag_handle),
-                    contentDescription = stringResource(R.string.reorder),
-                    tint = if (isCurrentItem) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PlaylistReorderHandle()
                 ThumbnailView(
                     mediaItem = mediaItem,
-                    modifier = Modifier
-                        .width(
-                            width = min(
-                                100.dp,
-                                b =
-                                    LocalConfiguration.current.screenWidthDp.dp * 0.3f,
-                            ),
-                        ),
+                    modifier = Modifier.width(thumbnailWidth),
                 )
             }
         },
@@ -214,20 +210,28 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
                     R.string.unknown,
                 ),
                 maxLines = 2,
-                style = MaterialTheme.typography.titleSmall.copy(lineBreak = LineBreak.Heading),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    lineBreak = LineBreak.Heading,
+                ),
                 overflow = TextOverflow.Ellipsis,
             )
         },
-        trailingContent = {
-            if (canDelete) {
-                IconButton(onClick = onDelete) {
+        trailingContent = if (canDelete) {
+            {
+                FilledTonalIconButton(
+                    onClick = onDelete,
+                    modifier = Modifier.tvFocusRing(),
+                ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_close),
+                        imageVector = NextIcons.Close,
                         contentDescription = stringResource(R.string.remove),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }
+        } else {
+            null
         },
     )
 }
@@ -238,14 +242,14 @@ private fun ThumbnailView(modifier: Modifier = Modifier, mediaItem: MediaItem) {
     Box(
         modifier = modifier
             .clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .aspectRatio(ratio = 16f / 10f),
     ) {
         // Fallback icon
         Icon(
             imageVector = NextIcons.Video,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.surfaceColorAtElevation(100.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
                 .align(Alignment.Center)
                 .fillMaxSize(fraction = 0.5f),
