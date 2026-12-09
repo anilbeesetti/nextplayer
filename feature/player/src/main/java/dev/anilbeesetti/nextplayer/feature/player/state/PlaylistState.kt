@@ -14,6 +14,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.observeState
+import dev.anilbeesetti.nextplayer.feature.player.utils.playlistQueueKey
 
 @UnstableApi
 @Composable
@@ -27,15 +28,26 @@ fun rememberPlaylistState(player: Player): PlaylistState {
 class PlaylistState(private val player: Player?) {
     private var canGetTimeline: Boolean = false
     private var canGetMetadata: Boolean = false
+    private var preview by mutableStateOf<QueueMove?>(null)
 
-    var timeline: Timeline by mutableStateOf(Timeline.EMPTY)
+    private var timeline: Timeline by mutableStateOf(Timeline.EMPTY)
         private set
 
     var currentMediaItemIndex by mutableIntStateOf(C.INDEX_UNSET)
         private set
 
     val mediaItemCount: Int
-        get() = if (canGetTimeline) timeline.windowCount else 0
+        get() = (preview?.timeline ?: timeline).windowCount
+
+    val currentMediaItemKey: Any?
+        get() = if (currentMediaItemIndex in 0 until timeline.windowCount) {
+            timeline.getWindow(
+                currentMediaItemIndex,
+                Timeline.Window(),
+            ).mediaItem.playlistQueueKey
+        } else {
+            null
+        }
 
     var playlistMetadata: MediaMetadata by mutableStateOf(MediaMetadata.EMPTY)
         private set
@@ -59,37 +71,106 @@ class PlaylistState(private val player: Player?) {
         playerStateObserver?.observe()
     }
 
-    fun moveItem(fromIndex: Int, toIndex: Int) {
-        if (fromIndex == toIndex) return
-        if (fromIndex !in 0 until timeline.windowCount || toIndex >= timeline.windowCount) return
+    fun previewMove(fromIndex: Int, toIndex: Int): Boolean {
+        if (player?.isCommandAvailable(Player.COMMAND_CHANGE_MEDIA_ITEMS) != true) return false
+        if (fromIndex == toIndex || fromIndex !in 0 until mediaItemCount ||
+            toIndex !in 0 until mediaItemCount
+        ) {
+            return false
+        }
 
-        player?.moveMediaItem(
-            fromIndex,
-            toIndex,
+        val move = preview
+        if (move != null && fromIndex != move.toIndex) return false
+        preview = if (move == null) {
+            QueueMove(
+                timeline,
+                fromIndex,
+                toIndex,
+            )
+        } else {
+            move.copy(toIndex = toIndex)
+        }
+        return true
+    }
+
+    fun commitMove() {
+        val move = preview ?: return
+        preview = null
+        val player = player ?: return
+        if (move.fromIndex == move.toIndex ||
+            !player.isCommandAvailable(Player.COMMAND_GET_TIMELINE) ||
+            !player.isCommandAvailable(Player.COMMAND_CHANGE_MEDIA_ITEMS) ||
+            !move.canApplyTo(player.currentTimeline)
+        ) {
+            return
+        }
+        player.moveMediaItem(
+            move.fromIndex,
+            move.toIndex,
         )
     }
 
+    fun cancelMove() {
+        preview = null
+    }
+
     fun removeItem(index: Int) {
-        if (index !in 0 until timeline.windowCount) return
+        if (preview != null || index !in 0 until timeline.windowCount) return
         if (timeline.windowCount <= 1) return // Don't remove the last item
 
         player?.removeMediaItem(index)
     }
 
     fun seekToItem(index: Int) {
-        if (index !in 0 until timeline.windowCount) return
+        if (preview != null || index !in 0 until timeline.windowCount) return
         if (player?.currentMediaItemIndex == index) return
         player?.seekToDefaultPosition(index)
     }
 
     fun getMediaItemAt(index: Int): MediaItem {
-        if (!canGetTimeline || index < 0 || index >= timeline.windowCount) {
-            throw IndexOutOfBoundsException()
-        }
-        val window = Timeline.Window()
-        return timeline.getWindow(
-            index,
-            window,
+        val move = preview
+        val displayedTimeline = move?.timeline ?: timeline
+        val originalIndex = move?.originalIndexFor(index) ?: index
+        return displayedTimeline.getWindow(
+            originalIndex,
+            Timeline.Window(),
         ).mediaItem
+    }
+}
+
+@UnstableApi
+private data class QueueMove(val timeline: Timeline, val fromIndex: Int, val toIndex: Int) {
+    fun originalIndexFor(index: Int): Int = when {
+        index == toIndex -> fromIndex
+        fromIndex < toIndex && index in fromIndex until toIndex -> index + 1
+        fromIndex > toIndex && index in (toIndex + 1)..fromIndex -> index - 1
+        else -> index
+    }
+
+    fun canApplyTo(current: Timeline): Boolean {
+        if (timeline === current) return true
+        if (timeline.windowCount != current.windowCount) return false
+
+        // A refreshed timeline can still have the same queue order. Check only the affected rows.
+        val before = Timeline.Window()
+        val after = Timeline.Window()
+        return (
+            minOf(
+                fromIndex,
+                toIndex,
+            )..maxOf(
+                fromIndex,
+                toIndex,
+            )
+            ).all { index ->
+            timeline.getWindow(
+                index,
+                before,
+            ).mediaItem.playlistQueueKey ==
+                current.getWindow(
+                    index,
+                    after,
+                ).mediaItem.playlistQueueKey
+        }
     }
 }

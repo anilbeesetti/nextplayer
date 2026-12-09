@@ -76,20 +76,24 @@ fun BoxScope.PlaylistView(
     val lazyListState = rememberLazyListState()
     val reorderableLazyListState =
         rememberReorderableLazyListState(lazyListState = lazyListState) { from, to ->
-            playlistState.moveItem(
-                from.index,
-                to.index,
-            )
-            hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+            if (playlistState.previewMove(
+                    from.index,
+                    to.index,
+                )
+            ) {
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+            }
         }
 
     // Auto-scroll to current item when playlist opens
     LaunchedEffect(key1 = show) {
-        if (show && playlistState.timeline.windowCount != 0) {
-            val currentIndex = playlistState.currentMediaItemIndex
-            if (currentIndex < playlistState.mediaItemCount) {
-                lazyListState.scrollToItem(index = currentIndex)
-            }
+        if (!show) {
+            playlistState.cancelMove()
+            return@LaunchedEffect
+        }
+        val currentIndex = playlistState.currentMediaItemIndex
+        if (currentIndex in 0 until playlistState.mediaItemCount) {
+            lazyListState.scrollToItem(index = currentIndex)
         }
     }
 
@@ -106,6 +110,7 @@ fun BoxScope.PlaylistView(
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
+            val currentItemKey = playlistState.currentMediaItemKey
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val thumbnailWidth = min(
                     100.dp,
@@ -132,7 +137,7 @@ fun BoxScope.PlaylistView(
                             state = reorderableLazyListState,
                             key = mediaItem.playlistQueueKey,
                         ) {
-                            val isCurrentItem = index == playlistState.currentMediaItemIndex
+                            val isCurrentItem = mediaItem.playlistQueueKey == currentItemKey
                             val uri = mediaItem.localConfiguration?.uri
                             PlaylistItemView(
                                 mediaItem = mediaItem,
@@ -142,6 +147,7 @@ fun BoxScope.PlaylistView(
                                 isLastItem = index == playlistState.mediaItemCount - 1,
                                 isCurrentItem = isCurrentItem,
                                 canDelete = playlistState.mediaItemCount > 1,
+                                onDrop = playlistState::commitMove,
                                 onClick = { playlistState.seekToItem(index = index) },
                                 onDelete = { playlistState.removeItem(index = index) },
                             )
@@ -163,6 +169,7 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
     isLastItem: Boolean = false,
     isCurrentItem: Boolean,
     canDelete: Boolean,
+    onDrop: () -> Unit,
     onClick: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -178,6 +185,7 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
                     )
                 },
                 onDragStopped = {
+                    onDrop()
                     hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureEnd)
                 },
                 interactionSource = interactionSource,
