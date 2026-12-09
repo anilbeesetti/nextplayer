@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,14 +32,12 @@ import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSlider
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSwitch
-import dev.anilbeesetti.nextplayer.core.ui.components.RadioTextButton
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusDown
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.preview.DayNightPreview
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
-import dev.anilbeesetti.nextplayer.settings.composables.OptionsDialog
 import dev.anilbeesetti.nextplayer.settings.composables.PreferenceOptionsSheet
 import dev.anilbeesetti.nextplayer.settings.extensions.name
 import dev.anilbeesetti.nextplayer.settings.screens.player.PlayerPreferencesUiEvent.UpdatePreferredControlButtonsPosition
@@ -264,25 +261,17 @@ private fun PlayerPreferencesScreenContent(
         state.showDialog?.let { showDialog ->
             when (showDialog) {
                 PlayerPreferenceDialog.ResumeDialog -> {
-                    OptionsDialog(
-                        text = stringResource(id = R.string.resume),
-                        onDismissClick = {
+                    PreferenceOptionsSheet(
+                        title = stringResource(id = R.string.resume),
+                        options = Resume.entries.map { it.name() to it },
+                        selectedValue = state.preferences.resume,
+                        onDismiss = {
                             onAction(PlayerPreferencesUiEvent.ShowDialog(value = null))
                         },
-                    ) {
-                        items(Resume.entries.toTypedArray()) {
-                            RadioTextButton(
-                                text = it.name(),
-                                selected = (it == state.preferences.resume),
-                                onClick = {
-                                    onAction(
-                                        PlayerPreferencesUiEvent.UpdatePlaybackResume(resume = it),
-                                    )
-                                    onAction(PlayerPreferencesUiEvent.ShowDialog(value = null))
-                                },
-                            )
-                        }
-                    }
+                        onSelect = {
+                            onAction(PlayerPreferencesUiEvent.UpdatePlaybackResume(resume = it))
+                        },
+                    )
                 }
 
                 PlayerPreferenceDialog.PlayerScreenOrientationDialog -> {
@@ -304,27 +293,17 @@ private fun PlayerPreferencesScreenContent(
                 }
 
                 PlayerPreferenceDialog.ControlButtonsDialog -> {
-                    OptionsDialog(
-                        text = stringResource(id = R.string.control_buttons_alignment),
-                        onDismissClick = {
+                    PreferenceOptionsSheet(
+                        title = stringResource(id = R.string.control_buttons_alignment),
+                        options = ControlButtonsPosition.entries.map { it.name() to it },
+                        selectedValue = state.preferences.controlButtonsPosition,
+                        onDismiss = {
                             onAction(PlayerPreferencesUiEvent.ShowDialog(value = null))
                         },
-                    ) {
-                        items(ControlButtonsPosition.entries.toTypedArray()) {
-                            RadioTextButton(
-                                text = it.name(),
-                                selected = it == state.preferences.controlButtonsPosition,
-                                onClick = {
-                                    onAction(
-                                        UpdatePreferredControlButtonsPosition(
-                                            value = it,
-                                        ),
-                                    )
-                                    onAction(PlayerPreferencesUiEvent.ShowDialog(value = null))
-                                },
-                            )
-                        }
-                    }
+                        onSelect = {
+                            onAction(UpdatePreferredControlButtonsPosition(value = it))
+                        },
+                    )
                 }
             }
         }

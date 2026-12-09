@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,14 +36,12 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSlider
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSwitch
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSwitchWithDivider
-import dev.anilbeesetti.nextplayer.core.ui.components.RadioTextButton
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusDown
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.settings.composables.LanguagePreferenceSheet
-import dev.anilbeesetti.nextplayer.settings.composables.OptionsDialog
 import dev.anilbeesetti.nextplayer.settings.composables.PreferenceOptionsSheet
 import dev.anilbeesetti.nextplayer.settings.composables.languagePreferenceLabel
 import dev.anilbeesetti.nextplayer.settings.extensions.name
@@ -247,25 +244,17 @@ private fun SubtitlePreferencesScreenContent(
                 }
 
                 SubtitlePreferenceDialog.SubtitleFontDialog -> {
-                    OptionsDialog(
-                        text = stringResource(id = R.string.subtitle_font),
-                        onDismissClick = {
+                    PreferenceOptionsSheet(
+                        title = stringResource(id = R.string.subtitle_font),
+                        options = Font.entries.map { it.name() to it },
+                        selectedValue = state.preferences.subtitleFont,
+                        onDismiss = {
                             onAction(SubtitlePreferencesUiEvent.ShowDialog(value = null))
                         },
-                    ) {
-                        items(Font.entries.toTypedArray()) {
-                            RadioTextButton(
-                                text = it.name(),
-                                selected = it == state.preferences.subtitleFont,
-                                onClick = {
-                                    onAction(
-                                        SubtitlePreferencesUiEvent.UpdateSubtitleFont(value = it),
-                                    )
-                                    onAction(SubtitlePreferencesUiEvent.ShowDialog(value = null))
-                                },
-                            )
-                        }
-                    }
+                        onSelect = {
+                            onAction(SubtitlePreferencesUiEvent.UpdateSubtitleFont(value = it))
+                        },
+                    )
                 }
 
                 SubtitlePreferenceDialog.SubtitleEncodingDialog -> {
