@@ -119,13 +119,15 @@ fun BoxScope.PlaylistView(
             }
         }
 
-    // Auto-scroll to current item when playlist opens
-    LaunchedEffect(key1 = show) {
+    LaunchedEffect(
+        show,
+        playlistState.isShuffled,
+    ) {
         if (!show) {
             playlistState.cancelMove()
             return@LaunchedEffect
         }
-        val currentIndex = playlistState.currentMediaItemIndex
+        val currentIndex = playlistState.currentQueueIndex
         if (currentIndex in 0 until playlistState.mediaItemCount) {
             lazyListState.scrollToItem(index = currentIndex)
         }
@@ -153,6 +155,7 @@ fun BoxScope.PlaylistView(
             )
         } else {
             val currentItemKey = playlistState.currentMediaItemKey
+            val currentQueueIndex = playlistState.currentQueueIndex
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val thumbnailWidth = min(
                     100.dp,
@@ -208,7 +211,7 @@ fun BoxScope.PlaylistView(
                                 showRemoveButton = !hasTouchscreen && playlistState.canEditQueue &&
                                     playlistState.mediaItemCount > 1,
                                 allowSwipe = hasTouchscreen && playlistState.canEditQueue &&
-                                    index > playlistState.currentMediaItemIndex &&
+                                    index > currentQueueIndex &&
                                     !isDragging && !playlistState.isReordering,
                                 onSwipeRemove = { playlistState.swipeRemoveItem(mediaKey) },
                                 onDrop = playlistState::commitMove,

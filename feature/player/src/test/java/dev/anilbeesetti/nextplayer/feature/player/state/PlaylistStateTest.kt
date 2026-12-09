@@ -3,7 +3,10 @@ package dev.anilbeesetti.nextplayer.feature.player.state
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.ShuffleOrder
+import dev.anilbeesetti.nextplayer.feature.player.service.shuffledIndices
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -62,7 +65,57 @@ class PlaylistStateTest {
         )
     }
 
-    private fun withPlaylist(vararg ids: String, assertion: (PlaylistState, Player) -> Unit) {
+    @Test
+    fun shuffledReorderUpdatesPlaybackOrderAndKeepsTheOriginalPlaylist() = withPlaylist(
+        "first",
+        "second",
+        "third",
+    ) { _, player ->
+        player.seekToDefaultPosition(1)
+        player.setShuffleOrder(
+            ShuffleOrder.DefaultShuffleOrder(
+                intArrayOf(
+                    1,
+                    2,
+                    0,
+                ),
+                0L,
+            ),
+        )
+        player.shuffleModeEnabled = true
+        val state = PlaylistState(player)
+
+        assertTrue(
+            state.previewMove(
+                fromIndex = 2,
+                toIndex = 1,
+            ),
+        )
+        state.commitMove()
+
+        assertEquals(
+            listOf(
+                1,
+                0,
+                2,
+            ),
+            player.currentTimeline.shuffledIndices(),
+        )
+        assertEquals(
+            listOf(
+                "first",
+                "second",
+                "third",
+            ),
+            player.mediaIds(),
+        )
+        assertEquals(
+            "second",
+            player.currentMediaItem?.mediaId,
+        )
+    }
+
+    private fun withPlaylist(vararg ids: String, assertion: (PlaylistState, ExoPlayer) -> Unit) {
         val player = ExoPlayer.Builder(RuntimeEnvironment.getApplication()).build()
         try {
             player.setMediaItems(

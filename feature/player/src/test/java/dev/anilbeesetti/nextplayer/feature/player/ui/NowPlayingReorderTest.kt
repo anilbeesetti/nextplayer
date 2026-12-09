@@ -25,9 +25,12 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.ShuffleOrder
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.service.shuffledIndices
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -225,6 +228,96 @@ class NowPlayingReorderTest {
                 row.fetchSemanticsNode().boundsInRoot.right,
                 1f,
             )
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
+    fun queueShowsActualShuffleOrderAndSeeksTheDisplayedVideo() {
+        val player = createQueue(touchscreen = true)
+        try {
+            composeRule.runOnIdle {
+                player.setShuffleOrder(
+                    ShuffleOrder.DefaultShuffleOrder(
+                        intArrayOf(
+                            0,
+                            2,
+                            1,
+                        ),
+                        0L,
+                    ),
+                )
+            }
+            showQueue(player)
+            composeRule.onNodeWithContentDescription(label(R.string.shuffle_off)).performClick()
+            assertTrue(center("Third").y < center("Second").y)
+            composeRule.onNodeWithText("Third").performClick()
+            composeRule.runOnIdle {
+                assertEquals(
+                    2,
+                    player.currentMediaItemIndex,
+                )
+            }
+            composeRule.onNodeWithContentDescription(label(R.string.shuffle_on)).performClick()
+            assertTrue(center("Second").y < center("Third").y)
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
+    fun shuffledQueueRestoresAnUpcomingVideoAtItsShuffledPosition() {
+        val player = createQueue(touchscreen = true)
+        try {
+            composeRule.runOnIdle {
+                player.seekToDefaultPosition(1)
+                player.setShuffleOrder(
+                    ShuffleOrder.DefaultShuffleOrder(
+                        intArrayOf(
+                            1,
+                            0,
+                            2,
+                        ),
+                        0L,
+                    ),
+                )
+                player.shuffleModeEnabled = true
+            }
+            showQueue(player)
+
+            assertTrue(center("First").y < center("Third").y)
+
+            composeRule.mainClock.autoAdvance = false
+            swipeRow(
+                "First",
+                0.85f,
+                0.1f,
+            )
+            composeRule.mainClock.advanceTimeBy(700)
+            composeRule.runOnIdle {
+                assertEquals(
+                    2,
+                    player.mediaItemCount,
+                )
+            }
+            composeRule.onNodeWithText(label(R.string.undo)).performClick()
+            composeRule.runOnIdle {
+                val order = player.currentTimeline.shuffledIndices()
+                assertEquals(
+                    listOf(
+                        "Second",
+                        "First",
+                        "Third",
+                    ),
+                    order.map { player.getMediaItemAt(it).mediaId },
+                )
+                assertEquals(
+                    "Second",
+                    player.currentMediaItem?.mediaId,
+                )
+            }
         } finally {
             composeRule.mainClock.autoAdvance = true
             composeRule.runOnIdle { player.release() }

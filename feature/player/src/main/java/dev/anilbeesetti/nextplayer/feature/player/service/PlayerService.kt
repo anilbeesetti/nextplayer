@@ -706,6 +706,33 @@ class PlayerService : MediaSessionService() {
                 ?: return@future SessionResult(SessionError.ERROR_BAD_VALUE)
 
             when (command) {
+                CustomCommands.EDIT_SHUFFLED_QUEUE -> {
+                    if (controller.uid != Process.myUid()) {
+                        return@future SessionResult(SessionError.ERROR_PERMISSION_DENIED)
+                    }
+                    val player = session.player as? ExoPlayer
+                        ?: return@future SessionResult(SessionError.ERROR_INVALID_STATE)
+                    val restoredItem = args.shuffledQueueRestoredItem()?.let { item ->
+                        withContext(Dispatchers.Default) {
+                            updatedMediaItemsWithMetadata(listOf(item)).single()
+                        }
+                    }
+                    if (mediaSession !== session || session.player !== player) {
+                        return@future SessionResult(SessionError.ERROR_INVALID_STATE)
+                    }
+                    return@future SessionResult(
+                        if (player.applyShuffledQueueEdit(
+                                args,
+                                restoredItem,
+                            )
+                        ) {
+                            SessionResult.RESULT_SUCCESS
+                        } else {
+                            SessionError.ERROR_INVALID_STATE
+                        },
+                    )
+                }
+
                 CustomCommands.RESOLVE_RESUME_PROMPT -> {
                     if (controller.uid != Process.myUid()) {
                         return@future SessionResult(SessionError.ERROR_PERMISSION_DENIED)

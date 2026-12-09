@@ -35,6 +35,7 @@ enum class CustomCommands(val customAction: String) {
     GET_PLAYBACK_STATS(customAction = "GET_PLAYBACK_STATS"),
     TRY_DECODER_FALLBACK(customAction = "TRY_DECODER_FALLBACK"),
     RESOLVE_RESUME_PROMPT(customAction = "RESOLVE_RESUME_PROMPT"),
+    EDIT_SHUFFLED_QUEUE(customAction = "EDIT_SHUFFLED_QUEUE"),
     ;
 
     val sessionCommand = SessionCommand(
