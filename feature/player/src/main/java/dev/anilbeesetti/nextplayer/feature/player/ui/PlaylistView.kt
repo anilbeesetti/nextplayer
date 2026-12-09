@@ -33,7 +33,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
@@ -53,6 +56,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
@@ -65,6 +69,8 @@ import androidx.compose.ui.unit.min
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.compose.state.rememberRepeatButtonState
+import androidx.media3.ui.compose.state.rememberShuffleButtonState
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
@@ -137,6 +143,7 @@ fun BoxScope.PlaylistView(
         modifier = modifier,
         show = show,
         title = stringResource(R.string.now_playing),
+        titleAction = { QueuePlaybackActions(player) },
     ) {
         if (playlistState.mediaItemCount == 0) {
             NextEmptyState(
@@ -222,6 +229,67 @@ fun BoxScope.PlaylistView(
                         .padding(16.dp),
                 )
             }
+        }
+    }
+}
+
+@OptIn(UnstableApi::class)
+@kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun QueuePlaybackActions(player: Player) {
+    val shuffle = rememberShuffleButtonState(player)
+    val repeat = rememberRepeatButtonState(player)
+    val repeatMode = repeat.repeatModeState
+    val repeating = repeatMode != Player.REPEAT_MODE_OFF
+    val colors = MaterialTheme.colorScheme
+
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        FilledTonalIconToggleButton(
+            checked = shuffle.shuffleOn,
+            onCheckedChange = { shuffle.onClick() },
+            shapes = IconButtonDefaults.toggleableShapes(),
+            enabled = shuffle.isEnabled,
+            modifier = Modifier.tvFocusRing(),
+            colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
+                containerColor = colors.surfaceContainerHighest,
+                contentColor = colors.onSurfaceVariant,
+                checkedContainerColor = colors.primary,
+                checkedContentColor = colors.onPrimary,
+            ),
+        ) {
+            Icon(
+                imageVector = NextIcons.Shuffle,
+                contentDescription = stringResource(
+                    if (shuffle.shuffleOn) R.string.shuffle_on else R.string.shuffle_off,
+                ),
+            )
+        }
+        FilledTonalIconButton(
+            onClick = repeat::onClick,
+            shapes = IconButtonDefaults.shapes(),
+            enabled = repeat.isEnabled,
+            modifier = Modifier.tvFocusRing(),
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = if (repeating) colors.primary else colors.surfaceContainerHighest,
+                contentColor = if (repeating) colors.onPrimary else colors.onSurfaceVariant,
+            ),
+        ) {
+            Icon(
+                painter = painterResource(
+                    if (repeatMode == Player.REPEAT_MODE_ONE) {
+                        R.drawable.ic_loop_one
+                    } else {
+                        R.drawable.ic_loop_all
+                    },
+                ),
+                contentDescription = stringResource(
+                    when (repeatMode) {
+                        Player.REPEAT_MODE_ONE -> R.string.loop_mode_one
+                        Player.REPEAT_MODE_ALL -> R.string.loop_mode_all
+                        else -> R.string.loop_mode_off
+                    },
+                ),
+            )
         }
     }
 }

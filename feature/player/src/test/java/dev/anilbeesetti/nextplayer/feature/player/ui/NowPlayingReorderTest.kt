@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -231,6 +232,56 @@ class NowPlayingReorderTest {
     }
 
     @Test
+    fun queueHeaderTogglesShuffleAndCyclesRepeat() {
+        val player = createQueue(touchscreen = true)
+        try {
+            showQueue(player)
+            composeRule.onNodeWithContentDescription(label(R.string.shuffle_off)).performClick()
+            composeRule.runOnIdle {
+                assertEquals(
+                    true,
+                    player.shuffleModeEnabled,
+                )
+            }
+            composeRule.onNodeWithContentDescription(label(R.string.shuffle_on)).performClick()
+            composeRule.runOnIdle {
+                assertEquals(
+                    false,
+                    player.shuffleModeEnabled,
+                )
+            }
+
+            composeRule.onNodeWithContentDescription(label(R.string.loop_mode_off)).performClick()
+            composeRule.runOnIdle {
+                assertEquals(
+                    Player.REPEAT_MODE_ONE,
+                    player.repeatMode,
+                )
+            }
+            composeRule.onNodeWithContentDescription(label(R.string.loop_mode_one)).performClick()
+            composeRule.runOnIdle {
+                assertEquals(
+                    Player.REPEAT_MODE_ALL,
+                    player.repeatMode,
+                )
+            }
+            composeRule.onNodeWithContentDescription(label(R.string.loop_mode_all)).performClick()
+            composeRule.runOnIdle {
+                assertEquals(
+                    Player.REPEAT_MODE_OFF,
+                    player.repeatMode,
+                )
+                assertEquals(
+                    0,
+                    player.currentMediaItemIndex,
+                )
+            }
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
     fun queueWithoutTouchscreenShowsRemoveButton() {
         val player = createQueue(touchscreen = false)
         try {
@@ -283,6 +334,8 @@ class NowPlayingReorderTest {
 
     private fun center(title: String) =
         composeRule.onNodeWithText(title).fetchSemanticsNode().boundsInRoot.center
+
+    private fun label(id: Int) = composeRule.activity.getString(id)
 
     private fun swipeRow(title: String, start: Float, end: Float) {
         val y = center(title).y
