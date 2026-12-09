@@ -92,17 +92,7 @@ fun BoxScope.OverlayView(
         },
     ) {
         Surface(
-            shape = if (configuration.isPortrait) {
-                RoundedCornerShape(
-                    topStart = 32.dp,
-                    topEnd = 32.dp,
-                )
-            } else {
-                RoundedCornerShape(
-                    topStart = 32.dp,
-                    bottomStart = 32.dp,
-                )
-            },
+            shape = RoundedCornerShape(16.dp),
             color = BottomSheetDefaults.ContainerColor,
             modifier = modifier
                 .then(
