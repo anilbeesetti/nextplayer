@@ -73,11 +73,9 @@ internal fun ResumePlaybackPrompt(
     val countdownColor = contentColor.copy(alpha = 0.16f)
     val pillShape = if (useMaterialYou) MaterialTheme.shapes.large else CircleShape
     Box(modifier = Modifier.widthIn(max = 500.dp)) {
-        // Inset the background so the pill is shorter while the actions retain their touch targets.
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .padding(vertical = 12.dp)
                 .clip(pillShape)
                 .drawBehind {
                     drawRect(color = pillColor)
@@ -108,7 +106,11 @@ internal fun ResumePlaybackPrompt(
                 },
         )
         Row(
-            modifier = Modifier.padding(start = 16.dp),
+            modifier = Modifier.padding(
+                start = 16.dp,
+                top = 12.dp,
+                bottom = 12.dp,
+            ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
