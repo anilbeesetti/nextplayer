@@ -2,7 +2,11 @@ package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -239,34 +243,91 @@ class ControlsBottomViewTest {
         }
     }
 
-    private fun showControls(player: Player, modifier: Modifier = Modifier) {
+    @Test
+    fun resumePromptMovesWithControlsAndCanDismissWhileTheyAreHidden() {
+        val player = composeRule.runOnIdle { TestPlayer() }
+        val controlsVisible = mutableStateOf(true)
+        val promptVisible = mutableStateOf(true)
+        try {
+            showControls(
+                player = player,
+                controlsVisible = { controlsVisible.value },
+                resumePrompt = {
+                    if (promptVisible.value) {
+                        { Text("Resume prompt") }
+                    } else {
+                        null
+                    }
+                },
+            )
+            val prompt = composeRule.onNodeWithText("Resume prompt")
+            val time = composeRule.onNodeWithText("00:00 / 01:00")
+            val shownBounds = prompt.fetchSemanticsNode().boundsInRoot
+            assertTrue(shownBounds.bottom <= time.fetchSemanticsNode().boundsInRoot.top)
+
+            composeRule.runOnIdle { controlsVisible.value = false }
+            time.assertDoesNotExist()
+            val hiddenBounds = prompt.assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertTrue(hiddenBounds.top > shownBounds.top)
+
+            composeRule.runOnIdle { controlsVisible.value = true }
+            assertEquals(
+                shownBounds,
+                prompt.fetchSemanticsNode().boundsInRoot,
+            )
+            time.assertIsDisplayed()
+
+            composeRule.runOnIdle {
+                controlsVisible.value = false
+                promptVisible.value = false
+            }
+            prompt.assertDoesNotExist()
+            time.assertDoesNotExist()
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    private fun showControls(
+        player: Player,
+        modifier: Modifier = Modifier,
+        controlsVisible: () -> Boolean = { true },
+        resumePrompt: () -> (@Composable () -> Unit)? = { null },
+    ) {
         composeRule.setContent {
             NextPlayerTheme {
                 val progress = rememberProgressStateWithTickInterval(player = player)
                 var showRemainingTime by remember { mutableStateOf(value = false) }
-                ControlsBottomView(
-                    modifier = modifier,
-                    player = player,
-                    progressState = progress,
-                    chaptersState = rememberChaptersState(
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.BottomStart,
+                ) {
+                    ControlsBottomView(
+                        modifier = modifier,
                         player = player,
                         progressState = progress,
-                    ),
-                    controlsAlignment = Alignment.Start,
-                    videoContentScale = VideoContentScale.BEST_FIT,
-                    isPipSupported = true,
-                    showRemainingTime = showRemainingTime,
-                    onToggleTimeDisplay = { showRemainingTime = !showRemainingTime },
-                    onChaptersClick = {},
-                    onVideoContentScaleClick = {},
-                    onVideoContentScaleLongClick = {},
-                    onLockControlsClick = {},
-                    onPictureInPictureClick = {},
-                    onPlaybackSpeedClick = {},
-                    onPlayInBackgroundClick = {},
-                    onSeek = player::seekTo,
-                    onSeekEnd = {},
-                )
+                        chaptersState = rememberChaptersState(
+                            player = player,
+                            progressState = progress,
+                        ),
+                        controlsAlignment = Alignment.Start,
+                        videoContentScale = VideoContentScale.BEST_FIT,
+                        isPipSupported = true,
+                        showRemainingTime = showRemainingTime,
+                        onToggleTimeDisplay = { showRemainingTime = !showRemainingTime },
+                        onChaptersClick = {},
+                        onVideoContentScaleClick = {},
+                        onVideoContentScaleLongClick = {},
+                        onLockControlsClick = {},
+                        onPictureInPictureClick = {},
+                        onPlaybackSpeedClick = {},
+                        onPlayInBackgroundClick = {},
+                        onSeek = player::seekTo,
+                        onSeekEnd = {},
+                        controlsVisible = controlsVisible(),
+                        resumePrompt = resumePrompt(),
+                    )
+                }
             }
         }
     }

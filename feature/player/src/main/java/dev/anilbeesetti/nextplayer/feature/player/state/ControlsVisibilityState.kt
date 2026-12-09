@@ -1,6 +1,5 @@
 package dev.anilbeesetti.nextplayer.feature.player.state
 
-import android.os.SystemClock
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -9,35 +8,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.media3.common.Player
 import androidx.media3.common.listen
 import dev.anilbeesetti.nextplayer.feature.player.extensions.toggleSystemBars
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-fun rememberControlsVisibilityState(
-    player: Player,
-    hideAfter: Duration,
-    keepVisibleUntilMs: Long = 0L,
-): ControlsVisibilityState {
+fun rememberControlsVisibilityState(player: Player, hideAfter: Duration): ControlsVisibilityState {
     val activity = LocalActivity.current
     val coroutineScope = rememberCoroutineScope()
-    val visibleDeadline by rememberUpdatedState(keepVisibleUntilMs)
     val controlsVisibilityState = remember {
         ControlsVisibilityState(
             player = player,
             hideAfter = hideAfter,
             scope = coroutineScope,
-            remainingVisibilityHold = {
-                (visibleDeadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L).milliseconds
-            },
         )
     }
     LaunchedEffect(key1 = player) { controlsVisibilityState.observe() }
@@ -63,7 +52,6 @@ class ControlsVisibilityState(
     private val player: Player,
     private val hideAfter: Duration,
     private val scope: CoroutineScope,
-    private val remainingVisibilityHold: () -> Duration = { Duration.ZERO },
 ) {
     private var autoHideControlsJob: Job? = null
 
@@ -115,7 +103,6 @@ class ControlsVisibilityState(
         if (duration <= Duration.ZERO) return
         autoHideControlsJob = scope.launch {
             delay(duration = duration)
-            delay(remainingVisibilityHold())
             if (player.isPlaying) {
                 controlsVisible = false
             }

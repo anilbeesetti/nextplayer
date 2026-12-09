@@ -204,7 +204,10 @@ internal fun MediaPlayerControls(
                     },
                 )
             } else {
-                val prompt = state.resumePrompt.takeUnless { isInPictureInPicture }
+                val prompt = state.resumePrompt.takeUnless {
+                    isInPictureInPicture || controlsVisibilityState.controlsLocked ||
+                        overlayView != null
+                }
                 PlayerControls(
                     player = player,
                     title = state.renamedVideoTitles[videoUri] ?: metadataState.title.orEmpty(),

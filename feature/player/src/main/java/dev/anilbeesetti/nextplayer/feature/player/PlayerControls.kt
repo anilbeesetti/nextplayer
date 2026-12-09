@@ -79,45 +79,39 @@ fun PlayerControls(
                 )
             }
             Spacer(modifier = Modifier.weight(weight = 1f))
-            AnimatedVisibility(
-                visible =
-                    controlsVisibilityState.controlsVisible &&
-                        !controlsVisibilityState.controlsLocked,
-                enter = fadeIn(),
-                exit = fadeOut(),
-            ) {
-                ControlsBottomView(
-                    player = player,
-                    progressState = progressState,
-                    resumePrompt = resumePrompt,
-                    chaptersState = chaptersState,
-                    onChaptersClick = { onShowOverlay(OverlayView.CHAPTERS) },
-                    controlsAlignment = when (playerPreferences.controlButtonsPosition) {
-                        ControlButtonsPosition.LEFT -> Alignment.Start
-                        ControlButtonsPosition.RIGHT -> Alignment.End
-                    },
-                    videoContentScale = videoZoomAndContentScaleState.videoContentScale,
-                    isPipSupported = isPipSupported,
-                    showRemainingTime = playerPreferences.showRemainingTime,
-                    onToggleTimeDisplay = onToggleTimeDisplay,
-                    onSeek = seekGestureState::onSeek,
-                    onSeekEnd = seekGestureState::onSeekEnd,
-                    onPlaybackSpeedClick = { onShowOverlay(OverlayView.PLAYBACK_SPEED) },
-                    onPlayInBackgroundClick = onPlayInBackgroundClick,
-                    onLockControlsClick = {
-                        controlsVisibilityState.showControls()
-                        controlsVisibilityState.lockControls()
-                    },
-                    onVideoContentScaleClick = {
-                        controlsVisibilityState.showControls()
-                        videoZoomAndContentScaleState.switchToNextVideoContentScale()
-                    },
-                    onVideoContentScaleLongClick = {
-                        onShowOverlay(OverlayView.VIDEO_CONTENT_SCALE)
-                    },
-                    onPictureInPictureClick = onPictureInPictureClick,
-                )
-            }
+            ControlsBottomView(
+                player = player,
+                progressState = progressState,
+                resumePrompt = resumePrompt,
+                controlsVisible = controlsVisibilityState.controlsVisible &&
+                    !controlsVisibilityState.controlsLocked,
+                chaptersState = chaptersState,
+                onChaptersClick = { onShowOverlay(OverlayView.CHAPTERS) },
+                controlsAlignment = when (playerPreferences.controlButtonsPosition) {
+                    ControlButtonsPosition.LEFT -> Alignment.Start
+                    ControlButtonsPosition.RIGHT -> Alignment.End
+                },
+                videoContentScale = videoZoomAndContentScaleState.videoContentScale,
+                isPipSupported = isPipSupported,
+                showRemainingTime = playerPreferences.showRemainingTime,
+                onToggleTimeDisplay = onToggleTimeDisplay,
+                onSeek = seekGestureState::onSeek,
+                onSeekEnd = seekGestureState::onSeekEnd,
+                onPlaybackSpeedClick = { onShowOverlay(OverlayView.PLAYBACK_SPEED) },
+                onPlayInBackgroundClick = onPlayInBackgroundClick,
+                onLockControlsClick = {
+                    controlsVisibilityState.showControls()
+                    controlsVisibilityState.lockControls()
+                },
+                onVideoContentScaleClick = {
+                    controlsVisibilityState.showControls()
+                    videoZoomAndContentScaleState.switchToNextVideoContentScale()
+                },
+                onVideoContentScaleLongClick = {
+                    onShowOverlay(OverlayView.VIDEO_CONTENT_SCALE)
+                },
+                onPictureInPictureClick = onPictureInPictureClick,
+            )
         }
         when {
             seekGestureState.seekAmount != null -> InfoView(
