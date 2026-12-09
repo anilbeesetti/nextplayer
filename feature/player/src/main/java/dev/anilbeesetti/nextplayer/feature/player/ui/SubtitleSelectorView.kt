@@ -87,7 +87,7 @@ fun BoxScope.SubtitleSelectorView(
             modifier = Modifier
                 .verticalScroll(state = rememberScrollState())
                 .padding(bottom = 24.dp)
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(

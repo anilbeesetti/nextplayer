@@ -70,7 +70,7 @@ fun BoxScope.AudioTrackSelectorView(
             modifier = Modifier
                 .verticalScroll(state = rememberScrollState())
                 .padding(bottom = 24.dp)
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 16.dp)
                 .selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
