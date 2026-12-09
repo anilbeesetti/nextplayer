@@ -73,4 +73,23 @@ class PlayerPreferencesViewModelTest {
 
         assertTrue(viewModel.state.value.preferences.enableTunneledPlayback)
     }
+
+    @Test
+    fun toggleOverlayCutoutAvoidanceUpdatesTheSavedPreference() = runTest(context = dispatcher) {
+        val viewModel = PlayerPreferencesViewModel(
+            preferencesRepository = repository,
+            PlayerPreferencesViewModel.Output(navigateUp = {}),
+        )
+        assertFalse(viewModel.state.value.preferences.avoidOverlayDisplayCutout)
+
+        viewModel.onAction(PlayerPreferencesUiEvent.ToggleAvoidOverlayDisplayCutout)
+        advanceUntilIdle()
+
+        assertTrue(repository.playerPreferences.value.avoidOverlayDisplayCutout)
+        val reopenedViewModel = PlayerPreferencesViewModel(
+            preferencesRepository = repository,
+            PlayerPreferencesViewModel.Output(navigateUp = {}),
+        )
+        assertTrue(reopenedViewModel.state.value.preferences.avoidOverlayDisplayCutout)
+    }
 }

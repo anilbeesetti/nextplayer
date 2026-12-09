@@ -126,7 +126,6 @@ private fun PlayerPreferencesScreenContent(
                             ),
                         )
                     },
-                    isLastItem = true,
                     trailingContent = {
                         FilledIconButton(onClick = {
                             onAction(
@@ -143,6 +142,16 @@ private fun PlayerPreferencesScreenContent(
                             )
                         }
                     },
+                )
+                PreferenceSwitch(
+                    title = stringResource(R.string.avoid_overlay_display_cutout),
+                    description = stringResource(R.string.avoid_overlay_display_cutout_description),
+                    icon = NextIcons.Rotation,
+                    isChecked = state.preferences.avoidOverlayDisplayCutout,
+                    onClick = {
+                        onAction(PlayerPreferencesUiEvent.ToggleAvoidOverlayDisplayCutout)
+                    },
+                    isLastItem = true,
                 )
             }
 

@@ -54,6 +54,7 @@ import kotlin.time.Duration.Companion.seconds
 
 val LocalControlsVisibilityState = compositionLocalOf<ControlsVisibilityState?> { null }
 val LocalUseMaterialYouControls = compositionLocalOf { false }
+internal val LocalAvoidOverlayDisplayCutout = compositionLocalOf { false }
 
 @OptIn(UnstableApi::class)
 @Composable

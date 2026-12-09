@@ -8,6 +8,16 @@ import org.junit.Test
 
 class PlayerPreferencesTest {
     @Test
+    fun `overlay cutout avoidance is opt-in and survives serialization`() {
+        assertFalse(Json.decodeFromString<PlayerPreferences>("{}").avoidOverlayDisplayCutout)
+        val preferences = PlayerPreferences(avoidOverlayDisplayCutout = true)
+        assertEquals(
+            preferences,
+            Json.decodeFromString<PlayerPreferences>(Json.encodeToString(preferences)),
+        )
+    }
+
+    @Test
     fun `existing preferences keep tunneled playback disabled`() {
         val preferences = Json.decodeFromString<PlayerPreferences>(
             string = """{"autoplay":false,"preferredAudioLanguage":"en"}""",

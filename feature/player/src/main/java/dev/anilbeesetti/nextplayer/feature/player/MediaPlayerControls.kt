@@ -157,6 +157,7 @@ internal fun MediaPlayerControls(
     CompositionLocalProvider(
         LocalControlsVisibilityState provides controlsVisibilityState,
         LocalUseMaterialYouControls provides playerPreferences.useMaterialYouControls,
+        LocalAvoidOverlayDisplayCutout provides playerPreferences.avoidOverlayDisplayCutout,
     ) {
         BoxWithConstraints(
             modifier = modifier

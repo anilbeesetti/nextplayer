@@ -14,13 +14,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
@@ -52,6 +55,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.requestFocusUntilLanded
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.LocalAvoidOverlayDisplayCutout
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,6 +68,17 @@ fun BoxScope.OverlayView(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val configuration = LocalConfiguration.current
+    val systemInsets = WindowInsets.systemBars.union(WindowInsets.ime).only(WindowInsetsSides.End)
+    val contentInsets = if (LocalAvoidOverlayDisplayCutout.current) {
+        val cutoutSides = if (configuration.isPortrait) {
+            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+        } else {
+            WindowInsetsSides.End + WindowInsetsSides.Vertical
+        }
+        systemInsets.union(WindowInsets.displayCutout.only(cutoutSides))
+    } else {
+        systemInsets
+    }
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
     val focusRequester = remember { FocusRequester() }
@@ -114,7 +129,7 @@ fun BoxScope.OverlayView(
                     .focusRequester(focusRequester = focusRequester)
                     .focusGroup()
                     .padding(top = 12.dp)
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End)),
+                    .windowInsetsPadding(contentInsets),
             ) {
                 if (title != null) {
                     OverlayTitle(

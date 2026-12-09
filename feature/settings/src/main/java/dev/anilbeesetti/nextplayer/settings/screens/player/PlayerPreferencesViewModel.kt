@@ -82,6 +82,14 @@ class PlayerPreferencesViewModel(
 
             is PlayerPreferencesUiEvent.ToggleUseMaterialYouControls ->
                 toggleUseMaterialYouControls()
+
+            PlayerPreferencesUiEvent.ToggleAvoidOverlayDisplayCutout -> {
+                viewModelScope.launch {
+                    preferencesRepository.updatePlayerPreferences {
+                        it.copy(avoidOverlayDisplayCutout = !it.avoidOverlayDisplayCutout)
+                    }
+                }
+            }
         }
     }
 
@@ -214,4 +222,5 @@ sealed interface PlayerPreferencesUiEvent {
     data class UpdateDefaultPlaybackSpeed(val value: Float) : PlayerPreferencesUiEvent
     data class UpdateControlAutoHideTimeout(val value: Int) : PlayerPreferencesUiEvent
     data object ToggleUseMaterialYouControls : PlayerPreferencesUiEvent
+    data object ToggleAvoidOverlayDisplayCutout : PlayerPreferencesUiEvent
 }
