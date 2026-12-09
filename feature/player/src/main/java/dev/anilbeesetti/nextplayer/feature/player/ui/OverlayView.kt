@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +53,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BoxScope.OverlayView(
     modifier: Modifier = Modifier,
@@ -100,7 +103,7 @@ fun BoxScope.OverlayView(
                     bottomStart = 32.dp,
                 )
             },
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = BottomSheetDefaults.ContainerColor,
             modifier = modifier
                 .then(
                     other = if (configuration.isPortrait) {

@@ -7,8 +7,8 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,9 +16,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,6 +39,9 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
@@ -40,7 +49,9 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
-import dev.anilbeesetti.nextplayer.core.ui.components.RadioTextButton
+import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
+import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
+import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.extensions.getName
 import dev.anilbeesetti.nextplayer.feature.player.state.SubtitleOptionsEvent
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberSubtitleOptionsState
@@ -51,6 +62,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(UnstableApi::class)
+@kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BoxScope.SubtitleSelectorView(
     modifier: Modifier = Modifier,
@@ -78,51 +90,101 @@ fun BoxScope.SubtitleSelectorView(
             modifier = Modifier
                 .verticalScroll(state = rememberScrollState())
                 .padding(bottom = 24.dp)
-                .padding(horizontal = 24.dp)
-                .selectableGroup(),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            subtitleTracksState.tracks.forEachIndexed { index, track ->
-                RadioTextButton(
-                    selected = track.isSelected,
-                    text = track.mediaTrackGroup.getName(
-                        C.TRACK_TYPE_TEXT,
-                        index = index,
-                    ),
+            Column(
+                modifier = Modifier.fillMaxWidth().selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                val tracks = subtitleTracksState.tracks
+                tracks.forEachIndexed { index, track ->
+                    SubtitleTrackRow(
+                        text = track.mediaTrackGroup.getName(
+                            C.TRACK_TYPE_TEXT,
+                            index = index,
+                        ),
+                        selected = track.isSelected,
+                        isFirstItem = index == 0,
+                        onClick = {
+                            subtitleTracksState.switchTrack(index = index)
+                            onDismiss()
+                        },
+                    )
+                }
+                SubtitleTrackRow(
+                    text = stringResource(R.string.disable),
+                    selected = tracks.none { it.isSelected },
+                    isFirstItem = tracks.isEmpty(),
+                    isLastItem = true,
                     onClick = {
-                        subtitleTracksState.switchTrack(index = index)
+                        subtitleTracksState.switchTrack(index = -1)
                         onDismiss()
                     },
                 )
             }
-            RadioTextButton(
-                selected = subtitleTracksState.tracks.none { it.isSelected },
-                text = stringResource(R.string.disable),
-                onClick = {
-                    subtitleTracksState.switchTrack(index = -1)
-                    onDismiss()
-                },
-            )
-            Spacer(modifier = Modifier.size(16.dp))
-            FilledTonalButton(
-                modifier = Modifier.fillMaxWidth(),
+            Button(
+                modifier = Modifier.fillMaxWidth().tvFocusRing(),
+                shapes = ButtonDefaults.shapes(),
                 onClick = {
                     onSelectSubtitleClick()
                     onDismiss()
                 },
-            ) { Text(text = stringResource(R.string.open_subtitle)) }
-            Spacer(modifier = Modifier.size(16.dp))
+            ) {
+                Icon(
+                    imageVector = NextIcons.FileOpen,
+                    contentDescription = null,
+                )
+                Text(
+                    text = stringResource(R.string.open_subtitle),
+                    modifier = Modifier.padding(start = ButtonDefaults.IconSpacing),
+                )
+            }
             DelayInput(
                 value = subtitleOptionsState.delayMilliseconds,
                 onValueChange = { subtitleOptionsState.setDelay(delayMillis = it) },
             )
-            Spacer(modifier = Modifier.size(16.dp))
             SpeedInput(
                 value = subtitleOptionsState.speedMultiplier,
                 onValueChange = { subtitleOptionsState.setSpeed(speed = it) },
             )
         }
     }
+}
+
+@kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SubtitleTrackRow(
+    text: String,
+    selected: Boolean,
+    isFirstItem: Boolean,
+    onClick: () -> Unit,
+    isLastItem: Boolean = false,
+) {
+    val colors = MaterialTheme.colorScheme
+    NextSegmentedListItem(
+        modifier = Modifier.fillMaxWidth().semantics { role = Role.RadioButton },
+        selected = selected,
+        isFirstItem = isFirstItem,
+        isLastItem = isLastItem,
+        colors = ListItemDefaults.segmentedColors(
+            contentColor = colors.onSurface,
+            selectedContainerColor = colors.secondaryContainer,
+            selectedContentColor = colors.onSecondaryContainer,
+        ),
+        contentPadding = PaddingValues(
+            horizontal = 16.dp,
+            vertical = 12.dp,
+        ),
+        trailingContent = {
+            RadioButton(
+                selected = selected,
+                onClick = null,
+            )
+        },
+        content = { Text(text = text) },
+        onClick = onClick,
+    )
 }
 
 @Composable
@@ -230,39 +292,45 @@ private fun NumberChooserInput(
     onDecrement: () -> Unit = {},
     suffix: @Composable (() -> Unit)? = null,
 ) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
-        FilledTonalIconButton(
-            onClick = {},
-            modifier = Modifier.repeatingClickable(onClick = onDecrement),
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_remove),
-                contentDescription = null,
+            FilledTonalIconButton(
+                onClick = {},
+                modifier = Modifier.tvFocusRing().repeatingClickable(onClick = onDecrement),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_remove),
+                    contentDescription = null,
+                )
+            }
+            NextOutlinedTextField(
+                label = { Text(text = title) },
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier.weight(weight = 1f),
+                suffix = suffix,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Decimal,
+                ),
             )
-        }
-        NextOutlinedTextField(
-            label = { Text(text = title) },
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier.weight(weight = 1f),
-            suffix = suffix,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Decimal,
-            ),
-        )
-        FilledTonalIconButton(
-            onClick = {},
-            modifier = Modifier.repeatingClickable(onClick = onIncrement),
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_add),
-                contentDescription = null,
-            )
+            FilledTonalIconButton(
+                onClick = {},
+                modifier = Modifier.tvFocusRing().repeatingClickable(onClick = onIncrement),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_add),
+                    contentDescription = null,
+                )
+            }
         }
     }
 }
