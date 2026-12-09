@@ -275,7 +275,6 @@ class NowPlayingReorderTest {
                         show = true,
                         player = player,
                         renamedVideoTitles = emptyMap(),
-                        onDismiss = {},
                     )
                 }
             }

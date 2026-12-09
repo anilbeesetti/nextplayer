@@ -6,9 +6,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.media3.common.Player
 import androidx.media3.extractor.metadata.Chapter
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
+import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.feature.player.extensions.noRippleClickable
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.state.SubtitleOptionsEvent
@@ -39,12 +43,14 @@ internal fun BoxScope.OverlayShowView(
     hdrSwitchInProgress: Boolean = false,
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
 ) {
+    val dismissLabel = stringResource(R.string.close_player_overlay)
     Box(
         modifier = Modifier
             .matchParentSize()
             .then(
                 other = if (overlayView != null) {
                     Modifier.noRippleClickable(onClick = onDismiss)
+                        .semantics { contentDescription = dismissLabel }
                 } else {
                     Modifier
                 },
@@ -64,7 +70,6 @@ internal fun BoxScope.OverlayShowView(
         audioMode = audioDecoderMode,
         onVideoModeSelected = onVideoDecoderModeSelected,
         onAudioModeSelected = onAudioDecoderModeSelected,
-        onDismiss = onDismiss,
     )
 
     SubtitleSelectorView(
@@ -78,7 +83,6 @@ internal fun BoxScope.OverlayShowView(
     PlaybackSpeedSelectorView(
         show = overlayView == OverlayView.PLAYBACK_SPEED,
         player = player,
-        onDismiss = onDismiss,
     )
 
     VideoContentScaleSelectorView(
@@ -92,7 +96,6 @@ internal fun BoxScope.OverlayShowView(
         show = overlayView == OverlayView.PLAYLIST,
         player = player,
         renamedVideoTitles = renamedVideoTitles,
-        onDismiss = onDismiss,
     )
 
     MoreOptionsView(
@@ -112,7 +115,6 @@ internal fun BoxScope.OverlayShowView(
         hdrEnabled = hdrEnabled,
         hdrSwitchInProgress = hdrSwitchInProgress,
         onHdrEnabledChange = onHdrEnabledChange,
-        onDismiss = onDismiss,
     )
 
     ChaptersView(
@@ -120,7 +122,6 @@ internal fun BoxScope.OverlayShowView(
         chapters = chapters,
         currentChapterIndex = currentChapterIndex,
         onChapterSelected = onChapterSelected,
-        onDismiss = onDismiss,
     )
 }
 

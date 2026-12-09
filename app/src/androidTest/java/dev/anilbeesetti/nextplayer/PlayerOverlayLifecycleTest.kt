@@ -78,7 +78,6 @@ class PlayerOverlayLifecycleTest {
                         scenario.verifyTrackAddButton(
                             label = context.getString(CoreUiR.string.add),
                             description = context.getString(CoreUiR.string.open_subtitle),
-                            close = context.getString(CoreUiR.string.close_player_overlay),
                         )
                         scenario.verifySubtitleReset(
                             delayReset = context.getString(CoreUiR.string.reset_subtitle_delay),
@@ -89,7 +88,6 @@ class PlayerOverlayLifecycleTest {
                         scenario.verifyTrackAddButton(
                             label = context.getString(CoreUiR.string.add),
                             description = context.getString(CoreUiR.string.open_audio),
-                            close = context.getString(CoreUiR.string.close_player_overlay),
                         )
                     }
 
@@ -119,12 +117,12 @@ class PlayerOverlayLifecycleTest {
                     scenario.onActivity { activity ->
                         if (button == CoreUiR.string.subtitle_track) {
                             val close = context.getString(CoreUiR.string.close_player_overlay)
-                            val closeButton = semantics(activity.window.decorView).first {
+                            val backdrop = semantics(activity.window.decorView).single {
                                 close in it.config.getOrNull(SemanticsProperties.ContentDescription)
                                     .orEmpty()
                             }
                             assertTrue(
-                                closeButton.config.getOrNull(SemanticsActions.OnClick)
+                                backdrop.config.getOrNull(SemanticsActions.OnClick)
                                     ?.action?.invoke() == true,
                             )
                         } else {
@@ -191,19 +189,13 @@ class PlayerOverlayLifecycleTest {
     private fun ActivityScenario<PlayerActivity>.verifyTrackAddButton(
         label: String,
         description: String,
-        close: String,
     ) {
-        await("Add local track appears next to Close") { activity ->
-            val nodes = semantics(activity.window.decorView)
-            val addButton = nodes.firstOrNull {
+        await("Add local track is available") { activity ->
+            val addButton = semantics(activity.window.decorView).firstOrNull {
                 description in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
             } ?: return@await false
-            val closeButton = nodes.firstOrNull {
-                close in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
-            } ?: return@await false
             activity.hasText(label) &&
-                addButton.config.getOrNull(SemanticsActions.OnClick)?.action != null &&
-                abs(centerY(addButton) - centerY(closeButton)) <= 1f
+                addButton.config.getOrNull(SemanticsActions.OnClick)?.action != null
         }
     }
 

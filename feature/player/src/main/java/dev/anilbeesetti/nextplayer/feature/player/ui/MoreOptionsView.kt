@@ -70,7 +70,6 @@ fun BoxScope.MoreOptionsView(
     hdrEnabled: Boolean = false,
     hdrSwitchInProgress: Boolean = false,
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
-    onDismiss: () -> Unit,
 ) {
     val buttonsFocusRequester = remember { FocusRequester() }
     val infoFocusRequester = remember { FocusRequester() }
@@ -88,7 +87,6 @@ fun BoxScope.MoreOptionsView(
     OverlayView(
         show = show,
         title = null,
-        onDismiss = onDismiss,
     ) {
         AnimatedContent(
             targetState = showingInfo,
@@ -123,13 +121,11 @@ fun BoxScope.MoreOptionsView(
                     OverlayTitle(
                         title = stringResource(R.string.info),
                         onBack = onDismissInfo,
-                        onDismiss = onDismiss,
                     )
                     PlaybackStatsView(player = player)
                 } else {
                     OverlayTitle(
                         title = stringResource(R.string.more),
-                        onDismiss = onDismiss,
                     )
                     MoreOptionsButtons(
                         modifier = Modifier.focusRequester(buttonsFocusRequester).focusGroup(),

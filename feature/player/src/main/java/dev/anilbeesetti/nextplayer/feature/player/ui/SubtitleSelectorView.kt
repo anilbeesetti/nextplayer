@@ -75,7 +75,6 @@ fun BoxScope.SubtitleSelectorView(
         modifier = modifier.widthIn(min = 320.dp),
         show = show,
         title = stringResource(R.string.subtitle),
-        onDismiss = onDismiss,
         titleAction = {
             AddLocalTrackButton(descriptionRes = R.string.open_subtitle) {
                 onSelectSubtitleClick()

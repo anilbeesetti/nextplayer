@@ -58,7 +58,6 @@ fun BoxScope.AudioTrackSelectorView(
         modifier = modifier,
         show = show,
         title = stringResource(R.string.audio),
-        onDismiss = onDismiss,
         titleAction = {
             AddLocalTrackButton(descriptionRes = R.string.open_audio) {
                 onSelectAudioClick()

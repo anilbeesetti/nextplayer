@@ -48,7 +48,6 @@ class OverlayCutoutTest {
                         OverlayView(
                             show = true,
                             title = null,
-                            onDismiss = {},
                         ) {
                             Box(Modifier.fillMaxWidth().height(24.dp).testTag("overlay_content"))
                         }

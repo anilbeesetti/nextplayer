@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -63,7 +64,6 @@ fun BoxScope.OverlayView(
     modifier: Modifier = Modifier,
     show: Boolean,
     title: String?,
-    onDismiss: () -> Unit,
     titleAction: @Composable (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -134,7 +134,6 @@ fun BoxScope.OverlayView(
                 if (title != null) {
                     OverlayTitle(
                         title = title,
-                        onDismiss = onDismiss,
                         titleAction = titleAction,
                     )
                 }
@@ -147,13 +146,13 @@ fun BoxScope.OverlayView(
 @Composable
 internal fun OverlayTitle(
     title: String,
-    onDismiss: () -> Unit,
     onBack: (() -> Unit)? = null,
     titleAction: @Composable (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -173,7 +172,7 @@ internal fun OverlayTitle(
                 .weight(1f)
                 .padding(
                     start = if (onBack == null) 0.dp else 8.dp,
-                    end = 8.dp,
+                    end = if (titleAction == null) 0.dp else 8.dp,
                 )
                 .semantics { heading() },
             text = title,
@@ -182,18 +181,7 @@ internal fun OverlayTitle(
             maxLines = if (onBack == null) 2 else 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (titleAction != null) {
-            Box(modifier = Modifier.padding(end = 4.dp)) { titleAction() }
-        }
-        FilledTonalIconButton(
-            modifier = Modifier.tvFocusRing(),
-            onClick = onDismiss,
-        ) {
-            Icon(
-                imageVector = NextIcons.Close,
-                contentDescription = stringResource(R.string.close_player_overlay),
-            )
-        }
+        titleAction?.invoke()
     }
     Spacer(modifier = Modifier.size(8.dp))
 }
@@ -207,7 +195,6 @@ private fun PreviewOverlayView() {
                 modifier = Modifier.align(Alignment.BottomCenter),
                 title = "Selector view",
                 show = true,
-                onDismiss = {},
             ) {
                 Text(text = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Lorem ipsum")
             }

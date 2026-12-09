@@ -28,7 +28,6 @@ fun BoxScope.VideoContentScaleSelectorView(
         modifier = modifier,
         show = show,
         title = stringResource(R.string.video_zoom),
-        onDismiss = onDismiss,
     ) {
         Column(
             modifier = Modifier
