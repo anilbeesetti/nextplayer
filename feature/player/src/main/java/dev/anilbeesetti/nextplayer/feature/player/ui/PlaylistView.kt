@@ -64,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.media3.common.MediaItem
@@ -94,6 +95,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 private val QueueRowHorizontalInset = 16.dp
 
 @OptIn(UnstableApi::class)
+@kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BoxScope.PlaylistView(
     modifier: Modifier = Modifier,
@@ -119,10 +121,9 @@ fun BoxScope.PlaylistView(
             }
         }
 
-    LaunchedEffect(
-        show,
-        playlistState.isShuffled,
-    ) {
+    // Jump to the current video only on open. During queue changes, lazy item keys
+    // preserve the viewport anchor and let visible rows animate to their new positions.
+    LaunchedEffect(show) {
         if (!show) {
             playlistState.cancelMove()
             return@LaunchedEffect
@@ -156,6 +157,7 @@ fun BoxScope.PlaylistView(
         } else {
             val currentItemKey = playlistState.currentMediaItemKey
             val currentQueueIndex = playlistState.currentQueueIndex
+            val queuePlacementSpec = MaterialTheme.motionScheme.fastSpatialSpec<IntOffset>()
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val thumbnailWidth = min(
                     100.dp,
@@ -188,14 +190,18 @@ fun BoxScope.PlaylistView(
                                 Modifier.animateItem(
                                     fadeInSpec = tween(140),
                                     fadeOutSpec = tween(120),
-                                    placementSpec = tween(180),
+                                    placementSpec = queuePlacementSpec,
                                 )
                             } else {
                                 Modifier.animateItem(
-                                    placementSpec = spring(
-                                        dampingRatio = Spring.DampingRatioNoBouncy,
-                                        stiffness = Spring.StiffnessMediumLow,
-                                    ),
+                                    placementSpec = if (playlistState.isReordering) {
+                                        spring(
+                                            dampingRatio = Spring.DampingRatioNoBouncy,
+                                            stiffness = Spring.StiffnessMediumLow,
+                                        )
+                                    } else {
+                                        queuePlacementSpec
+                                    },
                                 )
                             },
                         ) { isDragging ->

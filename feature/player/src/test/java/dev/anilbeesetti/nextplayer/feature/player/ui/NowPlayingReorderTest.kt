@@ -235,6 +235,65 @@ class NowPlayingReorderTest {
     }
 
     @Test
+    fun shuffleMovesRowsBetweenPositionsInBothDirections() {
+        val player = createQueue(touchscreen = true)
+        try {
+            composeRule.runOnIdle {
+                player.setShuffleOrder(
+                    ShuffleOrder.DefaultShuffleOrder(
+                        intArrayOf(
+                            1,
+                            0,
+                            2,
+                        ),
+                        0L,
+                    ),
+                )
+            }
+            showQueue(player)
+            val firstY = center("First").y
+            val secondY = center("Second").y
+            val betweenRows = (firstY + 1f)..(secondY - 1f)
+            composeRule.mainClock.autoAdvance = false
+
+            composeRule.onNodeWithContentDescription(label(R.string.shuffle_off)).performClick()
+            val shuffleFrames = List(12) {
+                composeRule.mainClock.advanceTimeByFrame()
+                center("Second").y
+            }
+            assertTrue(
+                "Shuffle should move through $betweenRows. Frames: $shuffleFrames",
+                shuffleFrames.any { it in betweenRows },
+            )
+            composeRule.mainClock.advanceTimeBy(700)
+            assertEquals(
+                firstY,
+                center("Second").y,
+                1f,
+            )
+
+            composeRule.onNodeWithContentDescription(label(R.string.shuffle_on)).performClick()
+            val unshuffleFrames = List(12) {
+                composeRule.mainClock.advanceTimeByFrame()
+                center("Second").y
+            }
+            assertTrue(
+                "Disabling shuffle should move through $betweenRows. Frames: $unshuffleFrames",
+                unshuffleFrames.any { it in betweenRows },
+            )
+            composeRule.mainClock.advanceTimeBy(700)
+            assertEquals(
+                secondY,
+                center("Second").y,
+                1f,
+            )
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
     fun queueShowsActualShuffleOrderAndSeeksTheDisplayedVideo() {
         val player = createQueue(touchscreen = true)
         try {
