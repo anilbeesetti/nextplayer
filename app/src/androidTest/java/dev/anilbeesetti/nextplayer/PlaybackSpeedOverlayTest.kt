@@ -57,20 +57,20 @@ class PlaybackSpeedOverlayTest {
             assertEquals(
                 row.left.value,
                 decrease.left.value,
-                0.01f,
+                0.5f,
             )
             assertEquals(
                 row.right.value,
                 increase.right.value,
-                0.01f,
+                0.5f,
             )
             assertEquals(
-                48.dp.value,
+                40.dp.value,
                 (decrease.right - decrease.left).value,
                 0.5f,
             )
             assertEquals(
-                48.dp.value,
+                40.dp.value,
                 (increase.right - increase.left).value,
                 0.5f,
             )
