@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.feature.player.extensions.detectCustomHorizontalDragGestures
+import dev.anilbeesetti.nextplayer.feature.player.extensions.detectCustomTransformGestures
 import dev.anilbeesetti.nextplayer.feature.player.extensions.detectCustomVerticalDragGestures
 import dev.anilbeesetti.nextplayer.feature.player.extensions.detectSubtitleDragGestures
 import org.junit.Assert.assertEquals
@@ -48,6 +49,8 @@ class PlayerDragGesturesTest {
     private var dragUpdates = 0
     private var dragEnds = 0
     private var consumedMoves = 0
+    private val zoomChanges = mutableListOf<Float>()
+    private var transformEnds = 0
 
     @Test
     fun edgeSwipesRemainIgnoredAfterMovingIntoThePlayer() {
@@ -405,6 +408,75 @@ class PlayerDragGesturesTest {
         }
     }
 
+    @Test
+    fun pinchContinuesAfterFirstFingerMovesBeforeSecondFingerLands() {
+        setGestureContent()
+        composeRule.onNodeWithTag("gestures").performTouchInput {
+            down(
+                center - Offset(
+                    32f,
+                    0f,
+                ),
+            )
+            moveBy(
+                Offset(
+                    -1f,
+                    0f,
+                ),
+            )
+            down(
+                1,
+                center + Offset(
+                    32f,
+                    0f,
+                ),
+            )
+
+            // This motion crosses one-finger slop before crossing pinch slop.
+            moveBy(
+                Offset(
+                    -12f,
+                    0f,
+                ),
+            )
+            repeat(3) { step ->
+                val extra = (step + 1) * 16f
+                updatePointerTo(
+                    0,
+                    center - Offset(
+                        45f + extra,
+                        0f,
+                    ),
+                )
+                updatePointerTo(
+                    1,
+                    center + Offset(
+                        32f + extra,
+                        0f,
+                    ),
+                )
+                move()
+            }
+            up(1)
+            up()
+        }
+        composeRule.runOnIdle {
+            assertTrue(zoomChanges.count { it > 1f } >= 2)
+            assertEquals(
+                1,
+                transformEnds,
+            )
+            assertEquals(
+                0,
+                horizontalStarts,
+            )
+            assertEquals(
+                0,
+                verticalStarts,
+            )
+        }
+    }
+
     private fun setGestureContent(subtitles: Boolean = false) {
         composeRule.setContent {
             val insets = remember {
@@ -470,6 +542,12 @@ class PlayerDragGesturesTest {
                                 dragUpdates++
                             },
                             onDragEnd = { dragEnds++ },
+                        )
+                    }
+                    .pointerInput(Unit) {
+                        detectCustomTransformGestures(
+                            onGesture = { _, _, zoom, _ -> zoomChanges += zoom },
+                            onGestureEnd = { transformEnds++ },
                         )
                     }
                     .pointerInput(Unit) {

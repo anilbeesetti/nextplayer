@@ -72,11 +72,10 @@ suspend fun PointerInputScope.detectCustomTransformGestures(
             // Count the number of pointers currently down
             val currentPointerCount = event.changes.count { it.pressed }
 
-            // If any position change is consumed from another PointerInputChange
-            // or pointer count requirement is not fulfilled
-            val canceled = event.changes.any { it.isConsumed } || currentPointerCount != pointCount
+            val canceled = event.changes.any { it.isConsumed } ||
+                (gestureStarted && currentPointerCount != pointCount)
 
-            if (!canceled) {
+            if (!canceled && currentPointerCount == pointCount) {
                 // Trigger onGestureStart only once when pointer count requirement is met
                 if (!gestureStarted) {
                     gestureStarted = true
@@ -159,10 +158,12 @@ suspend fun PointerInputScope.detectCustomHorizontalDragGestures(
         if (!shouldStartGesture(down.position)) return@awaitEachGesture
         var overSlop = 0f
         val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
-            change.consume()
-            overSlop = over
+            if (currentEvent.changes.count { it.pressed } == 1) {
+                change.consume()
+                overSlop = over
+            }
         }
-        if (drag != null && currentEvent.changes.count { it.pressed } == 1) {
+        if (drag != null) {
             onDragStart.invoke(drag.position)
             try {
                 onHorizontalDrag(
@@ -268,10 +269,12 @@ suspend fun PointerInputScope.detectCustomVerticalDragGestures(
         if (!shouldStartGesture(down.position)) return@awaitEachGesture
         var overSlop = 0f
         val drag = awaitVerticalTouchSlopOrCancellation(down.id) { change, over ->
-            change.consume()
-            overSlop = over
+            if (currentEvent.changes.count { it.pressed } == 1) {
+                change.consume()
+                overSlop = over
+            }
         }
-        if (drag != null && currentEvent.changes.count { it.pressed } == 1) {
+        if (drag != null) {
             onDragStart.invoke(drag.position)
             onVerticalDrag.invoke(
                 drag,
