@@ -70,6 +70,7 @@ import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import dev.anilbeesetti.nextplayer.feature.player.buttons.LoopButton
+import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSkipButtonSize
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonBlackAlpha
@@ -361,9 +362,10 @@ private fun PlayerTimeButton(
 
 internal val BottomControlsHorizontalPadding = 16.dp
 internal val BottomTransportSpacing = 16.dp
+internal val BottomPlayPauseSize = 56.dp
 private val UtilityButtonWidth = 40.dp
 private val UtilityButtonGap = 8.dp
-private val BottomTransportButtonWidths = 48.dp + 64.dp + 48.dp
+private val BottomTransportButtonWidths = PlaybackSkipButtonSize * 2 + BottomPlayPauseSize
 
 @kotlin.OptIn(ExperimentalLayoutApi::class)
 internal val bottomControlsInsets: WindowInsets
@@ -430,7 +432,7 @@ internal fun BottomTransportRow(
     utilityButton: @Composable (PlayerUtilityAction) -> Unit,
     transport: @Composable (Modifier) -> Unit,
 ) {
-    Box(Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
+    Box(Modifier.fillMaxWidth().heightIn(min = BottomPlayPauseSize)) {
         if (placement.keepOuterActions) {
             Row(
                 modifier = Modifier.align(Alignment.CenterStart),

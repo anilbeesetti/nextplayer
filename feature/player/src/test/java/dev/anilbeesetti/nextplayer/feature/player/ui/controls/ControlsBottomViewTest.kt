@@ -60,9 +60,9 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import dev.anilbeesetti.nextplayer.feature.player.PlayerControls
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
+import dev.anilbeesetti.nextplayer.feature.player.state.SeekGestureState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberControlsVisibilityState
-import dev.anilbeesetti.nextplayer.feature.player.state.rememberSeekGestureState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVideoZoomAndContentScaleState
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 import kotlin.time.Duration
@@ -257,6 +257,7 @@ class ControlsBottomViewTest {
         isPipSupported: Boolean = true,
     ) {
         val player = composeRule.runOnIdle { TestPlayer() }
+        val seekGestureState = SeekGestureState(player = player)
         var openedOverlay: OverlayView? = null
         try {
             composeRule.setContent {
@@ -278,10 +279,7 @@ class ControlsBottomViewTest {
                                 hideAfter = Duration.INFINITE,
                                 initiallyVisible = true,
                             ),
-                            seekGestureState = rememberSeekGestureState(
-                                player = player,
-                                enableSeekGesture = true,
-                            ),
+                            seekGestureState = seekGestureState,
                             videoZoomAndContentScaleState = rememberVideoZoomAndContentScaleState(
                                 player = player,
                                 initialContentScale = VideoContentScale.BEST_FIT,
@@ -309,7 +307,10 @@ class ControlsBottomViewTest {
             ).fetchSemanticsNode().boundsInRoot
             val transport = composeRule.onNodeWithContentDescription(
                 composeRule.activity.getString(R.string.play_pause),
-            ).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            ).assertIsDisplayed()
+                .assertWidthIsEqualTo(56.dp)
+                .assertHeightIsEqualTo(56.dp)
+                .fetchSemanticsNode().boundsInRoot
 
             assertTrue(transport.top >= seekbar.bottom)
             val position = composeRule.onNodeWithText("00:00")
@@ -399,6 +400,20 @@ class ControlsBottomViewTest {
                     openedOverlay,
                 )
             }
+            composeRule.runOnIdle {
+                seekGestureState.onSeek(30_000)
+                assertTrue(seekGestureState.isSeeking)
+            }
+            listOf(
+                R.string.player_controls_previous,
+                R.string.play_pause,
+                R.string.player_controls_next,
+            ).forEach { label ->
+                composeRule.onNodeWithContentDescription(
+                    composeRule.activity.getString(label),
+                ).assertIsDisplayed()
+            }
+            composeRule.runOnIdle { seekGestureState.onSeekEnd() }
         } finally {
             composeRule.runOnIdle { player.release() }
         }

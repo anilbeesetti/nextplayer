@@ -12,6 +12,8 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 
+internal val PlaybackSkipButtonSize = 48.dp
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PlaybackSkipButton(
@@ -24,7 +26,7 @@ internal fun PlaybackSkipButton(
         val colors = MaterialTheme.colorScheme
         FilledIconButton(
             modifier = modifier
-                .size(48.dp)
+                .size(PlaybackSkipButtonSize)
                 .tvFocusRing(shape = CircleShape),
             onClick = onClick,
             enabled = enabled,
@@ -37,7 +39,7 @@ internal fun PlaybackSkipButton(
         )
     } else {
         PlayerButton(
-            modifier = modifier.size(48.dp),
+            modifier = modifier.size(PlaybackSkipButtonSize),
             onClick = onClick,
             enabled = enabled,
         ) { content() }

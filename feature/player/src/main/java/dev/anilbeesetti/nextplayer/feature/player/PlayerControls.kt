@@ -11,11 +11,11 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
@@ -34,6 +34,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.InfoView
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomActionPlacement
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomControlsHorizontalPadding
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomPlayPauseSize
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportRow
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportSpacing
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsBottomView
@@ -74,9 +75,14 @@ fun PlayerControls(
         ControlButtonsPosition.LEFT -> Alignment.Start
         ControlButtonsPosition.RIGHT -> Alignment.End
     }
-    val transportVisible = seekGestureState.seekAmount == null &&
-        !videoZoomAndContentScaleState.isZooming &&
+    val showBottomTransport = !videoZoomAndContentScaleState.isZooming &&
         !videoZoomAndContentScaleState.showContentScaleIndicator
+    if (useBottomControls && seekGestureState.isSeeking) {
+        DisposableEffect(controlsVisibilityState) {
+            controlsVisibilityState.setAutoHidePaused(paused = true)
+            onDispose { controlsVisibilityState.setAutoHidePaused(paused = false) }
+        }
+    }
     val utilityButton: @Composable (PlayerUtilityAction) -> Unit = { action ->
         PlayerUtilityButton(
             action = action,
@@ -182,14 +188,15 @@ fun PlayerControls(
                             secondaryStartAction = secondaryStartAction,
                             utilityButton = utilityButton,
                         ) { transportModifier ->
-                            if (transportVisible) {
+                            if (showBottomTransport) {
                                 ControlsMiddleView(
                                     player = player,
                                     modifier = transportModifier.then(middleControlsModifier),
                                     buttonSpacing = BottomTransportSpacing,
+                                    playPauseSize = BottomPlayPauseSize,
                                 )
                             } else {
-                                Spacer(transportModifier.height(64.dp))
+                                Spacer(transportModifier.height(BottomPlayPauseSize))
                             }
                         }
                     }

@@ -60,6 +60,7 @@ class ControlsVisibilityState(
     initiallyVisible: Boolean = true,
 ) {
     private var autoHideControlsJob: Job? = null
+    private var autoHidePaused = false
 
     var controlsVisible: Boolean by mutableStateOf(value = initiallyVisible)
         private set
@@ -104,9 +105,14 @@ class ControlsVisibilityState(
         }
     }
 
+    internal fun setAutoHidePaused(paused: Boolean) {
+        autoHidePaused = paused
+        if (controlsVisible) autoHideControls()
+    }
+
     private fun autoHideControls(duration: Duration = hideAfter) {
         autoHideControlsJob?.cancel()
-        if (duration <= Duration.ZERO) return
+        if (autoHidePaused || duration <= Duration.ZERO) return
         autoHideControlsJob = scope.launch {
             delay(duration = duration)
             if (player.isPlaying) {

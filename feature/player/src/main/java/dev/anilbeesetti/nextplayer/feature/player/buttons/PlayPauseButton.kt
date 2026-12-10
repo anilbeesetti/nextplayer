@@ -18,6 +18,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -27,14 +28,19 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.CenterControlVisibility
 
-private val PlayPauseSize = 64.dp
+internal val PlayPauseSize = 64.dp
 
 @OptIn(UnstableApi::class)
 @Composable
-fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?, visible: Boolean = true) {
+fun PlayPauseButton(
+    modifier: Modifier = Modifier,
+    player: Player?,
+    visible: Boolean = true,
+    size: Dp = PlayPauseSize,
+) {
     val useMaterialYou = LocalUseMaterialYouControls.current
     Box(
-        modifier = modifier.size(PlayPauseSize),
+        modifier = modifier.size(size),
         contentAlignment = Alignment.Center,
     ) {
         CenterControlVisibility(
@@ -49,6 +55,7 @@ fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?, visible: Boo
                 player = player,
                 interactive = visible,
                 useMaterialYou = useMaterialYou,
+                size = size,
             )
         }
     }
@@ -56,7 +63,12 @@ fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?, visible: Boo
 
 @OptIn(UnstableApi::class)
 @Composable
-private fun PlayPauseControl(player: Player?, interactive: Boolean, useMaterialYou: Boolean) {
+private fun PlayPauseControl(
+    player: Player?,
+    interactive: Boolean,
+    useMaterialYou: Boolean,
+    size: Dp,
+) {
     val state = rememberPlayPauseButtonState(player = player)
     val canActivate by rememberUpdatedState(interactive)
     val focusModifier = Modifier.focusProperties { canFocus = interactive }
@@ -69,14 +81,14 @@ private fun PlayPauseControl(player: Player?, interactive: Boolean, useMaterialY
         Icon(
             painter = icon,
             contentDescription = contentDescription,
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(size - 16.dp),
         )
     }
     if (useMaterialYou) {
         val colors = MaterialTheme.colorScheme
         FilledIconToggleButton(
             modifier = focusModifier
-                .size(PlayPauseSize)
+                .size(size)
                 .tvFocusRing(shape = CircleShape),
             checked = !state.showPlay,
             onCheckedChange = {
@@ -96,7 +108,7 @@ private fun PlayPauseControl(player: Player?, interactive: Boolean, useMaterialY
         )
     } else {
         PlayerButton(
-            modifier = focusModifier.size(PlayPauseSize),
+            modifier = focusModifier.size(size),
             enabled = state.isEnabled,
             onClick = { if (canActivate) state.onClick() },
         ) { content() }

@@ -98,6 +98,30 @@ class ControlsVisibilityStateTest {
         assertTrue(controls.controlsVisible)
     }
 
+    @Test
+    fun pausingAutoHideKeepsVisibleControlsUntilTheTimerRestarts() = runTest {
+        val controls = ControlsVisibilityState(
+            player = TestPlayer(),
+            hideAfter = 4.seconds,
+            scope = backgroundScope,
+        )
+        controls.showControls()
+        advanceTimeBy(1.seconds.inWholeMilliseconds)
+        controls.setAutoHidePaused(paused = true)
+        advanceTimeBy(10.seconds.inWholeMilliseconds)
+        runCurrent()
+        assertTrue(controls.controlsVisible)
+
+        controls.setAutoHidePaused(paused = false)
+        advanceTimeBy(4.seconds.inWholeMilliseconds)
+        runCurrent()
+        assertFalse(controls.controlsVisible)
+
+        controls.setAutoHidePaused(paused = true)
+        controls.setAutoHidePaused(paused = false)
+        assertFalse(controls.controlsVisible)
+    }
+
     private class TestPlayer(playing: Boolean = true) : SimpleBasePlayer(Looper.getMainLooper()) {
         private var currentState = State.Builder()
             .setPlaylist(

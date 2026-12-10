@@ -21,6 +21,7 @@ import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.buttons.NextButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayPauseButton
+import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayPauseSize
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PreviousButton
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
 
@@ -31,6 +32,7 @@ fun ControlsMiddleView(
     player: Player?,
     showPlayPause: Boolean = true,
     buttonSpacing: Dp = 40.dp,
+    playPauseSize: Dp = PlayPauseSize,
 ) {
     val playPauseFocusRequester = remember { FocusRequester() }
     Row(
@@ -53,6 +55,7 @@ fun ControlsMiddleView(
             player = player,
             modifier = Modifier.focusRequester(focusRequester = playPauseFocusRequester),
             visible = showPlayPause,
+            size = playPauseSize,
         )
         NextButton(player = player)
     }
