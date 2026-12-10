@@ -70,7 +70,7 @@ class PlayerButtonTest {
         )
         composeRule.runOnIdle { active = true }
         assertEquals(
-            Color(0xFFB2FFFF),
+            Color(0xFF7FFFFF),
             buttonColor(),
         )
     }

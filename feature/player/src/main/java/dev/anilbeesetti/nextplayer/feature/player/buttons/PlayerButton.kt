@@ -103,11 +103,7 @@ fun PlayerButton(
             contentColor = Color.White,
             containerColor = when {
                 !useBottomRowStyle -> containerColor
-
-                active -> MaterialTheme.colorScheme.primary.copy(
-                    alpha = PlayerButtonBlackAlpha.alpha,
-                )
-
+                active -> MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
                 else -> PlayerButtonBlackAlpha
             },
             disabledContainerColor = if (useBottomRowStyle) {
