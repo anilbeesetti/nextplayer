@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -25,17 +26,20 @@ internal fun PlaybackSkipButton(
     onClick: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val buttonModifier = modifier.size(48.dp)
     if (LocalUseMaterialYouControls.current) {
         val interactionSource = remember { MutableInteractionSource() }
         val colors = MaterialTheme.colorScheme
         FilledIconButton(
-            modifier = buttonModifier
+            modifier = modifier
+                .size(
+                    width = 60.dp,
+                    height = 48.dp,
+                )
                 .playbackButtonBounce(interactionSource)
-                .tvFocusRing(),
+                .tvFocusRing(shape = CircleShape),
             onClick = onClick,
             enabled = enabled,
-            shapes = IconButtonDefaults.shapes(),
+            shape = CircleShape,
             colors = IconButtonDefaults.filledIconButtonColors(
                 containerColor = colors.secondaryFixedDim,
                 contentColor = colors.onSecondaryFixed,
@@ -45,7 +49,7 @@ internal fun PlaybackSkipButton(
         )
     } else {
         PlayerButton(
-            modifier = buttonModifier,
+            modifier = modifier.size(48.dp),
             onClick = onClick,
             enabled = enabled,
         ) { content() }

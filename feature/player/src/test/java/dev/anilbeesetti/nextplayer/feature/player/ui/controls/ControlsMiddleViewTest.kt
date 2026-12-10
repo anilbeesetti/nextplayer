@@ -10,7 +10,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
@@ -270,7 +269,7 @@ class ControlsMiddleViewTest {
     }
 
     @Test
-    fun materialYouPlayPauseExpandsAndReturnsWithoutMovingSkipButtons() {
+    fun materialYouTransportWidensTheActivatedButtonAndCompressesItsNeighbors() {
         val player = composeRule.runOnIdle { TestPlayer() }
         try {
             showControls(
@@ -278,38 +277,45 @@ class ControlsMiddleViewTest {
                 groupFocusRequester = FocusRequester(),
                 useMaterialYou = true,
             )
+            val previous = composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.player_controls_previous),
+            )
             val playPause = composeRule.onNodeWithContentDescription(
                 composeRule.activity.getString(R.string.play_pause),
             )
             val next = composeRule.onNodeWithContentDescription(
                 composeRule.activity.getString(R.string.player_controls_next),
             )
+            previous.assertWidthIsEqualTo(60.dp).assertHeightIsEqualTo(48.dp)
             playPause.assertWidthIsEqualTo(88.dp).assertHeightIsEqualTo(64.dp)
-            val restingBounds = playPause.getUnclippedBoundsInRoot()
-            val nextBounds = next.getUnclippedBoundsInRoot()
+            next.assertWidthIsEqualTo(60.dp).assertHeightIsEqualTo(48.dp)
+            val buttons = listOf(
+                previous,
+                playPause,
+                next,
+            )
+            val restingBounds = buttons.map { it.getUnclippedBoundsInRoot() }
             composeRule.mainClock.autoAdvance = false
 
-            playPause.performTouchInput {
-                click(
-                    Offset(
-                        width - 4f,
-                        centerY,
-                    ),
+            for (active in buttons.indices) {
+                buttons[active].performTouchInput { click() }
+                composeRule.mainClock.advanceTimeBy(160)
+                val activeBounds = buttons.map { it.getUnclippedBoundsInRoot() }
+                for (index in buttons.indices) {
+                    val width = activeBounds[index].right - activeBounds[index].left
+                    val restingWidth = restingBounds[index].right - restingBounds[index].left
+                    if (index == active) {
+                        assertTrue(width > restingWidth)
+                    } else {
+                        assertTrue(width < restingWidth)
+                    }
+                }
+                composeRule.mainClock.advanceTimeBy(800)
+                assertEquals(
+                    restingBounds,
+                    buttons.map { it.getUnclippedBoundsInRoot() },
                 )
             }
-            composeRule.mainClock.advanceTimeBy(160)
-            val expandedBounds = playPause.getUnclippedBoundsInRoot()
-            assertTrue(expandedBounds.left < restingBounds.left)
-            assertTrue(expandedBounds.right > restingBounds.right)
-            assertEquals(
-                nextBounds,
-                next.getUnclippedBoundsInRoot(),
-            )
-            composeRule.mainClock.advanceTimeBy(800)
-            assertEquals(
-                restingBounds,
-                playPause.getUnclippedBoundsInRoot(),
-            )
             playPause.assertIsOn()
         } finally {
             composeRule.mainClock.autoAdvance = true

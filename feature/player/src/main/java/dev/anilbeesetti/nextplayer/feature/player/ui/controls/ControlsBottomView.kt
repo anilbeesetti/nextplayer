@@ -63,6 +63,7 @@ import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import dev.anilbeesetti.nextplayer.feature.player.buttons.LoopButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
@@ -353,7 +354,8 @@ private fun BottomTransportRow(
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         // Keep the transport centered and leave room for both end buttons on wider screens.
-        val useSeparateRows = maxWidth < 392.dp
+        val singleRowMinWidth = if (LocalUseMaterialYouControls.current) 416.dp else 392.dp
+        val useSeparateRows = maxWidth < singleRowMinWidth
         Column {
             if (useSeparateRows) {
                 transport(Modifier)

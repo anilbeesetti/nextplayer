@@ -1,28 +1,22 @@
 package dev.anilbeesetti.nextplayer.feature.player.buttons
 
 import androidx.annotation.OptIn
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
@@ -30,7 +24,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -46,7 +39,12 @@ private val MaterialPlayPauseWidth = 88.dp
 
 @OptIn(UnstableApi::class)
 @Composable
-fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?, visible: Boolean = true) {
+fun PlayPauseButton(
+    modifier: Modifier = Modifier,
+    player: Player?,
+    visible: Boolean = true,
+    onActivate: () -> Unit = {},
+) {
     val useMaterialYou = LocalUseMaterialYouControls.current
     val restingWidth = if (useMaterialYou) MaterialPlayPauseWidth else PlayPauseHeight
     Box(
@@ -68,6 +66,7 @@ fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?, visible: Boo
                 player = player,
                 interactive = visible,
                 useMaterialYou = useMaterialYou,
+                onActivate = onActivate,
             )
         }
     }
@@ -75,7 +74,12 @@ fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?, visible: Boo
 
 @OptIn(UnstableApi::class)
 @Composable
-private fun PlayPauseControl(player: Player?, interactive: Boolean, useMaterialYou: Boolean) {
+private fun PlayPauseControl(
+    player: Player?,
+    interactive: Boolean,
+    useMaterialYou: Boolean,
+    onActivate: () -> Unit,
+) {
     val state = rememberPlayPauseButtonState(player = player)
     val canActivate by rememberUpdatedState(interactive)
     val focusModifier = Modifier.focusProperties { canFocus = interactive }
@@ -103,37 +107,16 @@ private fun PlayPauseControl(player: Player?, interactive: Boolean, useMaterialY
             label = "Play pause corner radius",
         )
         val shape = SmoothRoundedRectangleShape(cornerRadius)
-        val width = remember {
-            Animatable(
-                MaterialPlayPauseWidth,
-                Dp.VectorConverter,
-            )
-        }
-        var activationCount by remember { mutableIntStateOf(0) }
-        LaunchedEffect(activationCount) {
-            if (activationCount == 0) return@LaunchedEffect
-            width.animateTo(
-                targetValue = MaterialPlayPauseWidth + 24.dp,
-                animationSpec = tween(
-                    durationMillis = 200,
-                    easing = FastOutSlowInEasing,
-                ),
-            )
-            width.animateTo(
-                targetValue = MaterialPlayPauseWidth,
-                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-            )
-        }
         FilledIconToggleButton(
             modifier = focusModifier
-                .requiredWidth(width.value)
-                .size(PlayPauseHeight)
+                .fillMaxWidth()
+                .height(PlayPauseHeight)
                 .playbackButtonBounce(interactionSource)
                 .tvFocusRing(shape = shape),
             checked = !state.showPlay,
             onCheckedChange = {
                 if (canActivate) {
-                    activationCount++
+                    onActivate()
                     state.onClick()
                 }
             },

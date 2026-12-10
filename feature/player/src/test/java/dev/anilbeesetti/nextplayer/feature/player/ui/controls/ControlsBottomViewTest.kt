@@ -158,7 +158,7 @@ class ControlsBottomViewTest {
     }
 
     @Test
-    @Config(qualifiers = "w600dp-h800dp-port")
+    @Config(qualifiers = "w448dp-h800dp-port")
     fun bottomTransportSharesTheLockRowOnWideScreens() {
         assertBottomTransport(
             compact = false,
@@ -172,19 +172,33 @@ class ControlsBottomViewTest {
         assertBottomTransport(compact = true)
     }
 
+    @Test
+    @Config(qualifiers = "w432dp-h800dp-port")
+    fun classicBottomTransportFitsAtItsExistingBreakpoint() {
+        assertBottomTransport(compact = false)
+    }
+
+    @Test
+    @Config(qualifiers = "w432dp-h800dp-port")
+    fun materialYouBottomTransportUsesASeparateRowWhenThePillsNeedRoom() {
+        assertBottomTransport(
+            compact = true,
+            useMaterialYou = true,
+        )
+    }
+
     private fun assertBottomTransport(compact: Boolean, useMaterialYou: Boolean = false) {
         val player = composeRule.runOnIdle { TestPlayer() }
         try {
             showControls(
                 player = player,
+                useMaterialYou = useMaterialYou,
                 bottomTransport = { modifier ->
-                    CompositionLocalProvider(LocalUseMaterialYouControls provides useMaterialYou) {
-                        ControlsMiddleView(
-                            player = player,
-                            modifier = modifier,
-                            buttonSpacing = 16.dp,
-                        )
-                    }
+                    ControlsMiddleView(
+                        player = player,
+                        modifier = modifier,
+                        buttonSpacing = 16.dp,
+                    )
                 },
             )
             val seekbar = composeRule.onNode(
@@ -359,6 +373,7 @@ class ControlsBottomViewTest {
         controlsVisible: () -> Boolean = { true },
         resumePrompt: () -> (@Composable () -> Unit)? = { null },
         bottomTransport: (@Composable (Modifier) -> Unit)? = null,
+        useMaterialYou: Boolean = false,
     ) {
         composeRule.setContent {
             NextPlayerTheme {
@@ -368,32 +383,34 @@ class ControlsBottomViewTest {
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.BottomStart,
                 ) {
-                    ControlsBottomView(
-                        modifier = modifier,
-                        player = player,
-                        progressState = progress,
-                        chaptersState = rememberChaptersState(
+                    CompositionLocalProvider(LocalUseMaterialYouControls provides useMaterialYou) {
+                        ControlsBottomView(
+                            modifier = modifier,
                             player = player,
                             progressState = progress,
-                        ),
-                        controlsAlignment = Alignment.Start,
-                        videoContentScale = VideoContentScale.BEST_FIT,
-                        isPipSupported = true,
-                        showRemainingTime = showRemainingTime,
-                        onToggleTimeDisplay = { showRemainingTime = !showRemainingTime },
-                        onChaptersClick = {},
-                        onVideoContentScaleClick = {},
-                        onVideoContentScaleLongClick = {},
-                        onLockControlsClick = {},
-                        onPictureInPictureClick = {},
-                        onPlaybackSpeedClick = {},
-                        onPlayInBackgroundClick = {},
-                        onSeek = player::seekTo,
-                        onSeekEnd = {},
-                        controlsVisible = controlsVisible(),
-                        resumePrompt = resumePrompt(),
-                        bottomTransport = bottomTransport,
-                    )
+                            chaptersState = rememberChaptersState(
+                                player = player,
+                                progressState = progress,
+                            ),
+                            controlsAlignment = Alignment.Start,
+                            videoContentScale = VideoContentScale.BEST_FIT,
+                            isPipSupported = true,
+                            showRemainingTime = showRemainingTime,
+                            onToggleTimeDisplay = { showRemainingTime = !showRemainingTime },
+                            onChaptersClick = {},
+                            onVideoContentScaleClick = {},
+                            onVideoContentScaleLongClick = {},
+                            onLockControlsClick = {},
+                            onPictureInPictureClick = {},
+                            onPlaybackSpeedClick = {},
+                            onPlayInBackgroundClick = {},
+                            onSeek = player::seekTo,
+                            onSeekEnd = {},
+                            controlsVisible = controlsVisible(),
+                            resumePrompt = resumePrompt(),
+                            bottomTransport = bottomTransport,
+                        )
+                    }
                 }
             }
         }
