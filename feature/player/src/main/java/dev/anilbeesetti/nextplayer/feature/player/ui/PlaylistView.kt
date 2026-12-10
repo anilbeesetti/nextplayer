@@ -29,7 +29,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalIconToggleButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
@@ -46,7 +45,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
@@ -66,6 +64,8 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextListItemIconButton
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistReorderHandle
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.feature.player.buttons.RepeatPlaybackIcon
+import dev.anilbeesetti.nextplayer.feature.player.buttons.ShufflePlaybackIcon
 import dev.anilbeesetti.nextplayer.feature.player.service.setQueueShuffleEnabled
 import dev.anilbeesetti.nextplayer.feature.player.state.RemovedQueueItem
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlaylistState
@@ -227,12 +227,7 @@ private fun QueuePlaybackActions(player: Player) {
                 checkedContentColor = colors.onPrimary,
             ),
         ) {
-            Icon(
-                imageVector = NextIcons.Shuffle,
-                contentDescription = stringResource(
-                    if (shuffle.shuffleOn) R.string.shuffle_on else R.string.shuffle_off,
-                ),
-            )
+            ShufflePlaybackIcon(shuffleOn = shuffle.shuffleOn)
         }
         FilledTonalIconButton(
             onClick = repeat::onClick,
@@ -244,22 +239,7 @@ private fun QueuePlaybackActions(player: Player) {
                 contentColor = if (repeating) colors.onPrimary else colors.onSurfaceVariant,
             ),
         ) {
-            Icon(
-                painter = painterResource(
-                    if (repeatMode == Player.REPEAT_MODE_ONE) {
-                        R.drawable.ic_loop_one
-                    } else {
-                        R.drawable.ic_loop_all
-                    },
-                ),
-                contentDescription = stringResource(
-                    when (repeatMode) {
-                        Player.REPEAT_MODE_ONE -> R.string.loop_mode_one
-                        Player.REPEAT_MODE_ALL -> R.string.loop_mode_all
-                        else -> R.string.loop_mode_off
-                    },
-                ),
-            )
+            RepeatPlaybackIcon(repeatMode = repeatMode)
         }
     }
 }

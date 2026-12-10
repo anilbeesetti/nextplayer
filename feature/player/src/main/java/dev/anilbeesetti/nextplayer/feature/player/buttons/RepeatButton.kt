@@ -4,7 +4,6 @@ import androidx.annotation.OptIn
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.Player
@@ -12,6 +11,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.rememberRepeatButtonState
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
+import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -28,24 +28,31 @@ fun LoopButton(modifier: Modifier = Modifier, player: Player?) {
             controlsVisibilityState?.showControls()
         },
     ) {
-        Icon(
-            painter = repeatModeIconPainter(state.repeatModeState),
-            contentDescription = repeatModeContentDescription(state.repeatModeState),
+        RepeatPlaybackIcon(
+            repeatMode = state.repeatModeState,
+            useLegacyIcon = !LocalUseMaterialYouControls.current,
         )
     }
 }
 
 @Composable
-private fun repeatModeIconPainter(repeatMode: @Player.RepeatMode Int): Painter = when (repeatMode) {
-    Player.REPEAT_MODE_OFF -> painterResource(coreUiR.drawable.ic_loop_off)
-    Player.REPEAT_MODE_ONE -> painterResource(coreUiR.drawable.ic_loop_one)
-    else -> painterResource(coreUiR.drawable.ic_loop_all)
-}
-
-@Composable
-private fun repeatModeContentDescription(repeatMode: @Player.RepeatMode Int): String =
-    when (repeatMode) {
-        Player.REPEAT_MODE_OFF -> stringResource(coreUiR.string.loop_mode_off)
-        Player.REPEAT_MODE_ONE -> stringResource(coreUiR.string.loop_mode_one)
-        else -> stringResource(coreUiR.string.loop_mode_all)
+internal fun RepeatPlaybackIcon(
+    repeatMode: @Player.RepeatMode Int,
+    useLegacyIcon: Boolean = false,
+) {
+    val icon = when {
+        repeatMode == Player.REPEAT_MODE_ONE -> coreUiR.drawable.ic_loop_one
+        useLegacyIcon && repeatMode == Player.REPEAT_MODE_OFF -> coreUiR.drawable.ic_loop_off
+        else -> coreUiR.drawable.ic_loop_all
     }
+    Icon(
+        painter = painterResource(icon),
+        contentDescription = stringResource(
+            when (repeatMode) {
+                Player.REPEAT_MODE_OFF -> coreUiR.string.loop_mode_off
+                Player.REPEAT_MODE_ONE -> coreUiR.string.loop_mode_one
+                else -> coreUiR.string.loop_mode_all
+            },
+        ),
+    )
+}

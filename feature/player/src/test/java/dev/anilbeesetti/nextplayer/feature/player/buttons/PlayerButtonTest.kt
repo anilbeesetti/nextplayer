@@ -17,11 +17,16 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.Player
+import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
@@ -36,6 +41,38 @@ import org.robolectric.annotation.GraphicsMode
 class PlayerButtonTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun materialYouPlaybackIconsKeepOffGlyphsAndDistinguishRepeatOne() {
+        var repeatMode by mutableStateOf(Player.REPEAT_MODE_OFF)
+        var shuffleOn by mutableStateOf(false)
+        composeRule.setContent {
+            MaterialTheme {
+                Row {
+                    RepeatPlaybackIcon(repeatMode = repeatMode)
+                    ShufflePlaybackIcon(shuffleOn = shuffleOn)
+                }
+            }
+        }
+
+        val repeatOff = iconPixels(R.string.loop_mode_off)
+        val shuffleOff = iconPixels(R.string.shuffle_off)
+        composeRule.runOnIdle {
+            repeatMode = Player.REPEAT_MODE_ALL
+            shuffleOn = true
+        }
+        assertArrayEquals(
+            repeatOff,
+            iconPixels(R.string.loop_mode_all),
+        )
+        assertArrayEquals(
+            shuffleOff,
+            iconPixels(R.string.shuffle_on),
+        )
+
+        composeRule.runOnIdle { repeatMode = Player.REPEAT_MODE_ONE }
+        assertFalse(repeatOff.contentEquals(iconPixels(R.string.loop_mode_one)))
+    }
 
     @Test
     fun materialYouPaletteSeparatesNavigationAndUtilityButtons() {
@@ -181,4 +218,8 @@ class PlayerButtonTest {
         val pixels = composeRule.onNodeWithTag(tag).captureToImage().toPixelMap()
         return pixels[pixels.width / 2, pixels.height / 2]
     }
+
+    private fun iconPixels(labelRes: Int): IntArray = composeRule.onNodeWithContentDescription(
+        composeRule.activity.getString(labelRes),
+    ).captureToImage().toPixelMap().buffer
 }
