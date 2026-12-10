@@ -184,11 +184,16 @@ fun PlayerGestures(
                             if (tapGestureState.isLongPressGestureInAction) {
                                 return@detectCustomTransformGestures
                             }
+                            val previousZoom = videoZoomAndContentScaleState.zoom
                             videoZoomAndContentScaleState.onZoomPanGesture(
                                 constraints = this@BoxWithConstraints.constraints,
                                 panChange = panChange,
                                 zoomChange = zoomChange,
                             )
+                            val zoomChanged = videoZoomAndContentScaleState.zoom != previousZoom
+                            if (zoomChanged && controlsVisibilityState.controlsVisible) {
+                                controlsVisibilityState.hideControls()
+                            }
                         },
                         onGestureEnd = { videoZoomAndContentScaleState.onZoomPanGestureEnd() },
                     )

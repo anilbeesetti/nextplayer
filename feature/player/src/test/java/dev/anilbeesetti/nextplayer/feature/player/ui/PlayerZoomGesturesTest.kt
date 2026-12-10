@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -30,6 +31,7 @@ import dev.anilbeesetti.nextplayer.feature.player.state.VolumeAndBrightnessGestu
 import dev.anilbeesetti.nextplayer.feature.player.state.VolumeState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVideoZoomAndContentScaleState
 import kotlin.time.Duration.Companion.seconds
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -45,7 +47,7 @@ class PlayerZoomGesturesTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun pinchStillUpdatesVisibleStateAfterChangingContentScale() {
+    fun pinchHidesControlsAndStillZoomsAfterChangingContentScale() {
         val exoPlayer = composeRule.runOnIdle { ExoPlayer.Builder(composeRule.activity).build() }
         val player = object : ForwardingPlayer(exoPlayer) {
             override fun getDuration(): Long = 60_000
@@ -58,6 +60,7 @@ class PlayerZoomGesturesTest {
         val brightnessActivity = Robolectric.buildActivity(PlayerActivity::class.java).get()
         var contentScale by mutableStateOf(VideoContentScale.BEST_FIT)
         lateinit var zoomState: VideoZoomAndContentScaleState
+        lateinit var controlsState: ControlsVisibilityState
         try {
             composeRule.setContent {
                 val scope = rememberCoroutineScope()
@@ -73,14 +76,20 @@ class PlayerZoomGesturesTest {
                         }
                     },
                 )
-                SideEffect { zoomState = zoom }
-                PlayerGestures(
-                    modifier = Modifier.testTag("gestures"),
-                    controlsVisibilityState = ControlsVisibilityState(
+                val controls = remember {
+                    ControlsVisibilityState(
                         player,
                         5.seconds,
                         scope,
-                    ),
+                    )
+                }
+                SideEffect {
+                    zoomState = zoom
+                    controlsState = controls
+                }
+                PlayerGestures(
+                    modifier = Modifier.testTag("gestures"),
+                    controlsVisibilityState = controls,
                     tapGestureState = TapGestureState(
                         player,
                         10_000,
@@ -116,6 +125,8 @@ class PlayerZoomGesturesTest {
                     "Initial pinch changes zoom",
                     zoomState.zoom > 1f,
                 )
+                assertFalse(controlsState.controlsVisible)
+                controlsState.showControls()
                 zoomState.switchToNextVideoContentScale()
             }
             composeRule.waitForIdle()
@@ -125,6 +136,7 @@ class PlayerZoomGesturesTest {
                     "Pinch after mode change updates visible zoom",
                     zoomState.zoom > 1f,
                 )
+                assertFalse(controlsState.controlsVisible)
             }
         } finally {
             composeRule.runOnIdle { exoPlayer.release() }
