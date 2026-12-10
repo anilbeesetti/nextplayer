@@ -11,7 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.unit.IntSize
-import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -119,7 +119,7 @@ class VolumeAndBrightnessGestureState(
 
         job?.cancel()
         job = coroutineScope.launch {
-            delay(1.seconds)
+            delay(300.milliseconds)
             activeGesture = null
             volumeChangePercentage = 0
             brightnessChangePercentage = 0
