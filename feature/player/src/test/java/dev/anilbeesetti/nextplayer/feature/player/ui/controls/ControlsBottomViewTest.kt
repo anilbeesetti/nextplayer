@@ -14,13 +14,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -51,6 +56,7 @@ import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
+import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -160,11 +166,45 @@ class ControlsBottomViewTest {
 
     @Test
     @Config(qualifiers = "en-rUS-w360dp-h800dp-port")
-    fun fractionalPlaybackSpeedDisplaysTwoDecimalsAndAMultiplier() {
+    fun longPressResetsTheSelectedSpeedWithHapticsAndDoesNotOpenTheOverlay() {
         val player = composeRule.runOnIdle { TestPlayer(playbackSpeed = 1.5f) }
+        val haptics = mutableListOf<HapticFeedbackType>()
+        val feedback = object : HapticFeedback {
+            override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
+                haptics.add(hapticFeedbackType)
+            }
+        }
+        var clicks = 0
         try {
-            showControls(player = player)
-            composeRule.onNodeWithText(text = "1.50X").performScrollTo().assertIsDisplayed()
+            composeRule.setContent {
+                NextPlayerTheme {
+                    CompositionLocalProvider(LocalHapticFeedback provides feedback) {
+                        PlaybackSpeedButton(
+                            player = player,
+                            onClick = { clicks++ },
+                        )
+                    }
+                }
+            }
+            val speed = composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.select_playback_speed),
+            ).assertIsSelected()
+            composeRule.onNodeWithText(text = "1.50X").assertIsDisplayed()
+            speed.performTouchInput { down(center) }
+            composeRule.mainClock.advanceTimeBy(650)
+            speed.performTouchInput { up() }
+            speed.assertIsNotSelected()
+            composeRule.onNodeWithText(text = "1X").assertIsDisplayed()
+            composeRule.runOnIdle {
+                assertEquals(
+                    listOf(HapticFeedbackType.LongPress),
+                    haptics,
+                )
+                assertEquals(
+                    0,
+                    clicks,
+                )
+            }
         } finally {
             composeRule.runOnIdle { player.release() }
         }
@@ -485,6 +525,13 @@ class ControlsBottomViewTest {
             .build()
 
         override fun getState(): State = state
+
+        override fun handleSetPlaybackParameters(
+            playbackParameters: PlaybackParameters,
+        ): ListenableFuture<*> {
+            state = state.buildUpon().setPlaybackParameters(playbackParameters).build()
+            return Futures.immediateVoidFuture()
+        }
 
         override fun handleSeek(
             mediaItemIndex: Int,

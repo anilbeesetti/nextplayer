@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -25,7 +26,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.rememberPlaybackSpeedState
 import dev.anilbeesetti.nextplayer.core.common.extensions.round
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import java.text.NumberFormat
 
 @OptIn(UnstableApi::class)
@@ -38,7 +38,7 @@ fun PlaybackSpeedButton(
 ) {
     val state = rememberPlaybackSpeedState(player = player)
     val description = stringResource(R.string.select_playback_speed)
-    val highlightSpeed = useBottomRowStyle && !LocalUseMaterialYouControls.current
+    val isActive = state.playbackSpeed != 1f
     val speed = state.playbackSpeed.round(decimalPlaces = 2)
     val isWholeSpeed = speed % 1f == 0f
     val fontSize = if (isWholeSpeed) 16.sp else 12.sp
@@ -54,12 +54,20 @@ fun PlaybackSpeedButton(
         "${formatter.format(speed.toDouble())}X"
     }
     PlayerButton(
-        modifier = modifier.semantics { contentDescription = description },
+        modifier = modifier.semantics {
+            contentDescription = description
+            selected = isActive
+        },
         enabled = state.isEnabled,
         onClick = onClick,
-        containerColor = PlayerButtonBlackAlpha,
+        onLongClick = { player?.setPlaybackSpeed(1f) },
+        containerColor = if (isActive) {
+            MaterialTheme.colorScheme.primary.copy(alpha = ActiveClassicPlayerButtonAlpha)
+        } else {
+            PlayerButtonBlackAlpha
+        },
         useBottomRowStyle = useBottomRowStyle,
-        active = highlightSpeed && state.playbackSpeed != 1f,
+        active = isActive,
         contentPadding = PaddingValues(2.dp),
     ) {
         Box(
