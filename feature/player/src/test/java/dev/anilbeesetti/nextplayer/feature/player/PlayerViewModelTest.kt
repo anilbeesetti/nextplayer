@@ -159,9 +159,9 @@ class PlayerViewModelTest {
         runTest(context = dispatcher) {
             preferences.updatePlayerPreferences { it.copy(showRemainingTime = false) }
             viewModel.onAction(PlayerAction.UpdatePlayWhenReady(playWhenReady = false))
-            viewModel.onAction(action = PlayerAction.ToggleTimeDisplay)
+            viewModel.onAction(action = PlayerAction.ToggleTimeDisplay())
             viewModel.onAction(PlayerAction.UpdatePlayerBrightness(value = 0.7f))
-            viewModel.onAction(action = PlayerAction.ToggleTimeDisplay)
+            viewModel.onAction(action = PlayerAction.ToggleTimeDisplay())
             runCurrent()
 
             assertFalse(viewModel.state.value.playerPreferences.showRemainingTime)
@@ -171,8 +171,27 @@ class PlayerViewModelTest {
             )
             assertFalse(viewModel.state.value.playWhenReady)
 
-            viewModel.onAction(action = PlayerAction.ToggleTimeDisplay)
+            viewModel.onAction(action = PlayerAction.ToggleTimeDisplay())
             runCurrent()
             assertTrue(viewModel.state.value.playerPreferences.showRemainingTime)
         }
+
+    @Test
+    fun `remaining time moves between labels and can be hidden`() = runTest(context = dispatcher) {
+        viewModel.onAction(PlayerAction.ToggleTimeDisplay())
+        viewModel.onAction(PlayerAction.ToggleTimeDisplay(atEnd = true))
+        runCurrent()
+        assertFalse(viewModel.state.value.playerPreferences.showRemainingTime)
+        assertTrue(viewModel.state.value.playerPreferences.showRemainingTimeAtEnd)
+
+        viewModel.onAction(PlayerAction.ToggleTimeDisplay())
+        runCurrent()
+        assertTrue(viewModel.state.value.playerPreferences.showRemainingTime)
+        assertFalse(viewModel.state.value.playerPreferences.showRemainingTimeAtEnd)
+
+        repeat(2) { viewModel.onAction(PlayerAction.ToggleTimeDisplay(atEnd = true)) }
+        runCurrent()
+        assertFalse(viewModel.state.value.playerPreferences.showRemainingTime)
+        assertFalse(viewModel.state.value.playerPreferences.showRemainingTimeAtEnd)
+    }
 }

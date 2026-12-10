@@ -218,7 +218,9 @@ internal fun MediaPlayerControls(
                     onShowOverlay = ::showOverlay,
                     onBackClick = { onAction(PlayerAction.NavigateUp) },
                     onPlayInBackgroundClick = { onAction(PlayerAction.PlayInBackground) },
-                    onToggleTimeDisplay = { onAction(PlayerAction.ToggleTimeDisplay) },
+                    onToggleTimeDisplay = { atEnd ->
+                        onAction(PlayerAction.ToggleTimeDisplay(atEnd = atEnd))
+                    },
                     onPictureInPictureClick = onPictureInPictureClick,
                     resumePrompt = prompt?.let { activePrompt ->
                         {

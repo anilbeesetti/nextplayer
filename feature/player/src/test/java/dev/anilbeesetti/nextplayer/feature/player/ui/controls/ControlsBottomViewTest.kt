@@ -264,13 +264,12 @@ class ControlsBottomViewTest {
                 NextPlayerTheme {
                     CompositionLocalProvider(LocalUseMaterialYouControls provides useMaterialYou) {
                         val progress = rememberProgressStateWithTickInterval(player = player)
-                        var showRemainingTime by remember { mutableStateOf(false) }
+                        var timePreferences by remember { mutableStateOf(PlayerPreferences()) }
                         PlayerControls(
                             player = player,
                             title = "Video",
-                            playerPreferences = PlayerPreferences(
+                            playerPreferences = timePreferences.copy(
                                 controlsLayout = PlayerControlsLayout.BOTTOM,
-                                showRemainingTime = showRemainingTime,
                             ),
                             videoDecoderMode = null,
                             inlineActionCount = 0,
@@ -296,7 +295,20 @@ class ControlsBottomViewTest {
                             onShowOverlay = { openedOverlay = it },
                             onBackClick = {},
                             onPlayInBackgroundClick = {},
-                            onToggleTimeDisplay = { showRemainingTime = !showRemainingTime },
+                            onToggleTimeDisplay = { atEnd ->
+                                timePreferences = if (atEnd) {
+                                    timePreferences.copy(
+                                        showRemainingTime = false,
+                                        showRemainingTimeAtEnd =
+                                            !timePreferences.showRemainingTimeAtEnd,
+                                    )
+                                } else {
+                                    timePreferences.copy(
+                                        showRemainingTime = !timePreferences.showRemainingTime,
+                                        showRemainingTimeAtEnd = false,
+                                    )
+                                }
+                            },
                             onPictureInPictureClick = {},
                         )
                     }
@@ -315,8 +327,8 @@ class ControlsBottomViewTest {
             assertTrue(transport.top >= seekbar.bottom)
             val position = composeRule.onNodeWithText("00:00")
             val positionBounds = position.fetchSemanticsNode().boundsInRoot
-            val durationBounds = composeRule.onNodeWithText("01:00")
-                .fetchSemanticsNode().boundsInRoot
+            val duration = composeRule.onNodeWithText("01:00")
+            val durationBounds = duration.fetchSemanticsNode().boundsInRoot
             assertTrue(
                 "Expected position $positionBounds before seekbar $seekbar",
                 positionBounds.right <= seekbar.left,
@@ -391,8 +403,22 @@ class ControlsBottomViewTest {
                 composeRule.activity.getString(R.string.pip_settings),
             ).assertCountEquals(if (isPipSupported) 1 else 0)
 
+            val remaining = composeRule.onNodeWithText("-01:00")
             position.performTouchInput { click() }
-            composeRule.onNodeWithText("-01:00").assertIsDisplayed()
+            assertTrue(remaining.fetchSemanticsNode().boundsInRoot.right <= seekbar.left)
+
+            duration.performTouchInput { click() }
+            position.assertIsDisplayed()
+            assertTrue(remaining.fetchSemanticsNode().boundsInRoot.left >= seekbar.right)
+
+            position.performTouchInput { click() }
+            duration.assertIsDisplayed()
+            assertTrue(remaining.fetchSemanticsNode().boundsInRoot.right <= seekbar.left)
+
+            duration.performTouchInput { click() }
+            remaining.performTouchInput { click() }
+            duration.assertIsDisplayed()
+            position.assertIsDisplayed()
             chapters.performTouchInput { click() }
             composeRule.runOnIdle {
                 assertEquals(

@@ -47,7 +47,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -68,7 +67,6 @@ import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
-import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import dev.anilbeesetti.nextplayer.feature.player.buttons.LoopButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSkipButtonSize
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
@@ -104,6 +102,8 @@ internal fun ControlsBottomView(
     resumePrompt: @Composable (() -> Unit)? = null,
     controlsVisible: Boolean = true,
     bottomTransport: (@Composable () -> Unit)? = null,
+    showRemainingTimeAtEnd: Boolean = false,
+    onToggleDurationDisplay: () -> Unit = {},
 ) {
     val systemBarsPadding = bottomControlsInsets.asPaddingValues()
     val context = LocalContext.current
@@ -160,7 +160,7 @@ internal fun ControlsBottomView(
                                 progressState = progressState,
                                 showRemainingTime = showRemainingTime,
                                 onToggleTimeDisplay = onToggleTimeDisplay,
-                                includeDuration = true,
+                                label = TimeButtonLabel.COMBINED,
                             )
 
                             if (chaptersState.chapters.isNotEmpty()) {
@@ -265,18 +265,14 @@ internal fun ControlsBottomView(
                                     progressState = progressState,
                                     showRemainingTime = showRemainingTime,
                                     onToggleTimeDisplay = onToggleTimeDisplay,
-                                    includeDuration = false,
+                                    label = TimeButtonLabel.POSITION,
                                 )
                                 seekbar(Modifier.weight(1f))
-                                Text(
-                                    text = getStringForTime(progressState.durationMs),
-                                    color = if (LocalUseMaterialYouControls.current) {
-                                        MaterialTheme.colorScheme.onSurface
-                                    } else {
-                                        Color.White
-                                    },
-                                    style = MaterialTheme.typography.labelLarge,
-                                    maxLines = 1,
+                                PlayerTimeButton(
+                                    progressState = progressState,
+                                    showRemainingTime = showRemainingTimeAtEnd,
+                                    onToggleTimeDisplay = onToggleDurationDisplay,
+                                    label = TimeButtonLabel.DURATION,
                                 )
                             }
                         }
@@ -321,7 +317,7 @@ private fun PlayerTimeButton(
     progressState: ProgressStateWithTickInterval,
     showRemainingTime: Boolean,
     onToggleTimeDisplay: () -> Unit,
-    includeDuration: Boolean,
+    label: TimeButtonLabel,
     modifier: Modifier = Modifier,
 ) {
     PlayerButton(
@@ -341,23 +337,30 @@ private fun PlayerTimeButton(
             }
         }
         val durationMs = progressState.durationMs
-        val positionText = getStringForTime(
+        val timeText = getStringForTime(
             when {
+                !showRemainingTime && label == TimeButtonLabel.DURATION -> durationMs
                 !showRemainingTime -> timeTextPositionMs
                 durationMs == C.TIME_UNSET -> C.TIME_UNSET
                 else -> timeTextPositionMs - durationMs
             },
         )
         Text(
-            text = if (includeDuration) {
-                "$positionText / ${getStringForTime(durationMs)}"
+            text = if (label == TimeButtonLabel.COMBINED) {
+                "$timeText / ${getStringForTime(durationMs)}"
             } else {
-                positionText
+                timeText
             },
             style = MaterialTheme.typography.labelLarge,
             maxLines = 1,
         )
     }
+}
+
+private enum class TimeButtonLabel {
+    POSITION,
+    DURATION,
+    COMBINED,
 }
 
 internal val BottomControlsHorizontalPadding = 16.dp

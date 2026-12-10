@@ -45,6 +45,7 @@ data class PlayerPreferences(
     val controlsLayout: PlayerControlsLayout = PlayerControlsLayout.CENTERED,
     val avoidOverlayDisplayCutout: Boolean = false,
     val showRemainingTime: Boolean = false,
+    val showRemainingTimeAtEnd: Boolean = false,
 
     // Audio Preferences
     val preferredAudioLanguage: String = "",

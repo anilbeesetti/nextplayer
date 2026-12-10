@@ -106,7 +106,7 @@ class PlayerViewModel(
 
             is PlayerAction.SetLoopMode -> setLoopMode(action.loopMode)
 
-            is PlayerAction.ToggleTimeDisplay -> toggleTimeDisplay()
+            is PlayerAction.ToggleTimeDisplay -> toggleTimeDisplay(atEnd = action.atEnd)
 
             is PlayerAction.UpdateVideoContentScale -> updateVideoContentScale(action.contentScale)
 
@@ -148,10 +148,13 @@ class PlayerViewModel(
         }
     }
 
-    private fun toggleTimeDisplay() {
+    private fun toggleTimeDisplay(atEnd: Boolean) {
         viewModelScope.launch {
             preferencesRepository.updatePlayerPreferences {
-                it.copy(showRemainingTime = !it.showRemainingTime)
+                it.copy(
+                    showRemainingTime = !atEnd && !it.showRemainingTime,
+                    showRemainingTimeAtEnd = atEnd && !it.showRemainingTimeAtEnd,
+                )
             }
         }
     }
@@ -220,7 +223,7 @@ sealed interface PlayerAction {
     data class UpdatePlayerBrightness(val value: Float) : PlayerAction
     data class UpdateSubtitleOffset(val y: Float) : PlayerAction
     data class SetLoopMode(val loopMode: LoopMode) : PlayerAction
-    data object ToggleTimeDisplay : PlayerAction
+    data class ToggleTimeDisplay(val atEnd: Boolean = false) : PlayerAction
     data class UpdateVideoContentScale(val contentScale: VideoContentScale) : PlayerAction
     data class OnSubtitleOptionEvent(val event: SubtitleOptionsEvent) : PlayerAction
 }
