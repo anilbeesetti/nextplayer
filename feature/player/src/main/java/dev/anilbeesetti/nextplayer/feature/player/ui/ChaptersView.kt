@@ -64,7 +64,7 @@ fun BoxScope.ChaptersView(
                 ) { index, chapter ->
                     PlayerVideoListItem(
                         title = chapter.titleOrDefault(index = index),
-                        description = chapter.startTimeMs.milliseconds.formatted(),
+                        timestamp = chapter.startTimeMs.milliseconds.formatted(),
                         modifier = Modifier.fillMaxWidth().semantics { role = Role.Button },
                         selected = index == currentChapterIndex,
                         isFirstItem = index == 0,

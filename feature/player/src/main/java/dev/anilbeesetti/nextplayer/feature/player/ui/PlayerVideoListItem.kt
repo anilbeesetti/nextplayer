@@ -42,7 +42,7 @@ internal fun PlayerVideoListItem(
     onClick: () -> Unit,
     leadingContent: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    description: String? = null,
+    timestamp: String? = null,
     trailingContent: @Composable (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(8.dp),
     interactionSource: MutableInteractionSource? = null,
@@ -71,7 +71,14 @@ internal fun PlayerVideoListItem(
                 overflow = TextOverflow.Ellipsis,
             )
         },
-        supportingContent = description?.let { { Text(text = it) } },
+        supportingContent = timestamp?.let {
+            {
+                Text(
+                    text = it,
+                    style = videoTimeTextStyle,
+                )
+            }
+        },
     )
 }
 
@@ -126,9 +133,7 @@ internal fun PlayerVideoThumbnail(
             if (durationMs > 0) {
                 Text(
                     text = Utils.formatDurationMillis(millis = durationMs),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Normal,
-                    ),
+                    style = videoTimeTextStyle,
                     color = Color.White,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -144,3 +149,6 @@ internal fun PlayerVideoThumbnail(
         }
     }
 }
+
+private val videoTimeTextStyle
+    @Composable get() = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Normal)
