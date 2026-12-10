@@ -10,15 +10,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -45,11 +42,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -68,10 +62,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.rememberRepeatButtonState
 import androidx.media3.ui.compose.state.rememberShuffleButtonState
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
-import dev.anilbeesetti.nextplayer.core.common.Utils
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListItemIconButton
@@ -334,8 +324,9 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
             leadingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PlaylistReorderHandle()
-                    ThumbnailView(
-                        mediaItem = mediaItem,
+                    PlayerVideoThumbnail(
+                        videoSource = mediaItem.mediaId,
+                        durationMillis = mediaItem.mediaMetadata.durationMs,
                         modifier = Modifier.width(thumbnailWidth),
                     )
                 }
@@ -430,61 +421,6 @@ private fun QueueRemovalUndo(
                         color = SnackbarDefaults.contentColor.copy(alpha = 0.7f),
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ThumbnailView(modifier: Modifier = Modifier, mediaItem: MediaItem) {
-    val context = LocalContext.current
-    Box(
-        modifier = modifier
-            .clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .aspectRatio(ratio = 16f / 10f),
-    ) {
-        // Fallback icon
-        Icon(
-            imageVector = NextIcons.Video,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .fillMaxSize(fraction = 0.5f),
-        )
-
-        // Thumbnail image
-        AsyncImage(
-            model = ImageRequest.Builder(context = context)
-                .data(mediaItem.mediaId)
-                .crossfade(enable = true)
-                .build(),
-            contentDescription = null,
-            alignment = Alignment.Center,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
-
-        // Duration overlay
-        mediaItem.mediaMetadata.durationMs?.let { durationMs ->
-            if (durationMs > 0) {
-                Text(
-                    text = Utils.formatDurationMillis(millis = durationMs),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Normal,
-                    ),
-                    color = Color.White,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(4.dp)
-                        .clip(MaterialTheme.shapes.extraSmall)
-                        .background(Color.Black.copy(alpha = 0.6f))
-                        .padding(
-                            vertical = 1.dp,
-                            horizontal = 3.dp,
-                        ),
-                )
             }
         }
     }

@@ -27,6 +27,7 @@ import coil3.size.pxOrElse
 import coil3.toAndroidUri
 import coil3.util.component1
 import coil3.util.component2
+import dev.anilbeesetti.nextplayer.core.ui.coil.videoFrameTimeMillis
 import io.github.anilbeesetti.nextlib.mediainfo.MediaThumbnailRetriever
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -40,13 +41,16 @@ class VideoThumbnailDecoder(
 ) : Decoder {
 
     private val diskCacheKey: String
-        get() = options.diskCacheKey ?: run {
-            val metadata = source.metadata
-            when {
-                metadata is ContentMetadata -> metadata.uri.toAndroidUri().toString()
-                source.fileSystem === FileSystem.SYSTEM -> source.file().toFile().path
-                else -> error(message = "Not supported")
+        get() {
+            val key = options.diskCacheKey ?: run {
+                val metadata = source.metadata
+                when {
+                    metadata is ContentMetadata -> metadata.uri.toAndroidUri().toString()
+                    source.fileSystem === FileSystem.SYSTEM -> source.file().toFile().path
+                    else -> error(message = "Not supported")
+                }
             }
+            return options.videoFrameTimeMillis?.let { "video-frame:$it:$key" } ?: key
         }
 
     @OptIn(ExperimentalCoilApi::class)
@@ -101,64 +105,7 @@ class VideoThumbnailDecoder(
         }
 
         // Cache miss OR cache insufficient: decode fresh thumbnail
-        val rawBitmap = MediaMetadataRetriever().use { nativeRetriever ->
-            MediaThumbnailRetriever().use { ffmpegRetriever ->
-                val systemRetriever = runCatching {
-                    nativeRetriever.apply { setDataSource(source = source) }
-                }.getOrNull()
-                val fallbackRetriever = try {
-                    ffmpegRetriever.setDataSource(source = source)
-                    ffmpegRetriever
-                } catch (_: IllegalArgumentException) {
-                    // Either reader can reject a source the other one supports.
-                    null
-                }
-
-                // First, try to get embedded picture (album art/metadata thumbnail)
-                val embeddedPicture =
-                    runCatching { systemRetriever?.embeddedPicture }.getOrNull()
-                        ?: fallbackRetriever?.getEmbeddedPicture()
-                val embeddedPictureBitmap = embeddedPicture?.let { pictureBytes ->
-                    BitmapFactory.decodeByteArray(
-                        pictureBytes,
-                        0,
-                        pictureBytes.size,
-                    )
-                }
-
-                if (embeddedPictureBitmap != null) return@use embeddedPictureBitmap
-
-                val videoDuration = runCatching {
-                    systemRetriever?.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
-                        ?.toLongOrNull()?.takeIf { it > 0 }
-                }.getOrNull() ?: fallbackRetriever?.durationMillis ?: 0L
-
-                fun frameAt(timeUs: Long): Bitmap? =
-                    runCatching { systemRetriever?.getFrameAtTime(timeUs) }.getOrNull()
-                        ?: fallbackRetriever?.getFrameAtTime(timeUs)
-
-                return@use when (strategy) {
-                    is ThumbnailStrategy.FirstFrame -> {
-                        frameAt(0)
-                    }
-
-                    is ThumbnailStrategy.FrameAtPercentage -> {
-                        val timeUs = (videoDuration * strategy.percentage * 1000).toLong()
-                        frameAt(timeUs)
-                    }
-
-                    is ThumbnailStrategy.Hybrid -> {
-                        val firstFrame = frameAt(0)
-                        if (firstFrame == null || isSolidColor(bitmap = firstFrame)) {
-                            val timeUs = (videoDuration * strategy.percentage * 1000).toLong()
-                            frameAt(timeUs)
-                        } else {
-                            firstFrame
-                        }
-                    }
-                } ?: throw IllegalStateException("Failed to get video thumbnail.")
-            }
-        }
+        val rawBitmap = options.videoFrameTimeMillis?.let(::decodeVideoFrame) ?: decodeThumbnail()
 
         val srcWidth = rawBitmap.width
         val srcHeight = rawBitmap.height
@@ -187,6 +134,95 @@ class VideoThumbnailDecoder(
             ) < 1.0,
         )
     }
+
+    private fun decodeThumbnail(): Bitmap = MediaMetadataRetriever().use { nativeRetriever ->
+        MediaThumbnailRetriever().use { ffmpegRetriever ->
+            val systemRetriever = runCatching {
+                nativeRetriever.apply { setDataSource(source = source) }
+            }.getOrNull()
+            val fallbackRetriever = try {
+                ffmpegRetriever.setDataSource(source = source)
+                ffmpegRetriever
+            } catch (_: IllegalArgumentException) {
+                // Either reader can reject a source the other one supports.
+                null
+            }
+
+            // First, try to get embedded picture (album art/metadata thumbnail)
+            val embeddedPicture =
+                runCatching { systemRetriever?.embeddedPicture }.getOrNull()
+                    ?: fallbackRetriever?.getEmbeddedPicture()
+            val embeddedPictureBitmap = embeddedPicture?.let { pictureBytes ->
+                BitmapFactory.decodeByteArray(
+                    pictureBytes,
+                    0,
+                    pictureBytes.size,
+                )
+            }
+
+            if (embeddedPictureBitmap != null) return@use embeddedPictureBitmap
+
+            val videoDuration = runCatching {
+                systemRetriever?.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                    ?.toLongOrNull()?.takeIf { it > 0 }
+            }.getOrNull() ?: fallbackRetriever?.durationMillis ?: 0L
+
+            fun frameAt(timeUs: Long): Bitmap? =
+                runCatching { systemRetriever?.getFrameAtTime(timeUs) }.getOrNull()
+                    ?: fallbackRetriever?.getFrameAtTime(timeUs)
+
+            return@use when (strategy) {
+                is ThumbnailStrategy.FirstFrame -> {
+                    frameAt(0)
+                }
+
+                is ThumbnailStrategy.FrameAtPercentage -> {
+                    val timeUs = (videoDuration * strategy.percentage * 1000).toLong()
+                    frameAt(timeUs)
+                }
+
+                is ThumbnailStrategy.Hybrid -> {
+                    val firstFrame = frameAt(0)
+                    if (firstFrame == null || isSolidColor(bitmap = firstFrame)) {
+                        val timeUs = (videoDuration * strategy.percentage * 1000).toLong()
+                        frameAt(timeUs)
+                    } else {
+                        firstFrame
+                    }
+                }
+            } ?: throw IllegalStateException("Failed to get video thumbnail.")
+        }
+    }
+
+    private fun decodeVideoFrame(timeMillis: Long): Bitmap =
+        MediaMetadataRetriever().use { retriever ->
+            retriever.setDataSource(source)
+            val timeMicros = Math.multiplyExact(
+                timeMillis,
+                1_000L,
+            )
+            val width = options.size.width.pxOrElse { 0 }
+            val height = options.size.height.pxOrElse { 0 }
+            val scaledFrame = if (SDK_INT >= 27 && width > 0 && height > 0) {
+                runCatching {
+                    retriever.getScaledFrameAtTime(
+                        timeMicros,
+                        MediaMetadataRetriever.OPTION_CLOSEST,
+                        width,
+                        height,
+                    )
+                }.getOrNull()
+            } else {
+                null
+            }
+            // The FFmpeg thumbnail fallback currently seeks to a keyframe.
+            scaledFrame ?: checkNotNull(
+                retriever.getFrameAtTime(
+                    timeMicros,
+                    MediaMetadataRetriever.OPTION_CLOSEST,
+                ),
+            ) { "Failed to decode video frame at ${timeMillis}ms." }
+        }
 
     private fun MediaMetadataRetriever.setDataSource(source: ImageSource) {
         val metadata = source.metadata
@@ -326,7 +362,7 @@ class VideoThumbnailDecoder(
             options: Options,
             imageLoader: ImageLoader,
         ): Decoder? {
-            if (!isApplicable(result.mimeType)) return null
+            if (options.videoFrameTimeMillis == null && !isApplicable(result.mimeType)) return null
             return VideoThumbnailDecoder(
                 source = result.source,
                 options = options,

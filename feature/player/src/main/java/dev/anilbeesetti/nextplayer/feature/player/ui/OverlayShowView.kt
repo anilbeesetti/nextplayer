@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui
 
+import android.content.ContentResolver
 import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
@@ -9,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.core.net.toUri
 import androidx.media3.common.Player
 import androidx.media3.extractor.metadata.Chapter
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
@@ -117,7 +119,16 @@ internal fun BoxScope.OverlayShowView(
         onHdrEnabledChange = onHdrEnabledChange,
     )
 
+    val mediaItem = player.currentMediaItem
+    val chapterVideoUri = mediaItem?.localConfiguration?.uri ?: mediaItem?.mediaId?.toUri()
     ChaptersView(
+        videoSource = chapterVideoUri?.takeIf {
+            when (it.scheme) {
+                ContentResolver.SCHEME_CONTENT, ContentResolver.SCHEME_FILE -> true
+                null -> it.path?.startsWith('/') == true
+                else -> false
+            }
+        }?.toString(),
         show = overlayView == OverlayView.CHAPTERS,
         chapters = chapters,
         currentChapterIndex = currentChapterIndex,

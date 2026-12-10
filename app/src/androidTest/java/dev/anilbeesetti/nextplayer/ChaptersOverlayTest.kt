@@ -34,6 +34,7 @@ class ChaptersOverlayTest {
                 Box(Modifier.fillMaxSize()) {
                     ChaptersView(
                         show = true,
+                        videoSource = null,
                         chapters = listOf(
                             first,
                             second,

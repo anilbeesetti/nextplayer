@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.database.Cursor
 import android.database.MatrixCursor
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -18,13 +19,19 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import coil3.ImageLoader
+import coil3.disk.DiskCache
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
+import coil3.size.Size
+import coil3.toBitmap
+import dev.anilbeesetti.nextplayer.core.ui.coil.videoFrameAt
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
+import okio.Path.Companion.toOkioPath
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +39,92 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = 29)
 class VideoThumbnailDecoderTest {
+    @Test
+    fun timedRequestsDecodeNonKeyframesAndCacheEachTimestampSeparately() = runBlocking {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val directory = context.cacheDir.resolve("timed-thumbnails-${UUID.randomUUID()}").apply {
+            mkdirs()
+        }
+        val file = directory.resolve("video.mp4")
+        instrumentation.context.assets.open("thumbnail-test.mp4").use { input ->
+            file.outputStream().use { input.copyTo(it) }
+        }
+        val imageLoader = ImageLoader.Builder(context)
+            .components { add(VideoThumbnailDecoder.Factory { ThumbnailStrategy.FirstFrame }) }
+            .diskCache {
+                DiskCache.Builder().directory(directory.resolve("cache").toOkioPath()).build()
+            }
+            .build()
+
+        suspend fun load(
+            timeMillis: Long? = null,
+            memoryCachePolicy: CachePolicy = CachePolicy.ENABLED,
+            size: Size = Size.ORIGINAL,
+        ) = (
+            imageLoader.execute(
+                ImageRequest.Builder(context)
+                    .data(Uri.fromFile(file))
+                    .size(size)
+                    .memoryCachePolicy(memoryCachePolicy)
+                    .apply { timeMillis?.let { videoFrameAt(it) } }
+                    .build(),
+            ) as SuccessResult
+            ).image.toBitmap()
+
+        try {
+            val cover = load()
+            val first = load(timeMillis = 0L)
+            val second = load(timeMillis = 333L)
+            val expected = MediaMetadataRetriever().use { retriever ->
+                retriever.setDataSource(file.path)
+                checkNotNull(
+                    retriever.getFrameAtTime(
+                        333_000L,
+                        MediaMetadataRetriever.OPTION_CLOSEST,
+                    ),
+                )
+            }
+            assertTrue(first.sameAs(cover))
+            assertTrue(second.sameAs(expected))
+            assertFalse(first.sameAs(second))
+            assertTrue(second.sameAs(load(timeMillis = 333L)))
+
+            val diskFirst = load(
+                timeMillis = 0L,
+                memoryCachePolicy = CachePolicy.DISABLED,
+            )
+            val diskSecond = load(
+                timeMillis = 333L,
+                memoryCachePolicy = CachePolicy.DISABLED,
+            )
+            assertFalse(diskFirst.sameAs(diskSecond))
+
+            val scaled = load(
+                timeMillis = 667L,
+                size = Size(
+                    80,
+                    45,
+                ),
+            )
+            val expectedScaled = MediaMetadataRetriever().use { retriever ->
+                retriever.setDataSource(file.path)
+                checkNotNull(
+                    retriever.getScaledFrameAtTime(
+                        667_000L,
+                        MediaMetadataRetriever.OPTION_CLOSEST,
+                        80,
+                        45,
+                    ),
+                )
+            }
+            assertTrue(scaled.sameAs(expectedScaled))
+        } finally {
+            imageLoader.shutdown()
+            directory.deleteRecursively()
+        }
+    }
+
     @Test
     fun contentVideoWithInaccessiblePathDecodesWithoutCachedThumbnail() = runBlocking {
         val targetContext = ApplicationProvider.getApplicationContext<Context>()
