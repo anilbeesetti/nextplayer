@@ -2,7 +2,9 @@ package dev.anilbeesetti.nextplayer.core.model
 
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BottomControlsLayoutTest {
@@ -60,10 +62,8 @@ class BottomControlsLayoutTest {
             BottomControlAction.SPEED,
             restored.landscapeBottomControls.afterPlayback[0],
         )
-        assertEquals(
-            BottomControlAction.ZOOM,
-            restored.landscapeBottomControls.shortcuts[1],
-        )
+        assertNull(restored.landscapeBottomControls.shortcuts[1])
+        assertNull(restored.landscapeBottomControls.slotOf(BottomControlAction.ZOOM))
 
         val reset = BottomControlsEdit.Reset(BottomControlsOrientation.PORTRAIT).applyTo(restored)
         assertEquals(
@@ -73,6 +73,92 @@ class BottomControlsLayoutTest {
         assertEquals(
             restored.landscapeBottomControls,
             reset.landscapeBottomControls,
+        )
+    }
+
+    @Test
+    fun landscapeAllowsSevenSlotsAndKeepsLockFixed() {
+        val orientation = BottomControlsOrientation.LANDSCAPE
+        val editable = BottomControlsArea.entries.flatMap { area ->
+            List(area.slotCount) {
+                BottomControlSlot(
+                    area,
+                    it,
+                )
+            }
+        }.filter(orientation::canEdit)
+        assertEquals(
+            7,
+            editable.size,
+        )
+
+        val titleSlot = BottomControlSlot(
+            BottomControlsArea.TITLE,
+            3,
+        )
+        val lockSlot = BottomControlSlot(
+            BottomControlsArea.BEFORE_PLAYBACK,
+            0,
+        )
+        assertTrue(orientation.canEdit(titleSlot))
+        assertFalse(BottomControlsOrientation.PORTRAIT.canEdit(titleSlot))
+        assertFalse(orientation.canEdit(lockSlot))
+
+        val prefs = PlayerPreferences()
+        val rejected = BottomControlsEdit.Assign(
+            orientation,
+            titleSlot,
+            BottomControlAction.LOCK,
+        )
+        assertEquals(
+            prefs,
+            rejected.applyTo(prefs),
+        )
+        val edited = BottomControlsEdit.Assign(
+            orientation = orientation,
+            slot = titleSlot,
+            action = BottomControlAction.REPEAT,
+        ).applyTo(prefs)
+        assertEquals(
+            prefs.portraitBottomControls,
+            edited.portraitBottomControls,
+        )
+        assertEquals(
+            BottomControlAction.REPEAT,
+            edited.landscapeBottomControls.title[3],
+        )
+        assertEquals(
+            BottomControlAction.LOCK,
+            edited.landscapeBottomControls.beforePlayback[0],
+        )
+    }
+
+    @Test
+    fun legacyLandscapeMovesLockBackAndPreservesTheDisplacedControl() {
+        val original = BottomControlsLayout().assign(
+            slot = BottomControlSlot(
+                BottomControlsArea.TITLE,
+                1,
+            ),
+            action = BottomControlAction.LOCK,
+        )
+        val prefs = PlayerPreferences(
+            portraitBottomControls = original,
+            landscapeBottomControls = original,
+        )
+
+        val landscape = prefs.bottomControls(BottomControlsOrientation.LANDSCAPE)
+        assertEquals(
+            BottomControlAction.LOCK,
+            landscape.beforePlayback[0],
+        )
+        assertEquals(
+            BottomControlAction.AUDIO,
+            landscape.title[1],
+        )
+        assertEquals(
+            original,
+            prefs.bottomControls(BottomControlsOrientation.PORTRAIT),
         )
     }
 }

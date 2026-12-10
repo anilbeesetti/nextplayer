@@ -69,6 +69,7 @@ internal fun PlayerControls(
     middleControlsModifier: Modifier = Modifier,
     dynamicRangeLabelRes: Int? = null,
     resumePrompt: @Composable (() -> Unit)? = null,
+    onEditLandscapeControls: (() -> Unit)? = null,
 ) {
     val useBottomControls = playerPreferences.controlsLayout == PlayerControlsLayout.BOTTOM
     val controlButtonsAlignment = when (playerPreferences.controlButtonsPosition) {
@@ -98,8 +99,18 @@ internal fun PlayerControls(
             BottomActionPlacement.OUTER_ONLY -> 1
             BottomActionPlacement.TRANSPORT_ONLY -> 0
         }
-        val beforePlayback = bottomControlActions.beforePlayback.take(slotsPerSide)
-        val afterPlayback = bottomControlActions.afterPlayback.takeLast(slotsPerSide)
+        val useLandscapeSlots = onEditLandscapeControls != null &&
+            placement == BottomActionPlacement.ALL
+        val beforePlayback = if (useLandscapeSlots) {
+            bottomControlActions.beforePlaybackSlots
+        } else {
+            bottomControlActions.beforePlayback.take(slotsPerSide)
+        }
+        val afterPlayback = if (useLandscapeSlots) {
+            bottomControlActions.afterPlaybackSlots
+        } else {
+            bottomControlActions.afterPlayback.takeLast(slotsPerSide)
+        }
         val overflow = bottomControlActions.beforePlayback.drop(slotsPerSide) +
             bottomControlActions.afterPlayback.dropLast(slotsPerSide)
         Column {
@@ -115,10 +126,14 @@ internal fun PlayerControls(
                         videoDecoderMode = videoDecoderMode,
                         inlineActionCount = inlineActionCount,
                         controlsLayout = playerPreferences.controlsLayout,
-                        bottomTitleActions = if (useBottomControls) {
-                            bottomControlActions.title.take(inlineActionCount + 1)
-                        } else {
-                            null
+                        bottomTitleActions = when {
+                            !useBottomControls -> null
+
+                            onEditLandscapeControls != null &&
+                                inlineActionCount + 1 >= bottomControlActions.titleSlots.size ->
+                                bottomControlActions.titleSlots
+
+                            else -> bottomControlActions.title.take(inlineActionCount + 1)
                         },
                         bottomActionButton = utilityButton,
                         onDecoderClick = { onShowOverlay(OverlayView.DECODER_SELECTOR) },
@@ -133,6 +148,7 @@ internal fun PlayerControls(
                             controlsAlignment = controlButtonsAlignment,
                             actions = overflow + bottomControlActions.shortcuts,
                             actionButton = utilityButton,
+                            onEditLandscapeControls = onEditLandscapeControls,
                         )
                     }
                 }

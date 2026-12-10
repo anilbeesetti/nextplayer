@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
@@ -413,8 +414,8 @@ internal enum class BottomActionPlacement(
 
 @Composable
 internal fun BottomTransportRow(
-    beforePlayback: List<BottomControlAction>,
-    afterPlayback: List<BottomControlAction>,
+    beforePlayback: List<BottomControlAction?>,
+    afterPlayback: List<BottomControlAction?>,
     utilityButton: @Composable (BottomControlAction) -> Unit,
     transport: @Composable (Modifier) -> Unit,
 ) {
@@ -429,8 +430,19 @@ internal fun BottomTransportRow(
             horizontalArrangement = Arrangement.spacedBy(UtilityButtonGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            for (action in beforePlayback) {
-                key(action) { utilityButton(action) }
+            for ((index, action) in beforePlayback.withIndex()) {
+                key(
+                    index,
+                    action,
+                ) {
+                    if (action ==
+                        null
+                    ) {
+                        Spacer(Modifier.size(UtilityButtonWidth))
+                    } else {
+                        utilityButton(action)
+                    }
+                }
             }
         }
         transport(Modifier.align(Alignment.Center).padding(horizontal = transportInset))
@@ -439,8 +451,19 @@ internal fun BottomTransportRow(
             horizontalArrangement = Arrangement.spacedBy(UtilityButtonGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            for (action in afterPlayback) {
-                key(action) { utilityButton(action) }
+            for ((index, action) in afterPlayback.withIndex()) {
+                key(
+                    index,
+                    action,
+                ) {
+                    if (action ==
+                        null
+                    ) {
+                        Spacer(Modifier.size(UtilityButtonWidth))
+                    } else {
+                        utilityButton(action)
+                    }
+                }
             }
         }
     }

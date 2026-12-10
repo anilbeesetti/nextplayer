@@ -10,12 +10,14 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
@@ -75,14 +77,16 @@ fun ControlsTopView(
     onMoreClick: () -> Unit = {},
     dynamicRangeLabelRes: Int? = null,
     controlsLayout: PlayerControlsLayout = PlayerControlsLayout.CENTERED,
-    bottomTitleActions: List<BottomControlAction>? = null,
+    bottomTitleActions: List<BottomControlAction?>? = null,
     bottomActionButton: @Composable (BottomControlAction) -> Unit = {},
+    titleSlotContent: (@Composable () -> Unit)? = null,
 ) {
     val firstControlFocusRequester = remember { FocusRequester() }
     val systemBarsPadding = topControlsInsets.asPaddingValues()
     val decoderDescription = stringResource(R.string.select_decoders)
     val decoderVisible =
-        bottomTitleActions == null || BottomControlAction.DECODER in bottomTitleActions
+        titleSlotContent == null &&
+            (bottomTitleActions == null || BottomControlAction.DECODER in bottomTitleActions)
     // Android can treat dot-separated filename words as one long token.
     val displayTitle = remember(title) {
         title.replace(
@@ -168,16 +172,22 @@ fun ControlsTopView(
                     )
                 }
             }
-            if (bottomTitleActions == null) {
+            if (titleSlotContent != null) {
+                titleSlotContent()
+            } else if (bottomTitleActions == null) {
                 decoderButton()
                 val actions = PlayerTopAction.forLayout(controlsLayout)
                 for (action in actions.take(inlineActionCount.coerceAtLeast(0))) {
                     trackButton(action)
                 }
             } else {
-                for (action in bottomTitleActions) {
-                    key(action) {
+                for ((index, action) in bottomTitleActions.withIndex()) {
+                    key(
+                        index,
+                        action,
+                    ) {
                         when (action) {
+                            null -> Spacer(Modifier.size(TopControlSize))
                             BottomControlAction.DECODER -> decoderButton()
                             BottomControlAction.AUDIO -> trackButton(PlayerTopAction.AUDIO)
                             BottomControlAction.SUBTITLE -> trackButton(PlayerTopAction.SUBTITLE)
@@ -219,8 +229,9 @@ internal fun PlayerShortcutRow(
     controlsAlignment: Alignment.Horizontal,
     actions: List<BottomControlAction>,
     actionButton: @Composable (BottomControlAction) -> Unit,
+    onEditLandscapeControls: (() -> Unit)? = null,
 ) {
-    if (actions.isEmpty()) return
+    if (actions.isEmpty() && onEditLandscapeControls == null) return
     Row(
         modifier = Modifier
             .padding(
@@ -238,6 +249,17 @@ internal fun PlayerShortcutRow(
         ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (onEditLandscapeControls != null) {
+            PlayerButton(
+                onClick = onEditLandscapeControls,
+                useBottomRowStyle = true,
+            ) {
+                Icon(
+                    imageVector = NextIcons.Edit,
+                    contentDescription = stringResource(R.string.edit_landscape_controls),
+                )
+            }
+        }
         for (action in actions) {
             key(action) { actionButton(action) }
         }

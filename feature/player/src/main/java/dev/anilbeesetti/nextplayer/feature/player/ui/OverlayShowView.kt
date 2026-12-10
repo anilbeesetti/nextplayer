@@ -35,6 +35,7 @@ internal fun BoxScope.OverlayShowView(
     controlsLayout: PlayerControlsLayout,
     unassignedBottomActions: List<BottomControlAction>?,
     bottomControlButton: @Composable (BottomControlAction) -> Unit,
+    showCustomizeBottomControls: Boolean = true,
     onChapterSelected: (Chapter) -> Unit,
     onDismiss: () -> Unit,
     onShowOverlay: (OverlayView) -> Unit,
@@ -111,6 +112,7 @@ internal fun BoxScope.OverlayShowView(
         controlsLayout = controlsLayout,
         unassignedBottomActions = unassignedBottomActions,
         bottomControlButton = bottomControlButton,
+        showCustomizeBottomControls = showCustomizeBottomControls,
         player = player,
         showingInfo = overlayView == OverlayView.PLAYBACK_STATS,
         onOptionClick = onShowOverlay,
@@ -157,5 +159,6 @@ enum class OverlayView {
     CHAPTERS,
     MORE_OPTIONS,
     CUSTOMIZE_BOTTOM_CONTROLS,
+    EDIT_LANDSCAPE_CONTROLS,
     PLAYBACK_STATS,
 }

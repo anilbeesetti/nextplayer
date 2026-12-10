@@ -77,6 +77,7 @@ fun BoxScope.MoreOptionsView(
     controlsLayout: PlayerControlsLayout = PlayerControlsLayout.CENTERED,
     unassignedBottomActions: List<BottomControlAction>? = null,
     bottomControlButton: @Composable (BottomControlAction) -> Unit = {},
+    showCustomizeBottomControls: Boolean = true,
 ) {
     val buttonsFocusRequester = remember { FocusRequester() }
     val infoFocusRequester = remember { FocusRequester() }
@@ -140,6 +141,7 @@ fun BoxScope.MoreOptionsView(
                         controlsLayout = controlsLayout,
                         unassignedBottomActions = unassignedBottomActions,
                         bottomControlButton = bottomControlButton,
+                        showCustomizeBottomControls = showCustomizeBottomControls,
                         onOptionClick = onOptionClick,
                         onShare = onShare,
                         onRename = onRename,
@@ -161,6 +163,7 @@ private fun MoreOptionsButtons(
     controlsLayout: PlayerControlsLayout,
     unassignedBottomActions: List<BottomControlAction>?,
     bottomControlButton: @Composable (BottomControlAction) -> Unit,
+    showCustomizeBottomControls: Boolean,
     onOptionClick: (OverlayView) -> Unit,
     onShare: (() -> Unit)?,
     onRename: (() -> Unit)?,
@@ -175,7 +178,8 @@ private fun MoreOptionsButtons(
     } else {
         emptyList()
     }
-    val customizeBottomControls = controlsLayout == PlayerControlsLayout.BOTTOM
+    val customizeBottomControls = showCustomizeBottomControls &&
+        controlsLayout == PlayerControlsLayout.BOTTOM
     val bottomActions = unassignedBottomActions.orEmpty()
     val minColumnWidth = 72.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
     val columnGap = 8.dp

@@ -61,6 +61,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -71,6 +72,7 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.bottomControls
+import dev.anilbeesetti.nextplayer.core.model.canEdit
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 
@@ -159,19 +161,27 @@ private fun BottomControlsEditor(
             area,
             index,
         )
-        BottomControlSlotButton(
-            slot = slot,
-            action = layout.slots(area)[index],
-            orientation = orientation,
-            isSelected = selectedSlot == slot,
-            onClick = { select(slot) },
-            onDrop = {
-                assign(
-                    slot,
-                    it,
-                )
-            },
-        )
+        if (orientation.canEdit(slot)) {
+            BottomControlSlotButton(
+                slot = slot,
+                action = layout.slots(area)[index],
+                orientation = orientation,
+                isSelected = selectedSlot == slot,
+                onClick = { select(slot) },
+                onDrop = {
+                    assign(
+                        slot,
+                        it,
+                    )
+                },
+            )
+        } else if (area == BottomControlsArea.BEFORE_PLAYBACK) {
+            Icon(
+                painter = bottomControlPainter(BottomControlAction.LOCK),
+                contentDescription = stringResource(R.string.controls_lock),
+                modifier = Modifier.size(40.dp).padding(8.dp),
+            )
+        }
     }
 
     val preview: @Composable () -> Unit = {
@@ -180,10 +190,15 @@ private fun BottomControlsEditor(
                 modifier = Modifier.padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                for (area in listOf(
-                    BottomControlsArea.TITLE,
-                    BottomControlsArea.SHORTCUTS,
-                )) {
+                val topAreas = if (orientation == BottomControlsOrientation.LANDSCAPE) {
+                    listOf(BottomControlsArea.TITLE)
+                } else {
+                    listOf(
+                        BottomControlsArea.TITLE,
+                        BottomControlsArea.SHORTCUTS,
+                    )
+                }
+                for (area in topAreas) {
                     Text(
                         text = stringResource(area.labelRes),
                         style = MaterialTheme.typography.titleSmall,
@@ -240,25 +255,20 @@ private fun BottomControlsEditor(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (action in BottomControlAction.entries) {
-                ControlPickerChip(
-                    action = action,
-                    orientation = orientation,
-                    onClick = {
-                        val slot = selectedSlot
-                        if (slot != null) {
-                            assign(
-                                slot,
-                                action,
-                            )
-                        } else {
-                            layout.slotOf(action)?.let(::select)
-                        }
-                    },
-                )
-            }
-        }
+        BottomControlsPalette(
+            orientation = orientation,
+            onClick = { action ->
+                val slot = selectedSlot
+                if (slot != null) {
+                    assign(
+                        slot,
+                        action,
+                    )
+                } else {
+                    layout.slotOf(action)?.takeIf(orientation::canEdit)?.let(::select)
+                }
+            },
+        )
     }
 
     Column(
@@ -344,13 +354,16 @@ private fun BottomControlsEditor(
 }
 
 @Composable
-private fun BottomControlSlotButton(
+fun BottomControlSlotButton(
     slot: BottomControlSlot,
     action: BottomControlAction?,
     orientation: BottomControlsOrientation,
     isSelected: Boolean,
     onClick: () -> Unit,
     onDrop: (BottomControlAction) -> Unit,
+    size: Dp = 48.dp,
+    inset: Dp = 4.dp,
+    highlighted: Boolean = false,
 ) {
     val latestOnDrop by rememberUpdatedState(onDrop)
     val target = remember(orientation) {
@@ -377,8 +390,8 @@ private fun BottomControlSlotButton(
     }
     Surface(
         modifier = Modifier
-            .size(48.dp)
-            .padding(4.dp)
+            .size(size)
+            .padding(inset)
             .dragAndDropTarget(
                 shouldStartDragAndDrop = {
                     (it.toAndroidDragEvent().localState as? DraggedControl)?.orientation ==
@@ -393,6 +406,14 @@ private fun BottomControlSlotButton(
             )
             .semantics { selected = isSelected },
         shape = CircleShape,
+        border = if (highlighted) {
+            BorderStroke(
+                2.dp,
+                MaterialTheme.colorScheme.primary,
+            )
+        } else {
+            null
+        },
         color = if (isSelected) {
             MaterialTheme.colorScheme.primary
         } else {
@@ -422,6 +443,32 @@ private data class DraggedControl(
     val action: BottomControlAction,
     val orientation: BottomControlsOrientation,
 )
+
+@Composable
+fun BottomControlsPalette(
+    orientation: BottomControlsOrientation,
+    onClick: (BottomControlAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        for (action in BottomControlAction.entries) {
+            if (orientation == BottomControlsOrientation.LANDSCAPE &&
+                action == BottomControlAction.LOCK
+            ) {
+                continue
+            }
+            ControlPickerChip(
+                action = action,
+                orientation = orientation,
+                onClick = { onClick(action) },
+            )
+        }
+    }
+}
 
 @Composable
 private fun ControlPickerChip(

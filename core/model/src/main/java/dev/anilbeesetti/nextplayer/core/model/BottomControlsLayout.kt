@@ -8,13 +8,25 @@ enum class BottomControlsOrientation {
 }
 
 enum class BottomControlsArea(val slotCount: Int) {
-    TITLE(3),
+    TITLE(4),
     SHORTCUTS(6),
     BEFORE_PLAYBACK(2),
     AFTER_PLAYBACK(2),
 }
 
 data class BottomControlSlot(val area: BottomControlsArea, val index: Int)
+
+fun BottomControlsOrientation.canEdit(slot: BottomControlSlot): Boolean =
+    slot.index in 0 until slot.area.slotCount && when (this) {
+        BottomControlsOrientation.PORTRAIT ->
+            slot.area != BottomControlsArea.TITLE || slot.index < 3
+
+        BottomControlsOrientation.LANDSCAPE -> when (slot.area) {
+            BottomControlsArea.SHORTCUTS -> false
+            BottomControlsArea.BEFORE_PLAYBACK -> slot.index > 0
+            else -> true
+        }
+    }
 
 @Serializable
 enum class BottomControlAction {
@@ -80,7 +92,11 @@ data class BottomControlsLayout(
         return null
     }
 
-    fun assign(slot: BottomControlSlot, action: BottomControlAction?): BottomControlsLayout {
+    fun assign(
+        slot: BottomControlSlot,
+        action: BottomControlAction?,
+        canSwap: (BottomControlSlot) -> Boolean = { true },
+    ): BottomControlsLayout {
         if (slot.index !in 0 until slot.area.slotCount) return this
         val slotsByArea = BottomControlsArea.entries.associateWith { slots(it).toMutableList() }
         val target = slotsByArea.getValue(slot.area)
@@ -89,7 +105,8 @@ data class BottomControlsLayout(
 
         val existing = action?.let(::slotOf)
         if (existing != null) {
-            slotsByArea.getValue(existing.area)[existing.index] = previous
+            slotsByArea.getValue(existing.area)[existing.index] =
+                previous.takeIf { canSwap(existing) }
         }
         target[slot.index] = action
         return BottomControlsLayout(
@@ -101,10 +118,19 @@ data class BottomControlsLayout(
     }
 }
 
+private val LockSlot = BottomControlSlot(
+    BottomControlsArea.BEFORE_PLAYBACK,
+    0,
+)
+
 fun PlayerPreferences.bottomControls(orientation: BottomControlsOrientation): BottomControlsLayout =
     when (orientation) {
         BottomControlsOrientation.PORTRAIT -> portraitBottomControls
-        BottomControlsOrientation.LANDSCAPE -> landscapeBottomControls
+
+        BottomControlsOrientation.LANDSCAPE -> landscapeBottomControls.assign(
+            slot = LockSlot,
+            action = BottomControlAction.LOCK,
+        )
     }
 
 fun PlayerPreferences.updateBottomControls(
@@ -115,7 +141,7 @@ fun PlayerPreferences.updateBottomControls(
         copy(portraitBottomControls = transform(portraitBottomControls))
 
     BottomControlsOrientation.LANDSCAPE ->
-        copy(landscapeBottomControls = transform(landscapeBottomControls))
+        copy(landscapeBottomControls = transform(bottomControls(orientation)))
 }
 
 sealed interface BottomControlsEdit {
@@ -126,13 +152,21 @@ sealed interface BottomControlsEdit {
         val slot: BottomControlSlot,
         val action: BottomControlAction?,
     ) : BottomControlsEdit {
-        override fun applyTo(preferences: PlayerPreferences): PlayerPreferences =
-            preferences.updateBottomControls(orientation) {
+        override fun applyTo(preferences: PlayerPreferences): PlayerPreferences {
+            if (!orientation.canEdit(slot)) return preferences
+            if (orientation == BottomControlsOrientation.LANDSCAPE &&
+                action == BottomControlAction.LOCK
+            ) {
+                return preferences
+            }
+            return preferences.updateBottomControls(orientation) {
                 it.assign(
-                    slot,
-                    action,
+                    slot = slot,
+                    action = action,
+                    canSwap = orientation::canEdit,
                 )
             }
+        }
     }
 
     data class Reset(val orientation: BottomControlsOrientation) : BottomControlsEdit {

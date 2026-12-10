@@ -41,7 +41,7 @@ internal class PlayerBottomControlActions(
 
     private val assigned = mutableSetOf<BottomControlAction>()
     private val byArea = BottomControlsArea.entries.associateWith { area ->
-        layout.slots(area).mapNotNull { action ->
+        layout.slots(area).map { action ->
             val availableAction = when {
                 action == BottomControlAction.PIP && pipFallsBackToBackgroundPlay ->
                     BottomControlAction.BACKGROUND_PLAY
@@ -55,10 +55,13 @@ internal class PlayerBottomControlActions(
         }
     }
 
-    val title = byArea.getValue(BottomControlsArea.TITLE)
-    val shortcuts = byArea.getValue(BottomControlsArea.SHORTCUTS)
-    val beforePlayback = byArea.getValue(BottomControlsArea.BEFORE_PLAYBACK)
-    val afterPlayback = byArea.getValue(BottomControlsArea.AFTER_PLAYBACK)
+    val titleSlots = byArea.getValue(BottomControlsArea.TITLE)
+    val beforePlaybackSlots = byArea.getValue(BottomControlsArea.BEFORE_PLAYBACK)
+    val afterPlaybackSlots = byArea.getValue(BottomControlsArea.AFTER_PLAYBACK)
+    val title = titleSlots.filterNotNull()
+    val shortcuts = byArea.getValue(BottomControlsArea.SHORTCUTS).filterNotNull()
+    val beforePlayback = beforePlaybackSlots.filterNotNull()
+    val afterPlayback = afterPlaybackSlots.filterNotNull()
     val unassigned = available.filterNot { it in assigned }
 }
 

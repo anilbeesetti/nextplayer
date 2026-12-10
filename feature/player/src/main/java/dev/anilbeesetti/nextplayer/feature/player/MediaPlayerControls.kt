@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.bottomControls
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -47,6 +48,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.DpadSeekIndicator
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayShowView
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerGestureIndicators
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LandscapeControlsEditor
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBottomControlActions
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBufferingIndicator
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ResumePlaybackPrompt
@@ -130,7 +132,16 @@ internal fun MediaPlayerControls(
         }
     }
     val isTv = remember { context.isTelevision }
-    val bottomLayout = playerPreferences.bottomControls(currentBottomControlsOrientation())
+    val orientation = currentBottomControlsOrientation()
+    val canEditLandscape = orientation == BottomControlsOrientation.LANDSCAPE &&
+        playerPreferences.controlsLayout == PlayerControlsLayout.BOTTOM
+    val bottomLayout = playerPreferences.bottomControls(orientation)
+    if (!canEditLandscape && overlayView == OverlayView.EDIT_LANDSCAPE_CONTROLS) {
+        LaunchedEffect(overlayView) {
+            dismissOverlay()
+            controlsVisibilityState.showControls()
+        }
+    }
     val hasChapters = chaptersState.chapters.isNotEmpty()
     val bottomControlActions = remember(
         bottomLayout,
@@ -252,6 +263,11 @@ internal fun MediaPlayerControls(
                     },
                     bottomControlActions = bottomControlActions,
                     utilityButton = controlButton,
+                    onEditLandscapeControls = if (canEditLandscape) {
+                        { showOverlay(OverlayView.EDIT_LANDSCAPE_CONTROLS) }
+                    } else {
+                        null
+                    },
                     resumePrompt = prompt?.let { activePrompt ->
                         {
                             ResumePlaybackPrompt(
@@ -315,6 +331,7 @@ internal fun MediaPlayerControls(
                     null
                 },
                 bottomControlButton = controlButton,
+                showCustomizeBottomControls = !canEditLandscape,
                 onDismiss = ::dismissOverlay,
                 onShowOverlay = ::showOverlay,
                 onShare = (::shareCurrentVideo).takeIf { currentShareUri() != null },
@@ -340,6 +357,18 @@ internal fun MediaPlayerControls(
                 onVideoContentScaleChanged =
                     videoZoomAndContentScaleState::onVideoContentScaleChanged,
             )
+            if (canEditLandscape && overlayView == OverlayView.EDIT_LANDSCAPE_CONTROLS) {
+                LandscapeControlsEditor(
+                    title = state.renamedVideoTitles[videoUri] ?: mediaTitle,
+                    layout = bottomLayout,
+                    onEdit = { onAction(PlayerAction.EditBottomControls(it)) },
+                    onDismiss = {
+                        dismissOverlay()
+                        controlsVisibilityState.showControls()
+                    },
+                    onMore = { showOverlay(OverlayView.MORE_OPTIONS) },
+                )
+            }
             if (overlayView == OverlayView.CUSTOMIZE_BOTTOM_CONTROLS &&
                 playerPreferences.controlsLayout == PlayerControlsLayout.BOTTOM
             ) {
