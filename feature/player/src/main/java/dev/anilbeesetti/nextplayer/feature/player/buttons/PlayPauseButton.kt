@@ -1,7 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player.buttons
 
 import androidx.annotation.OptIn
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -40,8 +39,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.core.ui.components.SmoothRoundedRectangleShape
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
-import dev.anilbeesetti.nextplayer.feature.player.ui.controls.CenterControlEnter
-import dev.anilbeesetti.nextplayer.feature.player.ui.controls.CenterControlExit
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.CenterControlVisibility
 
 private val PlayPauseHeight = 64.dp
 private val MaterialPlayPauseWidth = 88.dp
@@ -58,10 +56,8 @@ fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?, visible: Boo
         ),
         contentAlignment = Alignment.Center,
     ) {
-        AnimatedVisibility(
+        CenterControlVisibility(
             visible = visible,
-            enter = CenterControlEnter,
-            exit = CenterControlExit,
             modifier = if (visible) {
                 Modifier
             } else {
