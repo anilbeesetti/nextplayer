@@ -2,13 +2,12 @@ package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -38,7 +38,7 @@ import kotlinx.coroutines.delay
 private enum class TransportButton { PREVIOUS, PLAY_PAUSE, NEXT }
 
 private const val TransportReleaseDelayMillis = 220L
-private val TransportWidthAnimation = tween<Dp>(
+private val TransportBounceAnimation = tween<Float>(
     durationMillis = 240,
     easing = FastOutSlowInEasing,
 )
@@ -84,7 +84,7 @@ fun ControlsMiddleView(
     ) {
         PreviousButton(
             player = player,
-            modifier = transportWidth(
+            modifier = transportScale(
                 TransportButton.PREVIOUS,
                 activeButton,
                 useMaterialYou,
@@ -93,7 +93,7 @@ fun ControlsMiddleView(
         )
         PlayPauseButton(
             player = player,
-            modifier = transportWidth(
+            modifier = transportScale(
                 TransportButton.PLAY_PAUSE,
                 activeButton,
                 useMaterialYou,
@@ -104,7 +104,7 @@ fun ControlsMiddleView(
         )
         NextButton(
             player = player,
-            modifier = transportWidth(
+            modifier = transportScale(
                 TransportButton.NEXT,
                 activeButton,
                 useMaterialYou,
@@ -115,25 +115,26 @@ fun ControlsMiddleView(
 }
 
 @Composable
-private fun transportWidth(
+private fun transportScale(
     button: TransportButton,
     active: TransportButton?,
     useMaterialYou: Boolean,
 ): Modifier {
     if (!useMaterialYou) return Modifier
-    val isPlayPause = button == TransportButton.PLAY_PAUSE
-    // Each configuration totals 208 dp so the group stays centered during activation.
     val target = when (active) {
-        null -> if (isPlayPause) 88.dp else 60.dp
-        button -> if (isPlayPause) 104.dp else 80.dp
-        else -> if (isPlayPause) 76.dp else 52.dp
+        null -> 1f
+        button -> 1.2f
+        else -> 0.88f
     }
-    val width by animateDpAsState(
+    val scale by animateFloatAsState(
         targetValue = target,
-        animationSpec = TransportWidthAnimation,
-        label = "Transport button width",
+        animationSpec = TransportBounceAnimation,
+        label = "Transport button activation scale",
     )
-    return Modifier.width(width)
+    return Modifier.graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
 }
 
 @OptIn(UnstableApi::class)

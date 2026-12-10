@@ -234,7 +234,7 @@ class ControlsMiddleViewTest {
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun materialYouPlayPauseHasPillPlayAndSmoothedPauseCorners() {
+    fun materialYouPlayPauseStaysCircularWhenPlayingAndPaused() {
         val player = composeRule.runOnIdle { TestPlayer() }
         try {
             showControls(
@@ -245,6 +245,7 @@ class ControlsMiddleViewTest {
             val playPause = composeRule.onNodeWithContentDescription(
                 composeRule.activity.getString(R.string.play_pause),
             )
+            playPause.assertWidthIsEqualTo(64.dp).assertHeightIsEqualTo(64.dp)
             val play = playPause.captureToImage().toPixelMap()
             assertNotEquals(
                 play[play.width / 2, play.height / 10],
@@ -255,8 +256,9 @@ class ControlsMiddleViewTest {
             )
 
             playPause.performTouchInput { click() }
+            playPause.assertWidthIsEqualTo(64.dp).assertHeightIsEqualTo(64.dp)
             val pause = playPause.captureToImage().toPixelMap()
-            assertEquals(
+            assertNotEquals(
                 pause[pause.width / 2, pause.height / 10],
                 pause[
                     pause.width / 10,
@@ -269,7 +271,7 @@ class ControlsMiddleViewTest {
     }
 
     @Test
-    fun materialYouTransportWidensTheActivatedButtonAndCompressesItsNeighbors() {
+    fun materialYouTransportBouncesAndKeepsItsCentersInPlace() {
         val player = composeRule.runOnIdle { TestPlayer() }
         try {
             showControls(
@@ -286,34 +288,51 @@ class ControlsMiddleViewTest {
             val next = composeRule.onNodeWithContentDescription(
                 composeRule.activity.getString(R.string.player_controls_next),
             )
-            previous.assertWidthIsEqualTo(60.dp).assertHeightIsEqualTo(48.dp)
-            playPause.assertWidthIsEqualTo(88.dp).assertHeightIsEqualTo(64.dp)
-            next.assertWidthIsEqualTo(60.dp).assertHeightIsEqualTo(48.dp)
+            previous.assertWidthIsEqualTo(48.dp).assertHeightIsEqualTo(48.dp)
+            playPause.assertWidthIsEqualTo(64.dp).assertHeightIsEqualTo(64.dp)
+            next.assertWidthIsEqualTo(48.dp).assertHeightIsEqualTo(48.dp)
             val buttons = listOf(
                 previous,
                 playPause,
                 next,
             )
-            val restingBounds = buttons.map { it.getUnclippedBoundsInRoot() }
+            val restingBounds = buttons.map { it.fetchSemanticsNode().boundsInRoot }
             composeRule.mainClock.autoAdvance = false
 
             for (active in buttons.indices) {
                 buttons[active].performTouchInput { click() }
                 composeRule.mainClock.advanceTimeBy(160)
-                val activeBounds = buttons.map { it.getUnclippedBoundsInRoot() }
+                val animatedBounds = buttons.map { it.fetchSemanticsNode().boundsInRoot }
                 for (index in buttons.indices) {
-                    val width = activeBounds[index].right - activeBounds[index].left
-                    val restingWidth = restingBounds[index].right - restingBounds[index].left
-                    if (index == active) {
-                        assertTrue(width > restingWidth)
-                    } else {
-                        assertTrue(width < restingWidth)
-                    }
+                    val resting = restingBounds[index]
+                    val animated = animatedBounds[index]
+                    assertEquals(
+                        resting.center.x,
+                        animated.center.x,
+                        1f,
+                    )
+                    assertEquals(
+                        resting.center.y,
+                        animated.center.y,
+                        1f,
+                    )
+                    assertEquals(
+                        animated.width,
+                        animated.height,
+                        1f,
+                    )
+                    assertTrue(
+                        if (index == active) {
+                            animated.width > resting.width
+                        } else {
+                            animated.width < resting.width
+                        },
+                    )
                 }
                 composeRule.mainClock.advanceTimeBy(800)
                 assertEquals(
                     restingBounds,
-                    buttons.map { it.getUnclippedBoundsInRoot() },
+                    buttons.map { it.fetchSemanticsNode().boundsInRoot },
                 )
             }
             playPause.assertIsOn()

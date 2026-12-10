@@ -180,7 +180,7 @@ class ControlsBottomViewTest {
 
     @Test
     @Config(qualifiers = "w432dp-h800dp-port")
-    fun materialYouBottomTransportUsesASeparateRowWhenThePillsNeedRoom() {
+    fun materialYouBottomTransportKeepsRoomForTheBounce() {
         assertBottomTransport(
             compact = true,
             useMaterialYou = true,

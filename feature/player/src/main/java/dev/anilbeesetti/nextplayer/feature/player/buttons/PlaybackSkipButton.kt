@@ -31,10 +31,7 @@ internal fun PlaybackSkipButton(
         val colors = MaterialTheme.colorScheme
         FilledIconButton(
             modifier = modifier
-                .size(
-                    width = 60.dp,
-                    height = 48.dp,
-                )
+                .size(48.dp)
                 .playbackButtonBounce(interactionSource)
                 .tvFocusRing(shape = CircleShape),
             onClick = onClick,
