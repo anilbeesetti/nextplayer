@@ -154,6 +154,7 @@ fun ControlsBottomView(
                                 ),
                                 onClick = onToggleTimeDisplay,
                                 containerColor = PlayerButtonBlackAlpha,
+                                keepPillShape = true,
                                 contentPadding = PaddingValues(
                                     horizontal = 8.dp,
                                     vertical = 1.dp,
@@ -196,6 +197,7 @@ fun ControlsBottomView(
                                     ),
                                     onClick = onChaptersClick,
                                     containerColor = PlayerButtonBlackAlpha,
+                                    keepPillShape = true,
                                     contentPadding = PaddingValues(
                                         vertical = 1.dp,
                                         horizontal = 8.dp,

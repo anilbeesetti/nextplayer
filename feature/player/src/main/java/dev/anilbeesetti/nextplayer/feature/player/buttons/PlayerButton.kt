@@ -52,6 +52,7 @@ fun PlayerButton(
     containerColor: Color = Color.Transparent,
     contentPadding: PaddingValues = PaddingValues(8.dp),
     active: Boolean = false,
+    keepPillShape: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val useMaterialYou = LocalUseMaterialYouControls.current
@@ -101,7 +102,7 @@ fun PlayerButton(
         )
     }
 
-    val shape = if (useMaterialYou) {
+    val shape = if (useMaterialYou && !keepPillShape) {
         val pressed by interactionSource.collectIsPressedAsState()
         val corners by animateIntAsState(
             targetValue = when {

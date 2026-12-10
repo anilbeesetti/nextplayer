@@ -36,6 +36,35 @@ class PlayerButtonTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
+    fun pillKeepsItsCornersWhilePressed() {
+        composeRule.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(LocalUseMaterialYouControls provides true) {
+                    PlayerButton(
+                        modifier = Modifier.size(
+                            80.dp,
+                            40.dp,
+                        ).testTag("pill"),
+                        keepPillShape = true,
+                        onClick = {},
+                    ) {}
+                }
+            }
+        }
+
+        val pill = composeRule.onNodeWithTag("pill")
+        pill.performTouchInput { down(center) }
+        val pressed = pill.captureToImage().toPixelMap()
+        val x = (pressed.width * 0.055f).toInt()
+        val y = (pressed.height * 0.075f).toInt()
+        assertEquals(
+            pressed[0, 0],
+            pressed[x, y],
+        )
+        pill.performTouchInput { up() }
+    }
+
+    @Test
     fun expressiveControlsMorphOnPressAndHighlightActiveButtons() {
         var materialYou by mutableStateOf(true)
         var active by mutableStateOf(true)
