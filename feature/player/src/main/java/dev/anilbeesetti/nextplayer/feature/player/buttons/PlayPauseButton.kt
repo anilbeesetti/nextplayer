@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.player.buttons
 
 import androidx.annotation.OptIn
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -10,7 +11,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilledIconToggleButton
@@ -22,11 +22,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
@@ -36,23 +40,49 @@ import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.core.ui.components.SmoothRoundedRectangleShape
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.CenterControlEnter
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.CenterControlExit
+
+private val PlayPauseHeight = 64.dp
+private val MaterialPlayPauseWidth = 88.dp
 
 @OptIn(UnstableApi::class)
 @Composable
 fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?, visible: Boolean = true) {
     val useMaterialYou = LocalUseMaterialYouControls.current
-    val buttonSize = 64.dp
-    val restingWidth = if (useMaterialYou) 88.dp else buttonSize
-    val buttonModifier = modifier.size(
-        width = restingWidth,
-        height = buttonSize,
-    )
-    if (!visible) {
-        Spacer(buttonModifier)
-        return
+    val restingWidth = if (useMaterialYou) MaterialPlayPauseWidth else PlayPauseHeight
+    Box(
+        modifier = modifier.size(
+            width = restingWidth,
+            height = PlayPauseHeight,
+        ),
+        contentAlignment = Alignment.Center,
+    ) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = CenterControlEnter,
+            exit = CenterControlExit,
+            modifier = if (visible) {
+                Modifier
+            } else {
+                Modifier.clearAndSetSemantics { hideFromAccessibility() }
+            },
+        ) {
+            PlayPauseControl(
+                player = player,
+                interactive = visible,
+                useMaterialYou = useMaterialYou,
+            )
+        }
     }
+}
 
+@OptIn(UnstableApi::class)
+@Composable
+private fun PlayPauseControl(player: Player?, interactive: Boolean, useMaterialYou: Boolean) {
     val state = rememberPlayPauseButtonState(player = player)
+    val canActivate by rememberUpdatedState(interactive)
+    val focusModifier = Modifier.focusProperties { canFocus = interactive }
     val icon = when (state.showPlay) {
         true -> painterResource(coreUiR.drawable.ic_play)
         false -> painterResource(coreUiR.drawable.ic_pause)
@@ -69,7 +99,7 @@ fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?, visible: Boo
         val interactionSource = remember { MutableInteractionSource() }
         val colors = MaterialTheme.colorScheme
         val cornerRadius by animateDpAsState(
-            targetValue = buttonSize * if (state.showPlay) 0.5f else 0.325f,
+            targetValue = PlayPauseHeight * if (state.showPlay) 0.5f else 0.325f,
             animationSpec = tween(
                 durationMillis = 220,
                 easing = FastOutSlowInEasing,
@@ -79,7 +109,7 @@ fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?, visible: Boo
         val shape = SmoothRoundedRectangleShape(cornerRadius)
         val width = remember {
             Animatable(
-                restingWidth,
+                MaterialPlayPauseWidth,
                 Dp.VectorConverter,
             )
         }
@@ -87,49 +117,46 @@ fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?, visible: Boo
         LaunchedEffect(activationCount) {
             if (activationCount == 0) return@LaunchedEffect
             width.animateTo(
-                targetValue = restingWidth + 24.dp,
+                targetValue = MaterialPlayPauseWidth + 24.dp,
                 animationSpec = tween(
                     durationMillis = 200,
                     easing = FastOutSlowInEasing,
                 ),
             )
             width.animateTo(
-                targetValue = restingWidth,
+                targetValue = MaterialPlayPauseWidth,
                 animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
             )
         }
-        Box(
-            modifier = buttonModifier,
-            contentAlignment = Alignment.Center,
-        ) {
-            FilledIconToggleButton(
-                modifier = Modifier
-                    .requiredWidth(width.value)
-                    .size(buttonSize)
-                    .playbackButtonBounce(interactionSource)
-                    .tvFocusRing(shape = shape),
-                checked = !state.showPlay,
-                onCheckedChange = {
+        FilledIconToggleButton(
+            modifier = focusModifier
+                .requiredWidth(width.value)
+                .size(PlayPauseHeight)
+                .playbackButtonBounce(interactionSource)
+                .tvFocusRing(shape = shape),
+            checked = !state.showPlay,
+            onCheckedChange = {
+                if (canActivate) {
                     activationCount++
                     state.onClick()
-                },
-                enabled = state.isEnabled,
-                shape = shape,
-                colors = IconButtonDefaults.filledIconToggleButtonColors(
-                    containerColor = colors.tertiaryFixedDim,
-                    contentColor = colors.onTertiaryFixed,
-                    checkedContainerColor = colors.tertiaryFixedDim,
-                    checkedContentColor = colors.onTertiaryFixed,
-                ),
-                interactionSource = interactionSource,
-                content = content,
-            )
-        }
+                }
+            },
+            enabled = state.isEnabled,
+            shape = shape,
+            colors = IconButtonDefaults.filledIconToggleButtonColors(
+                containerColor = colors.tertiaryFixedDim,
+                contentColor = colors.onTertiaryFixed,
+                checkedContainerColor = colors.tertiaryFixedDim,
+                checkedContentColor = colors.onTertiaryFixed,
+            ),
+            interactionSource = interactionSource,
+            content = content,
+        )
     } else {
         PlayerButton(
-            modifier = buttonModifier,
+            modifier = focusModifier.size(PlayPauseHeight),
             enabled = state.isEnabled,
-            onClick = state::onClick,
+            onClick = { if (canActivate) state.onClick() },
         ) { content() }
     }
 }

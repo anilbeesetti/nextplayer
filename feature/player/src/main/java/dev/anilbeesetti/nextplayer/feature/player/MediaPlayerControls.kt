@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.feature.player
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,6 +45,8 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.DpadSeekIndicator
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayShowView
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerGestureIndicators
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.CenterControlEnter
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.CenterControlExit
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ResumePlaybackPrompt
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.inlineTopActionCount
 import dev.anilbeesetti.nextplayer.feature.player.utils.isMediaStoreVideo
@@ -175,12 +178,13 @@ internal fun MediaPlayerControls(
         ) {
             val inlineActionCount = inlineTopActionCount(maxWidth)
             val showBufferingIndicator = mediaPresentationState.showBufferingIndicator
-            if (showBufferingIndicator) {
-                CircularProgressIndicator(
-                    Modifier
-                        .align(Alignment.Center)
-                        .size(72.dp),
-                )
+            AnimatedVisibility(
+                visible = showBufferingIndicator,
+                modifier = Modifier.align(Alignment.Center),
+                enter = CenterControlEnter,
+                exit = CenterControlExit,
+            ) {
+                CircularProgressIndicator(Modifier.size(72.dp))
             }
             PlayerGestureIndicators(tapGestureState = tapGestureState)
             DpadSeekIndicator(
