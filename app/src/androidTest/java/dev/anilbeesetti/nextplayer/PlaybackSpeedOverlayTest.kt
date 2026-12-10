@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -74,6 +75,22 @@ class PlaybackSpeedOverlayTest {
                 8f,
             )
             action(R.string.increase_playback_speed).assertIsNotEnabled()
+            val presetWidths = listOf(
+                "0.25×",
+                "1×",
+                "8×",
+            ).map { label ->
+                val bounds = composeRule.onNodeWithText(label).performScrollTo()
+                    .getUnclippedBoundsInRoot()
+                (bounds.right - bounds.left).value
+            }
+            presetWidths.forEach { width ->
+                assertEquals(
+                    presetWidths.first(),
+                    width,
+                    0.01f,
+                )
+            }
             composeRule.onNodeWithText("2×").performScrollTo().performClick()
             assertSpeed(
                 player,

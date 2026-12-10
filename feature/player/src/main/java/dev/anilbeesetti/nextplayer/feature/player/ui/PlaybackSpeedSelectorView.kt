@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.feature.player.ui
 import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -37,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -45,6 +47,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -210,21 +213,40 @@ fun BoxScope.PlaybackSpeedSelectorView(
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PlaybackSpeedPresets.forEach { preset ->
-                        FilterChip(
-                            selected = speed.round(2) == preset,
-                            onClick = { playbackParametersState.setPlaybackSpeed(preset) },
-                            modifier = Modifier.tvFocusRing(shape = MaterialTheme.shapes.small),
-                            label = {
-                                Text(
-                                    stringResource(
-                                        R.string.playback_speed_multiplier,
-                                        preset.toString(if (preset % 1f == 0f) 0 else 2),
-                                    ),
-                                )
-                            },
-                        )
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val gap = 8.dp
+                    val density = LocalDensity.current
+                    val minWidth = 64.dp * density.fontScale.coerceAtLeast(1f)
+                    val columns = ((maxWidth + gap) / (minWidth + gap)).toInt().coerceIn(
+                        1,
+                        5,
+                    )
+                    val chipWidth = with(density) {
+                        ((maxWidth.roundToPx() - gap.roundToPx() * (columns - 1)) / columns).toDp()
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(gap),
+                        maxItemsInEachRow = columns,
+                    ) {
+                        PlaybackSpeedPresets.forEach { preset ->
+                            FilterChip(
+                                selected = speed.round(2) == preset,
+                                onClick = { playbackParametersState.setPlaybackSpeed(preset) },
+                                modifier = Modifier
+                                    .width(chipWidth)
+                                    .tvFocusRing(shape = MaterialTheme.shapes.small),
+                                label = {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.playback_speed_multiplier,
+                                            preset.toString(if (preset % 1f == 0f) 0 else 2),
+                                        ),
+                                        modifier = Modifier.fillMaxWidth(),
+                                        textAlign = TextAlign.Center,
+                                    )
+                                },
+                            )
+                        }
                     }
                 }
             }
