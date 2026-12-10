@@ -9,11 +9,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -32,12 +34,14 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -177,6 +181,42 @@ class ControlsMiddleViewTest {
             }
             playPause.performTouchInput { click() }
             playPause.assertIsOff()
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun materialYouPlayPauseHasRoundPlayAndSmoothedPauseCorners() {
+        val player = composeRule.runOnIdle { TestPlayer() }
+        try {
+            showControls(
+                player = player,
+                groupFocusRequester = FocusRequester(),
+                useMaterialYou = true,
+            )
+            val playPause = composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.play_pause),
+            )
+            val play = playPause.captureToImage().toPixelMap()
+            assertNotEquals(
+                play[play.width / 2, play.height / 10],
+                play[
+                    play.width * 15 / 100, play.height /
+                        10,
+                ],
+            )
+
+            playPause.performTouchInput { click() }
+            val pause = playPause.captureToImage().toPixelMap()
+            assertEquals(
+                pause[pause.width / 2, pause.height / 10],
+                pause[
+                    pause.width * 15 / 100, pause.height /
+                        10,
+                ],
+            )
         } finally {
             composeRule.runOnIdle { player.release() }
         }

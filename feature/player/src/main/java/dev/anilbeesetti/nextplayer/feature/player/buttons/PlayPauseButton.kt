@@ -5,13 +5,13 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -32,11 +32,11 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.rememberPlayPauseButtonState
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
+import dev.anilbeesetti.nextplayer.core.ui.components.SmoothRoundedRectangleShape
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 
 @OptIn(UnstableApi::class)
-@kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?) {
     val state = rememberPlayPauseButtonState(player = player)
@@ -57,6 +57,15 @@ fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?) {
     if (LocalUseMaterialYouControls.current) {
         val interactionSource = remember { MutableInteractionSource() }
         val colors = MaterialTheme.colorScheme
+        val cornerRadius by animateDpAsState(
+            targetValue = buttonSize * if (state.showPlay) 0.5f else 0.325f,
+            animationSpec = tween(
+                durationMillis = 220,
+                easing = FastOutSlowInEasing,
+            ),
+            label = "Play pause corner radius",
+        )
+        val shape = SmoothRoundedRectangleShape(cornerRadius)
         val width = remember {
             Animatable(
                 buttonSize,
@@ -87,14 +96,14 @@ fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?) {
                     .requiredWidth(width.value)
                     .size(buttonSize)
                     .playbackButtonBounce(interactionSource)
-                    .tvFocusRing(),
+                    .tvFocusRing(shape = shape),
                 checked = !state.showPlay,
                 onCheckedChange = {
                     activationCount++
                     state.onClick()
                 },
                 enabled = state.isEnabled,
-                shapes = IconButtonDefaults.toggleableShapes(),
+                shape = shape,
                 colors = IconButtonDefaults.filledIconToggleButtonColors(
                     containerColor = colors.tertiaryFixedDim,
                     contentColor = colors.onTertiaryFixed,
