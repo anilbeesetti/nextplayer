@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.OptIn
 import androidx.annotation.StringRes
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +32,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -45,12 +48,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.buttons.LoopButton
+import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
+import dev.anilbeesetti.nextplayer.feature.player.buttons.RotateButton
+import dev.anilbeesetti.nextplayer.feature.player.buttons.ShuffleButton
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.model.labelRes
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
@@ -172,6 +181,49 @@ fun ControlsTopView(
                 )
             }
         }
+    }
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+internal fun PlayerShortcutRow(
+    player: Player?,
+    controlsAlignment: Alignment.Horizontal,
+    onPlaybackSpeedClick: () -> Unit,
+    onPlayInBackgroundClick: () -> Unit,
+) {
+    val context = LocalContext.current
+    val isTv = remember(context) { context.isTelevision }
+    Row(
+        modifier = Modifier
+            .padding(
+                topControlsInsets.asPaddingValues().copy(
+                    top = 0.dp,
+                    bottom = 0.dp,
+                ),
+            )
+            .padding(horizontal = TopControlsHorizontalPadding)
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(
+            8.dp,
+            controlsAlignment,
+        ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PlaybackSpeedButton(
+            player = player,
+            onClick = onPlaybackSpeedClick,
+            useBottomRowStyle = true,
+        )
+        if (!isTv) RotateButton(useBottomRowStyle = true)
+        PlayerActionButton(
+            icon = R.drawable.ic_headset,
+            label = R.string.background_play,
+            onClick = onPlayInBackgroundClick,
+        )
+        LoopButton(player = player)
+        ShuffleButton(player = player)
     }
 }
 

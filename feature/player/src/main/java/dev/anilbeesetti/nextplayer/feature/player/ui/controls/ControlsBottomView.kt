@@ -1,6 +1,8 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.OptIn
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -13,6 +15,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -22,6 +25,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
@@ -97,6 +101,7 @@ fun ControlsBottomView(
     onSeekEnd: () -> Unit,
     resumePrompt: @Composable (() -> Unit)? = null,
     controlsVisible: Boolean = true,
+    bottomTransport: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val systemBarsPadding = WindowInsets.systemBarsIgnoringVisibility.union(
         WindowInsets.displayCutout,
@@ -237,7 +242,7 @@ fun ControlsBottomView(
                     }
                 }
 
-                if (!useCompactControls) {
+                if (!useCompactControls && bottomTransport == null) {
                     BottomControlVisibility(
                         visible = controlsVisible,
                         movePrompt = resumePrompt != null,
@@ -273,69 +278,120 @@ fun ControlsBottomView(
                         onSeek = { onSeek(it.toLong()) },
                         onSeekFinished = { onSeekEnd() },
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(state = rememberScrollState()),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(
-                            8.dp,
-                            alignment = controlsAlignment,
-                        ),
-                    ) {
-                        PlayerButton(
+                    val lock: @Composable () -> Unit = {
+                        PlayerActionButton(
+                            icon = R.drawable.ic_lock_open,
+                            label = R.string.controls_lock,
                             onClick = onLockControlsClick,
-                            useBottomRowStyle = true,
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_lock_open),
-                                contentDescription = null,
-                            )
-                        }
-                        PlayerButton(
+                        )
+                    }
+                    val resize: @Composable () -> Unit = {
+                        PlayerActionButton(
+                            icon = videoContentScale.drawableRes(),
                             onClick = onVideoContentScaleClick,
                             onLongClick = onVideoContentScaleLongClick,
-                            useBottomRowStyle = true,
-                        ) {
-                            Icon(
-                                painter = painterResource(videoContentScale.drawableRes()),
-                                contentDescription = null,
-                            )
-                        }
+                        )
+                    }
+                    val pip: @Composable () -> Unit = {
                         if (isPipSupported) {
-                            PlayerButton(
+                            PlayerActionButton(
+                                icon = R.drawable.ic_pip,
                                 onClick = onPictureInPictureClick,
-                                useBottomRowStyle = true,
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_pip),
-                                    contentDescription = null,
-                                )
-                            }
+                            )
                         }
-                        PlayerButton(
-                            onClick = onPlayInBackgroundClick,
-                            useBottomRowStyle = true,
+                    }
+                    if (bottomTransport != null) {
+                        BottomTransportRow(
+                            transport = bottomTransport,
+                            lock = lock,
+                            resize = resize,
+                            pip = pip,
+                        )
+                    } else {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(state = rememberScrollState()),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(
+                                8.dp,
+                                alignment = controlsAlignment,
+                            ),
                         ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_headset),
-                                contentDescription = null,
+                            lock()
+                            resize()
+                            pip()
+                            PlayerActionButton(
+                                icon = R.drawable.ic_headset,
+                                label = R.string.background_play,
+                                onClick = onPlayInBackgroundClick,
                             )
-                        }
-                        LoopButton(player = player)
-                        ShuffleButton(player = player)
-                        if (useCompactControls) {
-                            PlaybackSpeedButton(
-                                player = player,
-                                onClick = onPlaybackSpeedClick,
-                                useBottomRowStyle = true,
-                            )
-                            RotateButton(useBottomRowStyle = true)
+                            LoopButton(player = player)
+                            ShuffleButton(player = player)
+                            if (useCompactControls) {
+                                PlaybackSpeedButton(
+                                    player = player,
+                                    onClick = onPlaybackSpeedClick,
+                                    useBottomRowStyle = true,
+                                )
+                                RotateButton(useBottomRowStyle = true)
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun BottomTransportRow(
+    transport: @Composable (Modifier) -> Unit,
+    lock: @Composable () -> Unit,
+    resize: @Composable () -> Unit,
+    pip: @Composable () -> Unit,
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        // Keep the transport centered and leave room for both end buttons on wider screens.
+        val useSeparateRows = maxWidth < 392.dp
+        Column {
+            if (useSeparateRows) {
+                transport(Modifier)
+            }
+            Box(Modifier.fillMaxWidth().heightIn(min = if (useSeparateRows) 40.dp else 64.dp)) {
+                Box(Modifier.align(Alignment.CenterStart)) { lock() }
+                if (!useSeparateRows) {
+                    transport(Modifier.align(Alignment.Center).padding(horizontal = 88.dp))
+                }
+                Row(
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    resize()
+                    pip()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun PlayerActionButton(
+    @DrawableRes icon: Int,
+    onClick: () -> Unit,
+    @StringRes label: Int? = null,
+    onLongClick: (() -> Unit)? = null,
+) {
+    PlayerButton(
+        onClick = onClick,
+        onLongClick = onLongClick,
+        useBottomRowStyle = true,
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = label?.let { stringResource(it) },
+        )
     }
 }
 

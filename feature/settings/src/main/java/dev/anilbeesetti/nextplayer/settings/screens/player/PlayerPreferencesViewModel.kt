@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dev.anilbeesetti.nextplayer.core.common.extensions.round
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
+import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.Resume
 import dev.anilbeesetti.nextplayer.core.model.ScreenOrientation
@@ -82,6 +83,12 @@ class PlayerPreferencesViewModel(
 
             is PlayerPreferencesUiEvent.ToggleUseMaterialYouControls ->
                 toggleUseMaterialYouControls()
+
+            is PlayerPreferencesUiEvent.UpdateControlsLayout -> viewModelScope.launch {
+                preferencesRepository.updatePlayerPreferences {
+                    it.copy(controlsLayout = action.layout)
+                }
+            }
 
             PlayerPreferencesUiEvent.ToggleAvoidOverlayDisplayCutout -> {
                 viewModelScope.launch {
@@ -222,5 +229,6 @@ sealed interface PlayerPreferencesUiEvent {
     data class UpdateDefaultPlaybackSpeed(val value: Float) : PlayerPreferencesUiEvent
     data class UpdateControlAutoHideTimeout(val value: Int) : PlayerPreferencesUiEvent
     data object ToggleUseMaterialYouControls : PlayerPreferencesUiEvent
+    data class UpdateControlsLayout(val layout: PlayerControlsLayout) : PlayerPreferencesUiEvent
     data object ToggleAvoidOverlayDisplayCutout : PlayerPreferencesUiEvent
 }

@@ -103,6 +103,10 @@ private fun PlayerPreferencesScreenContent(
                     onClick = { onAction(PlayerPreferencesUiEvent.ToggleUseMaterialYouControls) },
                     isFirstItem = true,
                 )
+                PlayerControlsLayoutPreference(
+                    selectedLayout = state.preferences.controlsLayout,
+                    onSelect = { onAction(PlayerPreferencesUiEvent.UpdateControlsLayout(it)) },
+                )
                 PreferenceSlider(
                     title = stringResource(R.string.controller_timeout),
                     description = if (state.preferences.controllerAutoHideTimeout == 0) {

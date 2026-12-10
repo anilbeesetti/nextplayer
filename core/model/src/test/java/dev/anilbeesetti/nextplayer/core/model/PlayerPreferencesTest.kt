@@ -8,6 +8,19 @@ import org.junit.Test
 
 class PlayerPreferencesTest {
     @Test
+    fun `player controls layout defaults to centered and survives serialization`() {
+        assertEquals(
+            PlayerControlsLayout.CENTERED,
+            Json.decodeFromString<PlayerPreferences>("{}").controlsLayout,
+        )
+        val preferences = PlayerPreferences(controlsLayout = PlayerControlsLayout.BOTTOM)
+        assertEquals(
+            preferences,
+            Json.decodeFromString<PlayerPreferences>(Json.encodeToString(preferences)),
+        )
+    }
+
+    @Test
     fun `overlay cutout avoidance is opt-in and survives serialization`() {
         assertFalse(Json.decodeFromString<PlayerPreferences>("{}").avoidOverlayDisplayCutout)
         val preferences = PlayerPreferences(avoidOverlayDisplayCutout = true)

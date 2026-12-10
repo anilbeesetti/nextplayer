@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,6 +49,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -150,6 +152,69 @@ class ControlsBottomViewTest {
                 .performKeyInput { pressKey(Key.DirectionDown) }
             seekbar.assertIsFocused().performKeyInput { pressKey(Key.DirectionUp) }
             composeRule.onNodeWithText(text = "-01:00 / 01:00").assertIsFocused()
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w600dp-h800dp-port")
+    fun bottomTransportSharesTheLockRowOnWideScreens() {
+        assertBottomTransport(
+            compact = false,
+            useMaterialYou = true,
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-port")
+    fun bottomTransportUsesItsOwnRowOnNarrowScreens() {
+        assertBottomTransport(compact = true)
+    }
+
+    private fun assertBottomTransport(compact: Boolean, useMaterialYou: Boolean = false) {
+        val player = composeRule.runOnIdle { TestPlayer() }
+        try {
+            showControls(
+                player = player,
+                bottomTransport = { modifier ->
+                    CompositionLocalProvider(LocalUseMaterialYouControls provides useMaterialYou) {
+                        ControlsMiddleView(
+                            player = player,
+                            modifier = modifier,
+                            buttonSpacing = 16.dp,
+                        )
+                    }
+                },
+            )
+            val seekbar = composeRule.onNode(
+                SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
+            ).fetchSemanticsNode().boundsInRoot
+            val transport = composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.play_pause),
+            ).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val lock = composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.controls_lock),
+            ).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertTrue(transport.top >= seekbar.bottom)
+            assertEquals(
+                seekbar.center.x,
+                transport.center.x,
+                1f,
+            )
+            if (compact) {
+                assertTrue(transport.bottom <= lock.top)
+            } else {
+                assertTrue(lock.right <= transport.left)
+                assertEquals(
+                    transport.center.y,
+                    lock.center.y,
+                    1f,
+                )
+            }
+            composeRule.onAllNodesWithContentDescription(
+                composeRule.activity.getString(R.string.select_playback_speed),
+            ).assertCountEquals(0)
         } finally {
             composeRule.runOnIdle { player.release() }
         }
@@ -293,6 +358,7 @@ class ControlsBottomViewTest {
         modifier: Modifier = Modifier,
         controlsVisible: () -> Boolean = { true },
         resumePrompt: () -> (@Composable () -> Unit)? = { null },
+        bottomTransport: (@Composable (Modifier) -> Unit)? = null,
     ) {
         composeRule.setContent {
             NextPlayerTheme {
@@ -326,6 +392,7 @@ class ControlsBottomViewTest {
                         onSeekEnd = {},
                         controlsVisible = controlsVisible(),
                         resumePrompt = resumePrompt(),
+                        bottomTransport = bottomTransport,
                     )
                 }
             }

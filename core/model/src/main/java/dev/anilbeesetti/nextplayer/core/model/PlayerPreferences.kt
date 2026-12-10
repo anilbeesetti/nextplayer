@@ -42,6 +42,7 @@ data class PlayerPreferences(
     val controlButtonsPosition: ControlButtonsPosition = ControlButtonsPosition.LEFT,
     val hidePlayerButtonsBackground: Boolean = false,
     val useMaterialYouControls: Boolean = false,
+    val controlsLayout: PlayerControlsLayout = PlayerControlsLayout.CENTERED,
     val avoidOverlayDisplayCutout: Boolean = false,
     val showRemainingTime: Boolean = false,
 

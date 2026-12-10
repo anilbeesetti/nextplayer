@@ -14,6 +14,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -29,6 +30,7 @@ fun ControlsMiddleView(
     modifier: Modifier = Modifier,
     player: Player?,
     showPlayPause: Boolean = true,
+    buttonSpacing: Dp = 40.dp,
 ) {
     val playPauseFocusRequester = remember { FocusRequester() }
     Row(
@@ -41,7 +43,7 @@ fun ControlsMiddleView(
             }
             .focusGroup(),
         horizontalArrangement = Arrangement.spacedBy(
-            40.dp,
+            buttonSpacing,
             alignment = Alignment.CenterHorizontally,
         ),
         verticalAlignment = Alignment.CenterVertically,
