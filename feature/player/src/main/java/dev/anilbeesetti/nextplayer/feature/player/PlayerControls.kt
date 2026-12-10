@@ -117,7 +117,6 @@ fun PlayerControls(
                             ControlsMiddleView(
                                 player = player,
                                 modifier = transportModifier.then(middleControlsModifier),
-                                showPlayPause = showPlayPause,
                                 buttonSpacing = 16.dp,
                             )
                         } else {
