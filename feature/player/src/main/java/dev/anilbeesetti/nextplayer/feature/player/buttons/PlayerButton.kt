@@ -1,23 +1,28 @@
 package dev.anilbeesetti.nextplayer.feature.player.buttons
 
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ripple.RippleAlpha
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalRippleConfiguration
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RippleConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,8 +51,10 @@ fun PlayerButton(
     onLongClick: (() -> Unit)? = null,
     containerColor: Color = Color.Transparent,
     contentPadding: PaddingValues = PaddingValues(8.dp),
+    active: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val useMaterialYou = LocalUseMaterialYouControls.current
     val interactionSource = remember { MutableInteractionSource() }
     val viewConfiguration = LocalViewConfiguration.current
     val hapticFeedback = LocalHapticFeedback.current
@@ -77,8 +84,16 @@ fun PlayerButton(
         }
     }
 
-    val colors = if (LocalUseMaterialYouControls.current) {
-        IconButtonDefaults.filledTonalIconButtonColors()
+    val colors = if (useMaterialYou) {
+        if (active) {
+            val scheme = MaterialTheme.colorScheme
+            IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = scheme.primary,
+                contentColor = scheme.onPrimary,
+            )
+        } else {
+            IconButtonDefaults.filledTonalIconButtonColors()
+        }
     } else {
         IconButtonDefaults.iconButtonColors(
             contentColor = Color.White,
@@ -86,7 +101,33 @@ fun PlayerButton(
         )
     }
 
-    val rippleConfiguration = if (LocalUseMaterialYouControls.current) {
+    val shape = if (useMaterialYou) {
+        val pressed by interactionSource.collectIsPressedAsState()
+        val corners by animateIntAsState(
+            targetValue = when {
+                pressed -> 20
+                active -> 32
+                else -> 50
+            },
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "Player button corners",
+        )
+        RoundedCornerShape(
+            percent = corners.coerceIn(
+                0,
+                50,
+            ),
+        )
+    } else {
+        CircleShape
+    }
+    val styledModifier = if (useMaterialYou) {
+        modifier.playbackButtonBounce(interactionSource)
+    } else {
+        modifier
+    }
+
+    val rippleConfiguration = if (useMaterialYou) {
         LocalRippleConfiguration.current
     } else {
         RippleConfiguration(
@@ -109,8 +150,8 @@ fun PlayerButton(
         LocalRippleConfiguration provides rippleConfiguration,
     ) {
         Box(
-            modifier = modifier
-                .clip(shape = CircleShape)
+            modifier = styledModifier
+                .clip(shape = shape)
                 .background(
                     color = if (enabled) colors.containerColor else colors.disabledContainerColor,
                 )
@@ -120,7 +161,10 @@ fun PlayerButton(
                     onClick = {},
                 )
                 .padding(paddingValues = contentPadding)
-                .tvFocusRing(isTv = isTv),
+                .tvFocusRing(
+                    isTv = isTv,
+                    shape = shape,
+                ),
             contentAlignment = Alignment.Center,
             content = content,
         )

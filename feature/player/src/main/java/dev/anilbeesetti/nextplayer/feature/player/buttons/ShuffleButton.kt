@@ -23,6 +23,7 @@ fun ShuffleButton(modifier: Modifier = Modifier, player: Player?) {
     PlayerButton(
         modifier = modifier,
         enabled = state.isEnabled,
+        active = state.shuffleOn,
         onClick = {
             player?.setQueueShuffleEnabled(!state.shuffleOn)
             controlsVisibilityState?.showControls()
