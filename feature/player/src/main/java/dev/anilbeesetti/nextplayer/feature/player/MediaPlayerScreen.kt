@@ -66,7 +66,6 @@ fun MediaPlayerScreen(viewModel: PlayerViewModel, player: Player?, api: PlayerAp
         state = state,
         onAction = viewModel::onAction,
         api = api,
-        getZoomOverride = viewModel::videoZoomOverride,
     )
 }
 
@@ -77,7 +76,6 @@ internal fun MediaPlayerContent(
     state: PlayerUiState,
     onAction: (PlayerAction) -> Unit,
     api: PlayerApi? = null,
-    getZoomOverride: (String) -> Float? = { null },
 ) {
     val playerPreferences = state.playerPreferences
     val isPreview = LocalInspectionMode.current
@@ -146,8 +144,7 @@ internal fun MediaPlayerContent(
         initialContentScale = api?.videoContentScale ?: playerPreferences.playerVideoZoom,
         enableZoomGesture = playerPreferences.useZoomControls,
         enablePanGesture = playerPreferences.enablePanGesture,
-        getZoomOverride = getZoomOverride,
-        onEvent = { onAction(PlayerAction.OnVideoZoomEvent(event = it)) },
+        onContentScaleChanged = { onAction(PlayerAction.UpdateVideoContentScale(it)) },
     )
     val brightnessState = if (!isPreview) rememberBrightnessState() else null
     val volumeAndBrightnessGestureState = if (volumeState != null && brightnessState != null) {
@@ -217,7 +214,8 @@ internal fun MediaPlayerContent(
                 player = player,
                 pictureInPictureState = pictureInPictureState,
                 videoZoomAndContentScaleState = videoZoomAndContentScaleState,
-                videoVisible = api?.videoVisible ?: true,
+                videoVisible =
+                    api?.videoVisible != false && videoZoomAndContentScaleState.isZoomReady,
                 displayAspectRatio = api?.displayAspectRatio,
                 cuesState = cuesState,
                 subtitlePositionState = subtitlePositionState,

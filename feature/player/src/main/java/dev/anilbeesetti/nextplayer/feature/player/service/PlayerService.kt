@@ -63,6 +63,7 @@ import dev.anilbeesetti.nextplayer.core.model.Resume
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 import dev.anilbeesetti.nextplayer.feature.player.R
+import dev.anilbeesetti.nextplayer.feature.player.extensions.VideoZoomRange
 import dev.anilbeesetti.nextplayer.feature.player.extensions.addAdditionalSubtitleConfiguration
 import dev.anilbeesetti.nextplayer.feature.player.extensions.audioDecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.extensions.audioTrackIndex
@@ -706,6 +707,42 @@ class PlayerService : MediaSessionService() {
                 ?: return@future SessionResult(SessionError.ERROR_BAD_VALUE)
 
             when (command) {
+                CustomCommands.GET_VIDEO_ZOOM, CustomCommands.SET_VIDEO_ZOOM -> {
+                    if (controller.uid != Process.myUid()) {
+                        return@future SessionResult(SessionError.ERROR_PERMISSION_DENIED)
+                    }
+                    val player = session.player
+                    val mediaId = args.getString(CustomCommands.VIDEO_ZOOM_MEDIA_ID_KEY)
+                    val item = player.currentMediaItem?.takeIf { it.mediaId == mediaId }
+                        ?: return@future SessionResult(SessionError.ERROR_INVALID_STATE)
+
+                    if (command == CustomCommands.GET_VIDEO_ZOOM) {
+                        return@future SessionResult(
+                            SessionResult.RESULT_SUCCESS,
+                            Bundle().apply {
+                                putFloat(
+                                    CustomCommands.VIDEO_ZOOM_KEY,
+                                    item.mediaMetadata.videoZoom ?: 1f,
+                                )
+                            },
+                        )
+                    }
+
+                    val zoom = args.getFloat(CustomCommands.VIDEO_ZOOM_KEY)
+                    if (zoom !in VideoZoomRange) {
+                        return@future SessionResult(SessionError.ERROR_BAD_VALUE)
+                    }
+                    player.replaceMediaItem(
+                        player.currentMediaItemIndex,
+                        item.copy(videoZoom = zoom),
+                    )
+                    mediaRepository.updateMediumZoom(
+                        uri = item.mediaId,
+                        zoom = zoom,
+                    )
+                    return@future SessionResult(SessionResult.RESULT_SUCCESS)
+                }
+
                 CustomCommands.SET_QUEUE_SHUFFLE_ENABLED -> {
                     if (controller.uid != Process.myUid()) {
                         return@future SessionResult(SessionError.ERROR_PERMISSION_DENIED)
@@ -1039,7 +1076,14 @@ class PlayerService : MediaSessionService() {
 
                 CustomCommands.SET_SUBTITLE_DELAY -> {
                     val subtitleDelay = args.getLong(CustomCommands.SUBTITLE_DELAY_KEY)
-                    mediaSession?.player?.playerSpecificSubtitleDelayMilliseconds = subtitleDelay
+                    val player = session.player
+                    player.playerSpecificSubtitleDelayMilliseconds = subtitleDelay
+                    player.currentMediaItem?.let {
+                        player.replaceMediaItem(
+                            player.currentMediaItemIndex,
+                            it.copy(subtitleDelayMilliseconds = subtitleDelay),
+                        )
+                    }
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }
 
@@ -1058,7 +1102,14 @@ class PlayerService : MediaSessionService() {
 
                 CustomCommands.SET_SUBTITLE_SPEED -> {
                     val subtitleSpeed = args.getFloat(CustomCommands.SUBTITLE_SPEED_KEY)
-                    mediaSession?.player?.playerSpecificSubtitleSpeed = subtitleSpeed
+                    val player = session.player
+                    player.playerSpecificSubtitleSpeed = subtitleSpeed
+                    player.currentMediaItem?.let {
+                        player.replaceMediaItem(
+                            player.currentMediaItemIndex,
+                            it.copy(subtitleSpeed = subtitleSpeed),
+                        )
+                    }
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }
 

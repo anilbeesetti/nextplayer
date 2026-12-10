@@ -5,6 +5,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Constraints
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -23,10 +25,10 @@ import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudioIndex
 import dev.anilbeesetti.nextplayer.feature.player.extensions.ffmpegExtraction
 import dev.anilbeesetti.nextplayer.feature.player.extensions.switchTrack
 import dev.anilbeesetti.nextplayer.feature.player.extensions.videoDecoderMode
-import dev.anilbeesetti.nextplayer.feature.player.extensions.videoZoom
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
 import dev.anilbeesetti.nextplayer.feature.player.service.PlayerService
+import dev.anilbeesetti.nextplayer.feature.player.state.SubtitleOptionsState
 import dev.anilbeesetti.nextplayer.feature.player.state.VideoZoomAndContentScaleState
 import java.io.File
 import java.nio.ByteBuffer
@@ -35,6 +37,7 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -49,7 +52,7 @@ class LocalSubtitleTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
     @Test
-    fun changingZoomModeKeepsHwPlusVideoWithSavedSubtitleLoaded() {
+    fun reconnectRestoresZoomWithoutReloadingHwPlusVideoWithSavedSubtitle() {
         val context = instrumentation.targetContext
         val directory = File(
             context.cacheDir,
@@ -107,6 +110,7 @@ class LocalSubtitleTest {
             TimeUnit.SECONDS,
         )
         val scope = CoroutineScope(Dispatchers.Main)
+        var reconnected: MediaController? = null
         try {
             onMain {
                 player.setMediaItem(
@@ -128,26 +132,74 @@ class LocalSubtitleTest {
                 observer.playbackState == Player.STATE_READY && observer.currentPosition == 1_000L
             }
             var reloaded = false
+            lateinit var subtitles: SubtitleOptionsState
             onMain {
                 observer.addListener(object : Player.Listener {
                     override fun onPlaybackStateChanged(playbackState: Int) {
                         if (playbackState == Player.STATE_BUFFERING) reloaded = true
                     }
                 })
-                VideoZoomAndContentScaleState(
+                val zoom = VideoZoomAndContentScaleState(
                     player = player,
                     initialContentScale = VideoContentScale.BEST_FIT,
-                    onEvent = {},
+                    onContentScaleChanged = {},
                     coroutineScope = scope,
-                ).switchToNextVideoContentScale()
+                )
+                zoom.switchToNextVideoContentScale()
+                zoom.onZoomPanGesture(
+                    constraints = Constraints(),
+                    panChange = Offset.Zero,
+                    zoomChange = 2f,
+                )
+                zoom.onZoomPanGestureEnd()
+                zoom.onZoomPanGesture(
+                    constraints = Constraints(),
+                    panChange = Offset.Zero,
+                    zoomChange = 0.75f,
+                )
+                zoom.onZoomPanGestureEnd()
+                subtitles = SubtitleOptionsState(
+                    player = player,
+                    scope = scope,
+                )
+                subtitles.setDelay(200)
+                subtitles.setSpeed(1.1f)
             }
-            await("zoom reset reaches the playback service") {
-                observer.currentMediaItem?.mediaMetadata?.videoZoom == 1f &&
-                    observer.playbackState == Player.STATE_READY
+            await("subtitle changes finish without replacing zoom") {
+                subtitles.delayMilliseconds == 200L && subtitles.speedMultiplier == 1.1f
             }
+            onMain { player.release() }
+            lateinit var reconnectFuture: ListenableFuture<MediaController>
             onMain {
+                reconnectFuture = MediaController.Builder(
+                    context,
+                    token,
+                ).buildAsync()
+            }
+            val resumed = reconnectFuture.get(
+                10,
+                TimeUnit.SECONDS,
+            )
+            reconnected = resumed
+            lateinit var resumedZoom: VideoZoomAndContentScaleState
+            onMain {
+                resumedZoom = VideoZoomAndContentScaleState(
+                    player = resumed,
+                    initialContentScale = VideoContentScale.BEST_FIT,
+                    onContentScaleChanged = {},
+                    coroutineScope = scope,
+                )
+                scope.launch { resumedZoom.observe() }
+            }
+            await("reconnected zoom state loads") { resumedZoom.isZoomReady }
+            onMain {
+                assertEquals(
+                    1.5f,
+                    resumedZoom.zoom,
+                    0f,
+                )
                 assertFalse(
-                    "Changing zoom mode must keep playback ready",
+                    "Zoom changes must keep playback ready",
                     reloaded,
                 )
                 assertEquals(
@@ -162,9 +214,10 @@ class LocalSubtitleTest {
         } finally {
             scope.cancel()
             onMain {
-                player.stop()
-                player.clearMediaItems()
                 player.release()
+                reconnected?.release()
+                observer.stop()
+                observer.clearMediaItems()
                 observer.release()
             }
             context.stopService(

@@ -37,6 +37,8 @@ enum class CustomCommands(val customAction: String) {
     RESOLVE_RESUME_PROMPT(customAction = "RESOLVE_RESUME_PROMPT"),
     SET_QUEUE_SHUFFLE_ENABLED(customAction = "SET_QUEUE_SHUFFLE_ENABLED"),
     EDIT_SHUFFLED_QUEUE(customAction = "EDIT_SHUFFLED_QUEUE"),
+    GET_VIDEO_ZOOM(customAction = "GET_VIDEO_ZOOM"),
+    SET_VIDEO_ZOOM(customAction = "SET_VIDEO_ZOOM"),
     ;
 
     val sessionCommand = SessionCommand(
@@ -54,6 +56,8 @@ enum class CustomCommands(val customAction: String) {
         internal const val RESUME_PROMPT_EXPIRY_KEY = "resume_prompt_expiry"
         internal const val RESUME_START_OVER_KEY = "resume_start_over"
         internal const val QUEUE_SHUFFLE_ENABLED_KEY = "queue_shuffle_enabled"
+        internal const val VIDEO_ZOOM_MEDIA_ID_KEY = "video_zoom_media_id"
+        internal const val VIDEO_ZOOM_KEY = "video_zoom"
         const val BACKGROUND_MEDIA_ITEMS_KEY = "background_media_items"
         const val BACKGROUND_START_INDEX_KEY = "background_start_index"
         const val BACKGROUND_START_POSITION_KEY = "background_start_position_ms"
@@ -80,6 +84,36 @@ enum class CustomCommands(val customAction: String) {
         const val DECODER_RECOVERY_TRACK_TYPE_KEY = "decoder_recovery_track_type"
         const val UNSUPPORTED_DECODER_MODE_KEY = "unsupported_decoder_mode"
     }
+}
+
+internal suspend fun MediaController.getVideoZoom(mediaId: String): Float? {
+    val result = sendCustomCommand(
+        CustomCommands.GET_VIDEO_ZOOM.sessionCommand,
+        Bundle().apply {
+            putString(
+                CustomCommands.VIDEO_ZOOM_MEDIA_ID_KEY,
+                mediaId,
+            )
+        },
+    ).await()
+    return result.extras.getFloat(CustomCommands.VIDEO_ZOOM_KEY)
+        .takeIf { result.resultCode == SessionResult.RESULT_SUCCESS }
+}
+
+internal fun MediaController.setVideoZoom(mediaId: String, zoom: Float) {
+    sendCustomCommand(
+        CustomCommands.SET_VIDEO_ZOOM.sessionCommand,
+        Bundle().apply {
+            putString(
+                CustomCommands.VIDEO_ZOOM_MEDIA_ID_KEY,
+                mediaId,
+            )
+            putFloat(
+                CustomCommands.VIDEO_ZOOM_KEY,
+                zoom,
+            )
+        },
+    )
 }
 
 suspend fun MediaController.addAudioTrack(uri: Uri): Boolean {

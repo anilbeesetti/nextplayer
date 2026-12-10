@@ -15,7 +15,6 @@ import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderServiceState
 import dev.anilbeesetti.nextplayer.feature.player.model.ResumePrompt
 import dev.anilbeesetti.nextplayer.feature.player.state.SubtitleOptionsEvent
-import dev.anilbeesetti.nextplayer.feature.player.state.VideoZoomEvent
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -51,9 +50,6 @@ class PlayerViewModel(
         ),
     )
     override val state: StateFlow<PlayerUiState> = stateInternal.asStateFlow()
-
-    // The controller can reconnect with timeline metadata older than the user's last edit.
-    private val videoZoomOverrides = mutableMapOf<String, Float>()
 
     init {
         viewModelScope.launch {
@@ -112,7 +108,7 @@ class PlayerViewModel(
 
             is PlayerAction.ToggleTimeDisplay -> toggleTimeDisplay()
 
-            is PlayerAction.OnVideoZoomEvent -> onVideoZoomEvent(action.event)
+            is PlayerAction.UpdateVideoContentScale -> updateVideoContentScale(action.contentScale)
 
             is PlayerAction.OnSubtitleOptionEvent -> onSubtitleOptionEvent(action.event)
         }
@@ -120,21 +116,9 @@ class PlayerViewModel(
 
     suspend fun getPlaylistFromUri(uri: Uri): List<Video> = getSortedPlaylistUseCase.invoke(uri)
 
-    internal fun videoZoomOverride(mediaId: String): Float? = videoZoomOverrides[mediaId]
-
     internal fun onVideoRenamed(uri: Uri, title: String) {
         stateInternal.update {
             it.copy(renamedVideoTitles = it.renamedVideoTitles + (uri to title))
-        }
-    }
-
-    private fun updateVideoZoom(uri: String, zoom: Float) {
-        videoZoomOverrides[uri] = zoom
-        viewModelScope.launch {
-            mediaRepository.updateMediumZoom(
-                uri = uri,
-                zoom = zoom,
-            )
         }
     }
 
@@ -168,21 +152,6 @@ class PlayerViewModel(
         viewModelScope.launch {
             preferencesRepository.updatePlayerPreferences {
                 it.copy(showRemainingTime = !it.showRemainingTime)
-            }
-        }
-    }
-
-    private fun onVideoZoomEvent(event: VideoZoomEvent) {
-        when (event) {
-            is VideoZoomEvent.ContentScaleChanged -> {
-                updateVideoContentScale(event.contentScale)
-            }
-
-            is VideoZoomEvent.ZoomChanged -> {
-                updateVideoZoom(
-                    event.mediaItem.mediaId,
-                    event.zoom,
-                )
             }
         }
     }
@@ -252,6 +221,6 @@ sealed interface PlayerAction {
     data class UpdateSubtitleOffset(val y: Float) : PlayerAction
     data class SetLoopMode(val loopMode: LoopMode) : PlayerAction
     data object ToggleTimeDisplay : PlayerAction
-    data class OnVideoZoomEvent(val event: VideoZoomEvent) : PlayerAction
+    data class UpdateVideoContentScale(val contentScale: VideoContentScale) : PlayerAction
     data class OnSubtitleOptionEvent(val event: SubtitleOptionsEvent) : PlayerAction
 }

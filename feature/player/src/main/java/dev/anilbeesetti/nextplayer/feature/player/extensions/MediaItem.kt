@@ -39,6 +39,8 @@ private const val MEDIA_METADATA_VIDEO_DECODER_MODE_KEY = "media_metadata_video_
 private const val MEDIA_METADATA_AUDIO_DECODER_MODE_KEY = "media_metadata_audio_decoder_mode"
 private const val MEDIA_METADATA_FFMPEG_EXTRACTION_KEY = "media_metadata_ffmpeg_extraction"
 
+internal val VideoZoomRange = 0.25f..4f
+
 private fun Bundle.setExtras(
     positionMs: Long?,
     videoScale: Float?,

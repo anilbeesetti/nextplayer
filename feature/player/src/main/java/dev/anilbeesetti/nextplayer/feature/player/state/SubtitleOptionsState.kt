@@ -118,10 +118,12 @@ class SubtitleOptionsState(
 
     private fun updateDelayMetadataAndSendEvent(delay: Long = this.delayMilliseconds) {
         val currentMediaItem = player.currentMediaItem ?: return
-        player.replaceMediaItem(
-            player.currentMediaItemIndex,
-            currentMediaItem.copy(subtitleDelayMilliseconds = delay),
-        )
+        if (player !is MediaController) {
+            player.replaceMediaItem(
+                player.currentMediaItemIndex,
+                currentMediaItem.copy(subtitleDelayMilliseconds = delay),
+            )
+        }
         onEvent(
             SubtitleOptionsEvent.DelayChanged(
                 mediaItem = currentMediaItem,
@@ -132,10 +134,12 @@ class SubtitleOptionsState(
 
     private fun updateSpeedMetadataAndSendEvent(speed: Float = this.speedMultiplier) {
         val currentMediaItem = player.currentMediaItem ?: return
-        player.replaceMediaItem(
-            player.currentMediaItemIndex,
-            currentMediaItem.copy(subtitleSpeed = speed),
-        )
+        if (player !is MediaController) {
+            player.replaceMediaItem(
+                player.currentMediaItemIndex,
+                currentMediaItem.copy(subtitleSpeed = speed),
+            )
+        }
         onEvent(
             SubtitleOptionsEvent.SpeedChanged(
                 mediaItem = currentMediaItem,
