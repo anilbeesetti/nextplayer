@@ -15,7 +15,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
@@ -31,7 +30,6 @@ internal fun TrackSelectorRow(
     onClick: () -> Unit,
     isLastItem: Boolean = false,
     description: String? = null,
-    maxTitleLines: Int = Int.MAX_VALUE,
 ) {
     val colors = MaterialTheme.colorScheme
     NextSegmentedListItem(
@@ -54,13 +52,7 @@ internal fun TrackSelectorRow(
                 onClick = null,
             )
         },
-        content = {
-            Text(
-                text = text,
-                maxLines = maxTitleLines,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
+        content = { Text(text = text) },
         supportingContent = description?.let { { Text(text = it) } },
         onClick = onClick,
     )

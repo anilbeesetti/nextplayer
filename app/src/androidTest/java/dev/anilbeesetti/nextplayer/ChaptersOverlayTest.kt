@@ -4,6 +4,10 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -47,7 +51,12 @@ class ChaptersOverlayTest {
                 R.string.chapter_number,
                 1,
             ),
-        ).assertIsSelected()
+        ).assertIsSelected().assert(
+            SemanticsMatcher.expectValue(
+                SemanticsProperties.Role,
+                Role.Button,
+            ),
+        )
         composeRule.onNodeWithText("00:15").assertExists()
         composeRule.onNodeWithText(
             activity.getString(
