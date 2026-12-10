@@ -9,12 +9,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -25,6 +28,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import com.google.common.util.concurrent.Futures
@@ -188,7 +192,7 @@ class ControlsMiddleViewTest {
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun materialYouPlayPauseHasRoundPlayAndSmoothedPauseCorners() {
+    fun materialYouPlayPauseHasPillPlayAndSmoothedPauseCorners() {
         val player = composeRule.runOnIdle { TestPlayer() }
         try {
             showControls(
@@ -203,8 +207,8 @@ class ControlsMiddleViewTest {
             assertNotEquals(
                 play[play.width / 2, play.height / 10],
                 play[
-                    play.width * 15 / 100, play.height /
-                        10,
+                    play.width / 10,
+                    play.height / 10,
                 ],
             )
 
@@ -213,8 +217,8 @@ class ControlsMiddleViewTest {
             assertEquals(
                 pause[pause.width / 2, pause.height / 10],
                 pause[
-                    pause.width * 15 / 100, pause.height /
-                        10,
+                    pause.width / 10,
+                    pause.height / 10,
                 ],
             )
         } finally {
@@ -237,11 +241,19 @@ class ControlsMiddleViewTest {
             val next = composeRule.onNodeWithContentDescription(
                 composeRule.activity.getString(R.string.player_controls_next),
             )
+            playPause.assertWidthIsEqualTo(88.dp).assertHeightIsEqualTo(64.dp)
             val restingBounds = playPause.getUnclippedBoundsInRoot()
             val nextBounds = next.getUnclippedBoundsInRoot()
             composeRule.mainClock.autoAdvance = false
 
-            playPause.performTouchInput { click() }
+            playPause.performTouchInput {
+                click(
+                    Offset(
+                        width - 4f,
+                        centerY,
+                    ),
+                )
+            }
             composeRule.mainClock.advanceTimeBy(160)
             val expandedBounds = playPause.getUnclippedBoundsInRoot()
             assertTrue(expandedBounds.left < restingBounds.left)

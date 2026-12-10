@@ -53,8 +53,8 @@ fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?) {
         )
     }
     val buttonSize = 64.dp
-    val buttonModifier = modifier.size(buttonSize)
     if (LocalUseMaterialYouControls.current) {
+        val restingWidth = 88.dp
         val interactionSource = remember { MutableInteractionSource() }
         val colors = MaterialTheme.colorScheme
         val cornerRadius by animateDpAsState(
@@ -68,7 +68,7 @@ fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?) {
         val shape = SmoothRoundedRectangleShape(cornerRadius)
         val width = remember {
             Animatable(
-                buttonSize,
+                restingWidth,
                 Dp.VectorConverter,
             )
         }
@@ -76,19 +76,22 @@ fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?) {
         LaunchedEffect(activationCount) {
             if (activationCount == 0) return@LaunchedEffect
             width.animateTo(
-                targetValue = 88.dp,
+                targetValue = restingWidth + 24.dp,
                 animationSpec = tween(
                     durationMillis = 200,
                     easing = FastOutSlowInEasing,
                 ),
             )
             width.animateTo(
-                targetValue = buttonSize,
+                targetValue = restingWidth,
                 animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
             )
         }
         Box(
-            modifier = buttonModifier,
+            modifier = modifier.size(
+                width = restingWidth,
+                height = buttonSize,
+            ),
             contentAlignment = Alignment.Center,
         ) {
             FilledIconToggleButton(
@@ -116,7 +119,7 @@ fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?) {
         }
     } else {
         PlayerButton(
-            modifier = buttonModifier,
+            modifier = modifier.size(buttonSize),
             enabled = state.isEnabled,
             onClick = state::onClick,
         ) { content() }
