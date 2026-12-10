@@ -1,7 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player.buttons
 
 import androidx.annotation.OptIn
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -11,7 +10,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,12 +31,7 @@ private val PlayPauseSize = 64.dp
 
 @OptIn(UnstableApi::class)
 @Composable
-fun PlayPauseButton(
-    modifier: Modifier = Modifier,
-    player: Player?,
-    visible: Boolean = true,
-    onActivate: () -> Unit = {},
-) {
+fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?, visible: Boolean = true) {
     val useMaterialYou = LocalUseMaterialYouControls.current
     Box(
         modifier = modifier.size(PlayPauseSize),
@@ -56,7 +49,6 @@ fun PlayPauseButton(
                 player = player,
                 interactive = visible,
                 useMaterialYou = useMaterialYou,
-                onActivate = onActivate,
             )
         }
     }
@@ -64,12 +56,7 @@ fun PlayPauseButton(
 
 @OptIn(UnstableApi::class)
 @Composable
-private fun PlayPauseControl(
-    player: Player?,
-    interactive: Boolean,
-    useMaterialYou: Boolean,
-    onActivate: () -> Unit,
-) {
+private fun PlayPauseControl(player: Player?, interactive: Boolean, useMaterialYou: Boolean) {
     val state = rememberPlayPauseButtonState(player = player)
     val canActivate by rememberUpdatedState(interactive)
     val focusModifier = Modifier.focusProperties { canFocus = interactive }
@@ -86,17 +73,14 @@ private fun PlayPauseControl(
         )
     }
     if (useMaterialYou) {
-        val interactionSource = remember { MutableInteractionSource() }
         val colors = MaterialTheme.colorScheme
         FilledIconToggleButton(
             modifier = focusModifier
                 .size(PlayPauseSize)
-                .playbackButtonBounce(interactionSource)
                 .tvFocusRing(shape = CircleShape),
             checked = !state.showPlay,
             onCheckedChange = {
                 if (canActivate) {
-                    onActivate()
                     state.onClick()
                 }
             },
@@ -108,7 +92,6 @@ private fun PlayPauseControl(
                 checkedContainerColor = colors.tertiaryFixedDim,
                 checkedContentColor = colors.onTertiaryFixed,
             ),
-            interactionSource = interactionSource,
             content = content,
         )
     } else {

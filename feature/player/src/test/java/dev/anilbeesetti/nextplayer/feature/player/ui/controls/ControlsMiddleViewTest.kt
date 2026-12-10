@@ -271,7 +271,7 @@ class ControlsMiddleViewTest {
     }
 
     @Test
-    fun materialYouTransportBouncesAndKeepsItsCentersInPlace() {
+    fun materialYouTransportKeepsItsBoundsDuringAndAfterPress() {
         val player = composeRule.runOnIdle { TestPlayer() }
         try {
             showControls(
@@ -299,37 +299,16 @@ class ControlsMiddleViewTest {
             val restingBounds = buttons.map { it.fetchSemanticsNode().boundsInRoot }
             composeRule.mainClock.autoAdvance = false
 
-            for (active in buttons.indices) {
-                buttons[active].performTouchInput { click() }
+            for (button in buttons) {
+                button.performTouchInput { down(center) }
                 composeRule.mainClock.advanceTimeBy(160)
-                val animatedBounds = buttons.map { it.fetchSemanticsNode().boundsInRoot }
-                for (index in buttons.indices) {
-                    val resting = restingBounds[index]
-                    val animated = animatedBounds[index]
-                    assertEquals(
-                        resting.center.x,
-                        animated.center.x,
-                        1f,
-                    )
-                    assertEquals(
-                        resting.center.y,
-                        animated.center.y,
-                        1f,
-                    )
-                    assertEquals(
-                        animated.width,
-                        animated.height,
-                        1f,
-                    )
-                    assertTrue(
-                        if (index == active) {
-                            animated.width > resting.width
-                        } else {
-                            animated.width < resting.width
-                        },
-                    )
-                }
-                composeRule.mainClock.advanceTimeBy(800)
+                assertEquals(
+                    restingBounds,
+                    buttons.map { it.fetchSemanticsNode().boundsInRoot },
+                )
+
+                button.performTouchInput { up() }
+                composeRule.mainClock.advanceTimeBy(160)
                 assertEquals(
                     restingBounds,
                     buttons.map { it.fetchSemanticsNode().boundsInRoot },

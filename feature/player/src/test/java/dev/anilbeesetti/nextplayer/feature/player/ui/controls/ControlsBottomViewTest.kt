@@ -233,7 +233,7 @@ class ControlsBottomViewTest {
 
     @Test
     @Config(qualifiers = "w432dp-h800dp-port")
-    fun materialYouBottomTransportKeepsRoomForTheBounce() {
+    fun materialYouBottomTransportUsesASeparateRowBelowItsBreakpoint() {
         assertBottomTransport(
             compact = true,
             useMaterialYou = true,
