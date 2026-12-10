@@ -64,6 +64,7 @@ import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberSeekGestureState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVideoZoomAndContentScaleState
+import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 import kotlin.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -256,16 +257,19 @@ class ControlsBottomViewTest {
         isPipSupported: Boolean = true,
     ) {
         val player = composeRule.runOnIdle { TestPlayer() }
+        var openedOverlay: OverlayView? = null
         try {
             composeRule.setContent {
                 NextPlayerTheme {
                     CompositionLocalProvider(LocalUseMaterialYouControls provides useMaterialYou) {
                         val progress = rememberProgressStateWithTickInterval(player = player)
+                        var showRemainingTime by remember { mutableStateOf(false) }
                         PlayerControls(
                             player = player,
                             title = "Video",
                             playerPreferences = PlayerPreferences(
                                 controlsLayout = PlayerControlsLayout.BOTTOM,
+                                showRemainingTime = showRemainingTime,
                             ),
                             videoDecoderMode = null,
                             inlineActionCount = 0,
@@ -291,10 +295,10 @@ class ControlsBottomViewTest {
                             ),
                             isPipSupported = isPipSupported,
                             showPlayPause = true,
-                            onShowOverlay = {},
+                            onShowOverlay = { openedOverlay = it },
                             onBackClick = {},
                             onPlayInBackgroundClick = {},
-                            onToggleTimeDisplay = {},
+                            onToggleTimeDisplay = { showRemainingTime = !showRemainingTime },
                             onPictureInPictureClick = {},
                         )
                     }
@@ -308,11 +312,28 @@ class ControlsBottomViewTest {
             ).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
 
             assertTrue(transport.top >= seekbar.bottom)
+            val position = composeRule.onNodeWithText("00:00")
+            val positionBounds = position.fetchSemanticsNode().boundsInRoot
+            val durationBounds = composeRule.onNodeWithText("01:00")
+                .fetchSemanticsNode().boundsInRoot
+            assertTrue(
+                "Expected position $positionBounds before seekbar $seekbar",
+                positionBounds.right <= seekbar.left,
+            )
+            assertTrue(
+                "Expected duration $durationBounds after seekbar $seekbar",
+                durationBounds.left >= seekbar.right,
+            )
             assertEquals(
-                seekbar.center.x,
-                transport.center.x,
+                positionBounds.center.y,
+                durationBounds.center.y,
                 1f,
             )
+            val chapters = composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.chapters),
+            ).assertIsDisplayed()
+            assertTrue(chapters.fetchSemanticsNode().boundsInRoot.bottom < seekbar.top)
+            composeRule.onNodeWithText("Opening").assertDoesNotExist()
             val secondaryStart = if (isPipSupported) {
                 R.string.pip_settings
             } else {
@@ -368,6 +389,16 @@ class ControlsBottomViewTest {
             composeRule.onAllNodesWithContentDescription(
                 composeRule.activity.getString(R.string.pip_settings),
             ).assertCountEquals(if (isPipSupported) 1 else 0)
+
+            position.performTouchInput { click() }
+            composeRule.onNodeWithText("-01:00").assertIsDisplayed()
+            chapters.performTouchInput { click() }
+            composeRule.runOnIdle {
+                assertEquals(
+                    OverlayView.CHAPTERS,
+                    openedOverlay,
+                )
+            }
         } finally {
             composeRule.runOnIdle { player.release() }
         }

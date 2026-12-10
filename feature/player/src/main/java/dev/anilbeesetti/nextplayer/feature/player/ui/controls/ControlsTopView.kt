@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -194,6 +196,7 @@ internal fun PlayerShortcutRow(
     controlsAlignment: Alignment.Horizontal,
     onPlaybackSpeedClick: () -> Unit,
     onPlayInBackgroundClick: (() -> Unit)?,
+    onChaptersClick: (() -> Unit)? = null,
     leadingActions: @Composable () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -216,6 +219,17 @@ internal fun PlayerShortcutRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leadingActions()
+        if (onChaptersClick != null) {
+            PlayerButton(
+                onClick = onChaptersClick,
+                useBottomRowStyle = true,
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.List,
+                    contentDescription = stringResource(R.string.chapters),
+                )
+            }
+        }
         PlaybackSpeedButton(
             player = player,
             onClick = onPlaybackSpeedClick,

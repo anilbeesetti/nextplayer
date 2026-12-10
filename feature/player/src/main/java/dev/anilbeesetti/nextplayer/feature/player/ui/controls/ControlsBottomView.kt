@@ -38,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -46,12 +47,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
 import androidx.media3.common.Player
@@ -64,6 +68,7 @@ import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import dev.anilbeesetti.nextplayer.feature.player.buttons.LoopButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
@@ -119,7 +124,9 @@ internal fun ControlsBottomView(
             Row(
                 modifier = Modifier
                     .focusProperties {
-                        if (controlsVisible) onEnter = { timeButtonFocusRequester.requestFocus() }
+                        if (controlsVisible && bottomTransport == null) {
+                            onEnter = { timeButtonFocusRequester.requestFocus() }
+                        }
                     }
                     .focusGroup(),
                 verticalAlignment = Alignment.Bottom,
@@ -139,7 +146,7 @@ internal fun ControlsBottomView(
                         prompt?.invoke()
                     }
                     BottomControlVisibility(
-                        visible = controlsVisible,
+                        visible = controlsVisible && bottomTransport == null,
                         movePrompt = resumePrompt != null,
                     ) {
                         Row(
@@ -147,46 +154,13 @@ internal fun ControlsBottomView(
                             verticalAlignment = Alignment.Bottom,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            PlayerButton(
-                                modifier = Modifier.focusRequester(
-                                    focusRequester = timeButtonFocusRequester,
-                                ),
-                                onClick = onToggleTimeDisplay,
-                                containerColor = PlayerButtonBlackAlpha,
-                                keepPillShape = true,
-                                contentPadding = PaddingValues(
-                                    horizontal = 8.dp,
-                                    vertical = 1.dp,
-                                ),
-                            ) {
-                                val timeTextPositionMs by remember(progressState) {
-                                    derivedStateOf {
-                                        val wholeSeconds =
-                                            progressState.currentPositionMs /
-                                                MILLISECONDS_PER_SECOND
-                                        wholeSeconds * MILLISECONDS_PER_SECOND
-                                    }
-                                }
-                                Text(
-                                    text = buildString {
-                                        val positionText = when (showRemainingTime) {
-                                            true -> if (progressState.durationMs != C.TIME_UNSET) {
-                                                val remainingMs =
-                                                    timeTextPositionMs - progressState.durationMs
-                                                getStringForTime(remainingMs)
-                                            } else {
-                                                getStringForTime(C.TIME_UNSET)
-                                            }
-
-                                            false -> getStringForTime(timeTextPositionMs)
-                                        }
-                                        append(positionText)
-                                        append(" / ")
-                                        append(getStringForTime(progressState.durationMs))
-                                    },
-                                    style = MaterialTheme.typography.labelLarge,
-                                )
-                            }
+                            PlayerTimeButton(
+                                modifier = Modifier.focusRequester(timeButtonFocusRequester),
+                                progressState = progressState,
+                                showRemainingTime = showRemainingTime,
+                                onToggleTimeDisplay = onToggleTimeDisplay,
+                                includeDuration = true,
+                            )
 
                             if (chaptersState.chapters.isNotEmpty()) {
                                 PlayerButton(
@@ -262,19 +236,52 @@ internal fun ControlsBottomView(
                 movePrompt = resumePrompt != null,
             ) {
                 Column(
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(
+                        top = if (bottomTransport != null) 4.dp + promptGap else 4.dp,
+                    ),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    PlayerSeekbar(
-                        position = progressState.currentPositionMs.toFloat(),
-                        duration = progressState.durationMs.toFloat(),
-                        chapters = chaptersState.chapters,
-                        onSeek = { onSeek(it.toLong()) },
-                        onSeekFinished = { onSeekEnd() },
-                    )
+                    val seekbar: @Composable (Modifier) -> Unit = { seekbarModifier ->
+                        PlayerSeekbar(
+                            modifier = seekbarModifier,
+                            position = progressState.currentPositionMs.toFloat(),
+                            duration = progressState.durationMs.toFloat(),
+                            chapters = chaptersState.chapters,
+                            onSeek = { onSeek(it.toLong()) },
+                            onSeekFinished = { onSeekEnd() },
+                        )
+                    }
                     if (bottomTransport != null) {
+                        CompositionLocalProvider(
+                            LocalLayoutDirection provides LayoutDirection.Ltr,
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                PlayerTimeButton(
+                                    progressState = progressState,
+                                    showRemainingTime = showRemainingTime,
+                                    onToggleTimeDisplay = onToggleTimeDisplay,
+                                    includeDuration = false,
+                                )
+                                seekbar(Modifier.weight(1f))
+                                Text(
+                                    text = getStringForTime(progressState.durationMs),
+                                    color = if (LocalUseMaterialYouControls.current) {
+                                        MaterialTheme.colorScheme.onSurface
+                                    } else {
+                                        Color.White
+                                    },
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
                         bottomTransport()
                     } else {
+                        seekbar(Modifier)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -304,6 +311,51 @@ internal fun ControlsBottomView(
                 }
             }
         }
+    }
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+private fun PlayerTimeButton(
+    progressState: ProgressStateWithTickInterval,
+    showRemainingTime: Boolean,
+    onToggleTimeDisplay: () -> Unit,
+    includeDuration: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    PlayerButton(
+        modifier = modifier,
+        onClick = onToggleTimeDisplay,
+        containerColor = PlayerButtonBlackAlpha,
+        keepPillShape = true,
+        contentPadding = PaddingValues(
+            horizontal = 8.dp,
+            vertical = 1.dp,
+        ),
+    ) {
+        val timeTextPositionMs by remember(progressState) {
+            derivedStateOf {
+                val wholeSeconds = progressState.currentPositionMs / MILLISECONDS_PER_SECOND
+                wholeSeconds * MILLISECONDS_PER_SECOND
+            }
+        }
+        val durationMs = progressState.durationMs
+        val positionText = getStringForTime(
+            when {
+                !showRemainingTime -> timeTextPositionMs
+                durationMs == C.TIME_UNSET -> C.TIME_UNSET
+                else -> timeTextPositionMs - durationMs
+            },
+        )
+        Text(
+            text = if (includeDuration) {
+                "$positionText / ${getStringForTime(durationMs)}"
+            } else {
+                positionText
+            },
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+        )
     }
 }
 

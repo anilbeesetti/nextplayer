@@ -146,6 +146,11 @@ fun PlayerControls(
                             onPlayInBackgroundClick = onPlayInBackgroundClick.takeIf {
                                 isPipSupported
                             },
+                            onChaptersClick = if (chaptersState.chapters.isNotEmpty()) {
+                                { onShowOverlay(OverlayView.CHAPTERS) }
+                            } else {
+                                null
+                            },
                             leadingActions = {
                                 if (!placement.keepOuterActions) {
                                     utilityButton(PlayerUtilityAction.LOCK)
