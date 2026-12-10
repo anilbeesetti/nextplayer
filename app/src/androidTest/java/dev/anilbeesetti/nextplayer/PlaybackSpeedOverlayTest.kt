@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
 import androidx.media3.exoplayer.ExoPlayer
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
@@ -49,6 +50,30 @@ class PlaybackSpeedOverlayTest {
             }
 
             composeRule.onNodeWithText(label(R.string.playback_speed)).assertExists()
+            val decrease = action(R.string.decrease_playback_speed).getUnclippedBoundsInRoot()
+            val increase = action(R.string.increase_playback_speed).getUnclippedBoundsInRoot()
+            val row = composeRule.onNodeWithText(label(R.string.skip_silence))
+                .getUnclippedBoundsInRoot()
+            assertEquals(
+                row.left.value,
+                decrease.left.value,
+                0.01f,
+            )
+            assertEquals(
+                row.right.value,
+                increase.right.value,
+                0.01f,
+            )
+            assertEquals(
+                48.dp.value,
+                (decrease.right - decrease.left).value,
+                0.5f,
+            )
+            assertEquals(
+                48.dp.value,
+                (increase.right - increase.left).value,
+                0.5f,
+            )
             action(R.string.increase_playback_speed).performClick()
             assertSpeed(
                 player,

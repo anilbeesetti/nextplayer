@@ -155,7 +155,7 @@ fun BoxScope.PlaybackSpeedSelectorView(
                     },
                     enabled = speed > PlaybackSpeedRange.start,
                     shapes = IconButtonDefaults.shapes(),
-                    modifier = Modifier.tvFocusRing(),
+                    modifier = Modifier.size(48.dp).tvFocusRing(),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_remove),
@@ -198,7 +198,7 @@ fun BoxScope.PlaybackSpeedSelectorView(
                     },
                     enabled = speed < PlaybackSpeedRange.endInclusive,
                     shapes = IconButtonDefaults.shapes(),
-                    modifier = Modifier.tvFocusRing(),
+                    modifier = Modifier.size(48.dp).tvFocusRing(),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_add),
