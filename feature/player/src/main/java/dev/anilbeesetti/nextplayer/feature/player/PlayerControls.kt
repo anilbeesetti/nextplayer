@@ -84,6 +84,7 @@ fun PlayerControls(
                         dynamicRangeLabelRes = dynamicRangeLabelRes,
                         videoDecoderMode = videoDecoderMode,
                         inlineActionCount = inlineActionCount,
+                        controlsLayout = playerPreferences.controlsLayout,
                         onDecoderClick = { onShowOverlay(OverlayView.DECODER_SELECTOR) },
                         onAudioClick = { onShowOverlay(OverlayView.AUDIO_SELECTOR) },
                         onSubtitleClick = { onShowOverlay(OverlayView.SUBTITLE_SELECTOR) },
@@ -96,7 +97,9 @@ fun PlayerControls(
                             player = player,
                             controlsAlignment = controlButtonsAlignment,
                             onPlaybackSpeedClick = { onShowOverlay(OverlayView.PLAYBACK_SPEED) },
-                            onPlayInBackgroundClick = onPlayInBackgroundClick,
+                            onPlayInBackgroundClick = onPlayInBackgroundClick.takeIf {
+                                isPipSupported
+                            },
                         )
                     }
                 }
@@ -146,6 +149,7 @@ fun PlayerControls(
                     onShowOverlay(OverlayView.VIDEO_CONTENT_SCALE)
                 },
                 onPictureInPictureClick = onPictureInPictureClick,
+                onQueueClick = { onShowOverlay(OverlayView.PLAYLIST) },
             )
         }
         when {

@@ -96,6 +96,7 @@ fun ControlsBottomView(
     onVideoContentScaleLongClick: () -> Unit,
     onLockControlsClick: () -> Unit,
     onPictureInPictureClick: () -> Unit,
+    onQueueClick: () -> Unit,
     onPlaybackSpeedClick: () -> Unit,
     onPlayInBackgroundClick: () -> Unit,
     onSeek: (Long) -> Unit,
@@ -294,19 +295,32 @@ fun ControlsBottomView(
                         )
                     }
                     val pip: @Composable () -> Unit = {
-                        if (isPipSupported) {
-                            PlayerActionButton(
-                                icon = R.drawable.ic_pip,
-                                onClick = onPictureInPictureClick,
-                            )
-                        }
+                        PlayerActionButton(
+                            icon = R.drawable.ic_pip,
+                            label = R.string.pip_settings,
+                            onClick = onPictureInPictureClick,
+                        )
+                    }
+                    val backgroundPlay: @Composable () -> Unit = {
+                        PlayerActionButton(
+                            icon = R.drawable.ic_headset,
+                            label = R.string.background_play,
+                            onClick = onPlayInBackgroundClick,
+                        )
                     }
                     if (bottomTransport != null) {
                         BottomTransportRow(
                             transport = bottomTransport,
                             lock = lock,
+                            secondaryStartAction = if (isPipSupported) pip else backgroundPlay,
                             resize = resize,
-                            pip = pip,
+                            queue = {
+                                PlayerActionButton(
+                                    icon = PlayerTopAction.PLAYLIST.iconRes,
+                                    label = PlayerTopAction.PLAYLIST.labelRes,
+                                    onClick = onQueueClick,
+                                )
+                            },
                         )
                     } else {
                         Row(
@@ -321,12 +335,8 @@ fun ControlsBottomView(
                         ) {
                             lock()
                             resize()
-                            pip()
-                            PlayerActionButton(
-                                icon = R.drawable.ic_headset,
-                                label = R.string.background_play,
-                                onClick = onPlayInBackgroundClick,
-                            )
+                            if (isPipSupported) pip()
+                            backgroundPlay()
                             LoopButton(player = player)
                             ShuffleButton(player = player)
                             if (useCompactControls) {
@@ -349,8 +359,9 @@ fun ControlsBottomView(
 private fun BottomTransportRow(
     transport: @Composable (Modifier) -> Unit,
     lock: @Composable () -> Unit,
+    secondaryStartAction: @Composable () -> Unit,
     resize: @Composable () -> Unit,
-    pip: @Composable () -> Unit,
+    queue: @Composable () -> Unit,
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         // Keep the transport centered and leave room for both end buttons on wider screens.
@@ -361,7 +372,14 @@ private fun BottomTransportRow(
                 transport(Modifier)
             }
             Box(Modifier.fillMaxWidth().heightIn(min = if (useSeparateRows) 40.dp else 64.dp)) {
-                Box(Modifier.align(Alignment.CenterStart)) { lock() }
+                Row(
+                    modifier = Modifier.align(Alignment.CenterStart),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    lock()
+                    secondaryStartAction()
+                }
                 if (!useSeparateRows) {
                     transport(Modifier.align(Alignment.Center).padding(horizontal = 88.dp))
                 }
@@ -371,7 +389,7 @@ private fun BottomTransportRow(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     resize()
-                    pip()
+                    queue()
                 }
             }
         }
@@ -447,6 +465,7 @@ private fun ControlsBottomViewPreview() {
                 onVideoContentScaleLongClick = {},
                 onLockControlsClick = {},
                 onPictureInPictureClick = {},
+                onQueueClick = {},
                 onPlaybackSpeedClick = {},
                 onPlayInBackgroundClick = {},
                 onSeek = {},

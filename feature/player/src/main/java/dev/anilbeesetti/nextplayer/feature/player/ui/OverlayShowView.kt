@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.core.net.toUri
 import androidx.media3.common.Player
 import androidx.media3.extractor.metadata.Chapter
+import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.feature.player.extensions.noRippleClickable
@@ -30,6 +31,7 @@ internal fun BoxScope.OverlayShowView(
     currentChapterIndex: Int,
     renamedVideoTitles: Map<Uri, String>,
     inlineActionCount: Int,
+    controlsLayout: PlayerControlsLayout,
     onChapterSelected: (Chapter) -> Unit,
     onDismiss: () -> Unit,
     onShowOverlay: (OverlayView) -> Unit,
@@ -103,6 +105,7 @@ internal fun BoxScope.OverlayShowView(
     MoreOptionsView(
         show = overlayView == OverlayView.MORE_OPTIONS || overlayView == OverlayView.PLAYBACK_STATS,
         inlineActionCount = inlineActionCount,
+        controlsLayout = controlsLayout,
         player = player,
         showingInfo = overlayView == OverlayView.PLAYBACK_STATS,
         onOptionClick = onShowOverlay,

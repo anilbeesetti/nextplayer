@@ -273,6 +273,7 @@ internal fun MediaPlayerControls(
                 videoContentScale = videoZoomAndContentScaleState.videoContentScale,
                 renamedVideoTitles = state.renamedVideoTitles,
                 inlineActionCount = inlineActionCount,
+                controlsLayout = playerPreferences.controlsLayout,
                 onDismiss = ::dismissOverlay,
                 onShowOverlay = ::showOverlay,
                 onShare = (::shareCurrentVideo).takeIf { currentShareUri() != null },

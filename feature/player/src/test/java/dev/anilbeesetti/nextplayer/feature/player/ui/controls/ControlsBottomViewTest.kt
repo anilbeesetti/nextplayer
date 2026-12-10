@@ -240,12 +240,26 @@ class ControlsBottomViewTest {
         )
     }
 
-    private fun assertBottomTransport(compact: Boolean, useMaterialYou: Boolean = false) {
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-port")
+    fun bottomTransportUsesBackgroundPlayOnDevicesWithoutPictureInPicture() {
+        assertBottomTransport(
+            compact = true,
+            isPipSupported = false,
+        )
+    }
+
+    private fun assertBottomTransport(
+        compact: Boolean,
+        useMaterialYou: Boolean = false,
+        isPipSupported: Boolean = true,
+    ) {
         val player = composeRule.runOnIdle { TestPlayer() }
         try {
             showControls(
                 player = player,
                 useMaterialYou = useMaterialYou,
+                isPipSupported = isPipSupported,
                 bottomTransport = { modifier ->
                     ControlsMiddleView(
                         player = player,
@@ -263,6 +277,31 @@ class ControlsBottomViewTest {
             val lock = composeRule.onNodeWithContentDescription(
                 composeRule.activity.getString(R.string.controls_lock),
             ).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val leftAction = composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(
+                    if (isPipSupported) R.string.pip_settings else R.string.background_play,
+                ),
+            ).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val queue = composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.now_playing),
+            ).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(
+                    if (isPipSupported) R.string.background_play else R.string.pip_settings,
+                ),
+            ).assertDoesNotExist()
+            assertTrue(lock.right <= leftAction.left)
+            assertTrue(leftAction.right < queue.left)
+            assertEquals(
+                lock.center.y,
+                leftAction.center.y,
+                1f,
+            )
+            assertEquals(
+                lock.center.y,
+                queue.center.y,
+                1f,
+            )
             assertTrue(transport.top >= seekbar.bottom)
             assertEquals(
                 seekbar.center.x,
@@ -427,6 +466,7 @@ class ControlsBottomViewTest {
         resumePrompt: () -> (@Composable () -> Unit)? = { null },
         bottomTransport: (@Composable (Modifier) -> Unit)? = null,
         useMaterialYou: Boolean = false,
+        isPipSupported: Boolean = true,
     ) {
         composeRule.setContent {
             NextPlayerTheme {
@@ -447,7 +487,7 @@ class ControlsBottomViewTest {
                             ),
                             controlsAlignment = Alignment.Start,
                             videoContentScale = VideoContentScale.BEST_FIT,
-                            isPipSupported = true,
+                            isPipSupported = isPipSupported,
                             showRemainingTime = showRemainingTime,
                             onToggleTimeDisplay = { showRemainingTime = !showRemainingTime },
                             onChaptersClick = {},
@@ -455,6 +495,7 @@ class ControlsBottomViewTest {
                             onVideoContentScaleLongClick = {},
                             onLockControlsClick = {},
                             onPictureInPictureClick = {},
+                            onQueueClick = {},
                             onPlaybackSpeedClick = {},
                             onPlayInBackgroundClick = {},
                             onSeek = player::seekTo,

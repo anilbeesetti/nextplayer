@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
+import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
@@ -78,6 +79,7 @@ fun ControlsTopView(
     onPlaylistClick: () -> Unit = {},
     onMoreClick: () -> Unit = {},
     dynamicRangeLabelRes: Int? = null,
+    controlsLayout: PlayerControlsLayout = PlayerControlsLayout.CENTERED,
 ) {
     val firstControlFocusRequester = remember { FocusRequester() }
     val systemBarsPadding = topControlsInsets.asPaddingValues()
@@ -151,7 +153,8 @@ fun ControlsTopView(
                     maxLines = 1,
                 )
             }
-            for (action in PlayerTopAction.entries.take(inlineActionCount.coerceAtLeast(0))) {
+            val actions = PlayerTopAction.forLayout(controlsLayout)
+            for (action in actions.take(inlineActionCount.coerceAtLeast(0))) {
                 PlayerButton(
                     onClick = when (action) {
                         PlayerTopAction.PLAYLIST -> onPlaylistClick
@@ -190,7 +193,7 @@ internal fun PlayerShortcutRow(
     player: Player?,
     controlsAlignment: Alignment.Horizontal,
     onPlaybackSpeedClick: () -> Unit,
-    onPlayInBackgroundClick: () -> Unit,
+    onPlayInBackgroundClick: (() -> Unit)?,
 ) {
     val context = LocalContext.current
     val isTv = remember(context) { context.isTelevision }
@@ -217,11 +220,13 @@ internal fun PlayerShortcutRow(
             useBottomRowStyle = true,
         )
         if (!isTv) RotateButton(useBottomRowStyle = true)
-        PlayerActionButton(
-            icon = R.drawable.ic_headset,
-            label = R.string.background_play,
-            onClick = onPlayInBackgroundClick,
-        )
+        if (onPlayInBackgroundClick != null) {
+            PlayerActionButton(
+                icon = R.drawable.ic_headset,
+                label = R.string.background_play,
+                onClick = onPlayInBackgroundClick,
+            )
+        }
         LoopButton(player = player)
         ShuffleButton(player = player)
     }
@@ -247,6 +252,19 @@ internal enum class PlayerTopAction(
         R.drawable.ic_subtitle_track,
         OverlayView.SUBTITLE_SELECTOR,
     ),
+    ;
+
+    companion object {
+        private val trackActions = listOf(
+            AUDIO,
+            SUBTITLE,
+        )
+
+        fun forLayout(layout: PlayerControlsLayout): List<PlayerTopAction> = when (layout) {
+            PlayerControlsLayout.CENTERED -> entries
+            PlayerControlsLayout.BOTTOM -> trackActions
+        }
+    }
 }
 
 private val topControlsInsets: WindowInsets
