@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Constraints
@@ -34,8 +35,10 @@ fun rememberVideoZoomAndContentScaleState(
     enableZoomGesture: Boolean,
     enablePanGesture: Boolean,
     onEvent: (VideoZoomEvent) -> Unit = {},
+    getZoomOverride: (String) -> Float? = { null },
 ): VideoZoomAndContentScaleState {
     val coroutineScope = rememberCoroutineScope()
+    val currentZoomOverride by rememberUpdatedState(getZoomOverride)
     val videoZoomAndContentScaleState = remember(
         player,
         initialContentScale,
@@ -49,6 +52,7 @@ fun rememberVideoZoomAndContentScaleState(
             enablePanGesture = enablePanGesture,
             onEvent = onEvent,
             coroutineScope = coroutineScope,
+            getZoomOverride = { mediaId -> currentZoomOverride(mediaId) },
         )
     }
     LaunchedEffect(videoZoomAndContentScaleState) { videoZoomAndContentScaleState.observe() }
@@ -63,6 +67,7 @@ class VideoZoomAndContentScaleState(
     private val enablePanGesture: Boolean = true,
     private val onEvent: (VideoZoomEvent) -> Unit,
     private val coroutineScope: CoroutineScope,
+    private val getZoomOverride: (String) -> Float? = { null },
 ) {
     companion object Companion {
         private const val MIN_ZOOM = 0.25f
@@ -73,7 +78,7 @@ class VideoZoomAndContentScaleState(
     var videoContentScale: VideoContentScale by mutableStateOf(value = initialContentScale)
         private set
 
-    var zoom: Float by mutableFloatStateOf(value = 1f)
+    var zoom: Float by mutableFloatStateOf(value = currentMediaZoom())
         private set
 
     var offset: Offset by mutableStateOf(Offset.Zero)
@@ -146,25 +151,32 @@ class VideoZoomAndContentScaleState(
     }
 
     suspend fun observe() {
-        zoom = player.currentMediaItem?.mediaMetadata?.videoZoom ?: 1f
+        zoom = currentMediaZoom()
         player.listen { events ->
-            if (events.contains(Player.EVENT_MEDIA_METADATA_CHANGED)) {
-                zoom = player.currentMediaItem?.mediaMetadata?.videoZoom ?: 1f
+            if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) ||
+                (events.contains(Player.EVENT_MEDIA_METADATA_CHANGED) && !isZooming)
+            ) {
+                zoom = currentMediaZoom()
             }
         }
     }
 
+    private fun currentMediaZoom(): Float {
+        val item = player.currentMediaItem ?: return 1f
+        return getZoomOverride(item.mediaId) ?: item.mediaMetadata.videoZoom ?: 1f
+    }
+
     private fun updateVideoScaleMetadataAndSendEvent(zoom: Float = this.zoom) {
         val currentMediaItem = player.currentMediaItem ?: return
-        player.replaceMediaItem(
-            player.currentMediaItemIndex,
-            currentMediaItem.copy(videoZoom = zoom),
-        )
         onEvent(
             VideoZoomEvent.ZoomChanged(
                 mediaItem = currentMediaItem,
                 zoom = zoom,
             ),
+        )
+        player.replaceMediaItem(
+            player.currentMediaItemIndex,
+            currentMediaItem.copy(videoZoom = zoom),
         )
     }
 }

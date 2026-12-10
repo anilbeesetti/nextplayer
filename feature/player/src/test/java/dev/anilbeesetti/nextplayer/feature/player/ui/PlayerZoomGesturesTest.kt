@@ -14,11 +14,15 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
+import androidx.compose.ui.unit.Constraints
 import androidx.media3.common.ForwardingPlayer
+import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import dev.anilbeesetti.nextplayer.core.model.DoubleTapGesture
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
+import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
+import dev.anilbeesetti.nextplayer.feature.player.extensions.videoZoom
 import dev.anilbeesetti.nextplayer.feature.player.state.BrightnessState
 import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.PictureInPictureState
@@ -31,7 +35,9 @@ import dev.anilbeesetti.nextplayer.feature.player.state.VolumeAndBrightnessGestu
 import dev.anilbeesetti.nextplayer.feature.player.state.VolumeState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVideoZoomAndContentScaleState
 import kotlin.time.Duration.Companion.seconds
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -137,6 +143,92 @@ class PlayerZoomGesturesTest {
                     zoomState.zoom > 1f,
                 )
                 assertFalse(controlsState.controlsVisible)
+            }
+        } finally {
+            composeRule.runOnIdle { exoPlayer.release() }
+        }
+    }
+
+    @Test
+    fun reconnectRestoresLatestZoomForTheCurrentVideo() {
+        val exoPlayer = composeRule.runOnIdle { ExoPlayer.Builder(composeRule.activity).build() }
+        val first = MediaItem.Builder().setMediaId("first").setUri("file:///first.mp4").build()
+        val second = MediaItem.Builder().setMediaId("second").setUri("file:///second.mp4").build()
+        val zoomOverrides = mutableMapOf<String, Float>()
+        val player = object : ForwardingPlayer(exoPlayer) {
+            override fun getDuration(): Long = 60_000
+
+            // Simulate a controller whose timeline still holds the original metadata.
+            override fun replaceMediaItem(index: Int, mediaItem: MediaItem) {
+                assertEquals(
+                    mediaItem.mediaMetadata.videoZoom,
+                    zoomOverrides[mediaItem.mediaId],
+                )
+            }
+        }
+        var connected by mutableStateOf(true)
+        lateinit var zoomState: VideoZoomAndContentScaleState
+        try {
+            composeRule.runOnIdle {
+                exoPlayer.setMediaItems(
+                    listOf(
+                        first,
+                        second.copy(videoZoom = 1.25f),
+                    ),
+                )
+            }
+            composeRule.setContent {
+                if (connected) {
+                    val zoom = rememberVideoZoomAndContentScaleState(
+                        player = player,
+                        initialContentScale = VideoContentScale.BEST_FIT,
+                        enableZoomGesture = true,
+                        enablePanGesture = true,
+                        getZoomOverride = zoomOverrides::get,
+                        onEvent = { event ->
+                            if (event is VideoZoomEvent.ZoomChanged) {
+                                zoomOverrides[event.mediaItem.mediaId] = event.zoom
+                            }
+                        },
+                    )
+                    SideEffect { zoomState = zoom }
+                }
+            }
+            val previousState = composeRule.runOnIdle {
+                zoomState.onZoomPanGesture(
+                    constraints = Constraints(),
+                    panChange = Offset.Zero,
+                    zoomChange = 2f,
+                )
+                zoomState.onZoomPanGestureEnd()
+                zoomState.onZoomPanGesture(
+                    constraints = Constraints(),
+                    panChange = Offset.Zero,
+                    zoomChange = 1.5f,
+                )
+                zoomState.onZoomPanGestureEnd()
+                connected = false
+                zoomState
+            }
+            composeRule.runOnIdle { connected = true }
+            composeRule.runOnIdle {
+                assertNotSame(
+                    previousState,
+                    zoomState,
+                )
+                assertEquals(
+                    3f,
+                    zoomState.zoom,
+                    0f,
+                )
+                exoPlayer.seekToNextMediaItem()
+            }
+            composeRule.runOnIdle {
+                assertEquals(
+                    1.25f,
+                    zoomState.zoom,
+                    0f,
+                )
             }
         } finally {
             composeRule.runOnIdle { exoPlayer.release() }

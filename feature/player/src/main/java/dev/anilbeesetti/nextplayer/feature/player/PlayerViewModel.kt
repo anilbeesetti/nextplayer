@@ -52,6 +52,9 @@ class PlayerViewModel(
     )
     override val state: StateFlow<PlayerUiState> = stateInternal.asStateFlow()
 
+    // The controller can reconnect with timeline metadata older than the user's last edit.
+    private val videoZoomOverrides = mutableMapOf<String, Float>()
+
     init {
         viewModelScope.launch {
             preferencesRepository.playerPreferences.collect { prefs ->
@@ -117,6 +120,8 @@ class PlayerViewModel(
 
     suspend fun getPlaylistFromUri(uri: Uri): List<Video> = getSortedPlaylistUseCase.invoke(uri)
 
+    internal fun videoZoomOverride(mediaId: String): Float? = videoZoomOverrides[mediaId]
+
     internal fun onVideoRenamed(uri: Uri, title: String) {
         stateInternal.update {
             it.copy(renamedVideoTitles = it.renamedVideoTitles + (uri to title))
@@ -124,6 +129,7 @@ class PlayerViewModel(
     }
 
     private fun updateVideoZoom(uri: String, zoom: Float) {
+        videoZoomOverrides[uri] = zoom
         viewModelScope.launch {
             mediaRepository.updateMediumZoom(
                 uri = uri,
