@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -44,7 +43,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -58,8 +60,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.CancelButton
 import dev.anilbeesetti.nextplayer.core.ui.components.DoneButton
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
-import dev.anilbeesetti.nextplayer.core.ui.components.NextSwitch
-import dev.anilbeesetti.nextplayer.core.ui.components.rememberSwitchHapticFeedback
+import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSwitch
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlaybackParametersState
@@ -96,12 +97,11 @@ fun BoxScope.PlaybackSpeedSelectorView(
     modifier: Modifier = Modifier,
     show: Boolean,
     player: Player,
-    onDismiss: () -> Unit,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
-    val switchHapticFeedback = rememberSwitchHapticFeedback()
     val playbackParametersState = rememberPlaybackParametersState(player = player)
     val speed = playbackParametersState.speed
+    val skipSilence = playbackParametersState.skipSilenceEnabled
     var editingSpeed by rememberSaveable(show) { mutableStateOf(false) }
     val title = stringResource(R.string.playback_speed)
     val editLabel = stringResource(R.string.edit_playback_speed)
@@ -251,35 +251,18 @@ fun BoxScope.PlaybackSpeedSelectorView(
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .tvFocusRing(shape = MaterialTheme.shapes.small)
-                    .toggleable(
-                        value = playbackParametersState.skipSilenceEnabled,
-                        role = Role.Switch,
-                        onValueChange = {
-                            switchHapticFeedback()
-                            playbackParametersState.setIsSkipSilenceEnabled(enabled = it)
-                        },
-                    )
-                    .padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.skip_silence),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.weight(1f),
-                )
-                NextSwitch(
-                    checked = playbackParametersState.skipSilenceEnabled,
-                    onCheckedChange = null,
-                )
-            }
-            DoneButton(
-                onClick = onDismiss,
-                modifier = Modifier.fillMaxWidth(),
+            PreferenceSwitch(
+                title = stringResource(R.string.skip_silence),
+                modifier = Modifier.fillMaxWidth().semantics {
+                    role = Role.Switch
+                    toggleableState = ToggleableState(skipSilence)
+                },
+                isChecked = skipSilence,
+                isFirstItem = true,
+                isLastItem = true,
+                onClick = {
+                    playbackParametersState.setIsSkipSilenceEnabled(enabled = !skipSilence)
+                },
             )
         }
     }

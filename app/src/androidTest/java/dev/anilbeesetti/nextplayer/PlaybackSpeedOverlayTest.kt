@@ -3,12 +3,13 @@ package dev.anilbeesetti.nextplayer
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
@@ -35,21 +36,19 @@ class PlaybackSpeedOverlayTest {
     @Test
     fun speedOverlayStepsAppliesPresetsAndAcceptsAnExactSpeed() {
         val player = composeRule.runOnIdle { ExoPlayer.Builder(composeRule.activity).build() }
-        val show = mutableStateOf(true)
         try {
             composeRule.setContent {
                 NextPlayerTheme {
                     Box(Modifier.fillMaxSize()) {
                         PlaybackSpeedSelectorView(
-                            show = show.value,
+                            show = true,
                             player = player,
-                            onDismiss = { show.value = false },
                         )
                     }
                 }
             }
 
-            val title = composeRule.onNodeWithText(label(R.string.playback_speed)).assertExists()
+            composeRule.onNodeWithText(label(R.string.playback_speed)).assertExists()
             action(R.string.increase_playback_speed).performClick()
             assertSpeed(
                 player,
@@ -111,8 +110,12 @@ class PlaybackSpeedOverlayTest {
                 1.37f,
             )
 
-            composeRule.onNodeWithText(label(R.string.done)).performScrollTo().performClick()
-            title.assertDoesNotExist()
+            composeRule.onNodeWithText(label(R.string.done)).assertDoesNotExist()
+            val skipSilence = composeRule.onNodeWithText(
+                label(R.string.skip_silence),
+            ).performScrollTo()
+            skipSilence.assertIsOff().performClick().assertIsOn()
+            skipSilence.performClick().assertIsOff()
             assertSpeed(
                 player,
                 1.37f,
