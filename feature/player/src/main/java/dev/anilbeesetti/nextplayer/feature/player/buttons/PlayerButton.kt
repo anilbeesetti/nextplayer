@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ripple.RippleAlpha
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalRippleConfiguration
@@ -53,6 +54,7 @@ fun PlayerButton(
     contentPadding: PaddingValues = PaddingValues(8.dp),
     active: Boolean = false,
     keepPillShape: Boolean = false,
+    materialYouColors: IconButtonColors? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val useMaterialYou = LocalUseMaterialYouControls.current
@@ -93,7 +95,7 @@ fun PlayerButton(
                 contentColor = scheme.onPrimary,
             )
         } else {
-            IconButtonDefaults.filledTonalIconButtonColors()
+            materialYouColors ?: IconButtonDefaults.filledTonalIconButtonColors()
         }
     } else {
         IconButtonDefaults.iconButtonColors(

@@ -1,7 +1,9 @@
 package dev.anilbeesetti.nextplayer.feature.player.buttons
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
@@ -34,6 +36,51 @@ import org.robolectric.annotation.GraphicsMode
 class PlayerButtonTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun materialYouPaletteSeparatesNavigationAndUtilityButtons() {
+        var materialYou by mutableStateOf(true)
+        composeRule.setContent {
+            MaterialTheme(
+                colorScheme = darkColorScheme(
+                    surfaceContainerHighest = Color.Magenta,
+                    secondaryContainer = Color.Green,
+                ),
+            ) {
+                CompositionLocalProvider(LocalUseMaterialYouControls provides materialYou) {
+                    Row {
+                        PlayerButton(
+                            modifier = Modifier.size(48.dp).testTag("navigation"),
+                            containerColor = Color.DarkGray,
+                            materialYouColors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                            ),
+                            onClick = {},
+                        ) {}
+                        PlayerButton(
+                            modifier = Modifier.size(48.dp).testTag("utility"),
+                            onClick = {},
+                        ) {}
+                    }
+                }
+            }
+        }
+
+        assertEquals(
+            Color.Magenta,
+            buttonFill("navigation"),
+        )
+        assertEquals(
+            Color.Green,
+            buttonFill("utility"),
+        )
+        composeRule.runOnIdle { materialYou = false }
+        assertEquals(
+            Color.DarkGray,
+            buttonFill("navigation"),
+        )
+    }
 
     @Test
     fun pillKeepsItsCornersWhilePressed() {
@@ -128,5 +175,10 @@ class PlayerButtonTest {
         val x = (pixels.width * 0.14f).toInt()
         val y = (pixels.height * 0.12f).toInt()
         return pixels[x, y]
+    }
+
+    private fun buttonFill(tag: String): Color {
+        val pixels = composeRule.onNodeWithTag(tag).captureToImage().toPixelMap()
+        return pixels[pixels.width / 2, pixels.height / 2]
     }
 }
