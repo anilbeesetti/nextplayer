@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -48,6 +49,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerErrorDialogs
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerGestures
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerVerticalGestureIndicators
 import dev.anilbeesetti.nextplayer.feature.player.ui.SubtitleConfiguration
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBufferingIndicator
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
 import dev.anilbeesetti.nextplayer.feature.player.utils.PlayerApi
 import kotlin.time.Duration.Companion.seconds
@@ -58,7 +60,12 @@ internal val LocalAvoidOverlayDisplayCutout = compositionLocalOf { false }
 
 @OptIn(UnstableApi::class)
 @Composable
-fun MediaPlayerScreen(viewModel: PlayerViewModel, player: Player?, api: PlayerApi? = null) {
+fun MediaPlayerScreen(
+    viewModel: PlayerViewModel,
+    player: Player?,
+    api: PlayerApi? = null,
+    isPlaybackRequestPending: Boolean = false,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     MediaPlayerContent(
@@ -66,6 +73,7 @@ fun MediaPlayerScreen(viewModel: PlayerViewModel, player: Player?, api: PlayerAp
         state = state,
         onAction = viewModel::onAction,
         api = api,
+        isPlaybackRequestPending = isPlaybackRequestPending,
     )
 }
 
@@ -76,6 +84,7 @@ internal fun MediaPlayerContent(
     state: PlayerUiState,
     onAction: (PlayerAction) -> Unit,
     api: PlayerApi? = null,
+    isPlaybackRequestPending: Boolean = false,
 ) {
     val playerPreferences = state.playerPreferences
     val isPreview = LocalInspectionMode.current
@@ -92,7 +101,12 @@ internal fun MediaPlayerContent(
     var overlayView by rememberSaveable { mutableStateOf<OverlayView?>(null) }
     var chaptersMediaId by rememberSaveable { mutableStateOf<String?>(null) }
     if (player == null) {
-        Box(Modifier.fillMaxSize().background(Color.Black))
+        Box(
+            modifier = Modifier.fillMaxSize().background(Color.Black),
+            contentAlignment = Alignment.Center,
+        ) {
+            PlayerBufferingIndicator(visible = isPlaybackRequestPending)
+        }
         return
     }
     val context = LocalContext.current
@@ -247,6 +261,7 @@ internal fun MediaPlayerContent(
         }
         MediaPlayerControls(
             player = player,
+            isPlaybackRequestPending = isPlaybackRequestPending,
             mediaTitle = metadataState.title.orEmpty(),
             overlayView = overlayView,
             onOverlayViewChange = { overlay ->

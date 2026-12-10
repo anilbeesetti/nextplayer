@@ -19,6 +19,18 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class MediaPresentationStateTest {
     @Test
+    fun readsBufferingBeforeObservationStarts() {
+        val player = Mockito.mock(Player::class.java)
+        Mockito.`when`(player.playbackState).thenReturn(Player.STATE_BUFFERING)
+
+        assertTrue(MediaPresentationState(player).showBufferingIndicator)
+
+        Mockito.`when`(player.playbackState).thenReturn(Player.STATE_READY)
+
+        assertFalse(MediaPresentationState(player).showBufferingIndicator)
+    }
+
+    @Test
     fun hidesSeekBufferingAndShowsBufferingAfterPlaybackResumes() = runTest {
         val player = Mockito.mock(Player::class.java)
         val listenerCaptor = ArgumentCaptor.forClass(Player.Listener::class.java)

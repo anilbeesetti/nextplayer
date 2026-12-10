@@ -21,7 +21,9 @@ fun rememberMediaPresentationState(player: Player?): MediaPresentationState {
 
 @Stable
 class MediaPresentationState(private val player: Player?) {
-    var showBufferingIndicator: Boolean by mutableStateOf(value = false)
+    var showBufferingIndicator: Boolean by mutableStateOf(
+        player?.playbackState == Player.STATE_BUFFERING,
+    )
         private set
 
     suspend fun observe() {

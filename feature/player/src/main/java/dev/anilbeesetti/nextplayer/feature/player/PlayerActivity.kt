@@ -115,6 +115,7 @@ class PlayerActivity : ComponentActivity() {
 
     private var mediaController by mutableStateOf<MediaController?>(null)
     private var playerApi by mutableStateOf(PlayerApi(Intent()))
+    private var isPlaybackRequestPending by mutableStateOf(false)
     private var playbackRequestJob: Job? = null
     private var renameJob: Job? = null
     private var videoToRename by mutableStateOf<VideoRename?>(null)
@@ -200,6 +201,7 @@ class PlayerActivity : ComponentActivity() {
             "isIntentNew",
             true,
         ) ?: true
+        isPlaybackRequestPending = isIntentNew && intent.data != null
         hasPlaybackStarted = savedInstanceState?.getBoolean("hasPlaybackStarted") ?: false
         playbackFailed = savedInstanceState?.getBoolean("playbackFailed") ?: false
         lastDuration = savedInstanceState?.getLong(
@@ -252,6 +254,7 @@ class PlayerActivity : ComponentActivity() {
                         viewModel = viewModel,
                         player = player,
                         api = playerApi,
+                        isPlaybackRequestPending = isPlaybackRequestPending,
                     )
                     videoToRename?.let { video ->
                         RenameDialog(
@@ -492,8 +495,6 @@ class PlayerActivity : ComponentActivity() {
         val hasExplicitPlaylist =
             playerApi.isApiAccess || intent.hasExtra(PlayerApi.API_PLAYLIST) ||
                 intent.hasExtra(PlaylistPlaybackContract.EXTRA_PLAYLIST_ID)
-        isIntentNew = false
-
         if (shouldResumeExistingPlayback(
                 returningFromBackground = returningFromBackground,
                 isRequestedUriCurrent = currentUri.toString() == uri.toString(),
@@ -503,6 +504,8 @@ class PlayerActivity : ComponentActivity() {
         ) {
             controller.prepare()
             controller.playWhenReady = viewModel.state.value.playWhenReady
+            isIntentNew = false
+            isPlaybackRequestPending = false
             return
         }
 
@@ -623,8 +626,11 @@ class PlayerActivity : ComponentActivity() {
             request.applyPlaybackSpeed(controller)
             controller.playWhenReady = viewModel.state.value.playWhenReady
             controller.prepare()
+            isIntentNew = false
+            isPlaybackRequestPending = false
             return
         }
+        isIntentNew = false
         // This explicit background launch must survive activity release even when sticky=false.
         playInBackground = true
         try {
@@ -737,6 +743,7 @@ class PlayerActivity : ComponentActivity() {
             playInBackground = false
             backgroundLaunchAccepted = false
             isIntentNew = true
+            isPlaybackRequestPending = true
             if (activityCreated && previousBackgroundMode != playerApi.launchInBackground) {
                 recreate()
             } else {
