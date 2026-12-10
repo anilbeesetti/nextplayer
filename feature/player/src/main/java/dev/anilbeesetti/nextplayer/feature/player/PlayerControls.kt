@@ -45,6 +45,7 @@ fun PlayerControls(
     progressState: ProgressStateWithTickInterval,
     chaptersState: ChaptersState,
     isPipSupported: Boolean,
+    showPlayPause: Boolean,
     onShowOverlay: (OverlayView) -> Unit,
     onBackClick: () -> Unit,
     onPlayInBackgroundClick: () -> Unit,
@@ -131,6 +132,7 @@ fun PlayerControls(
             controlsVisibilityState.controlsVisible -> ControlsMiddleView(
                 player = player,
                 modifier = middleControlsModifier,
+                showPlayPause = showPlayPause,
             )
         }
     }

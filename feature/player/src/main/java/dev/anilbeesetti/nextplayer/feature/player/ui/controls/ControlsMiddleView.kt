@@ -25,12 +25,20 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlay
 
 @OptIn(UnstableApi::class)
 @Composable
-fun ControlsMiddleView(modifier: Modifier = Modifier, player: Player?) {
+fun ControlsMiddleView(
+    modifier: Modifier = Modifier,
+    player: Player?,
+    showPlayPause: Boolean = true,
+) {
     val playPauseFocusRequester = remember { FocusRequester() }
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .focusProperties { onEnter = { playPauseFocusRequester.requestFocus() } }
+            .focusProperties {
+                onEnter = {
+                    if (showPlayPause) playPauseFocusRequester.requestFocus()
+                }
+            }
             .focusGroup(),
         horizontalArrangement = Arrangement.spacedBy(
             40.dp,
@@ -42,6 +50,7 @@ fun ControlsMiddleView(modifier: Modifier = Modifier, player: Player?) {
         PlayPauseButton(
             player = player,
             modifier = Modifier.focusRequester(focusRequester = playPauseFocusRequester),
+            visible = showPlayPause,
         )
         NextButton(player = player)
     }

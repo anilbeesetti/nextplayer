@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -36,6 +37,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
+import dev.anilbeesetti.nextplayer.feature.player.state.rememberMediaPresentationState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -79,6 +81,47 @@ class ControlsMiddleViewTest {
 
             otherControl.performKeyInput { pressKey(Key.DirectionUp) }
             playPause.assertIsFocused()
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
+    fun bufferingHidesPlayPauseAndKeepsSkipButtonsInPlace() {
+        val player = composeRule.runOnIdle { TestPlayer() }
+        val groupFocusRequester = FocusRequester()
+        try {
+            showControls(
+                player = player,
+                groupFocusRequester = groupFocusRequester,
+                useMaterialYou = true,
+                showPlayPause = {
+                    !rememberMediaPresentationState(player).showBufferingIndicator
+                },
+            )
+            val playPause = composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.play_pause),
+            )
+            val next = composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.player_controls_next),
+            )
+            val nextBounds = next.getUnclippedBoundsInRoot()
+            playPause.assertExists()
+
+            composeRule.runOnIdle { player.setBuffering(true) }
+            playPause.assertDoesNotExist()
+            assertEquals(
+                nextBounds,
+                next.getUnclippedBoundsInRoot(),
+            )
+            next.requestFocus().assertIsFocused()
+
+            composeRule.runOnIdle { player.setBuffering(false) }
+            playPause.assertExists()
+            assertEquals(
+                nextBounds,
+                next.getUnclippedBoundsInRoot(),
+            )
         } finally {
             composeRule.runOnIdle { player.release() }
         }
@@ -278,6 +321,7 @@ class ControlsMiddleViewTest {
         player: Player,
         groupFocusRequester: FocusRequester,
         useMaterialYou: Boolean = false,
+        showPlayPause: @Composable () -> Boolean = { true },
     ) {
         composeRule.setContent {
             NextPlayerTheme {
@@ -288,6 +332,7 @@ class ControlsMiddleViewTest {
                                 focusRequester = groupFocusRequester,
                             ),
                             player = player,
+                            showPlayPause = showPlayPause(),
                         )
                     }
                     Button(
@@ -321,6 +366,13 @@ class ControlsMiddleViewTest {
             .build()
 
         override fun getState(): State = state
+
+        fun setBuffering(buffering: Boolean) {
+            state = state.buildUpon()
+                .setPlaybackState(if (buffering) Player.STATE_BUFFERING else Player.STATE_READY)
+                .build()
+            invalidateState()
+        }
 
         override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
             state = state.buildUpon().setPlayWhenReady(

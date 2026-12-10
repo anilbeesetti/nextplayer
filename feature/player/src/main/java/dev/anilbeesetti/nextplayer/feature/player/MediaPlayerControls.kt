@@ -174,7 +174,8 @@ internal fun MediaPlayerControls(
                 },
         ) {
             val inlineActionCount = inlineTopActionCount(maxWidth)
-            if (mediaPresentationState.showBufferingIndicator) {
+            val showBufferingIndicator = mediaPresentationState.showBufferingIndicator
+            if (showBufferingIndicator) {
                 CircularProgressIndicator(
                     Modifier
                         .align(Alignment.Center)
@@ -214,6 +215,7 @@ internal fun MediaPlayerControls(
                     progressState = progressState,
                     chaptersState = chaptersState,
                     isPipSupported = isPipSupported,
+                    showPlayPause = !showBufferingIndicator,
                     onShowOverlay = ::showOverlay,
                     onBackClick = { onAction(PlayerAction.NavigateUp) },
                     onPlayInBackgroundClick = { onAction(PlayerAction.PlayInBackground) },

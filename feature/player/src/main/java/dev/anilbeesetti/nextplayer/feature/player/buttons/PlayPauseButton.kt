@@ -10,6 +10,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.FilledIconToggleButton
@@ -38,7 +39,19 @@ import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 
 @OptIn(UnstableApi::class)
 @Composable
-fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?) {
+fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?, visible: Boolean = true) {
+    val useMaterialYou = LocalUseMaterialYouControls.current
+    val buttonSize = 64.dp
+    val restingWidth = if (useMaterialYou) 88.dp else buttonSize
+    val buttonModifier = modifier.size(
+        width = restingWidth,
+        height = buttonSize,
+    )
+    if (!visible) {
+        Spacer(buttonModifier)
+        return
+    }
+
     val state = rememberPlayPauseButtonState(player = player)
     val icon = when (state.showPlay) {
         true -> painterResource(coreUiR.drawable.ic_play)
@@ -52,9 +65,7 @@ fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?) {
             modifier = Modifier.size(48.dp),
         )
     }
-    val buttonSize = 64.dp
-    if (LocalUseMaterialYouControls.current) {
-        val restingWidth = 88.dp
+    if (useMaterialYou) {
         val interactionSource = remember { MutableInteractionSource() }
         val colors = MaterialTheme.colorScheme
         val cornerRadius by animateDpAsState(
@@ -88,10 +99,7 @@ fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?) {
             )
         }
         Box(
-            modifier = modifier.size(
-                width = restingWidth,
-                height = buttonSize,
-            ),
+            modifier = buttonModifier,
             contentAlignment = Alignment.Center,
         ) {
             FilledIconToggleButton(
@@ -119,7 +127,7 @@ fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?) {
         }
     } else {
         PlayerButton(
-            modifier = modifier.size(buttonSize),
+            modifier = buttonModifier,
             enabled = state.isEnabled,
             onClick = state::onClick,
         ) { content() }
