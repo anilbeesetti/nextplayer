@@ -194,6 +194,7 @@ internal fun PlayerShortcutRow(
     controlsAlignment: Alignment.Horizontal,
     onPlaybackSpeedClick: () -> Unit,
     onPlayInBackgroundClick: (() -> Unit)?,
+    leadingActions: @Composable () -> Unit = {},
 ) {
     val context = LocalContext.current
     val isTv = remember(context) { context.isTelevision }
@@ -214,6 +215,7 @@ internal fun PlayerShortcutRow(
         ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        leadingActions()
         PlaybackSpeedButton(
             player = player,
             onClick = onPlaybackSpeedClick,

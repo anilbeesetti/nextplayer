@@ -51,6 +51,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
 import androidx.media3.common.Player
@@ -63,7 +64,6 @@ import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
-import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import dev.anilbeesetti.nextplayer.feature.player.buttons.LoopButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
@@ -81,33 +81,25 @@ private const val MILLISECONDS_PER_SECOND = 1_000L
 @OptIn(UnstableApi::class)
 @kotlin.OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ControlsBottomView(
+internal fun ControlsBottomView(
     modifier: Modifier = Modifier,
     player: Player?,
     progressState: ProgressStateWithTickInterval,
     chaptersState: ChaptersState,
     controlsAlignment: Alignment.Horizontal,
-    videoContentScale: VideoContentScale,
+    utilityButton: @Composable (PlayerUtilityAction) -> Unit,
     isPipSupported: Boolean,
     showRemainingTime: Boolean,
     onToggleTimeDisplay: () -> Unit,
     onChaptersClick: () -> Unit,
-    onVideoContentScaleClick: () -> Unit,
-    onVideoContentScaleLongClick: () -> Unit,
-    onLockControlsClick: () -> Unit,
-    onPictureInPictureClick: () -> Unit,
-    onQueueClick: () -> Unit,
     onPlaybackSpeedClick: () -> Unit,
-    onPlayInBackgroundClick: () -> Unit,
     onSeek: (Long) -> Unit,
     onSeekEnd: () -> Unit,
     resumePrompt: @Composable (() -> Unit)? = null,
     controlsVisible: Boolean = true,
-    bottomTransport: (@Composable (Modifier) -> Unit)? = null,
+    bottomTransport: (@Composable () -> Unit)? = null,
 ) {
-    val systemBarsPadding = WindowInsets.systemBarsIgnoringVisibility.union(
-        WindowInsets.displayCutout,
-    ).asPaddingValues()
+    val systemBarsPadding = bottomControlsInsets.asPaddingValues()
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
     val timeButtonFocusRequester = remember { FocusRequester() }
@@ -117,7 +109,7 @@ fun ControlsBottomView(
         Column(
             modifier = Modifier
                 .padding(systemBarsPadding.copy(top = 0.dp))
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = BottomControlsHorizontalPadding)
                 .padding(top = 16.dp)
                 .padding(
                     bottom =
@@ -280,48 +272,8 @@ fun ControlsBottomView(
                         onSeek = { onSeek(it.toLong()) },
                         onSeekFinished = { onSeekEnd() },
                     )
-                    val lock: @Composable () -> Unit = {
-                        PlayerActionButton(
-                            icon = R.drawable.ic_lock_open,
-                            label = R.string.controls_lock,
-                            onClick = onLockControlsClick,
-                        )
-                    }
-                    val resize: @Composable () -> Unit = {
-                        PlayerActionButton(
-                            icon = videoContentScale.drawableRes(),
-                            onClick = onVideoContentScaleClick,
-                            onLongClick = onVideoContentScaleLongClick,
-                        )
-                    }
-                    val pip: @Composable () -> Unit = {
-                        PlayerActionButton(
-                            icon = R.drawable.ic_pip,
-                            label = R.string.pip_settings,
-                            onClick = onPictureInPictureClick,
-                        )
-                    }
-                    val backgroundPlay: @Composable () -> Unit = {
-                        PlayerActionButton(
-                            icon = R.drawable.ic_headset,
-                            label = R.string.background_play,
-                            onClick = onPlayInBackgroundClick,
-                        )
-                    }
                     if (bottomTransport != null) {
-                        BottomTransportRow(
-                            transport = bottomTransport,
-                            lock = lock,
-                            secondaryStartAction = if (isPipSupported) pip else backgroundPlay,
-                            resize = resize,
-                            queue = {
-                                PlayerActionButton(
-                                    icon = PlayerTopAction.PLAYLIST.iconRes,
-                                    label = PlayerTopAction.PLAYLIST.labelRes,
-                                    onClick = onQueueClick,
-                                )
-                            },
-                        )
+                        bottomTransport()
                     } else {
                         Row(
                             modifier = Modifier
@@ -333,10 +285,10 @@ fun ControlsBottomView(
                                 alignment = controlsAlignment,
                             ),
                         ) {
-                            lock()
-                            resize()
-                            if (isPipSupported) pip()
-                            backgroundPlay()
+                            utilityButton(PlayerUtilityAction.LOCK)
+                            utilityButton(PlayerUtilityAction.ZOOM)
+                            if (isPipSupported) utilityButton(PlayerUtilityAction.PIP)
+                            utilityButton(PlayerUtilityAction.BACKGROUND_PLAY)
                             LoopButton(player = player)
                             ShuffleButton(player = player)
                             if (useCompactControls) {
@@ -355,45 +307,121 @@ fun ControlsBottomView(
     }
 }
 
-@Composable
-private fun BottomTransportRow(
-    transport: @Composable (Modifier) -> Unit,
-    lock: @Composable () -> Unit,
-    secondaryStartAction: @Composable () -> Unit,
-    resize: @Composable () -> Unit,
-    queue: @Composable () -> Unit,
+internal val BottomControlsHorizontalPadding = 16.dp
+internal val BottomTransportSpacing = 16.dp
+private val UtilityButtonWidth = 40.dp
+private val UtilityButtonGap = 8.dp
+private val BottomTransportButtonWidths = 48.dp + 64.dp + 48.dp
+
+@kotlin.OptIn(ExperimentalLayoutApi::class)
+internal val bottomControlsInsets: WindowInsets
+    @Composable get() = WindowInsets.systemBarsIgnoringVisibility.union(WindowInsets.displayCutout)
+
+internal enum class PlayerUtilityAction(@DrawableRes val icon: Int, @StringRes val label: Int) {
+    LOCK(
+        R.drawable.ic_lock_open,
+        R.string.controls_lock,
+    ),
+    PIP(
+        R.drawable.ic_pip,
+        R.string.pip_settings,
+    ),
+    BACKGROUND_PLAY(
+        R.drawable.ic_headset,
+        R.string.background_play,
+    ),
+    ZOOM(
+        0,
+        R.string.video_zoom,
+    ),
+    QUEUE(
+        R.drawable.ic_playlist,
+        R.string.now_playing,
+    ),
+}
+
+internal enum class BottomActionPlacement(
+    val keepInnerActions: Boolean,
+    val keepOuterActions: Boolean,
+    val transportInset: Dp,
 ) {
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        // Keep the transport centered and leave room for both end buttons on wider screens.
-        val singleRowMinWidth = if (LocalUseMaterialYouControls.current) 416.dp else 392.dp
-        val useSeparateRows = maxWidth < singleRowMinWidth
-        Column {
-            if (useSeparateRows) {
-                transport(Modifier)
+    ALL(
+        true,
+        true,
+        (UtilityButtonWidth + UtilityButtonGap) * 2,
+    ),
+    OUTER_ONLY(
+        false,
+        true,
+        UtilityButtonWidth + UtilityButtonGap,
+    ),
+    TRANSPORT_ONLY(
+        false,
+        false,
+        0.dp,
+    ),
+    ;
+
+    companion object {
+        fun forWidth(width: Dp): BottomActionPlacement {
+            val transportWidth = BottomTransportButtonWidths + BottomTransportSpacing * 2
+            return entries.firstOrNull { width >= transportWidth + it.transportInset * 2 }
+                ?: TRANSPORT_ONLY
+        }
+    }
+}
+
+@Composable
+internal fun BottomTransportRow(
+    placement: BottomActionPlacement,
+    secondaryStartAction: PlayerUtilityAction,
+    utilityButton: @Composable (PlayerUtilityAction) -> Unit,
+    transport: @Composable (Modifier) -> Unit,
+) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
+        if (placement.keepOuterActions) {
+            Row(
+                modifier = Modifier.align(Alignment.CenterStart),
+                horizontalArrangement = Arrangement.spacedBy(UtilityButtonGap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                utilityButton(PlayerUtilityAction.LOCK)
+                if (placement.keepInnerActions) utilityButton(secondaryStartAction)
             }
-            Box(Modifier.fillMaxWidth().heightIn(min = if (useSeparateRows) 40.dp else 64.dp)) {
-                Row(
-                    modifier = Modifier.align(Alignment.CenterStart),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    lock()
-                    secondaryStartAction()
-                }
-                if (!useSeparateRows) {
-                    transport(Modifier.align(Alignment.Center).padding(horizontal = 88.dp))
-                }
-                Row(
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    resize()
-                    queue()
-                }
+        }
+        transport(Modifier.align(Alignment.Center).padding(horizontal = placement.transportInset))
+        if (placement.keepOuterActions) {
+            Row(
+                modifier = Modifier.align(Alignment.CenterEnd),
+                horizontalArrangement = Arrangement.spacedBy(UtilityButtonGap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (placement.keepInnerActions) utilityButton(PlayerUtilityAction.ZOOM)
+                utilityButton(PlayerUtilityAction.QUEUE)
             }
         }
     }
+}
+
+@Composable
+internal fun PlayerUtilityButton(
+    action: PlayerUtilityAction,
+    videoContentScale: VideoContentScale,
+    onClick: () -> Unit,
+    onZoomLongClick: () -> Unit,
+) {
+    PlayerActionButton(
+        icon = if (action ==
+            PlayerUtilityAction.ZOOM
+        ) {
+            videoContentScale.drawableRes()
+        } else {
+            action.icon
+        },
+        label = action.label,
+        onClick = onClick,
+        onLongClick = onZoomLongClick.takeIf { action == PlayerUtilityAction.ZOOM },
+    )
 }
 
 @Composable
@@ -456,18 +484,19 @@ private fun ControlsBottomViewPreview() {
                     progressState = progressState,
                 ),
                 controlsAlignment = Alignment.Start,
-                videoContentScale = VideoContentScale.BEST_FIT,
+                utilityButton = { action ->
+                    PlayerUtilityButton(
+                        action = action,
+                        videoContentScale = VideoContentScale.BEST_FIT,
+                        onClick = {},
+                        onZoomLongClick = {},
+                    )
+                },
                 isPipSupported = true,
                 showRemainingTime = false,
                 onToggleTimeDisplay = {},
                 onChaptersClick = {},
-                onVideoContentScaleClick = {},
-                onVideoContentScaleLongClick = {},
-                onLockControlsClick = {},
-                onPictureInPictureClick = {},
-                onQueueClick = {},
                 onPlaybackSpeedClick = {},
-                onPlayInBackgroundClick = {},
                 onSeek = {},
                 onSeekEnd = {},
             )

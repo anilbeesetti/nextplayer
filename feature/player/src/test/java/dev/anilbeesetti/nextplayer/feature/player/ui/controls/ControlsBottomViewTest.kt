@@ -52,12 +52,19 @@ import androidx.media3.extractor.metadata.Chapter
 import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
+import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
+import dev.anilbeesetti.nextplayer.feature.player.PlayerControls
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
+import dev.anilbeesetti.nextplayer.feature.player.state.rememberControlsVisibilityState
+import dev.anilbeesetti.nextplayer.feature.player.state.rememberSeekGestureState
+import dev.anilbeesetti.nextplayer.feature.player.state.rememberVideoZoomAndContentScaleState
+import kotlin.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -211,116 +218,156 @@ class ControlsBottomViewTest {
     }
 
     @Test
-    @Config(qualifiers = "w448dp-h800dp-port")
-    fun bottomTransportSharesTheLockRowOnWideScreens() {
+    @Config(qualifiers = "w416dp-h800dp-port")
+    fun bottomTransportKeepsEveryActionOnWideScreens() {
         assertBottomTransport(
-            compact = false,
+            placement = BottomActionPlacement.ALL,
             useMaterialYou = true,
         )
     }
 
     @Test
     @Config(qualifiers = "w360dp-h800dp-port")
-    fun bottomTransportUsesItsOwnRowOnNarrowScreens() {
-        assertBottomTransport(compact = true)
+    fun bottomTransportMovesInnerActionsOnNarrowScreens() {
+        assertBottomTransport(placement = BottomActionPlacement.OUTER_ONLY)
     }
 
     @Test
-    @Config(qualifiers = "w432dp-h800dp-port")
-    fun classicBottomTransportFitsAtItsExistingBreakpoint() {
-        assertBottomTransport(compact = false)
-    }
-
-    @Test
-    @Config(qualifiers = "w432dp-h800dp-port")
-    fun materialYouBottomTransportUsesASeparateRowBelowItsBreakpoint() {
+    @Config(qualifiers = "w300dp-h800dp-port")
+    fun bottomTransportMovesAllUtilityActionsOnVeryNarrowScreens() {
         assertBottomTransport(
-            compact = true,
+            placement = BottomActionPlacement.TRANSPORT_ONLY,
             useMaterialYou = true,
         )
     }
 
     @Test
     @Config(qualifiers = "w360dp-h800dp-port")
-    fun bottomTransportUsesBackgroundPlayOnDevicesWithoutPictureInPicture() {
+    fun bottomTransportMovesBackgroundFallbackWhenPictureInPictureIsUnavailable() {
         assertBottomTransport(
-            compact = true,
+            placement = BottomActionPlacement.OUTER_ONLY,
             isPipSupported = false,
         )
     }
 
     private fun assertBottomTransport(
-        compact: Boolean,
+        placement: BottomActionPlacement,
         useMaterialYou: Boolean = false,
         isPipSupported: Boolean = true,
     ) {
         val player = composeRule.runOnIdle { TestPlayer() }
         try {
-            showControls(
-                player = player,
-                useMaterialYou = useMaterialYou,
-                isPipSupported = isPipSupported,
-                bottomTransport = { modifier ->
-                    ControlsMiddleView(
-                        player = player,
-                        modifier = modifier,
-                        buttonSpacing = 16.dp,
-                    )
-                },
-            )
+            composeRule.setContent {
+                NextPlayerTheme {
+                    CompositionLocalProvider(LocalUseMaterialYouControls provides useMaterialYou) {
+                        val progress = rememberProgressStateWithTickInterval(player = player)
+                        PlayerControls(
+                            player = player,
+                            title = "Video",
+                            playerPreferences = PlayerPreferences(
+                                controlsLayout = PlayerControlsLayout.BOTTOM,
+                            ),
+                            videoDecoderMode = null,
+                            inlineActionCount = 0,
+                            controlsVisibilityState = rememberControlsVisibilityState(
+                                player = player,
+                                hideAfter = Duration.INFINITE,
+                                initiallyVisible = true,
+                            ),
+                            seekGestureState = rememberSeekGestureState(
+                                player = player,
+                                enableSeekGesture = true,
+                            ),
+                            videoZoomAndContentScaleState = rememberVideoZoomAndContentScaleState(
+                                player = player,
+                                initialContentScale = VideoContentScale.BEST_FIT,
+                                enableZoomGesture = true,
+                                enablePanGesture = true,
+                            ),
+                            progressState = progress,
+                            chaptersState = rememberChaptersState(
+                                player = player,
+                                progressState = progress,
+                            ),
+                            isPipSupported = isPipSupported,
+                            showPlayPause = true,
+                            onShowOverlay = {},
+                            onBackClick = {},
+                            onPlayInBackgroundClick = {},
+                            onToggleTimeDisplay = {},
+                            onPictureInPictureClick = {},
+                        )
+                    }
+                }
+            }
             val seekbar = composeRule.onNode(
                 SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
             ).fetchSemanticsNode().boundsInRoot
             val transport = composeRule.onNodeWithContentDescription(
                 composeRule.activity.getString(R.string.play_pause),
             ).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-            val lock = composeRule.onNodeWithContentDescription(
-                composeRule.activity.getString(R.string.controls_lock),
-            ).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-            val leftAction = composeRule.onNodeWithContentDescription(
-                composeRule.activity.getString(
-                    if (isPipSupported) R.string.pip_settings else R.string.background_play,
-                ),
-            ).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-            val queue = composeRule.onNodeWithContentDescription(
-                composeRule.activity.getString(R.string.now_playing),
-            ).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-            composeRule.onNodeWithContentDescription(
-                composeRule.activity.getString(
-                    if (isPipSupported) R.string.background_play else R.string.pip_settings,
-                ),
-            ).assertDoesNotExist()
-            assertTrue(lock.right <= leftAction.left)
-            assertTrue(leftAction.right < queue.left)
-            assertEquals(
-                lock.center.y,
-                leftAction.center.y,
-                1f,
-            )
-            assertEquals(
-                lock.center.y,
-                queue.center.y,
-                1f,
-            )
+
             assertTrue(transport.top >= seekbar.bottom)
             assertEquals(
                 seekbar.center.x,
                 transport.center.x,
                 1f,
             )
-            if (compact) {
-                assertTrue(transport.bottom <= lock.top)
+            val secondaryStart = if (isPipSupported) {
+                R.string.pip_settings
             } else {
-                assertTrue(lock.right <= transport.left)
-                assertEquals(
-                    transport.center.y,
-                    lock.center.y,
-                    1f,
-                )
+                R.string.background_play
+            }
+            val actions = listOf(
+                Triple(
+                    R.string.controls_lock,
+                    placement.keepOuterActions,
+                    true,
+                ),
+                Triple(
+                    secondaryStart,
+                    placement.keepInnerActions,
+                    true,
+                ),
+                Triple(
+                    R.string.video_zoom,
+                    placement.keepInnerActions,
+                    false,
+                ),
+                Triple(
+                    R.string.now_playing,
+                    placement.keepOuterActions,
+                    false,
+                ),
+            )
+            for ((label, belowSeekbar, onStart) in actions) {
+                val bounds = composeRule.onNodeWithContentDescription(
+                    composeRule.activity.getString(label),
+                ).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                if (belowSeekbar) {
+                    assertEquals(
+                        transport.center.y,
+                        bounds.center.y,
+                        1f,
+                    )
+                    assertTrue(
+                        if (onStart) {
+                            bounds.right <= transport.left
+                        } else {
+                            bounds.left >=
+                                transport.right
+                        },
+                    )
+                } else {
+                    assertTrue(bounds.bottom < seekbar.top)
+                }
             }
             composeRule.onAllNodesWithContentDescription(
-                composeRule.activity.getString(R.string.select_playback_speed),
-            ).assertCountEquals(0)
+                composeRule.activity.getString(R.string.background_play),
+            ).assertCountEquals(1)
+            composeRule.onAllNodesWithContentDescription(
+                composeRule.activity.getString(R.string.pip_settings),
+            ).assertCountEquals(if (isPipSupported) 1 else 0)
         } finally {
             composeRule.runOnIdle { player.release() }
         }
@@ -464,9 +511,7 @@ class ControlsBottomViewTest {
         modifier: Modifier = Modifier,
         controlsVisible: () -> Boolean = { true },
         resumePrompt: () -> (@Composable () -> Unit)? = { null },
-        bottomTransport: (@Composable (Modifier) -> Unit)? = null,
         useMaterialYou: Boolean = false,
-        isPipSupported: Boolean = true,
     ) {
         composeRule.setContent {
             NextPlayerTheme {
@@ -486,23 +531,23 @@ class ControlsBottomViewTest {
                                 progressState = progress,
                             ),
                             controlsAlignment = Alignment.Start,
-                            videoContentScale = VideoContentScale.BEST_FIT,
-                            isPipSupported = isPipSupported,
+                            utilityButton = { action ->
+                                PlayerUtilityButton(
+                                    action = action,
+                                    videoContentScale = VideoContentScale.BEST_FIT,
+                                    onClick = {},
+                                    onZoomLongClick = {},
+                                )
+                            },
+                            isPipSupported = true,
                             showRemainingTime = showRemainingTime,
                             onToggleTimeDisplay = { showRemainingTime = !showRemainingTime },
                             onChaptersClick = {},
-                            onVideoContentScaleClick = {},
-                            onVideoContentScaleLongClick = {},
-                            onLockControlsClick = {},
-                            onPictureInPictureClick = {},
-                            onQueueClick = {},
                             onPlaybackSpeedClick = {},
-                            onPlayInBackgroundClick = {},
                             onSeek = player::seekTo,
                             onSeekEnd = {},
                             controlsVisible = controlsVisible(),
                             resumePrompt = resumePrompt(),
-                            bottomTransport = bottomTransport,
                         )
                     }
                 }

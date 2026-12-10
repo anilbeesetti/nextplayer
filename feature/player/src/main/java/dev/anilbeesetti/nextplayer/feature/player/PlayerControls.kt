@@ -4,14 +4,16 @@ import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
@@ -30,10 +32,17 @@ import dev.anilbeesetti.nextplayer.feature.player.state.seekAmountFormatted
 import dev.anilbeesetti.nextplayer.feature.player.state.seekToPositionFormated
 import dev.anilbeesetti.nextplayer.feature.player.ui.InfoView
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomActionPlacement
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomControlsHorizontalPadding
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportRow
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportSpacing
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsBottomView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsTopView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerShortcutRow
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerUtilityAction
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerUtilityButton
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.bottomControlsInsets
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -68,10 +77,47 @@ fun PlayerControls(
     val transportVisible = seekGestureState.seekAmount == null &&
         !videoZoomAndContentScaleState.isZooming &&
         !videoZoomAndContentScaleState.showContentScaleIndicator
-    Box(
+    val utilityButton: @Composable (PlayerUtilityAction) -> Unit = { action ->
+        PlayerUtilityButton(
+            action = action,
+            videoContentScale = videoZoomAndContentScaleState.videoContentScale,
+            onClick = {
+                when (action) {
+                    PlayerUtilityAction.LOCK -> {
+                        controlsVisibilityState.showControls()
+                        controlsVisibilityState.lockControls()
+                    }
+
+                    PlayerUtilityAction.PIP -> onPictureInPictureClick()
+
+                    PlayerUtilityAction.BACKGROUND_PLAY -> onPlayInBackgroundClick()
+
+                    PlayerUtilityAction.ZOOM -> {
+                        controlsVisibilityState.showControls()
+                        videoZoomAndContentScaleState.switchToNextVideoContentScale()
+                    }
+
+                    PlayerUtilityAction.QUEUE -> onShowOverlay(OverlayView.PLAYLIST)
+                }
+            },
+            onZoomLongClick = { onShowOverlay(OverlayView.VIDEO_CONTENT_SCALE) },
+        )
+    }
+    BoxWithConstraints(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
+        val bottomPadding = bottomControlsInsets.asPaddingValues()
+        val layoutDirection = LocalLayoutDirection.current
+        val bottomWidth = maxWidth - bottomPadding.calculateLeftPadding(layoutDirection) -
+            bottomPadding.calculateRightPadding(layoutDirection) -
+            BottomControlsHorizontalPadding * 2
+        val placement = BottomActionPlacement.forWidth(bottomWidth)
+        val secondaryStartAction = if (isPipSupported) {
+            PlayerUtilityAction.PIP
+        } else {
+            PlayerUtilityAction.BACKGROUND_PLAY
+        }
         Column {
             AnimatedVisibility(
                 visible = controlsVisibilityState.controlsVisible,
@@ -100,6 +146,16 @@ fun PlayerControls(
                             onPlayInBackgroundClick = onPlayInBackgroundClick.takeIf {
                                 isPipSupported
                             },
+                            leadingActions = {
+                                if (!placement.keepOuterActions) {
+                                    utilityButton(PlayerUtilityAction.LOCK)
+                                    utilityButton(PlayerUtilityAction.QUEUE)
+                                }
+                                if (!placement.keepInnerActions) {
+                                    utilityButton(secondaryStartAction)
+                                    utilityButton(PlayerUtilityAction.ZOOM)
+                                }
+                            },
                         )
                     }
                 }
@@ -115,41 +171,33 @@ fun PlayerControls(
                 onChaptersClick = { onShowOverlay(OverlayView.CHAPTERS) },
                 controlsAlignment = controlButtonsAlignment,
                 bottomTransport = if (useBottomControls) {
-                    { transportModifier ->
-                        if (transportVisible) {
-                            ControlsMiddleView(
-                                player = player,
-                                modifier = transportModifier.then(middleControlsModifier),
-                                buttonSpacing = 16.dp,
-                            )
-                        } else {
-                            Spacer(transportModifier.height(64.dp))
+                    {
+                        BottomTransportRow(
+                            placement = placement,
+                            secondaryStartAction = secondaryStartAction,
+                            utilityButton = utilityButton,
+                        ) { transportModifier ->
+                            if (transportVisible) {
+                                ControlsMiddleView(
+                                    player = player,
+                                    modifier = transportModifier.then(middleControlsModifier),
+                                    buttonSpacing = BottomTransportSpacing,
+                                )
+                            } else {
+                                Spacer(transportModifier.height(64.dp))
+                            }
                         }
                     }
                 } else {
                     null
                 },
-                videoContentScale = videoZoomAndContentScaleState.videoContentScale,
+                utilityButton = utilityButton,
                 isPipSupported = isPipSupported,
                 showRemainingTime = playerPreferences.showRemainingTime,
                 onToggleTimeDisplay = onToggleTimeDisplay,
                 onSeek = seekGestureState::onSeek,
                 onSeekEnd = seekGestureState::onSeekEnd,
                 onPlaybackSpeedClick = { onShowOverlay(OverlayView.PLAYBACK_SPEED) },
-                onPlayInBackgroundClick = onPlayInBackgroundClick,
-                onLockControlsClick = {
-                    controlsVisibilityState.showControls()
-                    controlsVisibilityState.lockControls()
-                },
-                onVideoContentScaleClick = {
-                    controlsVisibilityState.showControls()
-                    videoZoomAndContentScaleState.switchToNextVideoContentScale()
-                },
-                onVideoContentScaleLongClick = {
-                    onShowOverlay(OverlayView.VIDEO_CONTENT_SCALE)
-                },
-                onPictureInPictureClick = onPictureInPictureClick,
-                onQueueClick = { onShowOverlay(OverlayView.PLAYLIST) },
             )
         }
         when {
