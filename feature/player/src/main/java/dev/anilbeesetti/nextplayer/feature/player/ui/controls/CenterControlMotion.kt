@@ -7,8 +7,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -49,6 +49,6 @@ internal fun PlayerBufferingIndicator(visible: Boolean, modifier: Modifier = Mod
         visible = visible,
         modifier = modifier,
     ) {
-        LoadingIndicator(Modifier.size(72.dp))
+        CircularWavyProgressIndicator(Modifier.size(72.dp))
     }
 }
