@@ -67,6 +67,7 @@ import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.buttons.LoopButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSkipButtonSize
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
@@ -320,9 +321,13 @@ private fun PlayerTimeButton(
     label: TimeButtonLabel,
     modifier: Modifier = Modifier,
 ) {
+    val controlsVisibilityState = LocalControlsVisibilityState.current
     PlayerButton(
         modifier = modifier,
-        onClick = onToggleTimeDisplay,
+        onClick = {
+            onToggleTimeDisplay()
+            controlsVisibilityState?.showControls()
+        },
         containerColor = PlayerButtonBlackAlpha,
         keepPillShape = true,
         contentPadding = PaddingValues(

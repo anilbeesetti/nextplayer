@@ -57,15 +57,22 @@ import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import dev.anilbeesetti.nextplayer.feature.player.PlayerControls
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
+import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.SeekGestureState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVideoZoomAndContentScaleState
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -140,6 +147,53 @@ class ControlsBottomViewTest {
             composeRule.onNodeWithText(text = "00:02 / 01:00").assertExists()
         } finally {
             composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun tappingTimePillRestartsControlsAutoHideTimeout() {
+        val player = composeRule.runOnIdle { TestPlayer() }
+        val playingPlayer = composeRule.runOnIdle { TestPlayer(playWhenReady = true) }
+        val scope = TestScope()
+        val controls = ControlsVisibilityState(
+            player = playingPlayer,
+            hideAfter = 4.seconds,
+            scope = scope.backgroundScope,
+        )
+        try {
+            showControls(
+                player = player,
+                controlsVisible = { controls.controlsVisible },
+                controlsVisibilityState = controls,
+            )
+            composeRule.runOnIdle {
+                assertTrue(playingPlayer.isPlaying)
+                controls.showControls()
+                scope.advanceTimeBy(3.seconds.inWholeMilliseconds)
+            }
+            val time = composeRule.onNodeWithText(
+                text = " / 01:00",
+                substring = true,
+            )
+            time.performTouchInput { click() }
+
+            composeRule.runOnIdle {
+                scope.advanceTimeBy(2.seconds.inWholeMilliseconds)
+                scope.runCurrent()
+            }
+            time.assertIsDisplayed()
+
+            composeRule.runOnIdle {
+                scope.advanceTimeBy(2.seconds.inWholeMilliseconds)
+                scope.runCurrent()
+            }
+            time.assertDoesNotExist()
+        } finally {
+            composeRule.runOnIdle {
+                playingPlayer.release()
+                player.release()
+            }
         }
     }
 
@@ -584,6 +638,7 @@ class ControlsBottomViewTest {
         controlsVisible: () -> Boolean = { true },
         resumePrompt: () -> (@Composable () -> Unit)? = { null },
         useMaterialYou: Boolean = false,
+        controlsVisibilityState: ControlsVisibilityState? = null,
     ) {
         composeRule.setContent {
             NextPlayerTheme {
@@ -593,7 +648,10 @@ class ControlsBottomViewTest {
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.BottomStart,
                 ) {
-                    CompositionLocalProvider(LocalUseMaterialYouControls provides useMaterialYou) {
+                    CompositionLocalProvider(
+                        LocalUseMaterialYouControls provides useMaterialYou,
+                        LocalControlsVisibilityState provides controlsVisibilityState,
+                    ) {
                         ControlsBottomView(
                             modifier = modifier,
                             player = player,
@@ -631,6 +689,7 @@ class ControlsBottomViewTest {
         firstChapterTitle: String = "Opening",
         durationMs: Long = 60_000,
         playbackSpeed: Float = 1f,
+        playWhenReady: Boolean = false,
     ) : SimpleBasePlayer(Looper.getMainLooper()) {
         private val chapters = listOf(
             0L to firstChapterTitle,
@@ -680,6 +739,10 @@ class ControlsBottomViewTest {
             .setContentPositionMs(0)
             .setPlaybackParameters(PlaybackParameters(playbackSpeed))
             .setPlaybackState(Player.STATE_READY)
+            .setPlayWhenReady(
+                playWhenReady,
+                Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST,
+            )
             .build()
 
         override fun getState(): State = state
