@@ -249,9 +249,9 @@ class NowPlayingReorderTest {
                         0L,
                     ),
                 )
+                player.shuffleModeEnabled = true
             }
             showQueue(player)
-            composeRule.onNodeWithContentDescription(label(R.string.shuffle_off)).performClick()
             assertTrue(center("Third").y < center("Second").y)
             composeRule.onNodeWithText("Third").performClick()
             composeRule.runOnIdle {

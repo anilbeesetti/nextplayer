@@ -66,6 +66,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextListItemIconButton
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistReorderHandle
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.feature.player.service.setQueueShuffleEnabled
 import dev.anilbeesetti.nextplayer.feature.player.state.RemovedQueueItem
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlaylistState
 import dev.anilbeesetti.nextplayer.feature.player.utils.playlistQueueKey
@@ -215,7 +216,7 @@ private fun QueuePlaybackActions(player: Player) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         FilledTonalIconToggleButton(
             checked = shuffle.shuffleOn,
-            onCheckedChange = { shuffle.onClick() },
+            onCheckedChange = player::setQueueShuffleEnabled,
             shapes = IconButtonDefaults.toggleableShapes(),
             enabled = shuffle.isEnabled,
             modifier = Modifier.tvFocusRing(),

@@ -10,6 +10,62 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder
 import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.feature.player.utils.playlistQueueKey
+import kotlin.random.Random
+
+@UnstableApi
+internal fun Player.setQueueShuffleEnabled(enabled: Boolean) {
+    when (this) {
+        is ExoPlayer -> applyQueueShuffle(enabled)
+
+        is MediaController -> {
+            val command = CustomCommands.SET_QUEUE_SHUFFLE_ENABLED.sessionCommand
+            if (availableSessionCommands.contains(command)) {
+                sendCustomCommand(
+                    command,
+                    Bundle().apply {
+                        putBoolean(
+                            CustomCommands.QUEUE_SHUFFLE_ENABLED_KEY,
+                            enabled,
+                        )
+                    },
+                )
+            } else {
+                shuffleModeEnabled = enabled
+            }
+        }
+
+        else -> shuffleModeEnabled = enabled
+    }
+}
+
+@UnstableApi
+internal fun ExoPlayer.applyQueueShuffle(enabled: Boolean) {
+    if (enabled == shuffleModeEnabled) return
+    val current = currentMediaItemIndex
+    val count = mediaItemCount
+    if (enabled && count > 1 && current in 0 until count) {
+        val order = IntArray(count) { it }
+        order.shuffle()
+        // Keep the playing item in place while rearranging the rest of the queue.
+        val shuffledCurrent = order.indexOf(current)
+        order[shuffledCurrent] = order[current]
+        order[current] = current
+        if (count > 2 && order.asList() == currentTimeline.shuffledIndices()) {
+            val first = if (current == 0) 1 else 0
+            val second = if (current <= 1) 2 else 1
+            val item = order[first]
+            order[first] = order[second]
+            order[second] = item
+        }
+        setShuffleOrder(
+            ShuffleOrder.DefaultShuffleOrder(
+                order,
+                Random.nextLong(),
+            ),
+        )
+    }
+    shuffleModeEnabled = enabled
+}
 
 @UnstableApi
 internal fun Timeline.shuffledIndices(): List<Int> = buildList(windowCount) {

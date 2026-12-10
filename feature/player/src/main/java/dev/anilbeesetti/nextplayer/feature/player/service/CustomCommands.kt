@@ -35,6 +35,7 @@ enum class CustomCommands(val customAction: String) {
     GET_PLAYBACK_STATS(customAction = "GET_PLAYBACK_STATS"),
     TRY_DECODER_FALLBACK(customAction = "TRY_DECODER_FALLBACK"),
     RESOLVE_RESUME_PROMPT(customAction = "RESOLVE_RESUME_PROMPT"),
+    SET_QUEUE_SHUFFLE_ENABLED(customAction = "SET_QUEUE_SHUFFLE_ENABLED"),
     EDIT_SHUFFLED_QUEUE(customAction = "EDIT_SHUFFLED_QUEUE"),
     ;
 
@@ -52,6 +53,7 @@ enum class CustomCommands(val customAction: String) {
         internal const val RESUME_PROMPT_ID_KEY = "resume_prompt_id"
         internal const val RESUME_PROMPT_EXPIRY_KEY = "resume_prompt_expiry"
         internal const val RESUME_START_OVER_KEY = "resume_start_over"
+        internal const val QUEUE_SHUFFLE_ENABLED_KEY = "queue_shuffle_enabled"
         const val BACKGROUND_MEDIA_ITEMS_KEY = "background_media_items"
         const val BACKGROUND_START_INDEX_KEY = "background_start_index"
         const val BACKGROUND_START_POSITION_KEY = "background_start_position_ms"

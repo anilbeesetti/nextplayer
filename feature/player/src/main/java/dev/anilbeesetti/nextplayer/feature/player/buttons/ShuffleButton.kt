@@ -12,6 +12,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.rememberShuffleButtonState
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
+import dev.anilbeesetti.nextplayer.feature.player.service.setQueueShuffleEnabled
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -23,7 +24,7 @@ fun ShuffleButton(modifier: Modifier = Modifier, player: Player?) {
         modifier = modifier,
         enabled = state.isEnabled,
         onClick = {
-            state.onClick()
+            player?.setQueueShuffleEnabled(!state.shuffleOn)
             controlsVisibilityState?.showControls()
         },
     ) {
