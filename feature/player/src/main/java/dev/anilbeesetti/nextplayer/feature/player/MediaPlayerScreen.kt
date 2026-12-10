@@ -187,6 +187,8 @@ internal fun MediaPlayerContent(
 
     LaunchedEffect(pictureInPictureState?.isInPictureInPictureMode) {
         if (pictureInPictureState?.isInPictureInPictureMode == true) {
+            overlayView = null
+            chaptersMediaId = null
             controlsVisibilityState.hideControls()
         }
     }

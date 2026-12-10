@@ -1,6 +1,8 @@
 package dev.anilbeesetti.nextplayer
 
+import android.app.PictureInPictureParams
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.SystemClock
 import android.view.MotionEvent
@@ -17,6 +19,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.model.ScreenOrientation
@@ -26,12 +29,67 @@ import java.io.File
 import kotlin.math.abs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
 
 @RunWith(AndroidJUnit4::class)
 class PlayerOverlayLifecycleTest {
+    @Test
+    @SdkSuppress(minSdkVersion = 26)
+    fun enteringPictureInPictureClosesTheOpenOverlay() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        assumeTrue(
+            context.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE),
+        )
+        val preferences = GlobalContext.get().get<PreferencesRepository>()
+        val original = preferences.playerPreferences.value
+        val media = File.createTempFile(
+            "overlay-pip-",
+            ".mkv",
+            context.cacheDir.apply { mkdirs() },
+        )
+        try {
+            instrumentation.context.assets.open("subtitles/basic.srt.mkv").use { input ->
+                media.outputStream().use { input.copyTo(it) }
+            }
+            runBlocking {
+                preferences.updatePlayerPreferences {
+                    it.copy(
+                        controllerAutoHideTimeout = 0,
+                        playerScreenOrientation = ScreenOrientation.LANDSCAPE,
+                    )
+                }
+            }
+            val intent = Intent(
+                context,
+                PlayerActivity::class.java,
+            ).setData(Uri.fromFile(media))
+            ActivityScenario.launch<PlayerActivity>(intent).use { scenario ->
+                val title = context.getString(CoreUiR.string.decoder)
+                scenario.openOverlay(
+                    action = context.getString(CoreUiR.string.select_decoders),
+                    overlay = title,
+                )
+                scenario.onActivity { activity ->
+                    assertTrue(
+                        activity.enterPictureInPictureMode(
+                            PictureInPictureParams.Builder().build(),
+                        ),
+                    )
+                }
+                scenario.await("Decoder overlay closes in picture-in-picture") { activity ->
+                    activity.isInPictureInPictureMode && !activity.hasText(title)
+                }
+            }
+        } finally {
+            runBlocking { preferences.updatePlayerPreferences { original } }
+            media.delete()
+        }
+    }
+
     @Test
     fun playerOverlaysStayOpenAfterStopAndResume() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()

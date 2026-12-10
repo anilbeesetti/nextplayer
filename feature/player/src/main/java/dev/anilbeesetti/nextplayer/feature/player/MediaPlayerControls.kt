@@ -92,12 +92,6 @@ internal fun MediaPlayerControls(
         seekIncrementMs = playerPreferences.seekIncrement.seconds.inWholeMilliseconds,
         dpadUpDown = dpadUpDown,
     )
-    LaunchedEffect(isInPictureInPicture) {
-        if (isInPictureInPicture && overlayView == OverlayView.PLAYBACK_STATS) {
-            onOverlayViewChange(null)
-        }
-    }
-
     fun showOverlay(overlay: OverlayView) {
         controlsVisibilityState.hideControls()
         onOverlayViewChange(overlay)
@@ -254,6 +248,9 @@ internal fun MediaPlayerControls(
                     },
                 )
             }
+
+            // Remove overlays immediately instead of showing their exit animation in PiP.
+            if (isInPictureInPicture) return@BoxWithConstraints
 
             OverlayShowView(
                 player = player,
