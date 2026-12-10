@@ -38,6 +38,7 @@ import androidx.media3.common.Format
 import androidx.media3.common.Label
 import androidx.media3.common.Metadata
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.TrackGroup
@@ -147,11 +148,23 @@ class ControlsBottomViewTest {
             composeRule.onNodeWithText(text = "Opening")
                 .assertIsFocused()
                 .performKeyInput { pressKey(Key.DirectionRight) }
-            composeRule.onNodeWithText(text = "1.0")
+            composeRule.onNodeWithText(text = "1X")
                 .assertIsFocused()
                 .performKeyInput { pressKey(Key.DirectionDown) }
             seekbar.assertIsFocused().performKeyInput { pressKey(Key.DirectionUp) }
             composeRule.onNodeWithText(text = "-01:00 / 01:00").assertIsFocused()
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w360dp-h800dp-port")
+    fun fractionalPlaybackSpeedDisplaysTwoDecimalsAndAMultiplier() {
+        val player = composeRule.runOnIdle { TestPlayer(playbackSpeed = 1.5f) }
+        try {
+            showControls(player = player)
+            composeRule.onNodeWithText(text = "1.50X").performScrollTo().assertIsDisplayed()
         } finally {
             composeRule.runOnIdle { player.release() }
         }
@@ -416,8 +429,11 @@ class ControlsBottomViewTest {
         }
     }
 
-    private class TestPlayer(firstChapterTitle: String = "Opening", durationMs: Long = 60_000) :
-        SimpleBasePlayer(Looper.getMainLooper()) {
+    private class TestPlayer(
+        firstChapterTitle: String = "Opening",
+        durationMs: Long = 60_000,
+        playbackSpeed: Float = 1f,
+    ) : SimpleBasePlayer(Looper.getMainLooper()) {
         private val chapters = listOf(
             0L to firstChapterTitle,
             1_500L to "Second",
@@ -464,6 +480,7 @@ class ControlsBottomViewTest {
                 ),
             )
             .setContentPositionMs(0)
+            .setPlaybackParameters(PlaybackParameters(playbackSpeed))
             .setPlaybackState(Player.STATE_READY)
             .build()
 
