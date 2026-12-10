@@ -65,18 +65,18 @@ class PlayerButtonTest {
         }
 
         assertEquals(
-            Color(0xFF777777),
+            Color(0xFFB2B2B2),
             buttonColor(),
         )
         composeRule.runOnIdle { active = true }
         assertEquals(
-            Color(0xFF77FFFF),
+            Color(0xFFB2FFFF),
             buttonColor(),
         )
     }
 
     @Test
-    fun materialYouPlaybackIconsKeepOffGlyphsAndDistinguishRepeatOne() {
+    fun playbackIconsKeepOffGlyphsAndDistinguishRepeatOne() {
         var repeatMode by mutableStateOf(Player.REPEAT_MODE_OFF)
         var shuffleOn by mutableStateOf(false)
         composeRule.setContent {

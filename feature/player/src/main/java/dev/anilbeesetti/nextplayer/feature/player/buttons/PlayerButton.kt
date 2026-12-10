@@ -42,7 +42,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
 val PlayerButtonBlackAlpha = Color.Black.copy(alpha = 0.3f)
-private const val BottomButtonBackgroundAlpha = 0x88 / 255f
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -100,20 +99,19 @@ fun PlayerButton(
             materialYouColors ?: IconButtonDefaults.filledTonalIconButtonColors()
         }
     } else {
-        val bottomRowBackground = Color.Black.copy(alpha = BottomButtonBackgroundAlpha)
         IconButtonDefaults.iconButtonColors(
             contentColor = Color.White,
             containerColor = when {
                 !useBottomRowStyle -> containerColor
 
                 active -> MaterialTheme.colorScheme.primary.copy(
-                    alpha = BottomButtonBackgroundAlpha,
+                    alpha = PlayerButtonBlackAlpha.alpha,
                 )
 
-                else -> bottomRowBackground
+                else -> PlayerButtonBlackAlpha
             },
             disabledContainerColor = if (useBottomRowStyle) {
-                bottomRowBackground
+                PlayerButtonBlackAlpha
             } else {
                 Color.Transparent
             },

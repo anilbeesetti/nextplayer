@@ -11,7 +11,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.rememberRepeatButtonState
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
-import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -29,22 +28,16 @@ fun LoopButton(modifier: Modifier = Modifier, player: Player?) {
             controlsVisibilityState?.showControls()
         },
     ) {
-        RepeatPlaybackIcon(
-            repeatMode = state.repeatModeState,
-            useLegacyIcon = !LocalUseMaterialYouControls.current,
-        )
+        RepeatPlaybackIcon(repeatMode = state.repeatModeState)
     }
 }
 
 @Composable
-internal fun RepeatPlaybackIcon(
-    repeatMode: @Player.RepeatMode Int,
-    useLegacyIcon: Boolean = false,
-) {
-    val icon = when {
-        repeatMode == Player.REPEAT_MODE_ONE -> coreUiR.drawable.ic_loop_one
-        useLegacyIcon && repeatMode == Player.REPEAT_MODE_OFF -> coreUiR.drawable.ic_loop_off
-        else -> coreUiR.drawable.ic_loop_all
+internal fun RepeatPlaybackIcon(repeatMode: @Player.RepeatMode Int) {
+    val icon = if (repeatMode == Player.REPEAT_MODE_ONE) {
+        coreUiR.drawable.ic_loop_one
+    } else {
+        coreUiR.drawable.ic_loop_all
     }
     Icon(
         painter = painterResource(icon),
