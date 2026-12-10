@@ -165,6 +165,9 @@ fun PlayerGestures(
                                 offset = it,
                                 size = size,
                             )
+                            if (volumeAndBrightnessGestureState.activeGesture != null) {
+                                controlsVisibilityState.hideControls()
+                            }
                         },
                         onVerticalDrag = volumeAndBrightnessGestureState::onDrag,
                         onDragCancel = volumeAndBrightnessGestureState::onDragEnd,
