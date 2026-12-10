@@ -283,7 +283,10 @@ fun ControlsBottomView(
                             alignment = controlsAlignment,
                         ),
                     ) {
-                        PlayerButton(onClick = onLockControlsClick) {
+                        PlayerButton(
+                            onClick = onLockControlsClick,
+                            useBottomRowStyle = true,
+                        ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_lock_open),
                                 contentDescription = null,
@@ -292,6 +295,7 @@ fun ControlsBottomView(
                         PlayerButton(
                             onClick = onVideoContentScaleClick,
                             onLongClick = onVideoContentScaleLongClick,
+                            useBottomRowStyle = true,
                         ) {
                             Icon(
                                 painter = painterResource(videoContentScale.drawableRes()),
@@ -299,14 +303,20 @@ fun ControlsBottomView(
                             )
                         }
                         if (isPipSupported) {
-                            PlayerButton(onClick = onPictureInPictureClick) {
+                            PlayerButton(
+                                onClick = onPictureInPictureClick,
+                                useBottomRowStyle = true,
+                            ) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_pip),
                                     contentDescription = null,
                                 )
                             }
                         }
-                        PlayerButton(onClick = onPlayInBackgroundClick) {
+                        PlayerButton(
+                            onClick = onPlayInBackgroundClick,
+                            useBottomRowStyle = true,
+                        ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_headset),
                                 contentDescription = null,

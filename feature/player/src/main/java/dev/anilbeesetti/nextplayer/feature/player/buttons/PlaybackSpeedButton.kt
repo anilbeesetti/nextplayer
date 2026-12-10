@@ -11,7 +11,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -23,6 +22,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.rememberPlaybackSpeedState
 import dev.anilbeesetti.nextplayer.core.common.extensions.round
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -34,11 +34,14 @@ fun PlaybackSpeedButton(
 ) {
     val state = rememberPlaybackSpeedState(player = player)
     val description = stringResource(R.string.select_playback_speed)
+    val highlightSpeed = useBottomRowStyle && !LocalUseMaterialYouControls.current
     PlayerButton(
         modifier = modifier.semantics { contentDescription = description },
         enabled = state.isEnabled,
         onClick = onClick,
-        containerColor = if (useBottomRowStyle) Color.Transparent else PlayerButtonBlackAlpha,
+        containerColor = PlayerButtonBlackAlpha,
+        useBottomRowStyle = useBottomRowStyle,
+        active = highlightSpeed && state.playbackSpeed != 1f,
         contentPadding = PaddingValues(if (useBottomRowStyle) 8.dp else 4.dp),
     ) {
         Box(

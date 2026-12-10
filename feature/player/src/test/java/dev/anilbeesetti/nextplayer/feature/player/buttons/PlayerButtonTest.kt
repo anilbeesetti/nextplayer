@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.player.buttons
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.IconButtonDefaults
@@ -41,6 +42,38 @@ import org.robolectric.annotation.GraphicsMode
 class PlayerButtonTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun classicBottomRowUsesTranslucentBlackAndHighlightsActiveButtons() {
+        var active by mutableStateOf(false)
+        composeRule.setContent {
+            MaterialTheme(colorScheme = darkColorScheme(primary = Color.Cyan)) {
+                Row(Modifier.background(Color.White)) {
+                    PlayerButton(
+                        modifier = Modifier.size(40.dp).testTag("bottom button"),
+                        active = active,
+                        onClick = {},
+                        useBottomRowStyle = true,
+                    ) {}
+                }
+            }
+        }
+
+        fun buttonColor(): Color {
+            val pixels = composeRule.onNodeWithTag("bottom button").captureToImage().toPixelMap()
+            return pixels[pixels.width / 2, pixels.height / 2]
+        }
+
+        assertEquals(
+            Color(0xFF777777),
+            buttonColor(),
+        )
+        composeRule.runOnIdle { active = true }
+        assertEquals(
+            Color(0xFF77FFFF),
+            buttonColor(),
+        )
+    }
 
     @Test
     fun materialYouPlaybackIconsKeepOffGlyphsAndDistinguishRepeatOne() {

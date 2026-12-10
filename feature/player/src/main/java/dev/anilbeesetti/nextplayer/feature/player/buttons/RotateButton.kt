@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -18,7 +17,8 @@ fun RotateButton(modifier: Modifier = Modifier, useBottomRowStyle: Boolean = fal
         modifier = modifier,
         enabled = rotationState != null,
         onClick = { rotationState?.rotate() },
-        containerColor = if (useBottomRowStyle) Color.Transparent else PlayerButtonBlackAlpha,
+        containerColor = PlayerButtonBlackAlpha,
+        useBottomRowStyle = useBottomRowStyle,
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_screen_rotation),
