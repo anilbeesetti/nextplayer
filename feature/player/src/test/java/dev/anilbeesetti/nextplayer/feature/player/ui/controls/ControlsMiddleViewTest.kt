@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -177,6 +178,46 @@ class ControlsMiddleViewTest {
             playPause.performTouchInput { click() }
             playPause.assertIsOff()
         } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
+    fun materialYouPlayPauseExpandsAndReturnsWithoutMovingSkipButtons() {
+        val player = composeRule.runOnIdle { TestPlayer() }
+        try {
+            showControls(
+                player = player,
+                groupFocusRequester = FocusRequester(),
+                useMaterialYou = true,
+            )
+            val playPause = composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.play_pause),
+            )
+            val next = composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.player_controls_next),
+            )
+            val restingBounds = playPause.getUnclippedBoundsInRoot()
+            val nextBounds = next.getUnclippedBoundsInRoot()
+            composeRule.mainClock.autoAdvance = false
+
+            playPause.performTouchInput { click() }
+            composeRule.mainClock.advanceTimeBy(160)
+            val expandedBounds = playPause.getUnclippedBoundsInRoot()
+            assertTrue(expandedBounds.left < restingBounds.left)
+            assertTrue(expandedBounds.right > restingBounds.right)
+            assertEquals(
+                nextBounds,
+                next.getUnclippedBoundsInRoot(),
+            )
+            composeRule.mainClock.advanceTimeBy(800)
+            assertEquals(
+                restingBounds,
+                playPause.getUnclippedBoundsInRoot(),
+            )
+            playPause.assertIsOn()
+        } finally {
+            composeRule.mainClock.autoAdvance = true
             composeRule.runOnIdle { player.release() }
         }
     }

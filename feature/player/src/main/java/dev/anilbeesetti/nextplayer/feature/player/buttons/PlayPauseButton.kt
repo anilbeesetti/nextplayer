@@ -1,7 +1,15 @@
 package dev.anilbeesetti.nextplayer.feature.player.buttons
 
 import androidx.annotation.OptIn
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconToggleButton
@@ -9,10 +17,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -38,27 +52,59 @@ fun PlayPauseButton(modifier: Modifier = Modifier, player: Player?) {
             modifier = Modifier.size(48.dp),
         )
     }
-    val buttonModifier = modifier.size(64.dp)
+    val buttonSize = 64.dp
+    val buttonModifier = modifier.size(buttonSize)
     if (LocalUseMaterialYouControls.current) {
         val interactionSource = remember { MutableInteractionSource() }
         val colors = MaterialTheme.colorScheme
-        FilledIconToggleButton(
-            modifier = buttonModifier
-                .playbackButtonBounce(interactionSource)
-                .tvFocusRing(),
-            checked = !state.showPlay,
-            onCheckedChange = { state.onClick() },
-            enabled = state.isEnabled,
-            shapes = IconButtonDefaults.toggleableShapes(),
-            colors = IconButtonDefaults.filledIconToggleButtonColors(
-                containerColor = colors.tertiaryFixedDim,
-                contentColor = colors.onTertiaryFixed,
-                checkedContainerColor = colors.tertiaryFixedDim,
-                checkedContentColor = colors.onTertiaryFixed,
-            ),
-            interactionSource = interactionSource,
-            content = content,
-        )
+        val width = remember {
+            Animatable(
+                buttonSize,
+                Dp.VectorConverter,
+            )
+        }
+        var activationCount by remember { mutableIntStateOf(0) }
+        LaunchedEffect(activationCount) {
+            if (activationCount == 0) return@LaunchedEffect
+            width.animateTo(
+                targetValue = 88.dp,
+                animationSpec = tween(
+                    durationMillis = 200,
+                    easing = FastOutSlowInEasing,
+                ),
+            )
+            width.animateTo(
+                targetValue = buttonSize,
+                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+            )
+        }
+        Box(
+            modifier = buttonModifier,
+            contentAlignment = Alignment.Center,
+        ) {
+            FilledIconToggleButton(
+                modifier = Modifier
+                    .requiredWidth(width.value)
+                    .size(buttonSize)
+                    .playbackButtonBounce(interactionSource)
+                    .tvFocusRing(),
+                checked = !state.showPlay,
+                onCheckedChange = {
+                    activationCount++
+                    state.onClick()
+                },
+                enabled = state.isEnabled,
+                shapes = IconButtonDefaults.toggleableShapes(),
+                colors = IconButtonDefaults.filledIconToggleButtonColors(
+                    containerColor = colors.tertiaryFixedDim,
+                    contentColor = colors.onTertiaryFixed,
+                    checkedContainerColor = colors.tertiaryFixedDim,
+                    checkedContentColor = colors.onTertiaryFixed,
+                ),
+                interactionSource = interactionSource,
+                content = content,
+            )
+        }
     } else {
         PlayerButton(
             modifier = buttonModifier,
