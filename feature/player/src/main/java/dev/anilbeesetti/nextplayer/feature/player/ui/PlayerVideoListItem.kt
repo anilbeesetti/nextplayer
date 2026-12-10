@@ -1,11 +1,15 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,13 +21,59 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import dev.anilbeesetti.nextplayer.core.common.Utils
 import dev.anilbeesetti.nextplayer.core.ui.coil.videoFrameAt
+import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun PlayerVideoListItem(
+    title: String,
+    selected: Boolean,
+    isFirstItem: Boolean,
+    isLastItem: Boolean,
+    onClick: () -> Unit,
+    leadingContent: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    trailingContent: @Composable (() -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(8.dp),
+    interactionSource: MutableInteractionSource? = null,
+) {
+    val colors = MaterialTheme.colorScheme
+    NextSegmentedListItem(
+        modifier = modifier,
+        selected = selected,
+        isFirstItem = isFirstItem,
+        isLastItem = isLastItem,
+        onClick = onClick,
+        leadingContent = leadingContent,
+        trailingContent = trailingContent,
+        contentPadding = contentPadding,
+        interactionSource = interactionSource,
+        colors = ListItemDefaults.segmentedColors(
+            selectedContainerColor = colors.primaryContainer,
+            selectedContentColor = colors.onPrimaryContainer,
+        ),
+        shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.small),
+        content = {
+            Text(
+                text = title,
+                maxLines = 2,
+                style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        supportingContent = description?.let { { Text(text = it) } },
+    )
+}
 
 @Composable
 internal fun PlayerVideoThumbnail(

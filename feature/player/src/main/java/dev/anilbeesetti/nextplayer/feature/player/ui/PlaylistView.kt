@@ -31,7 +31,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDefaults
@@ -52,7 +51,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -65,7 +63,6 @@ import androidx.media3.ui.compose.state.rememberShuffleButtonState
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListItemIconButton
-import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistReorderHandle
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -290,7 +287,9 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
         removeLabel = stringResource(R.string.remove),
         onRemove = onSwipeRemove,
     ) { rowModifier, canPlay ->
-        NextSegmentedListItem(
+        PlayerVideoListItem(
+            title = renamedTitle ?: mediaItem.mediaMetadata.title?.toString()
+                ?: stringResource(R.string.unknown),
             modifier = rowModifier
                 .fillMaxWidth()
                 .draggableHandle(
@@ -313,11 +312,6 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
                 bottom = 8.dp,
             ),
             interactionSource = interactionSource,
-            colors = ListItemDefaults.segmentedColors(
-                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            ),
-            shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.small),
             isFirstItem = isFirstItem,
             isLastItem = isLastItem,
             onClick = { if (canPlay) onClick() },
@@ -330,19 +324,6 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
                         modifier = Modifier.width(thumbnailWidth),
                     )
                 }
-            },
-            content = {
-                Text(
-                    text =
-                        renamedTitle ?: mediaItem.mediaMetadata.title?.toString() ?: stringResource(
-                            R.string.unknown,
-                        ),
-                    maxLines = 2,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        lineBreak = LineBreak.Heading,
-                    ),
-                    overflow = TextOverflow.Ellipsis,
-                )
             },
             trailingContent = if (showRemoveButton) {
                 {

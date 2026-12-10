@@ -10,8 +10,11 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.media3.extractor.metadata.Chapter
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
@@ -59,12 +62,22 @@ class ChaptersOverlayTest {
             ),
         )
         composeRule.onNodeWithText("00:15").assertExists()
-        composeRule.onNodeWithText(
+        composeRule.onNodeWithContentDescription(
+            activity.getString(R.string.reorder_playlist_item),
+        ).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(
+            activity.getString(R.string.remove),
+        ).assertDoesNotExist()
+        val secondChapter = composeRule.onNodeWithText(
             activity.getString(
                 R.string.chapter_number,
                 2,
             ),
-        ).performClick()
+        )
+        secondChapter.performTouchInput { swipeLeft() }
+        secondChapter.assertExists()
+        composeRule.runOnIdle { selected = null }
+        secondChapter.performClick()
         composeRule.runOnIdle {
             assertEquals(
                 second,
