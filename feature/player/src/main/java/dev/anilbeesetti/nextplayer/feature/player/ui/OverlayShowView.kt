@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.core.net.toUri
 import androidx.media3.common.Player
 import androidx.media3.extractor.metadata.Chapter
+import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -32,6 +33,8 @@ internal fun BoxScope.OverlayShowView(
     renamedVideoTitles: Map<Uri, String>,
     inlineActionCount: Int,
     controlsLayout: PlayerControlsLayout,
+    unassignedBottomActions: List<BottomControlAction>?,
+    bottomControlButton: @Composable (BottomControlAction) -> Unit,
     onChapterSelected: (Chapter) -> Unit,
     onDismiss: () -> Unit,
     onShowOverlay: (OverlayView) -> Unit,
@@ -106,6 +109,8 @@ internal fun BoxScope.OverlayShowView(
         show = overlayView == OverlayView.MORE_OPTIONS || overlayView == OverlayView.PLAYBACK_STATS,
         inlineActionCount = inlineActionCount,
         controlsLayout = controlsLayout,
+        unassignedBottomActions = unassignedBottomActions,
+        bottomControlButton = bottomControlButton,
         player = player,
         showingInfo = overlayView == OverlayView.PLAYBACK_STATS,
         onOptionClick = onShowOverlay,
@@ -151,5 +156,6 @@ enum class OverlayView {
     PLAYLIST,
     CHAPTERS,
     MORE_OPTIONS,
+    CUSTOMIZE_BOTTOM_CONTROLS,
     PLAYBACK_STATS,
 }

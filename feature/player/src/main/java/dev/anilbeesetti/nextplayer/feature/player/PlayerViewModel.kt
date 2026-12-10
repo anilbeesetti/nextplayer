@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dev.anilbeesetti.nextplayer.core.data.repository.MediaRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.domain.GetSortedPlaylistUseCase
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
 import dev.anilbeesetti.nextplayer.core.model.LoopMode
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.Video
@@ -107,6 +108,10 @@ class PlayerViewModel(
             is PlayerAction.SetLoopMode -> setLoopMode(action.loopMode)
 
             is PlayerAction.ToggleTimeDisplay -> toggleTimeDisplay(atEnd = action.atEnd)
+
+            is PlayerAction.EditBottomControls -> viewModelScope.launch {
+                preferencesRepository.updatePlayerPreferences { action.edit.applyTo(it) }
+            }
 
             is PlayerAction.UpdateVideoContentScale -> updateVideoContentScale(action.contentScale)
 
@@ -223,6 +228,7 @@ sealed interface PlayerAction {
     data class UpdatePlayerBrightness(val value: Float) : PlayerAction
     data class UpdateSubtitleOffset(val y: Float) : PlayerAction
     data class SetLoopMode(val loopMode: LoopMode) : PlayerAction
+    data class EditBottomControls(val edit: BottomControlsEdit) : PlayerAction
     data class ToggleTimeDisplay(val atEnd: Boolean = false) : PlayerAction
     data class UpdateVideoContentScale(val contentScale: VideoContentScale) : PlayerAction
     data class OnSubtitleOptionEvent(val event: SubtitleOptionsEvent) : PlayerAction

@@ -1,0 +1,571 @@
+package dev.anilbeesetti.nextplayer.core.ui.components
+
+import android.content.ClipData
+import android.content.res.Configuration
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Point
+import android.view.View
+import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.draganddrop.dragAndDropTarget
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.List
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draganddrop.DragAndDropEvent
+import androidx.compose.ui.draganddrop.DragAndDropTarget
+import androidx.compose.ui.draganddrop.toAndroidDragEvent
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
+import dev.anilbeesetti.nextplayer.core.model.BottomControlSlot
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
+import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.model.bottomControls
+import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+
+@Composable
+fun currentBottomControlsOrientation(): BottomControlsOrientation =
+    if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        BottomControlsOrientation.LANDSCAPE
+    } else {
+        BottomControlsOrientation.PORTRAIT
+    }
+
+@Composable
+fun BottomControlsEditorDialog(
+    preferences: PlayerPreferences,
+    onEdit: (BottomControlsEdit) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.92f),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            Column {
+                Text(
+                    text = stringResource(R.string.customize_bottom_controls),
+                    modifier = Modifier.padding(
+                        start = 16.dp,
+                        top = 20.dp,
+                        end = 16.dp,
+                    ),
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                BottomControlsEditor(
+                    preferences = preferences,
+                    onEdit = onEdit,
+                    onDone = onDismiss,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomControlsEditor(
+    preferences: PlayerPreferences,
+    onEdit: (BottomControlsEdit) -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val initialOrientation = currentBottomControlsOrientation()
+    var orientation by rememberSaveable { mutableStateOf(initialOrientation) }
+    var selectedArea by rememberSaveable(orientation) {
+        mutableStateOf<BottomControlsArea?>(null)
+    }
+    var selectedIndex by rememberSaveable(orientation) { mutableIntStateOf(0) }
+    val selectedSlot = selectedArea?.let {
+        BottomControlSlot(
+            it,
+            selectedIndex,
+        )
+    }
+    val layout = preferences.bottomControls(orientation)
+
+    fun assign(slot: BottomControlSlot, action: BottomControlAction?) {
+        onEdit(
+            BottomControlsEdit.Assign(
+                orientation,
+                slot,
+                action,
+            ),
+        )
+        selectedArea = null
+    }
+
+    fun select(slot: BottomControlSlot) {
+        selectedArea = slot.area
+        selectedIndex = slot.index
+    }
+
+    val slotContent: @Composable (BottomControlsArea, Int) -> Unit = { area, index ->
+        val slot = BottomControlSlot(
+            area,
+            index,
+        )
+        BottomControlSlotButton(
+            slot = slot,
+            action = layout.slots(area)[index],
+            orientation = orientation,
+            isSelected = selectedSlot == slot,
+            onClick = { select(slot) },
+            onDrop = {
+                assign(
+                    slot,
+                    it,
+                )
+            },
+        )
+    }
+
+    val preview: @Composable () -> Unit = {
+        OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                for (area in listOf(
+                    BottomControlsArea.TITLE,
+                    BottomControlsArea.SHORTCUTS,
+                )) {
+                    Text(
+                        text = stringResource(area.labelRes),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        repeat(area.slotCount) { index ->
+                            slotContent(
+                                area,
+                                index,
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.bottom_controls_playback_row),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    repeat(BottomControlsArea.BEFORE_PLAYBACK.slotCount) {
+                        slotContent(
+                            BottomControlsArea.BEFORE_PLAYBACK,
+                            it,
+                        )
+                    }
+                    Icon(
+                        painter = painterResource(R.drawable.ic_play),
+                        contentDescription = stringResource(R.string.play_pause),
+                        modifier = Modifier.size(24.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                    repeat(BottomControlsArea.AFTER_PLAYBACK.slotCount) {
+                        slotContent(
+                            BottomControlsArea.AFTER_PLAYBACK,
+                            it,
+                        )
+                    }
+                }
+            }
+        }
+    }
+    val palette: @Composable () -> Unit = {
+        Text(
+            text = stringResource(
+                if (selectedSlot == null) {
+                    R.string.bottom_controls_edit_hint
+                } else {
+                    R.string.bottom_controls_choose_action
+                },
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (action in BottomControlAction.entries) {
+                ControlPickerChip(
+                    action = action,
+                    orientation = orientation,
+                    onClick = {
+                        val slot = selectedSlot
+                        if (slot != null) {
+                            assign(
+                                slot,
+                                action,
+                            )
+                        } else {
+                            layout.slotOf(action)?.let(::select)
+                        }
+                    },
+                )
+            }
+        }
+    }
+
+    Column(
+        modifier = modifier.fillMaxSize().padding(
+            horizontal = 16.dp,
+            vertical = 12.dp,
+        ),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            BottomControlsOrientation.entries.forEachIndexed { index, option ->
+                SegmentedButton(
+                    selected = option == orientation,
+                    onClick = { orientation = option },
+                    shape = SegmentedButtonDefaults.itemShape(
+                        index = index,
+                        count = BottomControlsOrientation.entries.size,
+                    ),
+                ) {
+                    Text(
+                        stringResource(
+                            if (option == BottomControlsOrientation.PORTRAIT) {
+                                R.string.portrait
+                            } else {
+                                R.string.landscape
+                            },
+                        ),
+                    )
+                }
+            }
+        }
+        BoxWithConstraints(modifier = Modifier.weight(1f)) {
+            if (maxWidth >= 560.dp) {
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(
+                        modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                    ) {
+                        preview()
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        palette()
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    preview()
+                    palette()
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = {
+                onEdit(BottomControlsEdit.Reset(orientation))
+                selectedArea = null
+            }) {
+                Text(stringResource(R.string.reset))
+            }
+            if (selectedSlot != null &&
+                layout.slots(selectedSlot.area)[selectedSlot.index] != null
+            ) {
+                TextButton(onClick = {
+                    assign(
+                        selectedSlot,
+                        null,
+                    )
+                }) {
+                    Text(stringResource(R.string.remove))
+                }
+            }
+            Button(onClick = onDone) { Text(stringResource(R.string.done)) }
+        }
+    }
+}
+
+@Composable
+private fun BottomControlSlotButton(
+    slot: BottomControlSlot,
+    action: BottomControlAction?,
+    orientation: BottomControlsOrientation,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    onDrop: (BottomControlAction) -> Unit,
+) {
+    val latestOnDrop by rememberUpdatedState(onDrop)
+    val target = remember(orientation) {
+        object : DragAndDropTarget {
+            override fun onDrop(event: DragAndDropEvent): Boolean {
+                val drag = event.toAndroidDragEvent().localState as? DraggedControl ?: return false
+                if (drag.orientation != orientation) return false
+                latestOnDrop(drag.action)
+                return true
+            }
+        }
+    }
+    val description = stringResource(
+        R.string.bottom_controls_slot,
+        stringResource(slot.area.labelRes),
+        slot.index + 1,
+        stringResource(action?.labelRes ?: R.string.bottom_controls_empty_slot),
+    )
+    val dragAction = action?.let {
+        rememberControlDragAction(
+            it,
+            orientation,
+        )
+    }
+    Surface(
+        modifier = Modifier
+            .size(48.dp)
+            .padding(4.dp)
+            .dragAndDropTarget(
+                shouldStartDragAndDrop = {
+                    (it.toAndroidDragEvent().localState as? DraggedControl)?.orientation ==
+                        orientation
+                },
+                target = target,
+            )
+            .combinedClickable(
+                role = Role.Button,
+                onClick = onClick,
+                onLongClick = dragAction,
+            )
+            .semantics { selected = isSelected },
+        shape = CircleShape,
+        color = if (isSelected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.secondaryContainer
+        },
+        contentColor = if (isSelected) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSecondaryContainer
+        },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painter = if (action == null) {
+                    painterResource(R.drawable.ic_add)
+                } else {
+                    bottomControlPainter(action)
+                },
+                contentDescription = description,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+private data class DraggedControl(
+    val action: BottomControlAction,
+    val orientation: BottomControlsOrientation,
+)
+
+@Composable
+private fun ControlPickerChip(
+    action: BottomControlAction,
+    orientation: BottomControlsOrientation,
+    onClick: () -> Unit,
+) {
+    val dragAction = rememberControlDragAction(
+        action,
+        orientation,
+    )
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant,
+        ),
+        modifier = Modifier.combinedClickable(
+            role = Role.Button,
+            onClick = onClick,
+            onLongClick = dragAction,
+        ),
+    ) {
+        Row(
+            modifier = Modifier.heightIn(min = 40.dp).padding(
+                horizontal = 10.dp,
+                vertical = 6.dp,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = bottomControlPainter(action),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = stringResource(action.labelRes),
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+    }
+}
+
+@Composable
+private fun rememberControlDragAction(
+    action: BottomControlAction,
+    orientation: BottomControlsOrientation,
+): () -> Unit {
+    val view = LocalView.current
+    val shadowSize = with(LocalDensity.current) { 40.dp.roundToPx() }
+    val shadowColor = MaterialTheme.colorScheme.primary.toArgb()
+    return remember(
+        view,
+        action,
+        orientation,
+        shadowSize,
+        shadowColor,
+    ) {
+        {
+            view.startDragAndDrop(
+                ClipData.newPlainText(
+                    "",
+                    "",
+                ),
+                ControlDragShadow(
+                    shadowSize,
+                    shadowColor,
+                ),
+                DraggedControl(
+                    action,
+                    orientation,
+                ),
+                0,
+            )
+        }
+    }
+}
+
+private class ControlDragShadow(private val size: Int, color: Int) : View.DragShadowBuilder() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+
+    override fun onProvideShadowMetrics(shadowSize: Point, shadowTouchPoint: Point) {
+        shadowSize.set(
+            size,
+            size,
+        )
+        shadowTouchPoint.set(
+            size / 2,
+            size / 2,
+        )
+    }
+
+    override fun onDrawShadow(canvas: Canvas) {
+        val radius = size / 2f
+        canvas.drawCircle(
+            radius,
+            radius,
+            radius,
+            paint,
+        )
+    }
+}
+
+@get:StringRes
+val BottomControlAction.labelRes: Int
+    get() = when (this) {
+        BottomControlAction.DECODER -> R.string.select_decoders
+        BottomControlAction.AUDIO -> R.string.audio_track
+        BottomControlAction.SUBTITLE -> R.string.subtitle_track
+        BottomControlAction.CHAPTERS -> R.string.chapters
+        BottomControlAction.SPEED -> R.string.playback_speed
+        BottomControlAction.ROTATION -> R.string.screen_rotation
+        BottomControlAction.BACKGROUND_PLAY -> R.string.background_play
+        BottomControlAction.REPEAT -> R.string.loop_mode
+        BottomControlAction.SHUFFLE -> R.string.bottom_controls_shuffle
+        BottomControlAction.LOCK -> R.string.controls_lock
+        BottomControlAction.PIP -> R.string.pip_settings
+        BottomControlAction.ZOOM -> R.string.video_zoom
+        BottomControlAction.QUEUE -> R.string.now_playing
+    }
+
+@Composable
+fun bottomControlPainter(action: BottomControlAction): Painter = when (action) {
+    BottomControlAction.DECODER -> rememberVectorPainter(NextIcons.Decoder)
+    BottomControlAction.AUDIO -> painterResource(R.drawable.ic_audio_track)
+    BottomControlAction.SUBTITLE -> painterResource(R.drawable.ic_subtitle_track)
+    BottomControlAction.CHAPTERS -> rememberVectorPainter(Icons.AutoMirrored.Rounded.List)
+    BottomControlAction.SPEED -> painterResource(R.drawable.ic_speed)
+    BottomControlAction.ROTATION -> painterResource(R.drawable.ic_screen_rotation)
+    BottomControlAction.BACKGROUND_PLAY -> painterResource(R.drawable.ic_headset)
+    BottomControlAction.REPEAT -> painterResource(R.drawable.ic_loop_all)
+    BottomControlAction.SHUFFLE -> painterResource(R.drawable.ic_shuffle_on)
+    BottomControlAction.LOCK -> painterResource(R.drawable.ic_lock_open)
+    BottomControlAction.PIP -> painterResource(R.drawable.ic_pip)
+    BottomControlAction.ZOOM -> painterResource(R.drawable.ic_fit_screen)
+    BottomControlAction.QUEUE -> painterResource(R.drawable.ic_playlist)
+}
+
+@get:StringRes
+private val BottomControlsArea.labelRes: Int
+    get() = when (this) {
+        BottomControlsArea.TITLE -> R.string.bottom_controls_title_actions
+        BottomControlsArea.SHORTCUTS -> R.string.bottom_controls_shortcuts
+        BottomControlsArea.BEFORE_PLAYBACK -> R.string.bottom_controls_before_playback
+        BottomControlsArea.AFTER_PLAYBACK -> R.string.bottom_controls_after_playback
+    }

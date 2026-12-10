@@ -52,10 +52,13 @@ import androidx.media3.extractor.metadata.Chapter
 import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlPainter
+import dev.anilbeesetti.nextplayer.core.ui.components.labelRes
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
@@ -319,6 +322,17 @@ class ControlsBottomViewTest {
                     CompositionLocalProvider(LocalUseMaterialYouControls provides useMaterialYou) {
                         val progress = rememberProgressStateWithTickInterval(player = player)
                         var timePreferences by remember { mutableStateOf(PlayerPreferences()) }
+                        val controlsVisibility = rememberControlsVisibilityState(
+                            player = player,
+                            hideAfter = Duration.INFINITE,
+                            initiallyVisible = true,
+                        )
+                        val zoomState = rememberVideoZoomAndContentScaleState(
+                            player = player,
+                            initialContentScale = VideoContentScale.BEST_FIT,
+                            enableZoomGesture = true,
+                            enablePanGesture = true,
+                        )
                         PlayerControls(
                             player = player,
                             title = "Video",
@@ -327,18 +341,9 @@ class ControlsBottomViewTest {
                             ),
                             videoDecoderMode = null,
                             inlineActionCount = 0,
-                            controlsVisibilityState = rememberControlsVisibilityState(
-                                player = player,
-                                hideAfter = Duration.INFINITE,
-                                initiallyVisible = true,
-                            ),
+                            controlsVisibilityState = controlsVisibility,
                             seekGestureState = seekGestureState,
-                            videoZoomAndContentScaleState = rememberVideoZoomAndContentScaleState(
-                                player = player,
-                                initialContentScale = VideoContentScale.BEST_FIT,
-                                enableZoomGesture = true,
-                                enablePanGesture = true,
-                            ),
+                            videoZoomAndContentScaleState = zoomState,
                             progressState = progress,
                             chaptersState = rememberChaptersState(
                                 player = player,
@@ -348,7 +353,6 @@ class ControlsBottomViewTest {
                             showPlayPause = true,
                             onShowOverlay = { openedOverlay = it },
                             onBackClick = {},
-                            onPlayInBackgroundClick = {},
                             onToggleTimeDisplay = { atEnd ->
                                 timePreferences = if (atEnd) {
                                     timePreferences.copy(
@@ -363,7 +367,20 @@ class ControlsBottomViewTest {
                                     )
                                 }
                             },
-                            onPictureInPictureClick = {},
+                            bottomControlActions = PlayerBottomControlActions(
+                                layout = BottomControlsLayout(),
+                                isPipSupported = isPipSupported,
+                                hasChapters = true,
+                                isTv = false,
+                            ),
+                            utilityButton = playerControlButtons(
+                                player = player,
+                                controlsVisibilityState = controlsVisibility,
+                                videoZoomAndContentScaleState = zoomState,
+                                onPictureInPictureClick = {},
+                                onPlayInBackgroundClick = {},
+                                onShowOverlay = { openedOverlay = it },
+                            ),
                         )
                     }
                 }
@@ -662,11 +679,10 @@ class ControlsBottomViewTest {
                             ),
                             controlsAlignment = Alignment.Start,
                             utilityButton = { action ->
-                                PlayerUtilityButton(
-                                    action = action,
-                                    videoContentScale = VideoContentScale.BEST_FIT,
+                                PlayerActionButton(
+                                    icon = bottomControlPainter(action),
+                                    label = action.labelRes,
                                     onClick = {},
-                                    onZoomLongClick = {},
                                 )
                             },
                             isPipSupported = true,

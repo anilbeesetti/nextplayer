@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,8 +50,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
+import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.labelRes
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberSwitchHapticFeedback
 import dev.anilbeesetti.nextplayer.core.ui.components.requestFocusUntilLanded
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
@@ -72,6 +75,8 @@ fun BoxScope.MoreOptionsView(
     hdrSwitchInProgress: Boolean = false,
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
     controlsLayout: PlayerControlsLayout = PlayerControlsLayout.CENTERED,
+    unassignedBottomActions: List<BottomControlAction>? = null,
+    bottomControlButton: @Composable (BottomControlAction) -> Unit = {},
 ) {
     val buttonsFocusRequester = remember { FocusRequester() }
     val infoFocusRequester = remember { FocusRequester() }
@@ -133,6 +138,8 @@ fun BoxScope.MoreOptionsView(
                         modifier = Modifier.focusRequester(buttonsFocusRequester).focusGroup(),
                         inlineActionCount = inlineActionCount,
                         controlsLayout = controlsLayout,
+                        unassignedBottomActions = unassignedBottomActions,
+                        bottomControlButton = bottomControlButton,
                         onOptionClick = onOptionClick,
                         onShare = onShare,
                         onRename = onRename,
@@ -152,6 +159,8 @@ private fun MoreOptionsButtons(
     modifier: Modifier,
     inlineActionCount: Int,
     controlsLayout: PlayerControlsLayout,
+    unassignedBottomActions: List<BottomControlAction>?,
+    bottomControlButton: @Composable (BottomControlAction) -> Unit,
     onOptionClick: (OverlayView) -> Unit,
     onShare: (() -> Unit)?,
     onRename: (() -> Unit)?,
@@ -161,7 +170,13 @@ private fun MoreOptionsButtons(
     onHdrEnabledChange: ((Boolean) -> Unit)?,
 ) {
     val switchHapticFeedback = rememberSwitchHapticFeedback()
-    val trackOptions = PlayerTopAction.forLayout(controlsLayout).drop(inlineActionCount)
+    val trackOptions = if (unassignedBottomActions == null) {
+        PlayerTopAction.forLayout(controlsLayout).drop(inlineActionCount)
+    } else {
+        emptyList()
+    }
+    val customizeBottomControls = controlsLayout == PlayerControlsLayout.BOTTOM
+    val bottomActions = unassignedBottomActions.orEmpty()
     val minColumnWidth = 72.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
     val columnGap = 8.dp
     BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
@@ -169,7 +184,7 @@ private fun MoreOptionsButtons(
             .toInt()
             .coerceAtLeast(1)
             .coerceAtMost(4)
-            .coerceAtMost(trackOptions.size + 3)
+            .coerceAtMost(trackOptions.size + bottomActions.size + 3)
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
             modifier = modifier.fillMaxWidth(),
@@ -186,6 +201,35 @@ private fun MoreOptionsButtons(
                     painter = painterResource(option.iconRes),
                     onClick = { onOptionClick(option.overlay) },
                 )
+            }
+            if (customizeBottomControls) {
+                item(
+                    key = R.string.customize_bottom_controls,
+                    span = { GridItemSpan(maxLineSpan) },
+                ) {
+                    FilledTonalButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { onOptionClick(OverlayView.CUSTOMIZE_BOTTOM_CONTROLS) },
+                    ) {
+                        Text(stringResource(R.string.customize_bottom_controls))
+                    }
+                }
+            }
+            items(
+                items = bottomActions,
+                key = { it.labelRes },
+            ) { action ->
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    bottomControlButton(action)
+                    Text(
+                        text = stringResource(action.labelRes),
+                        style = MaterialTheme.typography.labelMedium,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
             item(key = R.string.share) {
                 MoreOptionButton(

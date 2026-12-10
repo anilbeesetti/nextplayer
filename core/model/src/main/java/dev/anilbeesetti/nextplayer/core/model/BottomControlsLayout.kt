@@ -1,0 +1,142 @@
+package dev.anilbeesetti.nextplayer.core.model
+
+import kotlinx.serialization.Serializable
+
+enum class BottomControlsOrientation {
+    PORTRAIT,
+    LANDSCAPE,
+}
+
+enum class BottomControlsArea(val slotCount: Int) {
+    TITLE(3),
+    SHORTCUTS(6),
+    BEFORE_PLAYBACK(2),
+    AFTER_PLAYBACK(2),
+}
+
+data class BottomControlSlot(val area: BottomControlsArea, val index: Int)
+
+@Serializable
+enum class BottomControlAction {
+    DECODER,
+    AUDIO,
+    SUBTITLE,
+    CHAPTERS,
+    SPEED,
+    ROTATION,
+    BACKGROUND_PLAY,
+    REPEAT,
+    SHUFFLE,
+    LOCK,
+    PIP,
+    ZOOM,
+    QUEUE,
+}
+
+@Serializable
+data class BottomControlsLayout(
+    val title: List<BottomControlAction?> = listOf(
+        BottomControlAction.DECODER,
+        BottomControlAction.AUDIO,
+        BottomControlAction.SUBTITLE,
+    ),
+    val shortcuts: List<BottomControlAction?> = listOf(
+        BottomControlAction.CHAPTERS,
+        BottomControlAction.SPEED,
+        BottomControlAction.ROTATION,
+        BottomControlAction.BACKGROUND_PLAY,
+        BottomControlAction.REPEAT,
+        BottomControlAction.SHUFFLE,
+    ),
+    val beforePlayback: List<BottomControlAction?> = listOf(
+        BottomControlAction.LOCK,
+        BottomControlAction.PIP,
+    ),
+    val afterPlayback: List<BottomControlAction?> = listOf(
+        BottomControlAction.ZOOM,
+        BottomControlAction.QUEUE,
+    ),
+) {
+    fun slots(area: BottomControlsArea): List<BottomControlAction?> {
+        val actions = when (area) {
+            BottomControlsArea.TITLE -> title
+            BottomControlsArea.SHORTCUTS -> shortcuts
+            BottomControlsArea.BEFORE_PLAYBACK -> beforePlayback
+            BottomControlsArea.AFTER_PLAYBACK -> afterPlayback
+        }
+        return List(area.slotCount) { actions.getOrNull(it) }
+    }
+
+    fun slotOf(action: BottomControlAction): BottomControlSlot? {
+        for (area in BottomControlsArea.entries) {
+            val index = slots(area).indexOf(action)
+            if (index >= 0) {
+                return BottomControlSlot(
+                    area,
+                    index,
+                )
+            }
+        }
+        return null
+    }
+
+    fun assign(slot: BottomControlSlot, action: BottomControlAction?): BottomControlsLayout {
+        if (slot.index !in 0 until slot.area.slotCount) return this
+        val slotsByArea = BottomControlsArea.entries.associateWith { slots(it).toMutableList() }
+        val target = slotsByArea.getValue(slot.area)
+        val previous = target[slot.index]
+        if (previous == action) return this
+
+        val existing = action?.let(::slotOf)
+        if (existing != null) {
+            slotsByArea.getValue(existing.area)[existing.index] = previous
+        }
+        target[slot.index] = action
+        return BottomControlsLayout(
+            title = slotsByArea.getValue(BottomControlsArea.TITLE),
+            shortcuts = slotsByArea.getValue(BottomControlsArea.SHORTCUTS),
+            beforePlayback = slotsByArea.getValue(BottomControlsArea.BEFORE_PLAYBACK),
+            afterPlayback = slotsByArea.getValue(BottomControlsArea.AFTER_PLAYBACK),
+        )
+    }
+}
+
+fun PlayerPreferences.bottomControls(orientation: BottomControlsOrientation): BottomControlsLayout =
+    when (orientation) {
+        BottomControlsOrientation.PORTRAIT -> portraitBottomControls
+        BottomControlsOrientation.LANDSCAPE -> landscapeBottomControls
+    }
+
+fun PlayerPreferences.updateBottomControls(
+    orientation: BottomControlsOrientation,
+    transform: (BottomControlsLayout) -> BottomControlsLayout,
+): PlayerPreferences = when (orientation) {
+    BottomControlsOrientation.PORTRAIT ->
+        copy(portraitBottomControls = transform(portraitBottomControls))
+
+    BottomControlsOrientation.LANDSCAPE ->
+        copy(landscapeBottomControls = transform(landscapeBottomControls))
+}
+
+sealed interface BottomControlsEdit {
+    fun applyTo(preferences: PlayerPreferences): PlayerPreferences
+
+    data class Assign(
+        val orientation: BottomControlsOrientation,
+        val slot: BottomControlSlot,
+        val action: BottomControlAction?,
+    ) : BottomControlsEdit {
+        override fun applyTo(preferences: PlayerPreferences): PlayerPreferences =
+            preferences.updateBottomControls(orientation) {
+                it.assign(
+                    slot,
+                    action,
+                )
+            }
+    }
+
+    data class Reset(val orientation: BottomControlsOrientation) : BottomControlsEdit {
+        override fun applyTo(preferences: PlayerPreferences): PlayerPreferences =
+            preferences.updateBottomControls(orientation) { BottomControlsLayout() }
+    }
+}

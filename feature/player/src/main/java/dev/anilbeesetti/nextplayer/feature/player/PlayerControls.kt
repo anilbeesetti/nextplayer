@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
+import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
@@ -40,14 +41,13 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportSpa
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsBottomView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsTopView
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBottomControlActions
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerShortcutRow
-import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerUtilityAction
-import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerUtilityButton
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.bottomControlsInsets
 
 @OptIn(UnstableApi::class)
 @Composable
-fun PlayerControls(
+internal fun PlayerControls(
     player: Player?,
     title: String,
     playerPreferences: PlayerPreferences,
@@ -62,9 +62,9 @@ fun PlayerControls(
     showPlayPause: Boolean,
     onShowOverlay: (OverlayView) -> Unit,
     onBackClick: () -> Unit,
-    onPlayInBackgroundClick: () -> Unit,
     onToggleTimeDisplay: (atEnd: Boolean) -> Unit,
-    onPictureInPictureClick: () -> Unit,
+    bottomControlActions: PlayerBottomControlActions,
+    utilityButton: @Composable (BottomControlAction) -> Unit,
     modifier: Modifier = Modifier,
     middleControlsModifier: Modifier = Modifier,
     dynamicRangeLabelRes: Int? = null,
@@ -83,32 +83,6 @@ fun PlayerControls(
             onDispose { controlsVisibilityState.setAutoHidePaused(paused = false) }
         }
     }
-    val utilityButton: @Composable (PlayerUtilityAction) -> Unit = { action ->
-        PlayerUtilityButton(
-            action = action,
-            videoContentScale = videoZoomAndContentScaleState.videoContentScale,
-            onClick = {
-                when (action) {
-                    PlayerUtilityAction.LOCK -> {
-                        controlsVisibilityState.showControls()
-                        controlsVisibilityState.lockControls()
-                    }
-
-                    PlayerUtilityAction.PIP -> onPictureInPictureClick()
-
-                    PlayerUtilityAction.BACKGROUND_PLAY -> onPlayInBackgroundClick()
-
-                    PlayerUtilityAction.ZOOM -> {
-                        controlsVisibilityState.showControls()
-                        videoZoomAndContentScaleState.switchToNextVideoContentScale()
-                    }
-
-                    PlayerUtilityAction.QUEUE -> onShowOverlay(OverlayView.PLAYLIST)
-                }
-            },
-            onZoomLongClick = { onShowOverlay(OverlayView.VIDEO_CONTENT_SCALE) },
-        )
-    }
     BoxWithConstraints(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
@@ -119,11 +93,15 @@ fun PlayerControls(
             bottomPadding.calculateRightPadding(layoutDirection) -
             BottomControlsHorizontalPadding * 2
         val placement = BottomActionPlacement.forWidth(bottomWidth)
-        val secondaryStartAction = if (isPipSupported) {
-            PlayerUtilityAction.PIP
-        } else {
-            PlayerUtilityAction.BACKGROUND_PLAY
+        val slotsPerSide = when (placement) {
+            BottomActionPlacement.ALL -> 2
+            BottomActionPlacement.OUTER_ONLY -> 1
+            BottomActionPlacement.TRANSPORT_ONLY -> 0
         }
+        val beforePlayback = bottomControlActions.beforePlayback.take(slotsPerSide)
+        val afterPlayback = bottomControlActions.afterPlayback.takeLast(slotsPerSide)
+        val overflow = bottomControlActions.beforePlayback.drop(slotsPerSide) +
+            bottomControlActions.afterPlayback.dropLast(slotsPerSide)
         Column {
             AnimatedVisibility(
                 visible = controlsVisibilityState.controlsVisible,
@@ -137,6 +115,12 @@ fun PlayerControls(
                         videoDecoderMode = videoDecoderMode,
                         inlineActionCount = inlineActionCount,
                         controlsLayout = playerPreferences.controlsLayout,
+                        bottomTitleActions = if (useBottomControls) {
+                            bottomControlActions.title.take(inlineActionCount + 1)
+                        } else {
+                            null
+                        },
+                        bottomActionButton = utilityButton,
                         onDecoderClick = { onShowOverlay(OverlayView.DECODER_SELECTOR) },
                         onAudioClick = { onShowOverlay(OverlayView.AUDIO_SELECTOR) },
                         onSubtitleClick = { onShowOverlay(OverlayView.SUBTITLE_SELECTOR) },
@@ -146,27 +130,9 @@ fun PlayerControls(
                     )
                     if (useBottomControls) {
                         PlayerShortcutRow(
-                            player = player,
                             controlsAlignment = controlButtonsAlignment,
-                            onPlaybackSpeedClick = { onShowOverlay(OverlayView.PLAYBACK_SPEED) },
-                            onPlayInBackgroundClick = onPlayInBackgroundClick.takeIf {
-                                isPipSupported
-                            },
-                            onChaptersClick = if (chaptersState.chapters.isNotEmpty()) {
-                                { onShowOverlay(OverlayView.CHAPTERS) }
-                            } else {
-                                null
-                            },
-                            leadingActions = {
-                                if (!placement.keepOuterActions) {
-                                    utilityButton(PlayerUtilityAction.LOCK)
-                                    utilityButton(PlayerUtilityAction.QUEUE)
-                                }
-                                if (!placement.keepInnerActions) {
-                                    utilityButton(secondaryStartAction)
-                                    utilityButton(PlayerUtilityAction.ZOOM)
-                                }
-                            },
+                            actions = overflow + bottomControlActions.shortcuts,
+                            actionButton = utilityButton,
                         )
                     }
                 }
@@ -184,8 +150,8 @@ fun PlayerControls(
                 bottomTransport = if (useBottomControls) {
                     {
                         BottomTransportRow(
-                            placement = placement,
-                            secondaryStartAction = secondaryStartAction,
+                            beforePlayback = beforePlayback,
+                            afterPlayback = afterPlayback,
                             utilityButton = utilityButton,
                         ) { transportModifier ->
                             if (showBottomTransport) {

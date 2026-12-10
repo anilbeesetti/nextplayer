@@ -1,6 +1,5 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
-import androidx.annotation.DrawableRes
 import androidx.annotation.OptIn
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -41,15 +40,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -63,8 +63,10 @@ import androidx.media3.common.util.Util.getStringForTime
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
 import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
-import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
+import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlPainter
+import dev.anilbeesetti.nextplayer.core.ui.components.labelRes
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
@@ -75,7 +77,6 @@ import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonBlackAlpha
 import dev.anilbeesetti.nextplayer.feature.player.buttons.RotateButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.ShuffleButton
-import dev.anilbeesetti.nextplayer.feature.player.extensions.drawableRes
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
@@ -92,7 +93,7 @@ internal fun ControlsBottomView(
     progressState: ProgressStateWithTickInterval,
     chaptersState: ChaptersState,
     controlsAlignment: Alignment.Horizontal,
-    utilityButton: @Composable (PlayerUtilityAction) -> Unit,
+    utilityButton: @Composable (BottomControlAction) -> Unit,
     isPipSupported: Boolean,
     showRemainingTime: Boolean,
     onToggleTimeDisplay: () -> Unit,
@@ -290,10 +291,10 @@ internal fun ControlsBottomView(
                                 alignment = controlsAlignment,
                             ),
                         ) {
-                            utilityButton(PlayerUtilityAction.LOCK)
-                            utilityButton(PlayerUtilityAction.ZOOM)
-                            if (isPipSupported) utilityButton(PlayerUtilityAction.PIP)
-                            utilityButton(PlayerUtilityAction.BACKGROUND_PLAY)
+                            utilityButton(BottomControlAction.LOCK)
+                            utilityButton(BottomControlAction.ZOOM)
+                            if (isPipSupported) utilityButton(BottomControlAction.PIP)
+                            utilityButton(BottomControlAction.BACKGROUND_PLAY)
                             LoopButton(player = player)
                             ShuffleButton(player = player)
                             if (useCompactControls) {
@@ -379,29 +380,6 @@ private val BottomTransportButtonWidths = PlaybackSkipButtonSize * 2 + BottomPla
 internal val bottomControlsInsets: WindowInsets
     @Composable get() = WindowInsets.systemBarsIgnoringVisibility.union(WindowInsets.displayCutout)
 
-internal enum class PlayerUtilityAction(@DrawableRes val icon: Int, @StringRes val label: Int) {
-    LOCK(
-        R.drawable.ic_lock_open,
-        R.string.controls_lock,
-    ),
-    PIP(
-        R.drawable.ic_pip,
-        R.string.pip_settings,
-    ),
-    BACKGROUND_PLAY(
-        R.drawable.ic_headset,
-        R.string.background_play,
-    ),
-    ZOOM(
-        0,
-        R.string.video_zoom,
-    ),
-    QUEUE(
-        R.drawable.ic_playlist,
-        R.string.now_playing,
-    ),
-}
-
 internal enum class BottomActionPlacement(
     val keepInnerActions: Boolean,
     val keepOuterActions: Boolean,
@@ -435,60 +413,42 @@ internal enum class BottomActionPlacement(
 
 @Composable
 internal fun BottomTransportRow(
-    placement: BottomActionPlacement,
-    secondaryStartAction: PlayerUtilityAction,
-    utilityButton: @Composable (PlayerUtilityAction) -> Unit,
+    beforePlayback: List<BottomControlAction>,
+    afterPlayback: List<BottomControlAction>,
+    utilityButton: @Composable (BottomControlAction) -> Unit,
     transport: @Composable (Modifier) -> Unit,
 ) {
+    val transportInset = (UtilityButtonWidth + UtilityButtonGap) *
+        maxOf(
+            beforePlayback.size,
+            afterPlayback.size,
+        )
     Box(Modifier.fillMaxWidth().heightIn(min = BottomPlayPauseSize)) {
-        if (placement.keepOuterActions) {
-            Row(
-                modifier = Modifier.align(Alignment.CenterStart),
-                horizontalArrangement = Arrangement.spacedBy(UtilityButtonGap),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                utilityButton(PlayerUtilityAction.LOCK)
-                if (placement.keepInnerActions) utilityButton(secondaryStartAction)
+        Row(
+            modifier = Modifier.align(Alignment.CenterStart),
+            horizontalArrangement = Arrangement.spacedBy(UtilityButtonGap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            for (action in beforePlayback) {
+                key(action) { utilityButton(action) }
             }
         }
-        transport(Modifier.align(Alignment.Center).padding(horizontal = placement.transportInset))
-        if (placement.keepOuterActions) {
-            Row(
-                modifier = Modifier.align(Alignment.CenterEnd),
-                horizontalArrangement = Arrangement.spacedBy(UtilityButtonGap),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (placement.keepInnerActions) utilityButton(PlayerUtilityAction.ZOOM)
-                utilityButton(PlayerUtilityAction.QUEUE)
+        transport(Modifier.align(Alignment.Center).padding(horizontal = transportInset))
+        Row(
+            modifier = Modifier.align(Alignment.CenterEnd),
+            horizontalArrangement = Arrangement.spacedBy(UtilityButtonGap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            for (action in afterPlayback) {
+                key(action) { utilityButton(action) }
             }
         }
     }
 }
 
 @Composable
-internal fun PlayerUtilityButton(
-    action: PlayerUtilityAction,
-    videoContentScale: VideoContentScale,
-    onClick: () -> Unit,
-    onZoomLongClick: () -> Unit,
-) {
-    PlayerActionButton(
-        icon = if (action ==
-            PlayerUtilityAction.ZOOM
-        ) {
-            videoContentScale.drawableRes()
-        } else {
-            action.icon
-        },
-        label = action.label,
-        onClick = onClick,
-        onLongClick = onZoomLongClick.takeIf { action == PlayerUtilityAction.ZOOM },
-    )
-}
-
-@Composable
 internal fun PlayerActionButton(
-    @DrawableRes icon: Int,
+    icon: Painter,
     onClick: () -> Unit,
     @StringRes label: Int? = null,
     onLongClick: (() -> Unit)? = null,
@@ -499,7 +459,7 @@ internal fun PlayerActionButton(
         useBottomRowStyle = true,
     ) {
         Icon(
-            painter = painterResource(icon),
+            painter = icon,
             contentDescription = label?.let { stringResource(it) },
         )
     }
@@ -547,11 +507,10 @@ private fun ControlsBottomViewPreview() {
                 ),
                 controlsAlignment = Alignment.Start,
                 utilityButton = { action ->
-                    PlayerUtilityButton(
-                        action = action,
-                        videoContentScale = VideoContentScale.BEST_FIT,
+                    PlayerActionButton(
+                        icon = bottomControlPainter(action),
+                        label = action.labelRes,
                         onClick = {},
-                        onZoomLongClick = {},
                     )
                 },
                 isPipSupported = true,

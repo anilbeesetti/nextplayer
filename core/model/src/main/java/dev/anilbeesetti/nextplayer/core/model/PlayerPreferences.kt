@@ -43,6 +43,8 @@ data class PlayerPreferences(
     val hidePlayerButtonsBackground: Boolean = false,
     val useMaterialYouControls: Boolean = false,
     val controlsLayout: PlayerControlsLayout = PlayerControlsLayout.CENTERED,
+    val portraitBottomControls: BottomControlsLayout = BottomControlsLayout(),
+    val landscapeBottomControls: BottomControlsLayout = BottomControlsLayout(),
     val avoidOverlayDisplayCutout: Boolean = false,
     val showRemainingTime: Boolean = false,
     val showRemainingTimeAtEnd: Boolean = false,

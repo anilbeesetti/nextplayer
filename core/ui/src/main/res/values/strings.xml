@@ -463,6 +463,18 @@
     <string name="player_controls_layout_description">Choose where the playback buttons appear</string>
     <string name="player_controls_layout_centered">Centered</string>
     <string name="player_controls_layout_bottom">Bottom controls</string>
+    <string name="customize_bottom_controls">Customize bottom controls</string>
+    <string name="bottom_controls_customization_description">Arrange shortcuts separately for portrait and landscape</string>
+    <string name="bottom_controls_title_actions">Beside the title</string>
+    <string name="bottom_controls_shortcuts">Below the title</string>
+    <string name="bottom_controls_playback_row">Playback row</string>
+    <string name="bottom_controls_before_playback">Before playback buttons</string>
+    <string name="bottom_controls_after_playback">After playback buttons</string>
+    <string name="bottom_controls_shuffle">Shuffle</string>
+    <string name="bottom_controls_slot">%1$s, slot %2$d, %3$s</string>
+    <string name="bottom_controls_empty_slot">Empty</string>
+    <string name="bottom_controls_edit_hint">Tap a slot to choose a control, or drag a control onto a slot. Unassigned controls are in More.</string>
+    <string name="bottom_controls_choose_action">Choose a control for this slot</string>
     <string name="avoid_overlay_display_cutout">Avoid display cutout in overlays</string>
     <string name="avoid_overlay_display_cutout_description">Keep player overlay content clear of the camera cutout.</string>
 

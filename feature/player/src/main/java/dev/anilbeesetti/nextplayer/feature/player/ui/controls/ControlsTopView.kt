@@ -19,14 +19,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,7 +33,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -50,19 +48,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
+import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
-import dev.anilbeesetti.nextplayer.feature.player.buttons.LoopButton
-import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
-import dev.anilbeesetti.nextplayer.feature.player.buttons.RotateButton
-import dev.anilbeesetti.nextplayer.feature.player.buttons.ShuffleButton
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.model.labelRes
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
@@ -82,10 +75,14 @@ fun ControlsTopView(
     onMoreClick: () -> Unit = {},
     dynamicRangeLabelRes: Int? = null,
     controlsLayout: PlayerControlsLayout = PlayerControlsLayout.CENTERED,
+    bottomTitleActions: List<BottomControlAction>? = null,
+    bottomActionButton: @Composable (BottomControlAction) -> Unit = {},
 ) {
     val firstControlFocusRequester = remember { FocusRequester() }
     val systemBarsPadding = topControlsInsets.asPaddingValues()
     val decoderDescription = stringResource(R.string.select_decoders)
+    val decoderVisible =
+        bottomTitleActions == null || BottomControlAction.DECODER in bottomTitleActions
     // Android can treat dot-separated filename words as one long token.
     val displayTitle = remember(title) {
         title.replace(
@@ -141,22 +138,23 @@ fun ControlsTopView(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            PlayerButton(
-                modifier = Modifier
-                    .heightIn(min = TopControlSize)
-                    .semantics { contentDescription = decoderDescription }
-                    .focusRequester(focusRequester = firstControlFocusRequester),
-                onClick = onDecoderClick,
-                contentPadding = PaddingValues(horizontal = 8.dp),
-            ) {
-                Text(
-                    text = stringResource((videoDecoderMode ?: DecoderMode.HARDWARE).labelRes),
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                )
+            val decoderButton: @Composable () -> Unit = {
+                PlayerButton(
+                    modifier = Modifier
+                        .heightIn(min = TopControlSize)
+                        .semantics { contentDescription = decoderDescription }
+                        .focusRequester(focusRequester = firstControlFocusRequester),
+                    onClick = onDecoderClick,
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                ) {
+                    Text(
+                        text = stringResource((videoDecoderMode ?: DecoderMode.HARDWARE).labelRes),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                    )
+                }
             }
-            val actions = PlayerTopAction.forLayout(controlsLayout)
-            for (action in actions.take(inlineActionCount.coerceAtLeast(0))) {
+            val trackButton: @Composable (PlayerTopAction) -> Unit = { action ->
                 PlayerButton(
                     onClick = when (action) {
                         PlayerTopAction.PLAYLIST -> onPlaylistClick
@@ -170,14 +168,40 @@ fun ControlsTopView(
                     )
                 }
             }
-            PlayerButton(
-                modifier = Modifier.semantics {
-                    role = Role.Button
-                    onClick {
-                        onMoreClick()
-                        true
+            if (bottomTitleActions == null) {
+                decoderButton()
+                val actions = PlayerTopAction.forLayout(controlsLayout)
+                for (action in actions.take(inlineActionCount.coerceAtLeast(0))) {
+                    trackButton(action)
+                }
+            } else {
+                for (action in bottomTitleActions) {
+                    key(action) {
+                        when (action) {
+                            BottomControlAction.DECODER -> decoderButton()
+                            BottomControlAction.AUDIO -> trackButton(PlayerTopAction.AUDIO)
+                            BottomControlAction.SUBTITLE -> trackButton(PlayerTopAction.SUBTITLE)
+                            else -> bottomActionButton(action)
+                        }
                     }
-                },
+                }
+            }
+            PlayerButton(
+                modifier = Modifier
+                    .then(
+                        if (decoderVisible) {
+                            Modifier
+                        } else {
+                            Modifier.focusRequester(firstControlFocusRequester)
+                        },
+                    )
+                    .semantics {
+                        role = Role.Button
+                        onClick {
+                            onMoreClick()
+                            true
+                        }
+                    },
                 onClick = onMoreClick,
             ) {
                 Icon(
@@ -192,15 +216,11 @@ fun ControlsTopView(
 @OptIn(UnstableApi::class)
 @Composable
 internal fun PlayerShortcutRow(
-    player: Player?,
     controlsAlignment: Alignment.Horizontal,
-    onPlaybackSpeedClick: () -> Unit,
-    onPlayInBackgroundClick: (() -> Unit)?,
-    onChaptersClick: (() -> Unit)? = null,
-    leadingActions: @Composable () -> Unit = {},
+    actions: List<BottomControlAction>,
+    actionButton: @Composable (BottomControlAction) -> Unit,
 ) {
-    val context = LocalContext.current
-    val isTv = remember(context) { context.isTelevision }
+    if (actions.isEmpty()) return
     Row(
         modifier = Modifier
             .padding(
@@ -218,33 +238,9 @@ internal fun PlayerShortcutRow(
         ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        leadingActions()
-        if (onChaptersClick != null) {
-            PlayerButton(
-                onClick = onChaptersClick,
-                useBottomRowStyle = true,
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.List,
-                    contentDescription = stringResource(R.string.chapters),
-                )
-            }
+        for (action in actions) {
+            key(action) { actionButton(action) }
         }
-        PlaybackSpeedButton(
-            player = player,
-            onClick = onPlaybackSpeedClick,
-            useBottomRowStyle = true,
-        )
-        if (!isTv) RotateButton(useBottomRowStyle = true)
-        if (onPlayInBackgroundClick != null) {
-            PlayerActionButton(
-                icon = R.drawable.ic_headset,
-                label = R.string.background_play,
-                onClick = onPlayInBackgroundClick,
-            )
-        }
-        LoopButton(player = player)
-        ShuffleButton(player = player)
     }
 }
 

@@ -28,7 +28,11 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
+import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
+import dev.anilbeesetti.nextplayer.core.model.bottomControls
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlsEditorDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.currentBottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.ui.components.requestFocusUntilLanded
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
@@ -43,9 +47,11 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.DpadSeekIndicator
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayShowView
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerGestureIndicators
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBottomControlActions
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBufferingIndicator
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ResumePlaybackPrompt
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.inlineTopActionCount
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.playerControlButtons
 import dev.anilbeesetti.nextplayer.feature.player.utils.isMediaStoreVideo
 import dev.anilbeesetti.nextplayer.feature.player.utils.isShareableVideo
 import dev.anilbeesetti.nextplayer.feature.player.utils.sharePlayerVideo
@@ -124,6 +130,30 @@ internal fun MediaPlayerControls(
         }
     }
     val isTv = remember { context.isTelevision }
+    val bottomLayout = playerPreferences.bottomControls(currentBottomControlsOrientation())
+    val hasChapters = chaptersState.chapters.isNotEmpty()
+    val bottomControlActions = remember(
+        bottomLayout,
+        isPipSupported,
+        hasChapters,
+        isTv,
+    ) {
+        PlayerBottomControlActions(
+            layout = bottomLayout,
+            isPipSupported = isPipSupported,
+            hasChapters = hasChapters,
+            isTv = isTv,
+        )
+    }
+    val controlButton = playerControlButtons(
+        player = player,
+        controlsVisibilityState = controlsVisibilityState,
+        videoZoomAndContentScaleState = videoZoomAndContentScaleState,
+        onPictureInPictureClick = onPictureInPictureClick,
+        onPlayInBackgroundClick = { onAction(PlayerAction.PlayInBackground) },
+        onShowOverlay = ::showOverlay,
+        onDismissOverlay = ::dismissOverlay,
+    )
     val handleDpadKeys = isTv || dpadUpDown != null
     val rootFocusRequester = remember { FocusRequester() }
     val middleControlsFocusRequester = remember { FocusRequester() }
@@ -217,11 +247,11 @@ internal fun MediaPlayerControls(
                     showPlayPause = !showBufferingIndicator,
                     onShowOverlay = ::showOverlay,
                     onBackClick = { onAction(PlayerAction.NavigateUp) },
-                    onPlayInBackgroundClick = { onAction(PlayerAction.PlayInBackground) },
                     onToggleTimeDisplay = { atEnd ->
                         onAction(PlayerAction.ToggleTimeDisplay(atEnd = atEnd))
                     },
-                    onPictureInPictureClick = onPictureInPictureClick,
+                    bottomControlActions = bottomControlActions,
+                    utilityButton = controlButton,
                     resumePrompt = prompt?.let { activePrompt ->
                         {
                             ResumePlaybackPrompt(
@@ -276,6 +306,15 @@ internal fun MediaPlayerControls(
                 renamedVideoTitles = state.renamedVideoTitles,
                 inlineActionCount = inlineActionCount,
                 controlsLayout = playerPreferences.controlsLayout,
+                unassignedBottomActions = if (playerPreferences.controlsLayout ==
+                    PlayerControlsLayout.BOTTOM
+                ) {
+                    bottomControlActions.title.drop(inlineActionCount + 1) +
+                        bottomControlActions.unassigned
+                } else {
+                    null
+                },
+                bottomControlButton = controlButton,
                 onDismiss = ::dismissOverlay,
                 onShowOverlay = ::showOverlay,
                 onShare = (::shareCurrentVideo).takeIf { currentShareUri() != null },
@@ -301,12 +340,23 @@ internal fun MediaPlayerControls(
                 onVideoContentScaleChanged =
                     videoZoomAndContentScaleState::onVideoContentScaleChanged,
             )
+            if (overlayView == OverlayView.CUSTOMIZE_BOTTOM_CONTROLS &&
+                playerPreferences.controlsLayout == PlayerControlsLayout.BOTTOM
+            ) {
+                BottomControlsEditorDialog(
+                    preferences = playerPreferences,
+                    onEdit = { onAction(PlayerAction.EditBottomControls(it)) },
+                    onDismiss = { showOverlay(OverlayView.MORE_OPTIONS) },
+                )
+            }
         }
     }
 
     BackHandler {
         when {
-            overlayView == OverlayView.PLAYBACK_STATS -> showOverlay(OverlayView.MORE_OPTIONS)
+            overlayView == OverlayView.PLAYBACK_STATS ||
+                overlayView == OverlayView.CUSTOMIZE_BOTTOM_CONTROLS ->
+                showOverlay(OverlayView.MORE_OPTIONS)
 
             overlayView != null -> dismissOverlay()
 
