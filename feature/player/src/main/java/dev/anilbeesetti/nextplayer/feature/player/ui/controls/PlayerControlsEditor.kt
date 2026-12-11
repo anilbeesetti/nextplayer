@@ -117,6 +117,7 @@ internal fun PlayerControlsEditor(
 ) {
     val isPortrait = orientation == BottomControlsOrientation.PORTRAIT
     var playbackMenuOpen by remember { mutableStateOf(false) }
+    var timeMenuAnchor by remember { mutableStateOf<TimeButtonLabel?>(null) }
     var menuSlot by remember { mutableStateOf<BottomControlSlot?>(null) }
     var pickerSlot by remember { mutableStateOf<BottomControlSlot?>(null) }
     var moveSource by remember {
@@ -137,18 +138,21 @@ internal fun PlayerControlsEditor(
         defaultLayout,
         orientation,
         isPipSupported,
+        seekbarLayout,
     ) {
         BottomControlsEditHistory(
             startingLayout,
             defaultLayout,
             orientation,
             isPipSupported,
+            seekbarLayout,
         )
     }
     val draftLayout = history.layout
     var toolbarPosition by remember { mutableStateOf<Offset?>(null) }
     fun clearSelection() {
         playbackMenuOpen = false
+        timeMenuAnchor = null
         menuSlot = null
         pickerSlot = null
         moveSource = null
@@ -177,7 +181,7 @@ internal fun PlayerControlsEditor(
         history.move(position)
     }
 
-    val hasUnsavedChanges = draftLayout != startingLayout
+    val hasUnsavedChanges = history.hasChanges
     val requestExit = {
         if (dragState.isDragging) {
             dragState.cancel()
@@ -559,7 +563,23 @@ internal fun PlayerControlsEditor(
                 isPipSupported = false,
                 showRemainingTime = showRemainingTime,
                 showRemainingTimeAtEnd = showRemainingTimeAtEnd,
-                seekbarLayout = seekbarLayout,
+                seekbarLayout = history.seekbarLayout,
+                timeButtonSlot = { label, content ->
+                    EditableTimeButton(
+                        menuOpen = timeMenuAnchor == label,
+                        alternateLayout = history.alternateSeekbarLayout,
+                        onOpenMenu = {
+                            clearSelection()
+                            timeMenuAnchor = label
+                        },
+                        onDismissMenu = { timeMenuAnchor = null },
+                        onLayoutSelected = {
+                            clearSelection()
+                            history.setSeekbarLayout(history.alternateSeekbarLayout)
+                        },
+                        content = content,
+                    )
+                },
                 onToggleTimeDisplay = {},
                 onChaptersClick = {},
                 onPlaybackSpeedClick = {},
@@ -619,7 +639,7 @@ internal fun PlayerControlsEditor(
                 modifier = Modifier.matchParentSize().then(revealControls),
                 position = toolbarPosition,
                 onPositionChange = { toolbarPosition = it },
-                canReset = draftLayout != defaultLayout,
+                canReset = history.canReset,
                 canUndo = history.canUndo,
                 canRedo = history.canRedo,
                 canApply = hasUnsavedChanges,
@@ -653,6 +673,47 @@ internal fun PlayerControlsEditor(
                     ) { PlaybackGroupIcons() }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun EditableTimeButton(
+    menuOpen: Boolean,
+    alternateLayout: SeekbarLayout,
+    onOpenMenu: () -> Unit,
+    onDismissMenu: () -> Unit,
+    onLayoutSelected: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Box {
+        BottomControlSlotSurface(
+            isSelected = menuOpen,
+            modifier = Modifier.clickable(
+                role = Role.Button,
+                onClick = onOpenMenu,
+            )
+                .semantics { selected = menuOpen },
+        ) {
+            Box(Modifier.padding(PlayerTimeButtonPadding)) {
+                content()
+            }
+        }
+        NextOverflowMenu(
+            expanded = menuOpen,
+            onDismissRequest = onDismissMenu,
+            visibleAnchorGap = 4.dp,
+            shape = MaterialTheme.shapes.medium,
+        ) {
+            NextOverflowMenuItem(
+                label = stringResource(
+                    when (alternateLayout) {
+                        SeekbarLayout.TIME_ABOVE -> R.string.player_seekbar_time_above
+                        SeekbarLayout.TIME_ON_SIDES -> R.string.player_seekbar_time_on_sides
+                    },
+                ),
+                onClick = onLayoutSelected,
+            )
         }
     }
 }

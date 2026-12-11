@@ -85,6 +85,10 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlay
 import dev.anilbeesetti.nextplayer.feature.player.ui.titleOrDefault
 
 private const val MILLISECONDS_PER_SECOND = 1_000L
+internal val PlayerTimeButtonPadding = PaddingValues(
+    horizontal = 8.dp,
+    vertical = 1.dp,
+)
 
 @OptIn(UnstableApi::class)
 @kotlin.OptIn(ExperimentalLayoutApi::class)
@@ -116,6 +120,7 @@ internal fun ControlsBottomView(
     } else {
         SeekbarLayout.TIME_ON_SIDES
     },
+    timeButtonSlot: (@Composable (TimeButtonLabel, @Composable () -> Unit) -> Unit)? = null,
 ) {
     val timeOnSides = seekbarLayout == SeekbarLayout.TIME_ON_SIDES
     val controlsPadding = playerControlsInsets.asPaddingValues()
@@ -138,7 +143,7 @@ internal fun ControlsBottomView(
             Row(
                 modifier = Modifier
                     .focusProperties {
-                        if (controlsVisible && !timeOnSides) {
+                        if (controlsVisible && !timeOnSides && timeButtonSlot == null) {
                             onEnter = { timeButtonFocusRequester.requestFocus() }
                         }
                     }
@@ -176,6 +181,7 @@ internal fun ControlsBottomView(
                                     onToggleTimeDisplay = onToggleTimeDisplay,
                                     label = TimeButtonLabel.COMBINED,
                                     enabled = playbackControlsEnabled,
+                                    editorSlot = timeButtonSlot,
                                 )
                             }
 
@@ -293,6 +299,7 @@ internal fun ControlsBottomView(
                                     onToggleTimeDisplay = onToggleTimeDisplay,
                                     label = TimeButtonLabel.POSITION,
                                     enabled = playbackControlsEnabled,
+                                    editorSlot = timeButtonSlot,
                                 )
                                 seekbar(Modifier.weight(1f))
                                 PlayerTimeButton(
@@ -301,6 +308,7 @@ internal fun ControlsBottomView(
                                     onToggleTimeDisplay = onToggleDurationDisplay,
                                     label = TimeButtonLabel.DURATION,
                                     enabled = playbackControlsEnabled,
+                                    editorSlot = timeButtonSlot,
                                 )
                             }
                         }
@@ -354,7 +362,22 @@ private fun PlayerTimeButton(
     label: TimeButtonLabel,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    editorSlot: (@Composable (TimeButtonLabel, @Composable () -> Unit) -> Unit)? = null,
 ) {
+    val content: @Composable () -> Unit = {
+        PlayerTimeText(
+            progressState,
+            showRemainingTime,
+            label,
+        )
+    }
+    if (editorSlot != null) {
+        editorSlot(
+            label,
+            content,
+        )
+        return
+    }
     val controlsVisibilityState = LocalControlsVisibilityState.current
     PlayerButton(
         modifier = modifier,
@@ -366,39 +389,46 @@ private fun PlayerTimeButton(
         materialYouColors = PlayerButtonGroup.TIMELINE.materialColors(),
         containerColor = PlayerButtonBlackAlpha,
         keepPillShape = true,
-        contentPadding = PaddingValues(
-            horizontal = 8.dp,
-            vertical = 1.dp,
-        ),
+        contentPadding = PlayerTimeButtonPadding,
     ) {
-        val timeTextPositionMs by remember(progressState) {
-            derivedStateOf {
-                val wholeSeconds = progressState.currentPositionMs / MILLISECONDS_PER_SECOND
-                wholeSeconds * MILLISECONDS_PER_SECOND
-            }
-        }
-        val durationMs = progressState.durationMs
-        val timeText = getStringForTime(
-            when {
-                !showRemainingTime && label == TimeButtonLabel.DURATION -> durationMs
-                !showRemainingTime -> timeTextPositionMs
-                durationMs == C.TIME_UNSET -> C.TIME_UNSET
-                else -> timeTextPositionMs - durationMs
-            },
-        )
-        Text(
-            text = if (label == TimeButtonLabel.COMBINED) {
-                "$timeText / ${getStringForTime(durationMs)}"
-            } else {
-                timeText
-            },
-            style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
-        )
+        content()
     }
 }
 
-private enum class TimeButtonLabel {
+@OptIn(UnstableApi::class)
+@Composable
+private fun PlayerTimeText(
+    progressState: ProgressStateWithTickInterval,
+    showRemainingTime: Boolean,
+    label: TimeButtonLabel,
+) {
+    val timeTextPositionMs by remember(progressState) {
+        derivedStateOf {
+            val wholeSeconds = progressState.currentPositionMs / MILLISECONDS_PER_SECOND
+            wholeSeconds * MILLISECONDS_PER_SECOND
+        }
+    }
+    val durationMs = progressState.durationMs
+    val timeText = getStringForTime(
+        when {
+            !showRemainingTime && label == TimeButtonLabel.DURATION -> durationMs
+            !showRemainingTime -> timeTextPositionMs
+            durationMs == C.TIME_UNSET -> C.TIME_UNSET
+            else -> timeTextPositionMs - durationMs
+        },
+    )
+    Text(
+        text = if (label == TimeButtonLabel.COMBINED) {
+            "$timeText / ${getStringForTime(durationMs)}"
+        } else {
+            timeText
+        },
+        style = MaterialTheme.typography.labelLarge,
+        maxLines = 1,
+    )
+}
+
+internal enum class TimeButtonLabel {
     POSITION,
     DURATION,
     COMBINED,

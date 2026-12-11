@@ -41,6 +41,7 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
@@ -67,6 +68,78 @@ import org.robolectric.annotation.Config
 class LandscapeControlsEditorTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun timeSlotsOfferTheOtherPlacementAndSaveOnlyOnApply() {
+        val original = PlayerPreferences(seekbarLayout = SeekbarLayout.TIME_ON_SIDES)
+        var preferences = original
+        var showEditor by mutableStateOf(true)
+        composeRule.setContent {
+            NextPlayerTheme {
+                if (showEditor) {
+                    val player = rememberPreviewPlayer()
+                    val progress = rememberVisiblePlaybackProgress(
+                        player,
+                        visible = false,
+                    )
+                    PlayerControlsEditor(
+                        layout = preferences.landscapeBottomControls,
+                        progressState = progress,
+                        chaptersState = rememberChaptersState(
+                            player,
+                            progress,
+                        ),
+                        showRemainingTime = false,
+                        showRemainingTimeAtEnd = false,
+                        seekbarLayout = preferences.effectiveSeekbarLayout,
+                        onEdit = { preferences = it.applyTo(preferences) },
+                        onDismiss = { showEditor = false },
+                    )
+                }
+            }
+        }
+
+        fun action(id: Int) =
+            composeRule.onNodeWithContentDescription(composeRule.activity.getString(id))
+        fun option(id: Int) = composeRule.onNodeWithText(composeRule.activity.getString(id))
+        val position = composeRule.onNodeWithText("00:30")
+        val duration = composeRule.onNodeWithText("02:00")
+        val combined = composeRule.onNodeWithText("00:30 / 02:00")
+
+        action(R.string.apply).assertIsNotEnabled()
+        position.performClick()
+        option(R.string.player_seekbar_time_above).assertIsDisplayed()
+        option(R.string.player_seekbar_time_on_sides).assertDoesNotExist()
+        option(R.string.player_seekbar_time_above).performClick()
+        combined.assertIsDisplayed().performClick()
+        option(R.string.player_seekbar_time_on_sides).assertIsDisplayed().performClick()
+        action(R.string.apply).assertIsNotEnabled()
+        duration.performClick()
+        option(R.string.player_seekbar_time_above).performClick()
+
+        action(R.string.reset).performClick()
+        position.assertIsDisplayed()
+        action(R.string.undo).performClick()
+        combined.assertIsDisplayed()
+        action(R.string.redo).performClick()
+        duration.assertIsDisplayed()
+        action(R.string.undo).performClick()
+        composeRule.runOnIdle {
+            assertEquals(
+                original,
+                preferences,
+            )
+        }
+        action(R.string.apply).performClick()
+        composeRule.runOnIdle {
+            assertEquals(
+                original.copy(seekbarLayout = SeekbarLayout.TIME_ABOVE),
+                preferences,
+            )
+            showEditor = true
+        }
+        combined.assertIsDisplayed()
+    }
 
     @Test
     @Config(qualifiers = "w360dp-h740dp-port")
@@ -1028,8 +1101,8 @@ class LandscapeControlsEditorTest {
             editorGroup.fetchSemanticsNode().boundsInRoot.center,
         )
         playPause.assertDoesNotExist()
-        position.assertIsNotEnabled()
-        duration.assertIsNotEnabled()
+        position.assertIsEnabled()
+        duration.assertIsEnabled()
         seekbar.assertIsNotEnabled()
     }
 

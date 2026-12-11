@@ -8,15 +8,18 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
+import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 
 internal class BottomControlsEditHistory(
-    startingLayout: BottomControlsLayout,
+    private val startingLayout: BottomControlsLayout,
     private val defaultLayout: BottomControlsLayout,
     private val orientation: BottomControlsOrientation,
     isPipSupported: Boolean,
+    private val startingSeekbarLayout: SeekbarLayout,
 ) {
     private data class Draft(val layout: BottomControlsLayout, val batch: BottomControlsEdit.Batch)
 
+    private val defaultSeekbarLayout = SeekbarLayout.TIME_ON_SIDES
     private val startingBatch = BottomControlsEdit.Batch(
         edits = emptyList(),
         pictureInPictureFallbackOrientation = orientation.takeUnless { isPipSupported },
@@ -31,7 +34,15 @@ internal class BottomControlsEditHistory(
     private val current get() = drafts[cursor]
 
     val layout get() = current.layout
+    val seekbarLayout get() = batch.seekbarLayout ?: startingSeekbarLayout
+    val alternateSeekbarLayout
+        get() = when (seekbarLayout) {
+            SeekbarLayout.TIME_ON_SIDES -> SeekbarLayout.TIME_ABOVE
+            SeekbarLayout.TIME_ABOVE -> SeekbarLayout.TIME_ON_SIDES
+        }
     val batch get() = current.batch
+    val hasChanges get() = layout != startingLayout || seekbarLayout != startingSeekbarLayout
+    val canReset get() = layout != defaultLayout || seekbarLayout != defaultSeekbarLayout
     val canUndo get() = cursor > 0
     val canRedo get() = cursor < drafts.lastIndex
 
@@ -67,7 +78,17 @@ internal class BottomControlsEditHistory(
     fun reset() {
         record(
             defaultLayout,
-            startingBatch.copy(reset = BottomControlsEdit.Reset(orientation)),
+            startingBatch.copy(
+                reset = BottomControlsEdit.Reset(orientation),
+                seekbarLayout = defaultSeekbarLayout.takeUnless { it == startingSeekbarLayout },
+            ),
+        )
+    }
+
+    fun setSeekbarLayout(layout: SeekbarLayout) {
+        record(
+            this.layout,
+            batch.copy(seekbarLayout = layout.takeUnless { it == startingSeekbarLayout }),
         )
     }
 
@@ -80,7 +101,7 @@ internal class BottomControlsEditHistory(
     }
 
     private fun record(layout: BottomControlsLayout, batch: BottomControlsEdit.Batch) {
-        if (layout == current.layout) return
+        if (layout == current.layout && batch.seekbarLayout == current.batch.seekbarLayout) return
         drafts.subList(
             cursor + 1,
             drafts.size,
