@@ -8,11 +8,53 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
+import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class PlayerBottomControlActionsTest {
+    @Test
+    fun aboveSeekbarAssignmentsStaySavedAndGoToMoreWhileHidden() {
+        val layout = BottomControlsLayout.Default.assign(
+            BottomControlSlot(
+                BottomControlsArea.ABOVE_SEEKBAR,
+                3,
+            ),
+            BottomControlAction.ROTATION,
+        )
+        fun actions(seekbarLayout: SeekbarLayout) = PlayerBottomControlActions(
+            layout,
+            isPipSupported = true,
+            hasChapters = true,
+            isTv = false,
+            seekbarLayout = seekbarLayout,
+        )
+        val above = actions(SeekbarLayout.TIME_ABOVE)
+        assertEquals(
+            listOf(BottomControlAction.ROTATION),
+            above.aboveSeekbar,
+        )
+        assertFalse(BottomControlAction.CHAPTERS in above.shortcuts)
+        assertFalse(BottomControlAction.CHAPTERS in above.moreActions(4))
+        assertFalse(BottomControlAction.ROTATION in above.moreActions(4))
+
+        val sides = actions(SeekbarLayout.TIME_ON_SIDES)
+        assertEquals(
+            emptyList<BottomControlAction>(),
+            sides.aboveSeekbar,
+        )
+        assertEquals(
+            listOf(BottomControlAction.ROTATION),
+            sides.moreActions(4),
+        )
+        assertFalse(BottomControlAction.ROTATION in sides.shortcuts)
+        assertEquals(
+            above.aboveSeekbar,
+            actions(SeekbarLayout.TIME_ABOVE).aboveSeekbar,
+        )
+    }
+
     @Test
     fun removingAnOverflowShortcutClearsItsSourceAndDoesNotBringItBack() {
         val layout = BottomControlsLayout.Default

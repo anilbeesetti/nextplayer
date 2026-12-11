@@ -795,10 +795,12 @@ class ControlsBottomViewTest {
                 SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
             ).fetchSemanticsNode().boundsInRoot
             val time = composeRule.onNodeWithText("00:00 / 01:00").fetchSemanticsNode().boundsInRoot
+            val chapter = composeRule.onNodeWithText("Opening").fetchSemanticsNode().boundsInRoot
             val transport = composeRule.onNodeWithText(
                 "Playback controls",
             ).fetchSemanticsNode().boundsInRoot
             assertTrue(time.bottom <= seekbar.top)
+            assertTrue(chapter.left >= time.right && chapter.bottom <= seekbar.top)
             assertTrue(transport.top >= seekbar.bottom)
         } finally {
             composeRule.runOnIdle { player.release() }

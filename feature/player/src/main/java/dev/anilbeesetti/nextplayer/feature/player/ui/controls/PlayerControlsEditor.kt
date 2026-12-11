@@ -163,12 +163,14 @@ internal fun PlayerControlsEditor(
         isPipSupported,
         hasChapters,
         isTv,
+        history.seekbarLayout,
     ) {
         PlayerBottomControlActions(
             layout = draftLayout,
             isPipSupported = isPipSupported,
             hasChapters = hasChapters,
             isTv = isTv,
+            seekbarLayout = history.seekbarLayout,
         )
     }
     val playbackPosition = draftLayout.playbackControlsPosition
@@ -231,10 +233,13 @@ internal fun PlayerControlsEditor(
 
     val slotButton: @Composable (BottomControlSlot, BottomControlAction?, Boolean, Int) -> Unit = {
             slot,
-            action,
+            assignedAction,
             automatic,
             displayIndex,
         ->
+        val action = assignedAction.takeUnless {
+            draftActions.timeAboveSeekbar && it == BottomControlAction.CHAPTERS
+        }
         val automaticShortcut = action.takeIf { automatic }
         Box {
             BottomControlSlotButton(
@@ -396,6 +401,11 @@ internal fun PlayerControlsEditor(
             isAssigned = { draftLayout.slots(it.area)[it.index] != null },
         )
         val topSlots = slots(BottomControlsArea.TITLE).take(inlineTitleSlots)
+        val seekbarSlots = if (draftActions.timeAboveSeekbar) {
+            slots(BottomControlsArea.ABOVE_SEEKBAR)
+        } else {
+            emptyList()
+        }
         val shortcuts = draftActions.shortcutEditorSlots(
             draftActions.utilityPlacement(bottomWidth).overflow,
         )
@@ -405,7 +415,7 @@ internal fun PlayerControlsEditor(
         }
         val editableSlots = (
             topSlots + utilities.before + utilities.after +
-                shortcuts.map { it.slot }
+                shortcuts.map { it.slot } + seekbarSlots
             )
             .filter(orientation::canEdit)
 
@@ -435,6 +445,7 @@ internal fun PlayerControlsEditor(
                             orientation = orientation,
                             editableSlots = editableSlots,
                             isPipSupported = isPipSupported,
+                            chaptersAreFixed = draftActions.timeAboveSeekbar,
                             onPick = {
                                 assign(
                                     slot,
@@ -564,6 +575,16 @@ internal fun PlayerControlsEditor(
                 showRemainingTime = showRemainingTime,
                 showRemainingTimeAtEnd = showRemainingTimeAtEnd,
                 seekbarLayout = history.seekbarLayout,
+                aboveSeekbarActions = {
+                    seekbarSlots.forEach { slot ->
+                        slotButton(
+                            slot,
+                            draftLayout.slots(slot.area)[slot.index],
+                            false,
+                            slot.index,
+                        )
+                    }
+                },
                 timeButtonSlot = { label, content ->
                     EditableTimeButton(
                         menuOpen = timeMenuAnchor == label,
@@ -823,6 +844,7 @@ private fun ControlPalette(
     orientation: BottomControlsOrientation,
     editableSlots: List<BottomControlSlot>,
     isPipSupported: Boolean,
+    chaptersAreFixed: Boolean,
     onPick: (BottomControlAction) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -838,7 +860,8 @@ private fun ControlPalette(
         ) {
             for (action in BottomControlAction.entries) {
                 if (action == BottomControlAction.LOCK ||
-                    (action == BottomControlAction.PIP && !isPipSupported)
+                    (action == BottomControlAction.PIP && !isPipSupported) ||
+                    (action == BottomControlAction.CHAPTERS && chaptersAreFixed)
                 ) {
                     continue
                 }

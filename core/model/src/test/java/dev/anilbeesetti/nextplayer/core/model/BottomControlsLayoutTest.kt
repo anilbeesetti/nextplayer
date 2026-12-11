@@ -9,6 +9,33 @@ import org.junit.Test
 
 class BottomControlsLayoutTest {
     @Test
+    fun aboveSeekbarSlotsDefaultToEmptyAndRoundTripWithAssignments() {
+        val legacy = Json.decodeFromString<BottomControlsLayout>("{}")
+        val area = BottomControlsArea.ABOVE_SEEKBAR
+        assertEquals(
+            List(4) { null },
+            legacy.slots(area),
+        )
+        val slot = BottomControlSlot(
+            area,
+            3,
+        )
+        val updated = legacy.assign(
+            slot,
+            BottomControlAction.ROTATION,
+        )
+        val restored = Json.decodeFromString<BottomControlsLayout>(Json.encodeToString(updated))
+        assertEquals(
+            updated,
+            restored,
+        )
+        assertEquals(
+            slot,
+            restored.slotOf(BottomControlAction.ROTATION),
+        )
+    }
+
+    @Test
     fun oldRemovalMetadataDoesNotAffectSavedSlots() {
         val json = Json { ignoreUnknownKeys = true }
         val restored = json.decodeFromString<BottomControlsLayout>(
@@ -214,7 +241,7 @@ class BottomControlsLayoutTest {
             }
         }.filter(orientation::canEdit)
         assertEquals(
-            17,
+            21,
             editableSlots.size,
         )
 

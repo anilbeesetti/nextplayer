@@ -105,8 +105,20 @@ class LandscapeControlsEditorTest {
         val position = composeRule.onNodeWithText("00:30")
         val duration = composeRule.onNodeWithText("02:00")
         val combined = composeRule.onNodeWithText("00:30 / 02:00")
+        fun seekbarSlot(index: Int, label: Int) = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(
+                R.string.bottom_controls_slot,
+                composeRule.activity.getString(R.string.bottom_controls_above_seekbar),
+                index,
+                composeRule.activity.getString(label),
+            ),
+        )
 
         action(R.string.apply).assertIsNotEnabled()
+        seekbarSlot(
+            1,
+            R.string.bottom_controls_empty_slot,
+        ).assertDoesNotExist()
         position.performClick()
         option(R.string.player_seekbar_time_above).assertIsDisplayed()
         option(R.string.player_seekbar_time_on_sides).assertDoesNotExist()
@@ -139,6 +151,40 @@ class LandscapeControlsEditorTest {
             showEditor = true
         }
         combined.assertIsDisplayed()
+        (1..4).forEach { index ->
+            seekbarSlot(
+                index,
+                R.string.bottom_controls_empty_slot,
+            )
+                .assertIsDisplayed()
+                .assertWidthIsEqualTo(40.dp)
+        }
+        seekbarSlot(
+            4,
+            R.string.bottom_controls_empty_slot,
+        ).performClick()
+        option(R.string.chapters).assertDoesNotExist()
+        option(R.string.playback_speed).performClick()
+        seekbarSlot(
+            4,
+            R.string.playback_speed,
+        ).assertIsDisplayed()
+        action(R.string.apply).performClick()
+        composeRule.runOnIdle {
+            assertEquals(
+                listOf(
+                    null,
+                    null,
+                    null,
+                    BottomControlAction.SPEED,
+                ),
+                preferences.landscapeBottomControls.aboveSeekbar,
+            )
+            assertEquals(
+                original.portraitBottomControls,
+                preferences.portraitBottomControls,
+            )
+        }
     }
 
     @Test

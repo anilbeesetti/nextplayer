@@ -14,6 +14,7 @@ enum class BottomControlsArea(val slotCount: Int) {
     BEFORE_PLAYBACK(2),
     AFTER_PLAYBACK(2),
     BOTTOM_CENTER(4),
+    ABOVE_SEEKBAR(4),
 }
 
 data class BottomControlSlot(val area: BottomControlsArea, val index: Int)
@@ -83,6 +84,7 @@ data class BottomControlsLayout(
     val playbackControlsPosition: PlaybackControlsPosition = PlaybackControlsPosition.BOTTOM,
     val bottomCenter: List<BottomControlAction?> = emptyList(),
     val shortcutSlotCount: Int = MinimumShortcutSlots,
+    val aboveSeekbar: List<BottomControlAction?> = emptyList(),
 ) {
     companion object {
         val Default = BottomControlsLayout(
@@ -117,6 +119,7 @@ data class BottomControlsLayout(
             BottomControlsArea.BEFORE_PLAYBACK -> beforePlayback
             BottomControlsArea.AFTER_PLAYBACK -> afterPlayback
             BottomControlsArea.BOTTOM_CENTER -> bottomCenter
+            BottomControlsArea.ABOVE_SEEKBAR -> aboveSeekbar
         }
         val count = if (area == BottomControlsArea.SHORTCUTS) {
             maxOf(
@@ -166,6 +169,10 @@ data class BottomControlsLayout(
             beforePlayback = slotsByArea.getValue(BottomControlsArea.BEFORE_PLAYBACK),
             afterPlayback = slotsByArea.getValue(BottomControlsArea.AFTER_PLAYBACK),
             bottomCenter = slotsByArea.getValue(BottomControlsArea.BOTTOM_CENTER).dropLastWhile {
+                it ==
+                    null
+            },
+            aboveSeekbar = slotsByArea.getValue(BottomControlsArea.ABOVE_SEEKBAR).dropLastWhile {
                 it ==
                     null
             },

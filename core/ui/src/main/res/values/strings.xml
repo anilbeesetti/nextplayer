@@ -502,6 +502,7 @@
     <string name="bottom_controls_before_playback">Before playback buttons</string>
     <string name="bottom_controls_after_playback">After playback buttons</string>
     <string name="bottom_controls_bottom_center">Bottom center</string>
+    <string name="bottom_controls_above_seekbar">Above the seekbar</string>
     <string name="bottom_controls_shuffle">Shuffle</string>
     <string name="bottom_controls_slot">%1$s, slot %2$d, %3$s</string>
     <string name="bottom_controls_empty_slot">Empty</string>

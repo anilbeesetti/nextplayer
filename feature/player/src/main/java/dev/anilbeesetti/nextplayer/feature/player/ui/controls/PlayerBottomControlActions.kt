@@ -12,6 +12,7 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.MaximumShortcutSlots
 import dev.anilbeesetti.nextplayer.core.model.MinimumShortcutSlots
+import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import dev.anilbeesetti.nextplayer.core.model.withPictureInPictureFallback
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlPainter
 import dev.anilbeesetti.nextplayer.core.ui.components.labelRes
@@ -58,11 +59,13 @@ internal class PlayerBottomControlActions(
     isPipSupported: Boolean,
     hasChapters: Boolean,
     isTv: Boolean,
+    seekbarLayout: SeekbarLayout = SeekbarLayout.TIME_ON_SIDES,
 ) {
+    val timeAboveSeekbar = seekbarLayout == SeekbarLayout.TIME_ABOVE
     private val available = PlayerMoreActionOrder.filter {
         when (it) {
             BottomControlAction.PIP -> isPipSupported
-            BottomControlAction.CHAPTERS -> hasChapters
+            BottomControlAction.CHAPTERS -> hasChapters && !timeAboveSeekbar
             BottomControlAction.ROTATION -> !isTv
             else -> true
         }
@@ -73,7 +76,10 @@ internal class PlayerBottomControlActions(
     val playbackControlsPosition = resolvedLayout.playbackControlsPosition
     private val byArea = BottomControlsArea.entries.associateWith { area ->
         resolvedLayout.slots(area).map { action ->
-            action?.takeIf { it in available && assigned.add(it) }
+            action?.takeIf {
+                (area != BottomControlsArea.ABOVE_SEEKBAR || timeAboveSeekbar) &&
+                    it in available && assigned.add(it)
+            }
         }
     }
 
@@ -84,6 +90,7 @@ internal class PlayerBottomControlActions(
     val shortcuts = byArea.getValue(BottomControlsArea.SHORTCUTS).filterNotNull()
     val beforePlayback = beforePlaybackSlots.filterNotNull()
     val afterPlayback = afterPlaybackSlots.filterNotNull()
+    val aboveSeekbar = byArea.getValue(BottomControlsArea.ABOVE_SEEKBAR).filterNotNull()
 
     fun utilityPlacement(width: Dp): BottomUtilityPlacement<BottomControlAction> =
         placeBottomUtilities(

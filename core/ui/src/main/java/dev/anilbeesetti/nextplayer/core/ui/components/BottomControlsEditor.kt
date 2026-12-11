@@ -85,6 +85,7 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import dev.anilbeesetti.nextplayer.core.model.bottomControls
 import dev.anilbeesetti.nextplayer.core.model.canEdit
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -153,6 +154,7 @@ private fun BottomControlsEditor(
         )
     }
     val layout = preferences.bottomControls(orientation)
+    val chaptersAreFixed = preferences.effectiveSeekbarLayout == SeekbarLayout.TIME_ABOVE
 
     fun assign(slot: BottomControlSlot, action: BottomControlAction?) {
         onEdit(
@@ -178,7 +180,9 @@ private fun BottomControlsEditor(
         if (orientation.canEdit(slot)) {
             BottomControlSlotButton(
                 slot = slot,
-                action = layout.slots(area)[index],
+                action = layout.slots(area)[index].takeUnless {
+                    chaptersAreFixed && it == BottomControlAction.CHAPTERS
+                },
                 orientation = orientation,
                 isSelected = selectedSlot == slot,
                 onClick = { select(slot) },
@@ -212,7 +216,12 @@ private fun BottomControlsEditor(
                         BottomControlsArea.SHORTCUTS,
                     )
                 }
-                for (area in topAreas) {
+                val previewAreas = if (chaptersAreFixed) {
+                    topAreas + BottomControlsArea.ABOVE_SEEKBAR
+                } else {
+                    topAreas
+                }
+                for (area in previewAreas) {
                     Text(
                         text = stringResource(area.labelRes),
                         style = MaterialTheme.typography.titleSmall,
@@ -285,6 +294,7 @@ private fun BottomControlsEditor(
         )
         BottomControlsPalette(
             orientation = orientation,
+            chaptersAreFixed = chaptersAreFixed,
             onClick = { action ->
                 val slot = selectedSlot
                 if (slot != null) {
@@ -631,6 +641,7 @@ fun BottomControlsPalette(
     orientation: BottomControlsOrientation,
     onClick: (BottomControlAction) -> Unit,
     modifier: Modifier = Modifier,
+    chaptersAreFixed: Boolean = false,
 ) {
     FlowRow(
         modifier = modifier,
@@ -638,7 +649,11 @@ fun BottomControlsPalette(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         for (action in BottomControlAction.entries) {
-            if (action == BottomControlAction.LOCK) continue
+            if (action == BottomControlAction.LOCK ||
+                (chaptersAreFixed && action == BottomControlAction.CHAPTERS)
+            ) {
+                continue
+            }
             ControlPickerChip(
                 action = action,
                 orientation = orientation,
@@ -839,4 +854,5 @@ private val BottomControlsArea.labelRes: Int
         BottomControlsArea.BEFORE_PLAYBACK -> R.string.bottom_controls_before_playback
         BottomControlsArea.AFTER_PLAYBACK -> R.string.bottom_controls_after_playback
         BottomControlsArea.BOTTOM_CENTER -> R.string.bottom_controls_bottom_center
+        BottomControlsArea.ABOVE_SEEKBAR -> R.string.bottom_controls_above_seekbar
     }

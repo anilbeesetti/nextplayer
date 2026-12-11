@@ -176,12 +176,14 @@ internal fun MediaPlayerControls(
         isPipSupported,
         hasChapters,
         isTv,
+        playerPreferences.effectiveSeekbarLayout,
     ) {
         PlayerBottomControlActions(
             layout = bottomLayout,
             isPipSupported = isPipSupported,
             hasChapters = hasChapters,
             isTv = isTv,
+            seekbarLayout = playerPreferences.effectiveSeekbarLayout,
         )
     }
     val controlButton = playerControlButtons(

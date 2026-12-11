@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.NavigateNext
@@ -121,15 +122,21 @@ internal fun ControlsBottomView(
         SeekbarLayout.TIME_ON_SIDES
     },
     timeButtonSlot: (@Composable (TimeButtonLabel, @Composable () -> Unit) -> Unit)? = null,
+    aboveSeekbarActions: (@Composable () -> Unit)? = null,
 ) {
     val timeOnSides = seekbarLayout == SeekbarLayout.TIME_ON_SIDES
     val controlsPadding = playerControlsInsets.asPaddingValues()
+    val direction = LocalLayoutDirection.current
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
     val timeButtonFocusRequester = remember { FocusRequester() }
     val promptGap = if (resumePrompt != null) 6.dp else 0.dp
     BoxWithConstraints(modifier = modifier) {
         val useCompactControls = maxWidth < 600.dp && !isTv
+        val timelineWidth = maxWidth -
+            controlsPadding.calculateLeftPadding(direction) -
+            controlsPadding.calculateRightPadding(direction) -
+            BottomControlsHorizontalPadding * 2
         Column(
             modifier = Modifier
                 .padding(controlsPadding.copy(top = 0.dp))
@@ -185,13 +192,16 @@ internal fun ControlsBottomView(
                                 )
                             }
 
-                            if (bottomTransport == null && chaptersState.chapters.isNotEmpty()) {
+                            if ((!timeOnSides || bottomTransport == null) &&
+                                chaptersState.chapters.isNotEmpty()
+                            ) {
                                 PlayerButton(
                                     modifier = Modifier.weight(
                                         weight = 1f,
                                         fill = false,
                                     ),
                                     onClick = onChaptersClick,
+                                    enabled = playbackControlsEnabled,
                                     materialYouColors = PlayerButtonGroup.TIMELINE.materialColors(),
                                     containerColor = PlayerButtonBlackAlpha,
                                     keepPillShape = true,
@@ -234,24 +244,37 @@ internal fun ControlsBottomView(
                     }
                 }
 
-                if (!useCompactControls && bottomTransport == null) {
+                if ((!useCompactControls && bottomTransport == null) ||
+                    (!timeOnSides && aboveSeekbarActions != null)
+                ) {
                     BottomControlVisibility(
                         visible = controlsVisible,
                         movePrompt = resumePrompt != null,
                     ) {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            modifier = if (aboveSeekbarActions != null) {
+                                Modifier.widthIn(max = (timelineWidth * 0.6f).coerceAtLeast(0.dp))
+                                    .horizontalScroll(rememberScrollState())
+                            } else {
+                                Modifier
+                            },
+                            horizontalArrangement = Arrangement.spacedBy(
+                                if (bottomTransport == null) 16.dp else 4.dp,
+                            ),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             CompositionLocalProvider(
                                 LocalPlayerButtonGroup provides PlayerButtonGroup.SHORTCUTS,
                             ) {
-                                PlaybackSpeedButton(
-                                    player = player,
-                                    onClick = onPlaybackSpeedClick,
-                                )
-
-                                if (!isTv) RotateButton()
+                                if (aboveSeekbarActions != null) {
+                                    aboveSeekbarActions()
+                                } else {
+                                    PlaybackSpeedButton(
+                                        player = player,
+                                        onClick = onPlaybackSpeedClick,
+                                    )
+                                    if (!isTv) RotateButton()
+                                }
                             }
                         }
                     }

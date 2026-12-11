@@ -162,6 +162,13 @@ internal fun PlayerControls(
                 isPipSupported = isPipSupported,
                 showRemainingTime = playerPreferences.showRemainingTime,
                 seekbarLayout = playerPreferences.effectiveSeekbarLayout,
+                aboveSeekbarActions = if (useBottomControls &&
+                    bottomControlActions.aboveSeekbar.isNotEmpty()
+                ) {
+                    { bottomControlActions.aboveSeekbar.forEach { utilityButton(it) } }
+                } else {
+                    null
+                },
                 onToggleTimeDisplay = { onToggleTimeDisplay(false) },
                 showRemainingTimeAtEnd = playerPreferences.showRemainingTimeAtEnd,
                 onToggleDurationDisplay = { onToggleTimeDisplay(true) },
