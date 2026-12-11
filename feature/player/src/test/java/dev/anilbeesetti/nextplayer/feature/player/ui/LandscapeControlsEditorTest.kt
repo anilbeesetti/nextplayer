@@ -47,7 +47,6 @@ class LandscapeControlsEditorTest {
                         ),
                         onEdit = { preferences = it.applyTo(preferences) },
                         onDismiss = { showEditor = false },
-                        onMore = { showEditor = false },
                     )
                 }
             }
@@ -58,7 +57,19 @@ class LandscapeControlsEditorTest {
         val chapters = composeRule.onNodeWithText(composeRule.activity.getString(R.string.chapters))
         val apply = composeRule.onNodeWithText(composeRule.activity.getString(R.string.apply))
         val cancel = composeRule.onNodeWithText(composeRule.activity.getString(R.string.cancel))
+        val back = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.navigate_up),
+        )
 
+        for (control in listOf(
+            R.string.more,
+            R.string.controls_lock,
+            R.string.play_pause,
+        )) {
+            composeRule.onNodeWithContentDescription(composeRule.activity.getString(control))
+                .assertIsDisplayed()
+                .assertIsNotEnabled()
+        }
         apply.assertIsNotEnabled()
         emptySlot.assertIsDisplayed()
         chapters.assertIsDisplayed().performClick()
@@ -72,6 +83,21 @@ class LandscapeControlsEditorTest {
 
         cancel.performClick()
         composeRule.runOnIdle { showEditor = true }
+        emptySlot.assertIsDisplayed()
+
+        chapters.performClick()
+        back.performClick()
+        composeRule.runOnIdle {
+            assertEquals(
+                original,
+                preferences,
+            )
+            assertEquals(
+                false,
+                showEditor,
+            )
+            showEditor = true
+        }
         emptySlot.assertIsDisplayed()
 
         chapters.performClick()

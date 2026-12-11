@@ -80,6 +80,7 @@ fun ControlsTopView(
     bottomTitleActions: List<BottomControlAction?>? = null,
     bottomActionButton: @Composable (BottomControlAction) -> Unit = {},
     titleSlotContent: (@Composable () -> Unit)? = null,
+    moreEnabled: Boolean = true,
 ) {
     val firstControlFocusRequester = remember { FocusRequester() }
     val systemBarsPadding = topControlsInsets.asPaddingValues()
@@ -109,6 +110,13 @@ fun ControlsTopView(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         PlayerButton(
+            modifier = if (moreEnabled) {
+                Modifier
+            } else {
+                Modifier.focusRequester(
+                    firstControlFocusRequester,
+                )
+            },
             onClick = onBackClick,
             materialYouColors = IconButtonDefaults.filledTonalIconButtonColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -117,7 +125,7 @@ fun ControlsTopView(
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_arrow_left),
-                contentDescription = null,
+                contentDescription = stringResource(R.string.navigate_up),
             )
         }
         Column(modifier = Modifier.weight(1f)) {
@@ -199,19 +207,26 @@ fun ControlsTopView(
             PlayerButton(
                 modifier = Modifier
                     .then(
-                        if (decoderVisible) {
+                        if (decoderVisible || !moreEnabled) {
                             Modifier
                         } else {
                             Modifier.focusRequester(firstControlFocusRequester)
                         },
                     )
-                    .semantics {
-                        role = Role.Button
-                        onClick {
-                            onMoreClick()
-                            true
-                        }
-                    },
+                    .then(
+                        if (moreEnabled) {
+                            Modifier.semantics {
+                                role = Role.Button
+                                onClick {
+                                    onMoreClick()
+                                    true
+                                }
+                            }
+                        } else {
+                            Modifier
+                        },
+                    ),
+                enabled = moreEnabled,
                 onClick = onMoreClick,
             ) {
                 Icon(

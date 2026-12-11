@@ -368,7 +368,6 @@ internal fun MediaPlayerControls(
                         dismissOverlay()
                         controlsVisibilityState.showControls()
                     },
-                    onMore = { showOverlay(OverlayView.MORE_OPTIONS) },
                 )
             }
             if (overlayView == OverlayView.CUSTOMIZE_BOTTOM_CONTROLS &&

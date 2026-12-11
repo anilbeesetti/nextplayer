@@ -34,6 +34,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -59,7 +63,6 @@ internal fun LandscapeControlsEditor(
     progressState: ProgressStateWithTickInterval,
     onEdit: (BottomControlsEdit) -> Unit,
     onDismiss: () -> Unit,
-    onMore: () -> Unit,
 ) {
     val orientation = BottomControlsOrientation.LANDSCAPE
     var selectedSlot by remember { mutableStateOf<BottomControlSlot?>(null) }
@@ -168,7 +171,7 @@ internal fun LandscapeControlsEditor(
                 videoDecoderMode = null,
                 inlineActionCount = 0,
                 onBackClick = onDismiss,
-                onMoreClick = onMore,
+                moreEnabled = false,
                 titleSlotContent = {
                     repeat(BottomControlsArea.TITLE.slotCount) {
                         slotButton(
@@ -358,7 +361,7 @@ private val LandscapeEditableSlots = BottomControlsArea.entries.flatMap { area -
 private fun PlaybackProgressPreview(progressState: ProgressStateWithTickInterval) {
     val position = progressState.currentPositionMs
     val duration = progressState.durationMs
-    val tint = Color.White.copy(alpha = 0.64f)
+    val tint = Color.White.copy(alpha = 0.38f)
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -399,7 +402,10 @@ private fun FixedControlIcon(icon: Int, label: Int, modifier: Modifier) {
     Icon(
         painter = painterResource(icon),
         contentDescription = stringResource(label),
-        modifier = modifier,
-        tint = Color.White.copy(alpha = 0.64f),
+        modifier = modifier.semantics {
+            role = Role.Button
+            disabled()
+        },
+        tint = Color.White.copy(alpha = 0.38f),
     )
 }
