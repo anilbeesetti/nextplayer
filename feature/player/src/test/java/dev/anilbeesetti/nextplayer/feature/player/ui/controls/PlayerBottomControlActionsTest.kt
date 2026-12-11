@@ -8,12 +8,69 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class PlayerBottomControlActionsTest {
+    @Test
+    fun chapterPillMovesYouTubeSpeedAndRotationBelowTheSeekbarInNarrowPortrait() {
+        val preset = checkNotNull(PlayerLayoutPresets.find(PlayerLayoutPresets.YouTube)).controls
+        fun actions(hasChapters: Boolean) = PlayerBottomControlActions(
+            layout = preset.portraitBottomControls,
+            isPipSupported = true,
+            hasChapters = hasChapters,
+            isTv = false,
+            seekbarLayout = preset.seekbarLayout,
+        )
+        val speedAndRotation = listOf(
+            BottomControlAction.SPEED,
+            BottomControlAction.ROTATION,
+        )
+        for (placement in listOf(
+            actions(hasChapters = true).timelineActions(
+                288.dp,
+                isPortrait = true,
+            ),
+            actions(hasChapters = true).timelineActions(
+                380.dp,
+                isPortrait = true,
+                fontScale = 1.2f,
+            ),
+        )) {
+            assertEquals(
+                emptyList<BottomControlAction>(),
+                placement.above,
+            )
+            assertEquals(
+                speedAndRotation,
+                placement.below.before.filter { it in speedAndRotation },
+            )
+        }
+        for (placement in listOf(
+            actions(hasChapters = true).timelineActions(
+                480.dp,
+                isPortrait = true,
+            ),
+            actions(hasChapters = true).timelineActions(
+                288.dp,
+                isPortrait = false,
+            ),
+            actions(hasChapters = false).timelineActions(
+                288.dp,
+                isPortrait = true,
+            ),
+        )) {
+            assertEquals(
+                speedAndRotation,
+                placement.above,
+            )
+            assertFalse(placement.below.before.any { it in speedAndRotation })
+        }
+    }
+
     @Test
     fun aboveSeekbarAssignmentsStaySavedAndGoToMoreWhileHidden() {
         val layout = BottomControlsLayout.Default.assign(

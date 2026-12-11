@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
@@ -13,8 +14,10 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.MaximumShortcutSlots
 import dev.anilbeesetti.nextplayer.core.model.MinimumShortcutSlots
+import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import dev.anilbeesetti.nextplayer.core.model.withPictureInPictureFallback
+import dev.anilbeesetti.nextplayer.core.ui.components.AboveSeekbarControlSize
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlPainter
 import dev.anilbeesetti.nextplayer.core.ui.components.labelRes
 import dev.anilbeesetti.nextplayer.feature.player.buttons.DecoderButton
@@ -55,10 +58,15 @@ internal data class ShortcutEditorSlot(
     val isAutomatic: Boolean = false,
 )
 
+internal data class PlayerTimelineActions(
+    val above: List<BottomControlAction>,
+    val below: BottomUtilityPlacement<BottomControlAction>,
+)
+
 internal class PlayerBottomControlActions(
     layout: BottomControlsLayout,
     isPipSupported: Boolean,
-    hasChapters: Boolean,
+    private val hasChapters: Boolean,
     isTv: Boolean,
     seekbarLayout: SeekbarLayout = SeekbarLayout.TIME_ON_SIDES,
 ) {
@@ -93,14 +101,43 @@ internal class PlayerBottomControlActions(
     val afterPlayback = afterPlaybackSlots.filterNotNull()
     val aboveSeekbar = byArea.getValue(BottomControlsArea.ABOVE_SEEKBAR).filterNotNull()
 
-    fun utilityPlacement(width: Dp): BottomUtilityPlacement<BottomControlAction> =
-        placeBottomUtilities(
-            width = width,
-            playbackPosition = playbackControlsPosition,
-            before = beforePlayback,
-            after = afterPlayback,
-            bottomCenter = byArea.getValue(BottomControlsArea.BOTTOM_CENTER).filterNotNull(),
+    fun timelineActions(
+        width: Dp,
+        isPortrait: Boolean,
+        fontScale: Float = 1f,
+    ): PlayerTimelineActions {
+        // Leave space for the combined time pill and a readable chapter title.
+        val minimumPillsWidth = 280.dp * fontScale.coerceAtLeast(1f)
+        val aboveActionsWidth = (AboveSeekbarControlSize + 4.dp) * aboveSeekbar.size + 4.dp
+        val moved = if (isPortrait && hasChapters &&
+            playbackControlsPosition == PlaybackControlsPosition.CENTER &&
+            width < minimumPillsWidth + aboveActionsWidth
+        ) {
+            aboveSeekbar.filter {
+                it == BottomControlAction.SPEED || it == BottomControlAction.ROTATION
+            }
+        } else {
+            emptyList()
+        }
+        return PlayerTimelineActions(
+            above = aboveSeekbar.filterNot { it in moved },
+            below = utilityPlacement(
+                width = width,
+                movedFromAbove = moved,
+            ),
         )
+    }
+
+    fun utilityPlacement(
+        width: Dp,
+        movedFromAbove: List<BottomControlAction> = emptyList(),
+    ): BottomUtilityPlacement<BottomControlAction> = placeBottomUtilities(
+        width = width,
+        playbackPosition = playbackControlsPosition,
+        before = beforePlayback + movedFromAbove,
+        after = afterPlayback,
+        bottomCenter = byArea.getValue(BottomControlsArea.BOTTOM_CENTER).filterNotNull(),
+    )
 
     fun shortcutActions(overflow: List<BottomControlAction>): List<BottomControlAction> =
         overflow + shortcuts

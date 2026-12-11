@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
+import android.content.res.Configuration
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -14,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -92,9 +95,13 @@ internal fun PlayerControls(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
-        val utilities = bottomControlActions.utilityPlacement(
-            bottomControlsAvailableWidth(maxWidth),
+        val timeline = bottomControlActions.timelineActions(
+            width = bottomControlsAvailableWidth(maxWidth),
+            isPortrait =
+                LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT,
+            fontScale = LocalDensity.current.fontScale,
         )
+        val utilities = timeline.below
         Column {
             AnimatedVisibility(
                 visible = controlsVisibilityState.controlsVisible,
@@ -154,9 +161,9 @@ internal fun PlayerControls(
                 },
                 showRemainingTime = playerPreferences.showRemainingTime,
                 seekbarLayout = playerPreferences.effectiveSeekbarLayout,
-                aboveSeekbarActions = if (bottomControlActions.aboveSeekbar.isNotEmpty()) {
+                aboveSeekbarActions = if (timeline.above.isNotEmpty()) {
                     {
-                        bottomControlActions.aboveSeekbar.forEach {
+                        timeline.above.forEach {
                             controlButton(
                                 it,
                                 Modifier.size(AboveSeekbarControlSize),
