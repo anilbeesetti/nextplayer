@@ -389,7 +389,6 @@ fun BottomControlSlotButton(
         rememberControlDragAction(
             it,
             orientation,
-            sourceSlot = slot,
         )
     }
     val colors = MaterialTheme.colorScheme
@@ -481,11 +480,16 @@ fun BottomControlPaletteItem(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enableDrag: Boolean = true,
 ) {
-    val dragAction = rememberControlDragAction(
-        action,
-        orientation,
-    )
+    val dragAction = if (enableDrag) {
+        rememberControlDragAction(
+            action,
+            orientation,
+        )
+    } else {
+        null
+    }
     val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier
@@ -584,37 +588,9 @@ fun Modifier.bottomControlDropTarget(
     )
 }
 
-@Composable
-fun Modifier.removePlayerControlOnDrop(
-    orientation: BottomControlsOrientation,
-    onRemove: (BottomControlSlot, BottomControlAction) -> Boolean,
-): Modifier {
-    val latestOnRemove by rememberUpdatedState(onRemove)
-    val target = remember(orientation) {
-        object : DragAndDropTarget {
-            override fun onDrop(event: DragAndDropEvent): Boolean {
-                val drag = event.toAndroidDragEvent().localState as? DraggedControl ?: return false
-                val sourceSlot = drag.sourceSlot ?: return false
-                return drag.orientation == orientation && latestOnRemove(
-                    sourceSlot,
-                    drag.action,
-                )
-            }
-        }
-    }
-    return dragAndDropTarget(
-        shouldStartDragAndDrop = {
-            val drag = it.toAndroidDragEvent().localState as? DraggedControl
-            drag?.orientation == orientation && drag.sourceSlot != null
-        },
-        target = target,
-    )
-}
-
 private data class DraggedControl(
     val action: BottomControlAction,
     val orientation: BottomControlsOrientation,
-    val sourceSlot: BottomControlSlot?,
 )
 
 @Composable
@@ -727,12 +703,10 @@ private fun BottomControlGlyph(
 private fun rememberControlDragAction(
     action: BottomControlAction,
     orientation: BottomControlsOrientation,
-    sourceSlot: BottomControlSlot? = null,
 ): () -> Unit = rememberLocalDragAction(
     DraggedControl(
         action,
         orientation,
-        sourceSlot,
     ),
 )
 

@@ -20,8 +20,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -142,8 +142,17 @@ class LandscapeControlsEditorTest {
         emptyTitleSlot.assertIsDisplayed()
         backgroundSlot.assertDoesNotExist()
 
-        pipSlot.assertIsDisplayed().performClick()
+        emptyTitleSlot.performClick()
+        composeRule.onNode(isDialog()).assertExists()
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.replace_control),
+        ).assertDoesNotExist()
         chapters.performClick()
+        slot(
+            R.string.bottom_controls_title_actions,
+            1,
+            R.string.chapters,
+        ).assertIsDisplayed()
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.cancel)).performClick()
         composeRule.runOnIdle {
             assertEquals(
@@ -156,6 +165,9 @@ class LandscapeControlsEditorTest {
         decoderSlot.performClick()
         remove.performClick()
         pipSlot.performClick()
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.replace_control),
+        ).performClick()
         chapters.performClick()
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.apply)).performClick()
         composeRule.runOnIdle {
@@ -219,11 +231,9 @@ class LandscapeControlsEditorTest {
             composeRule.activity.getString(R.string.navigate_up),
         )
 
-        composeRule.onAllNodesWithText(
-            "HW",
-            useUnmergedTree = true,
-        ).assertCountEquals(2)
-        composeRule.onNodeWithText("1X").assertIsDisplayed()
+        composeRule.onNodeWithText("HW").assertIsDisplayed()
+        composeRule.onNodeWithText("1X").assertDoesNotExist()
+        composeRule.onAllNodes(isDialog()).assertCountEquals(0)
         for ((control, size) in listOf(
             R.string.more to 40.dp,
             R.string.controls_lock to 40.dp,
@@ -244,8 +254,34 @@ class LandscapeControlsEditorTest {
         apply.assertIsNotEnabled()
         defaultSlot.assertIsDisplayed()
         defaultSlot.performClick()
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.replace_control),
+        ).performClick()
+        composeRule.onNode(isDialog()).assertExists()
         chapters.assertIsDisplayed().performClick()
         assignedSlot.assertIsDisplayed()
+
+        val move = composeRule.onNodeWithText(composeRule.activity.getString(R.string.move))
+        val moveHint = composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.bottom_controls_move_hint),
+        )
+        val remove = composeRule.onNodeWithText(composeRule.activity.getString(R.string.remove))
+        assignedSlot.performClick()
+        move.performClick()
+        moveHint.assertIsDisplayed()
+        utilitySlot.performClick()
+        moveHint.assertDoesNotExist()
+        titleSlot(R.string.background_play).assertIsDisplayed()
+        val chaptersInUtilitySlot = secondBottomLeftSlot(R.string.chapters)
+        chaptersInUtilitySlot.assertIsDisplayed()
+
+        titleSlot(R.string.background_play).performClick()
+        remove.performClick()
+        chaptersInUtilitySlot.performClick()
+        move.performClick()
+        titleSlot(R.string.bottom_controls_empty_slot).performClick()
+        assignedSlot.assertIsDisplayed()
+        emptyUtilitySlot.assertIsDisplayed()
         composeRule.runOnIdle {
             assertEquals(
                 original,
@@ -258,6 +294,9 @@ class LandscapeControlsEditorTest {
         defaultSlot.assertIsDisplayed()
 
         defaultSlot.performClick()
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.replace_control),
+        ).performClick()
         chapters.performClick()
         back.performClick()
         composeRule.runOnIdle {
@@ -274,6 +313,9 @@ class LandscapeControlsEditorTest {
         defaultSlot.assertIsDisplayed()
 
         defaultSlot.performClick()
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.replace_control),
+        ).performClick()
         chapters.performClick()
         utilitySlot.performClick()
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.remove)).performClick()

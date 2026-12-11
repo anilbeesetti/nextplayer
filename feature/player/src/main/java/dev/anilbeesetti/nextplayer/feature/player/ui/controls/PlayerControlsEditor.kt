@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -44,10 +43,13 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.BottomControlSlot
@@ -61,8 +63,10 @@ import dev.anilbeesetti.nextplayer.core.model.withPictureInPictureFallback
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlPaletteItem
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlSlotButton
+import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
+import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlDropTarget
-import dev.anilbeesetti.nextplayer.core.ui.components.removePlayerControlOnDrop
+import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
 
 @Composable
@@ -79,8 +83,9 @@ internal fun PlayerControlsEditor(
     onDismiss: () -> Unit,
 ) {
     val isPortrait = orientation == BottomControlsOrientation.PORTRAIT
-    var selectedSlot by remember { mutableStateOf<BottomControlSlot?>(null) }
-    var pendingAction by remember { mutableStateOf<BottomControlAction?>(null) }
+    var menuSlot by remember { mutableStateOf<BottomControlSlot?>(null) }
+    var pickerSlot by remember { mutableStateOf<BottomControlSlot?>(null) }
+    var moveSource by remember { mutableStateOf<BottomControlSlot?>(null) }
     var edits by remember { mutableStateOf(emptyList<BottomControlsEdit.Assign>()) }
     var resetDraft by remember { mutableStateOf(false) }
     val defaultLayout = remember(isPipSupported) {
@@ -102,12 +107,6 @@ internal fun PlayerControlsEditor(
         edits.fold(baseLayout) { draft, edit -> edit.applyTo(draft) }
     }
 
-    val paletteHint = when {
-        selectedSlot != null -> R.string.bottom_controls_choose_action
-        pendingAction != null -> R.string.bottom_controls_choose_slot
-        else -> R.string.landscape_controls_palette_hint
-    }
-
     fun assign(slot: BottomControlSlot, action: BottomControlAction?) {
         val edit = BottomControlsEdit.Assign(
             orientation,
@@ -115,8 +114,9 @@ internal fun PlayerControlsEditor(
             action,
         )
         if (edit.applyTo(draftLayout) != draftLayout) edits = edits + edit
-        selectedSlot = null
-        pendingAction = null
+        menuSlot = null
+        pickerSlot = null
+        moveSource = null
     }
 
     val slotButton: @Composable (BottomControlsArea, Int) -> Unit = { area, index ->
@@ -124,33 +124,71 @@ internal fun PlayerControlsEditor(
             area,
             index,
         )
-        BottomControlSlotButton(
-            slot = slot,
-            action = draftLayout.slots(area)[index],
-            orientation = orientation,
-            isSelected = slot == selectedSlot,
-            onClick = {
-                val action = pendingAction
-                if (action == null) {
-                    selectedSlot = slot.takeUnless { it == selectedSlot }
-                } else {
+        val action = draftLayout.slots(area)[index]
+        Box {
+            BottomControlSlotButton(
+                slot = slot,
+                action = action,
+                orientation = orientation,
+                isSelected = slot == moveSource,
+                onClick = {
+                    val source = moveSource
+                    when {
+                        source == slot -> moveSource = null
+
+                        source != null -> assign(
+                            slot,
+                            draftLayout.slots(source.area)[source.index],
+                        )
+
+                        action == null -> pickerSlot = slot
+
+                        else -> menuSlot = slot
+                    }
+                },
+                onDrop = {
                     assign(
                         slot,
-                        action,
+                        it,
                     )
-                }
-            },
-            onDrop = {
-                assign(
-                    slot,
-                    it,
+                },
+                size = BottomUtilityButtonWidth,
+                inset = 0.dp,
+                highlighted = true,
+                dropHaptics = true,
+            )
+            NextOverflowMenu(
+                expanded = menuSlot == slot,
+                onDismissRequest = { menuSlot = null },
+            ) {
+                NextOverflowMenuItem(
+                    label = stringResource(R.string.replace_control),
+                    icon = NextIcons.Edit,
+                    onClick = {
+                        menuSlot = null
+                        pickerSlot = slot
+                    },
                 )
-            },
-            size = BottomUtilityButtonWidth,
-            inset = 0.dp,
-            highlighted = true,
-            dropHaptics = true,
-        )
+                NextOverflowMenuItem(
+                    label = stringResource(R.string.remove),
+                    icon = NextIcons.RemoveCircleOutline,
+                    onClick = {
+                        assign(
+                            slot,
+                            null,
+                        )
+                    },
+                )
+                NextOverflowMenuItem(
+                    label = stringResource(R.string.move),
+                    icon = NextIcons.Reorder,
+                    onClick = {
+                        menuSlot = null
+                        moveSource = slot
+                    },
+                )
+            }
+        }
     }
 
     val reveal = remember { Animatable(0f) }
@@ -242,30 +280,32 @@ internal fun PlayerControlsEditor(
                 }
             ).filter(orientation::canEdit)
 
-        fun pickControl(action: BottomControlAction, assignedSlot: BottomControlSlot?) {
-            val slot = selectedSlot
-            when {
-                slot != null -> assign(
-                    slot,
-                    action.takeUnless { assignedSlot == slot },
-                )
-
-                assignedSlot != null -> assign(
-                    assignedSlot,
-                    null,
-                )
-
-                else -> {
-                    val emptySlot = editableSlots.firstOrNull {
-                        draftLayout.slots(it.area)[it.index] == null
-                    }
-                    if (emptySlot != null) {
-                        assign(
-                            emptySlot,
-                            action,
+        pickerSlot?.let { slot ->
+            Dialog(onDismissRequest = { pickerSlot = null }) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shape = MaterialTheme.shapes.extraLarge,
+                ) {
+                    Column(
+                        modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.bottom_controls_choose_action),
+                            style = MaterialTheme.typography.titleLarge,
                         )
-                    } else {
-                        pendingAction = action.takeUnless { it == pendingAction }
+                        ControlPalette(
+                            layout = draftLayout,
+                            orientation = orientation,
+                            editableSlots = editableSlots,
+                            isPipSupported = isPipSupported,
+                            onPick = {
+                                assign(
+                                    slot,
+                                    it,
+                                )
+                            },
+                        )
                     }
                 }
             }
@@ -294,106 +334,60 @@ internal fun PlayerControlsEditor(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 contentAlignment = Alignment.Center,
             ) {
-                Surface(
-                    modifier = revealControls
-                        .padding(horizontal = if (isPortrait) 16.dp else 32.dp)
-                        .widthIn(max = 560.dp)
-                        .fillMaxWidth()
-                        .removePlayerControlOnDrop(orientation) { slot, action ->
-                            if (slot in editableSlots &&
-                                draftLayout.slots(slot.area)[slot.index] == action
-                            ) {
-                                assign(
-                                    slot,
-                                    null,
-                                )
-                                true
-                            } else {
-                                false
-                            }
-                        },
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    shape = MaterialTheme.shapes.extraLarge,
-                ) {
-                    Column(
-                        modifier = Modifier.padding(
-                            horizontal = 16.dp,
-                            vertical = 8.dp,
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(
-                                1f,
-                                fill = false,
-                            ).verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    paletteHint,
-                                ),
-                                modifier = Modifier.fillMaxWidth(),
-                                style = MaterialTheme.typography.bodyMedium,
-                                textAlign = TextAlign.Center,
-                            )
-                            ControlPalette(
-                                layout = draftLayout,
-                                orientation = orientation,
-                                editableSlots = editableSlots,
-                                pendingAction = pendingAction,
-                                isPipSupported = isPipSupported,
-                                onPick = ::pickControl,
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            val slot = selectedSlot
-                            if (slot != null && draftLayout.slots(slot.area)[slot.index] != null) {
-                                TextButton(onClick = {
-                                    assign(
-                                        slot,
-                                        null,
-                                    )
-                                }) {
-                                    Text(stringResource(R.string.remove))
-                                }
-                            } else {
-                                TextButton(
-                                    enabled = draftLayout != defaultLayout,
-                                    onClick = {
-                                        resetDraft = true
-                                        edits = emptyList()
-                                        selectedSlot = null
-                                        pendingAction = null
-                                    },
-                                ) { Text(stringResource(R.string.reset)) }
-                            }
-                            Spacer(Modifier.weight(1f))
-                            TextButton(onClick = onDismiss) {
-                                Text(stringResource(R.string.cancel))
-                            }
-                            Button(
-                                enabled = draftLayout != startingLayout,
-                                onClick = {
-                                    onEdit(
-                                        BottomControlsEdit.Batch(
-                                            edits = edits,
-                                            reset = BottomControlsEdit.Reset(orientation).takeIf {
-                                                resetDraft
-                                            },
-                                            pictureInPictureFallbackOrientation =
-                                                orientation.takeUnless { isPipSupported },
-                                        ),
-                                    )
-                                    onDismiss()
-                                },
-                            ) { Text(stringResource(R.string.apply)) }
-                        }
-                    }
+                if (moveSource != null) {
+                    Text(
+                        text = stringResource(R.string.bottom_controls_move_hint),
+                        modifier = revealControls
+                            .padding(horizontal = 16.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                    )
                 }
+            }
+
+            Row(
+                modifier = revealControls
+                    .fillMaxWidth()
+                    .padding(
+                        start =
+                            padding.calculateStartPadding(direction) +
+                                BottomControlsHorizontalPadding,
+                        end =
+                            padding.calculateEndPadding(
+                                direction,
+                            ) + BottomControlsHorizontalPadding,
+                    ),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(
+                    enabled = draftLayout != defaultLayout,
+                    onClick = {
+                        resetDraft = true
+                        edits = emptyList()
+                        moveSource = null
+                    },
+                ) { Text(stringResource(R.string.reset)) }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.cancel))
+                }
+                Button(
+                    enabled = draftLayout != startingLayout,
+                    onClick = {
+                        onEdit(
+                            BottomControlsEdit.Batch(
+                                edits = edits,
+                                reset = BottomControlsEdit.Reset(orientation).takeIf { resetDraft },
+                                pictureInPictureFallbackOrientation =
+                                    orientation.takeUnless { isPipSupported },
+                            ),
+                        )
+                        onDismiss()
+                    },
+                ) { Text(stringResource(R.string.apply)) }
             }
 
             ControlsBottomView(
@@ -468,9 +462,8 @@ private fun ControlPalette(
     layout: BottomControlsLayout,
     orientation: BottomControlsOrientation,
     editableSlots: List<BottomControlSlot>,
-    pendingAction: BottomControlAction?,
     isPipSupported: Boolean,
-    onPick: (BottomControlAction, BottomControlSlot?) -> Unit,
+    onPick: (BottomControlAction) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = (maxWidth / 76.dp).toInt().coerceIn(
@@ -496,14 +489,10 @@ private fun ControlPalette(
                     action = action,
                     orientation = orientation,
                     assigned = assignedSlot != null,
-                    selected = pendingAction == action,
+                    selected = false,
                     modifier = Modifier.width(tileWidth),
-                    onClick = {
-                        onPick(
-                            action,
-                            assignedSlot,
-                        )
-                    },
+                    onClick = { onPick(action) },
+                    enableDrag = false,
                 )
             }
         }
