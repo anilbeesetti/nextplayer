@@ -15,26 +15,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
-import dev.anilbeesetti.nextplayer.core.model.PlayerShortcutScope
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
 import org.junit.Assert.assertEquals
@@ -78,6 +72,10 @@ class MoreOptionsViewTest {
         val info = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.info),
         )
+        val infoSemantics = info.fetchSemanticsNode().config
+        assertTrue(SemanticsActions.OnLongClick !in infoSemantics)
+        assertTrue(SemanticsActions.CustomActions !in infoSemantics)
+        composeRule.onNodeWithText("Shortcuts").assertDoesNotExist()
         val overview = composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.playback_stats_overview),
         )
@@ -113,123 +111,16 @@ class MoreOptionsViewTest {
     }
 
     @Test
-    fun anActionMovesBetweenMoreAndTheShortcutZoneAndStillRespondsToTap() {
-        var pinned by mutableStateOf(false)
-        var clicks = 0
-        val action = playerMenuAction(
-            "info",
-            R.string.info,
-            NextIcons.Info,
-        ) { clicks++ }
-        composeRule.setContent {
-            NextPlayerTheme {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    MoreOptionsView(
-                        show = true,
-                        player = rememberPreviewPlayer(),
-                        showingInfo = false,
-                        onOptionClick = {},
-                        onDismissInfo = {},
-                        shortcuts = PlayerShortcutsMenu(
-                            scope = PlayerShortcutScope.CENTERED,
-                            pinned = listOf(action).takeIf { pinned }.orEmpty(),
-                            other = listOf(action).takeUnless { pinned }.orEmpty(),
-                            onPinChange = { _, value -> pinned = value },
-                        ),
-                    )
-                }
-            }
-        }
-        val label = composeRule.activity.getString(R.string.info)
-        val info = composeRule.onNodeWithContentDescription(label)
-        val zone = composeRule.onNodeWithText(
-            composeRule.activity.getString(R.string.player_shortcuts),
-        )
-        val move = composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
-        info.performClick()
-        assertTrue(
-            info.fetchSemanticsNode().boundsInRoot.bottom <=
-                zone.fetchSemanticsNode().boundsInRoot.top,
-        )
-
-        val pinAction = move.fetchSemanticsNode().config[SemanticsActions.CustomActions].single()
-        composeRule.runOnIdle { pinAction.action() }
-        composeRule.onAllNodesWithContentDescription(label).assertCountEquals(1)
-        assertTrue(
-            info.fetchSemanticsNode().boundsInRoot.top >=
-                zone.fetchSemanticsNode().boundsInRoot.bottom,
-        )
-        info.performClick()
-        composeRule.runOnIdle {
-            assertEquals(
-                2,
-                clicks,
-            )
-        }
-
-        val unpinAction = move.fetchSemanticsNode().config[SemanticsActions.CustomActions].single()
-        composeRule.runOnIdle { unpinAction.action() }
-        assertTrue(
-            info.fetchSemanticsNode().boundsInRoot.bottom <=
-                zone.fetchSemanticsNode().boundsInRoot.top,
-        )
-    }
-
-    @Test
-    @Config(qualifiers = "w800dp-h360dp-land")
-    fun shortcutZoneScrollsAfterTheMoreActions() {
-        val actions = List(24) { index ->
-            playerMenuAction(
-                "action-$index",
-                R.string.info,
-                NextIcons.Info,
-            ) {}
-        }
-        composeRule.setContent {
-            NextPlayerTheme {
-                Box(Modifier.fillMaxSize()) {
-                    MoreOptionsView(
-                        show = true,
-                        player = rememberPreviewPlayer(),
-                        showingInfo = false,
-                        onOptionClick = {},
-                        onDismissInfo = {},
-                        shortcuts = PlayerShortcutsMenu(
-                            scope = PlayerShortcutScope.CENTERED,
-                            pinned = emptyList(),
-                            other = actions,
-                            onPinChange = { _, _ -> },
-                        ),
-                    )
-                }
-            }
-        }
-        val zone = composeRule.onNodeWithText(
-            composeRule.activity.getString(R.string.player_shortcuts),
-        )
-        zone.assertIsNotDisplayed()
-        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
-            .performScrollToIndex(actions.size)
-        zone.assertIsDisplayed()
-    }
-
-    @Test
     @Config(qualifiers = "w600dp-h1200dp-port")
-    fun bothActionGroupsFitFourOnPhonesAndMoreAtWiderWidths() {
+    fun moreActionsFitFourOnPhonesAndMoreAtWiderWidths() {
         var width by mutableStateOf(360.dp)
-        fun actions(prefix: String) = List(6) { index ->
-            val name = "$prefix $index"
+        val actions = List(6) { index ->
+            val name = "Action $index"
             PlayerMenuAction(
                 name,
                 R.string.info,
             ) { Text(name) }
         }
-        val menu = PlayerShortcutsMenu(
-            scope = PlayerShortcutScope.CENTERED,
-            pinned = actions("Pinned"),
-            other = actions("More"),
-            onPinChange = { _, _ -> },
-        )
         composeRule.setContent {
             NextPlayerTheme {
                 Box(Modifier.requiredWidth(width).fillMaxHeight()) {
@@ -239,56 +130,26 @@ class MoreOptionsViewTest {
                         showingInfo = false,
                         onOptionClick = {},
                         onDismissInfo = {},
-                        shortcuts = menu,
+                        menuActions = actions,
                     )
                 }
             }
         }
-        fun rowY(prefix: String, index: Int) =
-            composeRule.onNodeWithText("$prefix $index").fetchSemanticsNode().boundsInRoot.top
+        fun rowY(index: Int) =
+            composeRule.onNodeWithText("Action $index").fetchSemanticsNode().boundsInRoot.top
 
-        for (prefix in listOf(
-            "More",
-            "Pinned",
-        )) {
-            assertEquals(
-                rowY(
-                    prefix,
-                    0,
-                ),
-                rowY(
-                    prefix,
-                    3,
-                ),
-                1f,
-            )
-            assertTrue(
-                rowY(
-                    prefix,
-                    4,
-                ) > rowY(
-                    prefix,
-                    0,
-                ),
-            )
-        }
+        assertEquals(
+            rowY(0),
+            rowY(3),
+            1f,
+        )
+        assertTrue(rowY(4) > rowY(0))
         composeRule.runOnIdle { width = 540.dp }
-        for (prefix in listOf(
-            "More",
-            "Pinned",
-        )) {
-            assertEquals(
-                rowY(
-                    prefix,
-                    0,
-                ),
-                rowY(
-                    prefix,
-                    5,
-                ),
-                1f,
-            )
-        }
+        assertEquals(
+            rowY(0),
+            rowY(5),
+            1f,
+        )
     }
 
     @Test

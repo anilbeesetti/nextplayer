@@ -79,7 +79,6 @@ import dev.anilbeesetti.nextplayer.feature.player.buttons.ShuffleButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.materialColors
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
-import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerMenuAction
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
 import dev.anilbeesetti.nextplayer.feature.player.ui.titleOrDefault
 
@@ -108,9 +107,6 @@ internal fun ControlsBottomView(
     showRemainingTimeAtEnd: Boolean = false,
     onToggleDurationDisplay: () -> Unit = {},
     playbackControlsEnabled: Boolean = true,
-    showShortcuts: Boolean = true,
-    shortcutButtons: List<PlayerMenuAction>? = null,
-    pinnedControls: Set<BottomControlAction> = emptySet(),
 ) {
     val controlsPadding = playerControlsInsets.asPaddingValues()
     val context = LocalContext.current
@@ -118,10 +114,7 @@ internal fun ControlsBottomView(
     val timeButtonFocusRequester = remember { FocusRequester() }
     val promptGap = if (resumePrompt != null) 6.dp else 0.dp
     BoxWithConstraints(modifier = modifier) {
-        val useCompactControls = centeredControlsAreCompact(
-            maxWidth,
-            isTv,
-        )
+        val useCompactControls = maxWidth < 600.dp && !isTv
         Column(
             modifier = Modifier
                 .padding(controlsPadding.copy(top = 0.dp))
@@ -234,16 +227,12 @@ internal fun ControlsBottomView(
                             CompositionLocalProvider(
                                 LocalPlayerButtonGroup provides PlayerButtonGroup.SHORTCUTS,
                             ) {
-                                if (BottomControlAction.SPEED !in pinnedControls) {
-                                    PlaybackSpeedButton(
-                                        player = player,
-                                        onClick = onPlaybackSpeedClick,
-                                    )
-                                }
+                                PlaybackSpeedButton(
+                                    player = player,
+                                    onClick = onPlaybackSpeedClick,
+                                )
 
-                                if (!isTv && BottomControlAction.ROTATION !in pinnedControls) {
-                                    RotateButton()
-                                }
+                                if (!isTv) RotateButton()
                             }
                         }
                     }
@@ -299,52 +288,31 @@ internal fun ControlsBottomView(
                         bottomTransport()
                     } else {
                         seekbar(Modifier)
-                        if (shortcutButtons?.isNotEmpty() ?: showShortcuts) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(state = rememberScrollState()),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(
-                                    8.dp,
-                                    alignment = controlsAlignment,
-                                ),
+                        Row(
+                            modifier = Modifier.fillMaxWidth()
+                                .horizontalScroll(state = rememberScrollState()),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(
+                                8.dp,
+                                controlsAlignment,
+                            ),
+                        ) {
+                            CompositionLocalProvider(
+                                LocalPlayerButtonGroup provides PlayerButtonGroup.UTILITIES,
                             ) {
-                                CompositionLocalProvider(
-                                    LocalPlayerButtonGroup provides PlayerButtonGroup.UTILITIES,
-                                ) {
-                                    if (shortcutButtons != null) {
-                                        shortcutButtons.forEach { action ->
-                                            key(action.id) { action.button() }
-                                        }
-                                    } else {
-                                        centeredShortcutActions(
-                                            isPipSupported,
-                                            useCompactControls,
-                                        ).forEach { action ->
-                                            when (action) {
-                                                BottomControlAction.REPEAT -> LoopButton(
-                                                    player = player,
-                                                )
-
-                                                BottomControlAction.SHUFFLE -> ShuffleButton(
-                                                    player = player,
-                                                )
-
-                                                BottomControlAction.SPEED -> PlaybackSpeedButton(
-                                                    player = player,
-                                                    onClick = onPlaybackSpeedClick,
-                                                    useBottomRowStyle = true,
-                                                )
-
-                                                BottomControlAction.ROTATION -> RotateButton(
-                                                    useBottomRowStyle = true,
-                                                )
-
-                                                else -> utilityButton(action)
-                                            }
-                                        }
-                                    }
+                                utilityButton(BottomControlAction.LOCK)
+                                utilityButton(BottomControlAction.ZOOM)
+                                if (isPipSupported) utilityButton(BottomControlAction.PIP)
+                                utilityButton(BottomControlAction.BACKGROUND_PLAY)
+                                LoopButton(player = player)
+                                ShuffleButton(player = player)
+                                if (useCompactControls) {
+                                    PlaybackSpeedButton(
+                                        player = player,
+                                        onClick = onPlaybackSpeedClick,
+                                        useBottomRowStyle = true,
+                                    )
+                                    RotateButton(useBottomRowStyle = true)
                                 }
                             }
                         }
@@ -420,24 +388,6 @@ internal val BottomPlayPauseSize = 56.dp
 internal val BottomUtilityButtonWidth = 40.dp
 private val UtilityButtonGap = 8.dp
 private val BottomTransportButtonWidths = PlaybackSkipButtonSize * 2 + BottomPlayPauseSize
-
-internal fun centeredControlsAreCompact(width: Dp, isTv: Boolean): Boolean = width < 600.dp && !isTv
-
-internal fun centeredShortcutActions(
-    isPipSupported: Boolean,
-    useCompactControls: Boolean,
-): List<BottomControlAction> = buildList {
-    add(BottomControlAction.LOCK)
-    add(BottomControlAction.ZOOM)
-    if (isPipSupported) add(BottomControlAction.PIP)
-    add(BottomControlAction.BACKGROUND_PLAY)
-    add(BottomControlAction.REPEAT)
-    add(BottomControlAction.SHUFFLE)
-    if (useCompactControls) {
-        add(BottomControlAction.SPEED)
-        add(BottomControlAction.ROTATION)
-    }
-}
 
 @Composable
 internal fun bottomActionPlacement(width: Dp): BottomActionPlacement {

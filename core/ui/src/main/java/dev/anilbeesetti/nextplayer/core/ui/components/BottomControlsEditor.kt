@@ -737,7 +737,7 @@ private fun rememberControlDragAction(
 )
 
 @Composable
-fun rememberLocalDragAction(localState: Any): () -> Unit {
+private fun rememberLocalDragAction(localState: Any): () -> Unit {
     val view = LocalView.current
     val shadowSize = with(LocalDensity.current) { 40.dp.roundToPx() }
     val shadowColor = MaterialTheme.colorScheme.primary.toArgb()

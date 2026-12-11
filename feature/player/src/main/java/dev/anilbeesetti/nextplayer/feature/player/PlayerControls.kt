@@ -31,7 +31,6 @@ import dev.anilbeesetti.nextplayer.feature.player.state.seekAmountFormatted
 import dev.anilbeesetti.nextplayer.feature.player.state.seekToPositionFormated
 import dev.anilbeesetti.nextplayer.feature.player.ui.InfoView
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
-import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerMenuAction
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomPlayPauseSize
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportRow
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportSpacing
@@ -41,7 +40,6 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsTopView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBottomControlActions
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerShortcutRow
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.bottomActionPlacement
-import dev.anilbeesetti.nextplayer.feature.player.ui.menuAction
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -67,8 +65,6 @@ internal fun PlayerControls(
     middleControlsModifier: Modifier = Modifier,
     dynamicRangeLabelRes: Int? = null,
     resumePrompt: @Composable (() -> Unit)? = null,
-    shortcuts: List<PlayerMenuAction>? = null,
-    pinnedControls: Set<BottomControlAction> = emptySet(),
 ) {
     val useBottomControls = playerPreferences.controlsLayout == PlayerControlsLayout.BOTTOM
     val controlButtonsAlignment = when (playerPreferences.controlButtonsPosition) {
@@ -88,14 +84,8 @@ internal fun PlayerControls(
         contentAlignment = Alignment.Center,
     ) {
         val slotsPerSide = bottomActionPlacement(maxWidth).slotsPerSide
-        val beforePlayback = bottomControlActions.beforePlayback.take(slotsPerSide).filterNot {
-            it in
-                pinnedControls
-        }
-        val afterPlayback = bottomControlActions.afterPlayback.takeLast(slotsPerSide).filterNot {
-            it in
-                pinnedControls
-        }
+        val beforePlayback = bottomControlActions.beforePlayback.take(slotsPerSide)
+        val afterPlayback = bottomControlActions.afterPlayback.takeLast(slotsPerSide)
         Column {
             AnimatedVisibility(
                 visible = controlsVisibilityState.controlsVisible,
@@ -109,7 +99,6 @@ internal fun PlayerControls(
                         videoDecoderMode = videoDecoderMode,
                         inlineActionCount = inlineActionCount,
                         controlsLayout = playerPreferences.controlsLayout,
-                        excludedActions = pinnedControls,
                         bottomTitleActions = bottomControlActions.inlineTitleActions(
                             inlineActionCount + 1,
                         ).takeIf {
@@ -123,14 +112,11 @@ internal fun PlayerControls(
                         onMoreClick = { onShowOverlay(OverlayView.MORE_OPTIONS) },
                         onBackClick = onBackClick,
                     )
-                    if (useBottomControls &&
-                        (shortcuts != null || playerPreferences.showPlayerShortcuts)
-                    ) {
+                    if (useBottomControls) {
                         PlayerShortcutRow(
                             controlsAlignment = controlButtonsAlignment,
-                            actions =
-                                shortcuts ?: bottomControlActions.shortcutActions(slotsPerSide)
-                                    .map { it.menuAction(utilityButton) },
+                            actions = bottomControlActions.shortcutActions(slotsPerSide),
+                            actionButton = utilityButton,
                         )
                     }
                 }
@@ -168,9 +154,6 @@ internal fun PlayerControls(
                     null
                 },
                 utilityButton = utilityButton,
-                showShortcuts = playerPreferences.showPlayerShortcuts,
-                shortcutButtons = shortcuts,
-                pinnedControls = pinnedControls,
                 isPipSupported = isPipSupported,
                 showRemainingTime = playerPreferences.showRemainingTime,
                 onToggleTimeDisplay = { onToggleTimeDisplay(false) },

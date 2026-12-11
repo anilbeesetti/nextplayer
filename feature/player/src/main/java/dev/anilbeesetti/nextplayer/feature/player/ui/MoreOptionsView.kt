@@ -6,55 +6,42 @@ import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -82,7 +69,7 @@ internal fun BoxScope.MoreOptionsView(
     hdrEnabled: Boolean = false,
     hdrSwitchInProgress: Boolean = false,
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
-    shortcuts: PlayerShortcutsMenu? = null,
+    menuActions: List<PlayerMenuAction>? = null,
 ) {
     val buttonsFocusRequester = remember { FocusRequester() }
     val infoFocusRequester = remember { FocusRequester() }
@@ -143,7 +130,7 @@ internal fun BoxScope.MoreOptionsView(
                     MoreOptionsButtons(
                         modifier = Modifier.focusRequester(buttonsFocusRequester).focusGroup(),
                         inlineActionCount = inlineActionCount,
-                        shortcuts = shortcuts,
+                        menuActions = menuActions,
                         onOptionClick = onOptionClick,
                         onShare = onShare,
                         onRename = onRename,
@@ -162,7 +149,7 @@ internal fun BoxScope.MoreOptionsView(
 private fun MoreOptionsButtons(
     modifier: Modifier,
     inlineActionCount: Int,
-    shortcuts: PlayerShortcutsMenu?,
+    menuActions: List<PlayerMenuAction>?,
     onOptionClick: (OverlayView) -> Unit,
     onShare: (() -> Unit)?,
     onRename: (() -> Unit)?,
@@ -171,7 +158,7 @@ private fun MoreOptionsButtons(
     hdrSwitchInProgress: Boolean,
     onHdrEnabledChange: ((Boolean) -> Unit)?,
 ) {
-    val menu = shortcuts?.other ?: (
+    val menu = menuActions ?: (
         PlayerTopAction.forLayout(
             PlayerControlsLayout.CENTERED,
         ).drop(inlineActionCount).map { action ->
@@ -212,130 +199,30 @@ private fun MoreOptionsButtons(
         val columns = ((maxWidth + columnGap) / (minColumnWidth + columnGap))
             .toInt()
             .coerceAtLeast(1)
-        Column(modifier = modifier.fillMaxWidth()) {
-            val gridState = rememberLazyGridState()
-            var zoneBounds by remember { mutableStateOf<Rect?>(null) }
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(columns.coerceAtMost(menu.size.coerceAtLeast(1))),
-                state = gridState,
-                modifier = Modifier.fillMaxWidth().then(
-                    if (shortcuts != null) {
-                        Modifier.scrollPlayerShortcutsDuringDrag(
-                            gridState,
-                            shortcuts,
-                        ) { zoneBounds }
-                    } else {
-                        Modifier
-                    },
-                ),
-                contentPadding = PaddingValues(vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(columnGap),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                items(
-                    menu,
-                    key = { it.id },
-                ) { action ->
-                    if (shortcuts != null) {
-                        PlayerShortcutTile(
-                            action,
-                            pinned = false,
-                            menu = shortcuts,
-                        )
-                    } else {
-                        MoreOptionTile(label = action.label) { action.button() }
-                    }
-                }
-                if (onHdrEnabledChange != null) {
-                    item(
-                        key = R.string.hdr_playback,
-                        span = { GridItemSpan(maxLineSpan) },
-                    ) {
-                        MoreOptionSwitch(
-                            label = R.string.hdr_playback,
-                            checked = hdrEnabled,
-                            enabled = !hdrSwitchInProgress,
-                            onCheckedChange = onHdrEnabledChange,
-                        )
-                    }
-                }
-                if (shortcuts != null) {
-                    item(
-                        key = R.string.player_shortcuts,
-                        span = { GridItemSpan(maxLineSpan) },
-                    ) {
-                        PlayerShortcutZone(
-                            menu = shortcuts,
-                            columns = columns,
-                        ) { zoneBounds = it }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PlayerShortcutZone(
-    menu: PlayerShortcutsMenu,
-    columns: Int,
-    onBoundsChange: (Rect?) -> Unit,
-) {
-    var dropHighlighted by remember { mutableStateOf(false) }
-    val colors = MaterialTheme.colorScheme
-    DisposableEffect(Unit) {
-        onDispose { onBoundsChange(null) }
-    }
-    Surface(
-        modifier = Modifier.fillMaxWidth()
-            .heightIn(min = 72.dp)
-            .onGloballyPositioned { onBoundsChange(it.boundsInRoot()) }
-            .playerShortcutDropTarget(
-                pinned = true,
-                menu = menu,
-                onHighlightChange = { dropHighlighted = it },
-            ),
-        shape = RoundedCornerShape(8.dp),
-        color = colors.surfaceContainerHigh,
-        contentColor = colors.onSurface,
-        border = BorderStroke(
-            width = if (dropHighlighted) 2.dp else 1.dp,
-            color = if (dropHighlighted) colors.primary else colors.outline,
-        ),
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(
-                12.dp,
-                Alignment.CenterVertically,
-            ),
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(columns.coerceAtMost(menu.size.coerceAtLeast(1))),
+            modifier = modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(columnGap),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(
-                text = stringResource(R.string.player_shortcuts),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            if (menu.pinned.isNotEmpty()) {
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val gap = 12.dp
-                    val cellWidth = with(LocalDensity.current) {
-                        val available = constraints.maxWidth - gap.roundToPx() * (columns - 1)
-                        (available / columns).toDp()
-                    }
-                    FlowRow(
-                        maxItemsInEachRow = columns,
-                        horizontalArrangement = Arrangement.spacedBy(gap),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        menu.pinned.forEach { action ->
-                            PlayerShortcutTile(
-                                action = action,
-                                pinned = true,
-                                menu = menu,
-                                modifier = Modifier.width(cellWidth),
-                            )
-                        }
-                    }
+            items(
+                menu,
+                key = { it.id },
+            ) { action ->
+                MoreOptionTile(label = action.label) { action.button() }
+            }
+            if (onHdrEnabledChange != null) {
+                item(
+                    key = R.string.hdr_playback,
+                    span = { GridItemSpan(maxLineSpan) },
+                ) {
+                    MoreOptionSwitch(
+                        label = R.string.hdr_playback,
+                        checked = hdrEnabled,
+                        enabled = !hdrSwitchInProgress,
+                        onCheckedChange = onHdrEnabledChange,
+                    )
                 }
             }
         }

@@ -30,7 +30,7 @@ internal fun BoxScope.OverlayShowView(
     chapters: List<Chapter>,
     currentChapterIndex: Int,
     renamedVideoTitles: Map<Uri, String>,
-    shortcuts: PlayerShortcutsMenu,
+    menuActions: List<PlayerMenuAction>,
     onChapterSelected: (Chapter) -> Unit,
     onDismiss: () -> Unit,
     onShowOverlay: (OverlayView) -> Unit,
@@ -101,7 +101,7 @@ internal fun BoxScope.OverlayShowView(
 
     MoreOptionsView(
         show = overlayView == OverlayView.MORE_OPTIONS || overlayView == OverlayView.PLAYBACK_STATS,
-        shortcuts = shortcuts,
+        menuActions = menuActions,
         player = player,
         showingInfo = overlayView == OverlayView.PLAYBACK_STATS,
         onOptionClick = onShowOverlay,

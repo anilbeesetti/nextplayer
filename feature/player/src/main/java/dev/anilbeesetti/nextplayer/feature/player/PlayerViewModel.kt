@@ -9,7 +9,6 @@ import dev.anilbeesetti.nextplayer.core.domain.GetSortedPlaylistUseCase
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
 import dev.anilbeesetti.nextplayer.core.model.LoopMode
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
-import dev.anilbeesetti.nextplayer.core.model.PlayerShortcutScope
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
@@ -109,17 +108,6 @@ class PlayerViewModel(
             is PlayerAction.SetLoopMode -> setLoopMode(action.loopMode)
 
             is PlayerAction.ToggleTimeDisplay -> toggleTimeDisplay(atEnd = action.atEnd)
-
-            is PlayerAction.SetPlayerShortcut -> viewModelScope.launch {
-                preferencesRepository.updatePlayerPreferences { preferences ->
-                    val overrides = preferences.playerShortcutOverrides
-                    val shortcuts = overrides[action.scope].orEmpty() + (action.id to action.pinned)
-                    preferences.copy(
-                        playerShortcutOverrides =
-                            overrides + (action.scope to shortcuts),
-                    )
-                }
-            }
 
             is PlayerAction.EditBottomControls -> viewModelScope.launch {
                 preferencesRepository.updatePlayerPreferences { action.edit.applyTo(it) }
@@ -240,11 +228,6 @@ sealed interface PlayerAction {
     data class UpdatePlayerBrightness(val value: Float) : PlayerAction
     data class UpdateSubtitleOffset(val y: Float) : PlayerAction
     data class SetLoopMode(val loopMode: LoopMode) : PlayerAction
-    data class SetPlayerShortcut(
-        val scope: PlayerShortcutScope,
-        val id: String,
-        val pinned: Boolean,
-    ) : PlayerAction
     data class EditBottomControls(val edit: BottomControlsEdit) : PlayerAction
     data class ToggleTimeDisplay(val atEnd: Boolean = false) : PlayerAction
     data class UpdateVideoContentScale(val contentScale: VideoContentScale) : PlayerAction

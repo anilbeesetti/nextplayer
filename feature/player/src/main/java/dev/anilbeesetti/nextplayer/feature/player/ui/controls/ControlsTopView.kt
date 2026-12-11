@@ -60,7 +60,6 @@ import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonGroup
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
-import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerMenuAction
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -78,7 +77,6 @@ fun ControlsTopView(
     dynamicRangeLabelRes: Int? = null,
     controlsLayout: PlayerControlsLayout = PlayerControlsLayout.CENTERED,
     bottomTitleActions: List<BottomControlAction>? = null,
-    excludedActions: Set<BottomControlAction> = emptySet(),
     bottomActionButton: @Composable (BottomControlAction) -> Unit = {},
     titleSlotContent: (@Composable () -> Unit)? = null,
     moreEnabled: Boolean = true,
@@ -87,7 +85,7 @@ fun ControlsTopView(
     val firstControlFocusRequester = remember { FocusRequester() }
     val controlsPadding = playerControlsInsets.asPaddingValues()
     val decoderVisible =
-        titleSlotContent == null && BottomControlAction.DECODER !in excludedActions &&
+        titleSlotContent == null &&
             (bottomTitleActions == null || BottomControlAction.DECODER in bottomTitleActions)
     // Android can treat dot-separated filename words as one long token.
     val displayTitle = remember(title) {
@@ -179,10 +177,9 @@ fun ControlsTopView(
                     if (decoderVisible) decoderButton()
                     PlayerTopAction.forLayout(controlsLayout)
                         .take(inlineActionCount.coerceAtLeast(0))
-                        .filterNot { it.controlAction in excludedActions }
                         .forEach { trackButton(it) }
                 } else {
-                    for (action in bottomTitleActions.filterNot { it in excludedActions }) {
+                    for (action in bottomTitleActions) {
                         key(action) {
                             when (action) {
                                 BottomControlAction.DECODER -> decoderButton()
@@ -237,7 +234,8 @@ fun ControlsTopView(
 @Composable
 internal fun PlayerShortcutRow(
     controlsAlignment: Alignment.Horizontal,
-    actions: List<PlayerMenuAction>,
+    actions: List<BottomControlAction>,
+    actionButton: @Composable (BottomControlAction) -> Unit,
 ) {
     if (actions.isEmpty()) return
     Row(
@@ -259,7 +257,7 @@ internal fun PlayerShortcutRow(
     ) {
         CompositionLocalProvider(LocalPlayerButtonGroup provides PlayerButtonGroup.SHORTCUTS) {
             for (action in actions) {
-                key(action.id) { action.button() }
+                key(action) { actionButton(action) }
             }
         }
     }

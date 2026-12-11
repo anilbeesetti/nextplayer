@@ -42,8 +42,6 @@ data class PlayerPreferences(
     val controlButtonsPosition: ControlButtonsPosition = ControlButtonsPosition.LEFT,
     val hidePlayerButtonsBackground: Boolean = false,
     val useMaterialYouControls: Boolean = false,
-    val showPlayerShortcuts: Boolean = true,
-    val playerShortcutOverrides: Map<PlayerShortcutScope, Map<String, Boolean>> = emptyMap(),
     val controlsLayout: PlayerControlsLayout = PlayerControlsLayout.CENTERED,
     val portraitBottomControls: BottomControlsLayout = BottomControlsLayout.Default,
     val landscapeBottomControls: BottomControlsLayout = BottomControlsLayout.Default,
@@ -81,10 +79,4 @@ data class PlayerPreferences(
         const val DEFAULT_SUBTITLE_TEXT_SIZE = 20
         const val DEFAULT_CONTROLLER_AUTO_HIDE_TIMEOUT = 4
     }
-}
-
-enum class PlayerShortcutScope {
-    CENTERED,
-    PORTRAIT,
-    LANDSCAPE,
 }

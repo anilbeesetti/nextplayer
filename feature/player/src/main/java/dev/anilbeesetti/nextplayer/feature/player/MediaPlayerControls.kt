@@ -33,7 +33,6 @@ import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
-import dev.anilbeesetti.nextplayer.core.model.PlayerShortcutScope
 import dev.anilbeesetti.nextplayer.core.model.bottomControls
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.currentBottomControlsOrientation
@@ -52,7 +51,6 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.DpadSeekIndicator
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayShowView
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerGestureIndicators
-import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerShortcutsMenu
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalAvoidControlsDisplayCutout
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalIncludeSystemBarInsets
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBottomControlActions
@@ -60,12 +58,8 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBufferingInd
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerControlsEditor
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerTopAction
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ResumePlaybackPrompt
-import dev.anilbeesetti.nextplayer.feature.player.ui.controls.bottomActionPlacement
-import dev.anilbeesetti.nextplayer.feature.player.ui.controls.centeredControlsAreCompact
-import dev.anilbeesetti.nextplayer.feature.player.ui.controls.centeredShortcutActions
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.inlineTopActionCount
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.playerControlButtons
-import dev.anilbeesetti.nextplayer.feature.player.ui.controls.resolvePinnedControls
 import dev.anilbeesetti.nextplayer.feature.player.ui.menuAction
 import dev.anilbeesetti.nextplayer.feature.player.ui.playerMenuAction
 import dev.anilbeesetti.nextplayer.feature.player.utils.isMediaStoreVideo
@@ -253,22 +247,6 @@ internal fun MediaPlayerControls(
         ) {
             val inlineActionCount = inlineTopActionCount(maxWidth)
             val useBottomLayout = playerPreferences.controlsLayout == PlayerControlsLayout.BOTTOM
-            val scope = when {
-                !useBottomLayout -> PlayerShortcutScope.CENTERED
-                isLandscape -> PlayerShortcutScope.LANDSCAPE
-                else -> PlayerShortcutScope.PORTRAIT
-            }
-            val defaultShortcuts = if (useBottomLayout) {
-                bottomControlActions.shortcutActions(bottomActionPlacement(maxWidth).slotsPerSide)
-            } else {
-                centeredShortcutActions(
-                    isPipSupported,
-                    centeredControlsAreCompact(
-                        maxWidth,
-                        isTv,
-                    ),
-                )
-            }
             val overflowActions = if (useBottomLayout) {
                 bottomControlActions.overflowTitleActions(inlineActionCount + 1) +
                     bottomControlActions.unassigned
@@ -277,13 +255,8 @@ internal fun MediaPlayerControls(
                     playerPreferences.controlsLayout,
                 ).drop(inlineActionCount).map { it.controlAction }
             }
-            val overrides = playerPreferences.playerShortcutOverrides[scope].orEmpty()
-            val pinnedControls = resolvePinnedControls(
-                overrides,
-                bottomControlActions.available,
-            )
             val menuActions =
-                (defaultShortcuts + overflowActions + pinnedControls).distinct().map {
+                overflowActions.distinct().map {
                     it.menuAction(controlButton)
                 } +
                     listOf(
@@ -326,28 +299,6 @@ internal fun MediaPlayerControls(
                             )
                         },
                     )
-            val defaultIds = if (playerPreferences.showPlayerShortcuts) {
-                defaultShortcuts.mapTo(mutableSetOf()) { it.name }
-            } else {
-                emptySet()
-            }
-            val (pinned, other) = menuActions.partition {
-                overrides[it.id] ?: (it.id in defaultIds)
-            }
-            val shortcutMenu = PlayerShortcutsMenu(
-                scope = scope,
-                pinned = pinned,
-                other = other,
-                onPinChange = { id, isPinned ->
-                    onAction(
-                        PlayerAction.SetPlayerShortcut(
-                            scope,
-                            id,
-                            isPinned,
-                        ),
-                    )
-                },
-            )
             val showBufferingIndicator =
                 isPlaybackRequestPending || mediaPresentationState.showBufferingIndicator
             PlayerBufferingIndicator(
@@ -398,8 +349,6 @@ internal fun MediaPlayerControls(
                     },
                     bottomControlActions = bottomControlActions,
                     utilityButton = controlButton,
-                    shortcuts = pinned,
-                    pinnedControls = pinnedControls,
                     resumePrompt = prompt?.let { activePrompt ->
                         {
                             ResumePlaybackPrompt(
@@ -452,7 +401,7 @@ internal fun MediaPlayerControls(
                 onHdrEnabledChange = onHdrEnabledChange,
                 videoContentScale = videoZoomAndContentScaleState.videoContentScale,
                 renamedVideoTitles = state.renamedVideoTitles,
-                shortcuts = shortcutMenu,
+                menuActions = menuActions,
                 onDismiss = ::dismissOverlay,
                 onShowOverlay = ::showOverlay,
                 onVideoDecoderModeSelected = {

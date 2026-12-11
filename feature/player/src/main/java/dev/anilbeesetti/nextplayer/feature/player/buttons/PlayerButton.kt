@@ -22,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RippleConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -38,8 +37,6 @@ import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 
 val PlayerButtonBlackAlpha = Color.Black.copy(alpha = 0.3f)
 internal const val ActiveClassicPlayerButtonAlpha = 0.6f
-
-internal val LocalPlayerButtonLongClick = compositionLocalOf<(() -> Unit)?> { null }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -61,7 +58,6 @@ fun PlayerButton(
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
 
-    val longClick = LocalPlayerButtonLongClick.current ?: onLongClick
     val colors = if (useMaterialYou) {
         val group = LocalPlayerButtonGroup.current
         if (active) {
@@ -149,7 +145,7 @@ fun PlayerButton(
                 .combinedClickable(
                     interactionSource = interactionSource,
                     enabled = enabled,
-                    onLongClick = longClick,
+                    onLongClick = onLongClick,
                     onClick = onClick,
                 )
                 .padding(paddingValues = contentPadding)
