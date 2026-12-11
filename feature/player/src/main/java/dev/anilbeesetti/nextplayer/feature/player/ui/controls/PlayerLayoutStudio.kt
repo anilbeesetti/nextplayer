@@ -72,6 +72,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
+import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.PlayerControls
@@ -240,7 +241,7 @@ internal fun PlayerLayoutStudio(
             Text(
                 text = title,
                 color = colors.primary,
-                style = MaterialTheme.typography.headlineMediumEmphasized,
+                style = nextTopAppBarTitleStyle,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center,
                 maxLines = 1,
