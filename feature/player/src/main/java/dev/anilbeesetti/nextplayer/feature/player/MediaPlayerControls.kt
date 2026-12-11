@@ -51,6 +51,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayShowView
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerGestureIndicators
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LandscapeControlsEditor
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalIncludeSystemBarInsets
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBottomControlActions
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBufferingIndicator
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ResumePlaybackPrompt
@@ -201,6 +202,7 @@ internal fun MediaPlayerControls(
     CompositionLocalProvider(
         LocalControlsVisibilityState provides controlsVisibilityState,
         LocalUseMaterialYouControls provides playerPreferences.useMaterialYouControls,
+        LocalIncludeSystemBarInsets provides playerPreferences.showSystemBarsWithControls,
         LocalAvoidOverlayDisplayCutout provides playerPreferences.avoidOverlayDisplayCutout,
     ) {
         BoxWithConstraints(

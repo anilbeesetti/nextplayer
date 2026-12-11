@@ -40,8 +40,10 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportSpa
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsBottomView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LandscapeControlsEditor
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalIncludeSystemBarInsets
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -182,26 +184,31 @@ class LandscapeControlsEditorTest {
     }
 
     @Test
-    fun visibleSystemBarsDoNotMoveEditorControls() {
+    fun editorReservesSystemBarInsetsOnlyWhenEnabled() {
+        var includeSystemBarInsets by mutableStateOf(true)
         composeRule.setContent {
             NextPlayerTheme {
-                val player = rememberPreviewPlayer()
-                val progress = rememberVisiblePlaybackProgress(
-                    player,
-                    visible = false,
-                )
-                LandscapeControlsEditor(
-                    layout = PlayerPreferences().landscapeBottomControls,
-                    progressState = progress,
-                    chaptersState = rememberChaptersState(
+                CompositionLocalProvider(
+                    LocalIncludeSystemBarInsets provides includeSystemBarInsets,
+                ) {
+                    val player = rememberPreviewPlayer()
+                    val progress = rememberVisiblePlaybackProgress(
                         player,
-                        progress,
-                    ),
-                    showRemainingTime = false,
-                    showRemainingTimeAtEnd = false,
-                    onEdit = {},
-                    onDismiss = {},
-                )
+                        visible = false,
+                    )
+                    LandscapeControlsEditor(
+                        layout = PlayerPreferences().landscapeBottomControls,
+                        progressState = progress,
+                        chaptersState = rememberChaptersState(
+                            player,
+                            progress,
+                        ),
+                        showRemainingTime = false,
+                        showRemainingTimeAtEnd = false,
+                        onEdit = {},
+                        onDismiss = {},
+                    )
+                }
             }
         }
 
@@ -224,7 +231,7 @@ class LandscapeControlsEditorTest {
                         statusBars,
                         Insets.of(
                             0,
-                            32,
+                            with(composeRule.density) { 48.dp.roundToPx() },
                             0,
                             0,
                         ),
@@ -235,7 +242,7 @@ class LandscapeControlsEditorTest {
                             0,
                             0,
                             24,
-                            48,
+                            with(composeRule.density) { 56.dp.roundToPx() },
                         ),
                     )
                     .setVisible(
@@ -245,6 +252,17 @@ class LandscapeControlsEditorTest {
                     .build(),
             )
         }
+
+        assertTrue(
+            "Expected the back button below the visible status bar",
+            back.getUnclippedBoundsInRoot().top > backBounds.top,
+        )
+        assertTrue(
+            "Expected the lock button above the visible navigation bar",
+            lock.getUnclippedBoundsInRoot().bottom < lockBounds.bottom,
+        )
+
+        composeRule.runOnIdle { includeSystemBarInsets = false }
 
         assertEquals(
             backBounds,

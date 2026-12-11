@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -23,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -79,7 +82,7 @@ fun ControlsTopView(
     titleColor: Color = Color.White,
 ) {
     val firstControlFocusRequester = remember { FocusRequester() }
-    val cutoutPadding = WindowInsets.displayCutout.asPaddingValues()
+    val controlsPadding = playerControlsInsets.asPaddingValues()
     val decoderVisible =
         titleSlotContent == null &&
             (bottomTitleActions == null || BottomControlAction.DECODER in bottomTitleActions)
@@ -90,11 +93,11 @@ fun ControlsTopView(
             ".\u200B",
         )
     }
-    // Use the default top spacing when there is no cutout on that edge.
-    val extraTopPadding = if (cutoutPadding.calculateTopPadding() == 0.dp) 16.dp else 0.dp
+    // Use the default top spacing when there are no insets on that edge.
+    val extraTopPadding = if (controlsPadding.calculateTopPadding() == 0.dp) 16.dp else 0.dp
     Row(
         modifier = modifier
-            .padding(cutoutPadding.copy(bottom = 0.dp))
+            .padding(controlsPadding.copy(bottom = 0.dp))
             .padding(horizontal = TopControlsHorizontalPadding)
             .padding(bottom = 16.dp)
             .padding(top = extraTopPadding)
@@ -236,7 +239,7 @@ internal fun PlayerShortcutRow(
     Row(
         modifier = Modifier
             .padding(
-                WindowInsets.displayCutout.asPaddingValues().copy(
+                playerControlsInsets.asPaddingValues().copy(
                     top = 0.dp,
                     bottom = 0.dp,
                 ),
@@ -302,9 +305,18 @@ internal enum class PlayerTopAction(
     }
 }
 
+internal val LocalIncludeSystemBarInsets = compositionLocalOf { false }
+
+internal val playerControlsInsets: WindowInsets
+    @Composable get() = if (LocalIncludeSystemBarInsets.current) {
+        WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    } else {
+        WindowInsets.displayCutout
+    }
+
 @Composable
 internal fun inlineTopActionCount(width: Dp): Int {
-    val insets = WindowInsets.displayCutout.asPaddingValues()
+    val insets = playerControlsInsets.asPaddingValues()
     val direction = LocalLayoutDirection.current
     val available = width - insets.calculateLeftPadding(direction) -
         insets.calculateRightPadding(direction) - TopControlsHorizontalPadding * 2

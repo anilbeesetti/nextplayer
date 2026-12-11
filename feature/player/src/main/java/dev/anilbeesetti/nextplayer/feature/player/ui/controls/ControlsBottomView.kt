@@ -20,9 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -107,7 +105,7 @@ internal fun ControlsBottomView(
     onToggleDurationDisplay: () -> Unit = {},
     playbackControlsEnabled: Boolean = true,
 ) {
-    val cutoutPadding = WindowInsets.displayCutout.asPaddingValues()
+    val controlsPadding = playerControlsInsets.asPaddingValues()
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
     val timeButtonFocusRequester = remember { FocusRequester() }
@@ -116,12 +114,12 @@ internal fun ControlsBottomView(
         val useCompactControls = maxWidth < 600.dp && !isTv
         Column(
             modifier = Modifier
-                .padding(cutoutPadding.copy(top = 0.dp))
+                .padding(controlsPadding.copy(top = 0.dp))
                 .padding(horizontal = BottomControlsHorizontalPadding)
                 .padding(top = 16.dp)
                 .padding(
                     bottom =
-                        8.dp.takeIf { cutoutPadding.calculateBottomPadding() == 0.dp } ?: 0.dp,
+                        8.dp.takeIf { controlsPadding.calculateBottomPadding() == 0.dp } ?: 0.dp,
                 ),
         ) {
             Row(
