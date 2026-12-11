@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
@@ -26,7 +27,9 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.DisplayCutoutCompat
@@ -197,6 +200,119 @@ class LandscapeControlsEditorTest {
         }
         emptyTitleSlot.assertIsDisplayed()
         backgroundSlot.assertDoesNotExist()
+    }
+
+    @Test
+    fun longPressDragPreviewsAllPlaybackPositionsAndOnlyApplySaves() {
+        val original = PlayerPreferences()
+        var preferences = original
+        composeRule.setContent {
+            NextPlayerTheme {
+                val player = rememberPreviewPlayer()
+                val progress = rememberVisiblePlaybackProgress(
+                    player,
+                    visible = false,
+                )
+                PlayerControlsEditor(
+                    layout = original.landscapeBottomControls,
+                    progressState = progress,
+                    chaptersState = rememberChaptersState(
+                        player,
+                        progress,
+                    ),
+                    showRemainingTime = false,
+                    showRemainingTimeAtEnd = false,
+                    onEdit = { preferences = it.applyTo(preferences) },
+                    onDismiss = {},
+                )
+            }
+        }
+
+        fun label(id: Int) = composeRule.activity.getString(id)
+        val group = composeRule.onNodeWithContentDescription(
+            label(R.string.playback_controls_group),
+        )
+        val root = composeRule.onRoot()
+        val originalCenter = group.fetchSemanticsNode().boundsInRoot.center
+        val positions = listOf(
+            R.string.playback_drop_center,
+            R.string.playback_drop_bottom_start,
+            R.string.playback_drop_bottom,
+            R.string.playback_drop_bottom_end,
+        )
+        fun startDrag() {
+            val start = group.fetchSemanticsNode().boundsInRoot.center
+            root.performTouchInput {
+                down(start)
+                advanceEventTime(650)
+                moveTo(
+                    start + Offset(
+                        0f,
+                        -2f,
+                    ),
+                )
+            }
+        }
+
+        startDrag()
+        for (position in positions) {
+            composeRule.onNodeWithText(label(position)).assertIsDisplayed()
+        }
+        root.performTouchInput {
+            moveTo(
+                Offset(
+                    center.x,
+                    2f,
+                ),
+            )
+            up()
+        }
+        assertEquals(
+            originalCenter,
+            group.fetchSemanticsNode().boundsInRoot.center,
+        )
+
+        for (position in positions) {
+            startDrag()
+            val target = composeRule.onNodeWithText(
+                label(position),
+            ).fetchSemanticsNode().boundsInRoot.center
+            root.performTouchInput {
+                moveTo(target)
+                up()
+            }
+            composeRule.onNodeWithText(label(position)).assertDoesNotExist()
+            val movedCenter = group.fetchSemanticsNode().boundsInRoot.center
+            when (position) {
+                R.string.playback_drop_center -> assertTrue(movedCenter.y < originalCenter.y)
+
+                R.string.playback_drop_bottom_start -> assertTrue(movedCenter.x < originalCenter.x)
+
+                R.string.playback_drop_bottom -> assertEquals(
+                    originalCenter,
+                    movedCenter,
+                )
+
+                R.string.playback_drop_bottom_end -> assertTrue(movedCenter.x > originalCenter.x)
+            }
+            composeRule.runOnIdle {
+                assertEquals(
+                    original,
+                    preferences,
+                )
+            }
+        }
+        composeRule.onNodeWithText(label(R.string.apply)).performClick()
+        composeRule.runOnIdle {
+            assertEquals(
+                PlaybackControlsPosition.END,
+                preferences.landscapeBottomControls.playbackControlsPosition,
+            )
+            assertEquals(
+                original.portraitBottomControls,
+                preferences.portraitBottomControls,
+            )
+        }
     }
 
     @Test

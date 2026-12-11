@@ -37,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -46,6 +47,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -132,9 +136,23 @@ internal fun PlayerControlsEditor(
     }
     val playbackPosition = draftLayout.playbackControlsPosition
 
+    val haptics = LocalHapticFeedback.current
+    val dragState = remember(haptics) { PlaybackGroupDragState(haptics) }
+    val direction = LocalLayoutDirection.current
+    fun movePlaybackGroup(position: PlaybackControlsPosition) {
+        playbackMenuOpen = false
+        moveSource = null
+        movePlaybackControls = BottomControlsEdit.MovePlaybackControls(
+            orientation,
+            position,
+        )
+    }
+
     val hasUnsavedChanges = draftLayout != startingLayout
     val requestExit = {
-        if (hasUnsavedChanges) {
+        if (dragState.isDragging) {
+            dragState.cancel()
+        } else if (hasUnsavedChanges) {
             showDiscardDialog = true
         } else {
             onDismiss()
@@ -252,6 +270,15 @@ internal fun PlayerControlsEditor(
     val playbackGroup: @Composable (Modifier) -> Unit = { modifier ->
         Box(modifier) {
             EditablePlaybackControls(
+                modifier = Modifier
+                    .onGloballyPositioned { dragState.groupBounds = it.boundsInRoot() }
+                    .graphicsLayer { alpha = if (!dragState.isDragging) 1f else 0f }
+                    .dragPlaybackGroup(
+                        dragState,
+                        playbackPosition,
+                        direction,
+                        ::movePlaybackGroup,
+                    ),
                 position = playbackPosition,
                 menuOpen = playbackMenuOpen,
                 onOpenMenu = {
@@ -259,13 +286,7 @@ internal fun PlayerControlsEditor(
                     playbackMenuOpen = true
                 },
                 onDismissMenu = { playbackMenuOpen = false },
-                onPositionSelected = { position ->
-                    playbackMenuOpen = false
-                    movePlaybackControls = BottomControlsEdit.MovePlaybackControls(
-                        orientation,
-                        position,
-                    )
-                },
+                onPositionSelected = ::movePlaybackGroup,
             )
         }
     }
@@ -294,6 +315,7 @@ internal fun PlayerControlsEditor(
     }
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize()
+            .onGloballyPositioned { dragState.editorBounds = it.boundsInRoot() }
             .semantics { paneTitle = editorTitle }
             .drawBehind {
                 drawRect(
@@ -311,7 +333,6 @@ internal fun PlayerControlsEditor(
             },
         )
         val padding = playerControlsInsets.asPaddingValues()
-        val direction = LocalLayoutDirection.current
         val bottomWidth = maxWidth - padding.calculateStartPadding(direction) -
             padding.calculateEndPadding(direction) - BottomControlsHorizontalPadding * 2
         val inlineTitleSlots = if (isPortrait) {
@@ -334,7 +355,7 @@ internal fun PlayerControlsEditor(
             isAssigned = { draftLayout.slots(it.area)[it.index] != null },
         )
         val topSlots = slots(BottomControlsArea.TITLE).take(inlineTitleSlots)
-        val editableSlots = (topSlots + utilities.before + utilities.after + utilities.center)
+        val editableSlots = (topSlots + utilities.before + utilities.after)
             .filter(orientation::canEdit)
 
         pickerSlot?.let { slot ->
@@ -495,6 +516,10 @@ internal fun PlayerControlsEditor(
                 bottomTransport = {
                     BottomTransportRow(
                         utilities = utilities,
+                        modifier = Modifier.onGloballyPositioned {
+                            dragState.rowBounds =
+                                it.boundsInRoot()
+                        },
                         playbackPosition = playbackPosition,
                         slotContent = { slot ->
                             if (orientation.canEdit(slot)) {
@@ -529,11 +554,25 @@ internal fun PlayerControlsEditor(
         if (playbackPosition == PlaybackControlsPosition.CENTER) {
             CenteredPlaybackControls { playbackGroup(revealControls) }
         }
+        if (dragState.isDragging) {
+            Box(
+                Modifier.matchParentSize(),
+                contentAlignment = AbsoluteAlignment.TopLeft,
+            ) {
+                PlaybackGroupDropPreview(dragState) {
+                    BottomControlSlotSurface(
+                        isSelected = true,
+                        modifier = Modifier.width(BottomTransportWidth).height(BottomPlayPauseSize),
+                    ) { PlaybackGroupIcons() }
+                }
+            }
+        }
     }
 }
 
 @Composable
 private fun EditablePlaybackControls(
+    modifier: Modifier,
     position: PlaybackControlsPosition,
     menuOpen: Boolean,
     onOpenMenu: () -> Unit,
@@ -546,6 +585,7 @@ private fun EditablePlaybackControls(
             isSelected = menuOpen,
             modifier = Modifier.fillMaxWidth()
                 .height(BottomPlayPauseSize)
+                .then(modifier)
                 .clickable(
                     role = Role.Button,
                     onClick = onOpenMenu,
@@ -555,43 +595,7 @@ private fun EditablePlaybackControls(
                     selected = menuOpen
                 },
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(
-                    BottomTransportSpacing,
-                    Alignment.CenterHorizontally,
-                ),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                for ((icon, width, iconSize) in listOf(
-                    Triple(
-                        R.drawable.ic_skip_prev,
-                        PlaybackSkipButtonSize,
-                        PlaybackSkipIconSize,
-                    ),
-                    Triple(
-                        R.drawable.ic_play,
-                        BottomPlayPauseSize,
-                        BottomPlayPauseSize - PlayPauseIconInset * 2,
-                    ),
-                    Triple(
-                        R.drawable.ic_skip_next,
-                        PlaybackSkipButtonSize,
-                        PlaybackSkipIconSize,
-                    ),
-                )) {
-                    Box(
-                        Modifier.width(width),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            painter = painterResource(icon),
-                            contentDescription = null,
-                            modifier = Modifier.size(iconSize),
-                        )
-                    }
-                }
-            }
+            PlaybackGroupIcons()
         }
         NextOverflowMenu(
             expanded = menuOpen,
@@ -619,6 +623,47 @@ private fun EditablePlaybackControls(
                         onClick = { onPositionSelected(destination) },
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaybackGroupIcons() {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(
+            BottomTransportSpacing,
+            Alignment.CenterHorizontally,
+        ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for ((icon, width, iconSize) in listOf(
+            Triple(
+                R.drawable.ic_skip_prev,
+                PlaybackSkipButtonSize,
+                PlaybackSkipIconSize,
+            ),
+            Triple(
+                R.drawable.ic_play,
+                BottomPlayPauseSize,
+                BottomPlayPauseSize - PlayPauseIconInset * 2,
+            ),
+            Triple(
+                R.drawable.ic_skip_next,
+                PlaybackSkipButtonSize,
+                PlaybackSkipIconSize,
+            ),
+        )) {
+            Box(
+                Modifier.width(width),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(iconSize),
+                )
             }
         }
     }

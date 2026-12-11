@@ -73,33 +73,24 @@ class PlayerBottomControlActionsTest {
             hasChapters = true,
             isTv = false,
         )
-        val centered = center.utilityPlacement(480.dp)
-        assertEquals(
-            listOf(BottomControlAction.AUDIO),
-            centered.center,
-        )
-        assertEquals(
-            emptyList<BottomControlAction>(),
-            centered.overflow,
-        )
-
-        val narrowCentered = center.utilityPlacement(268.dp)
-        assertEquals(
-            allUtilities.take(2),
-            narrowCentered.before,
-        )
-        assertEquals(
-            allUtilities.drop(2),
-            narrowCentered.after,
-        )
-        assertEquals(
-            listOf(BottomControlAction.AUDIO),
-            narrowCentered.center,
-        )
-        assertEquals(
-            emptyList<BottomControlAction>(),
-            narrowCentered.overflow,
-        )
+        for (width in listOf(
+            480.dp,
+            268.dp,
+        )) {
+            val centered = center.utilityPlacement(width)
+            assertEquals(
+                allUtilities + BottomControlAction.AUDIO,
+                centered.before,
+            )
+            assertEquals(
+                emptyList<BottomControlAction>(),
+                centered.after,
+            )
+            assertEquals(
+                emptyList<BottomControlAction>(),
+                centered.overflow,
+            )
+        }
     }
 
     @Test

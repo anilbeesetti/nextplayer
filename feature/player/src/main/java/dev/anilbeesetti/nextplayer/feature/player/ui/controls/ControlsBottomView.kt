@@ -473,7 +473,6 @@ internal enum class BottomActionPlacement(
 internal data class BottomUtilityPlacement<T>(
     val before: List<T>,
     val after: List<T>,
-    val center: List<T> = emptyList(),
     val overflow: List<T> = emptyList(),
 )
 
@@ -486,45 +485,26 @@ internal fun <T> placeBottomUtilities(
     isAssigned: (T) -> Boolean = { true },
 ): BottomUtilityPlacement<T> {
     val slotWidth = BottomUtilityButtonWidth + UtilityButtonGap
-    if (playbackPosition == PlaybackControlsPosition.START ||
-        playbackPosition == PlaybackControlsPosition.END
-    ) {
-        val capacity = ((width - BottomTransportWidth) / slotWidth).toInt().coerceAtLeast(0)
-        val (assigned, empty) = (before + after).partition(isAssigned)
+    if (playbackPosition != PlaybackControlsPosition.BOTTOM) {
+        val isCentered = playbackPosition == PlaybackControlsPosition.CENTER
+        val reservedWidth = if (isCentered) 0.dp else BottomTransportWidth
+        val capacity = ((width - reservedWidth) / slotWidth).toInt().coerceAtLeast(0)
+        val (assigned, empty) = (before + after + bottomCenter.takeIf { isCentered }.orEmpty())
+            .partition(isAssigned)
         val utilities = assigned + empty
         val shown = utilities.take(capacity)
         return BottomUtilityPlacement(
-            before = if (playbackPosition == PlaybackControlsPosition.END) shown else emptyList(),
+            before = if (playbackPosition == PlaybackControlsPosition.START) emptyList() else shown,
             after = if (playbackPosition == PlaybackControlsPosition.START) shown else emptyList(),
-            overflow = utilities.drop(capacity) + bottomCenter,
+            overflow = utilities.drop(capacity) + bottomCenter.takeUnless { isCentered }.orEmpty(),
         )
     }
 
-    val isCentered = playbackPosition == PlaybackControlsPosition.CENTER
-    val slotsPerSide = if (isCentered) {
-        (width / (slotWidth * 2)).toInt().coerceAtLeast(0)
-    } else {
-        BottomActionPlacement.forWidth(width).slotsPerSide
-    }
-    val shownBefore = before.take(slotsPerSide)
-    val shownAfter = after.takeLast(slotsPerSide)
-    val centerCapacity = if (isCentered) {
-        val sideWidth = slotWidth * (
-            maxOf(
-                shownBefore.size,
-                shownAfter.size,
-            ) * 2
-            )
-        ((width - sideWidth) / slotWidth).toInt().coerceAtLeast(0)
-    } else {
-        0
-    }
+    val slotsPerSide = BottomActionPlacement.forWidth(width).slotsPerSide
     return BottomUtilityPlacement(
-        before = shownBefore,
-        after = shownAfter,
-        center = bottomCenter.take(centerCapacity),
-        overflow = before.drop(slotsPerSide) + after.dropLast(slotsPerSide) +
-            bottomCenter.drop(centerCapacity),
+        before = before.take(slotsPerSide),
+        after = after.takeLast(slotsPerSide),
+        overflow = before.drop(slotsPerSide) + after.dropLast(slotsPerSide) + bottomCenter,
     )
 }
 
@@ -534,6 +514,7 @@ internal fun <T> BottomTransportRow(
     playbackPosition: PlaybackControlsPosition,
     slotContent: @Composable (T) -> Unit,
     transport: (@Composable (Modifier) -> Unit)?,
+    modifier: Modifier = Modifier,
 ) {
     val slotWidth = BottomUtilityButtonWidth + UtilityButtonGap
     val startInset = slotWidth * utilities.before.size
@@ -544,13 +525,13 @@ internal fun <T> BottomTransportRow(
     )
     val alignToSide = playbackPosition == PlaybackControlsPosition.START ||
         playbackPosition == PlaybackControlsPosition.END
-    Box(Modifier.fillMaxWidth().heightIn(min = BottomPlayPauseSize)) {
+    Box(modifier.fillMaxWidth().heightIn(min = BottomPlayPauseSize)) {
         BottomUtilityRow(
             utilities.before,
             Modifier.align(Alignment.CenterStart),
             slotContent,
         )
-        if (transport != null || utilities.center.isNotEmpty()) {
+        if (transport != null) {
             Box(
                 modifier = Modifier.fillMaxWidth().align(Alignment.Center).padding(
                     start = if (alignToSide) startInset else centerInset,
@@ -562,15 +543,7 @@ internal fun <T> BottomTransportRow(
                     else -> Alignment.Center
                 },
             ) {
-                if (transport != null) {
-                    transport(Modifier.width(BottomTransportWidth))
-                } else {
-                    BottomUtilityRow(
-                        utilities.center,
-                        Modifier,
-                        slotContent,
-                    )
-                }
+                transport(Modifier.width(BottomTransportWidth))
             }
         }
         BottomUtilityRow(

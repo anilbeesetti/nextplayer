@@ -644,10 +644,13 @@ class ControlsBottomViewTest {
                             assertTrue(movedZoom.right <= previous.left)
                         }
                     } else {
+                        val movedZoom = zoom.fetchSemanticsNode().boundsInRoot
                         assertEquals(
-                            zoomBounds,
-                            zoom.fetchSemanticsNode().boundsInRoot,
+                            zoomBounds.center.y,
+                            movedZoom.center.y,
+                            1f,
                         )
+                        assertTrue(movedZoom.left < zoomBounds.left)
                     }
                 }
             }
