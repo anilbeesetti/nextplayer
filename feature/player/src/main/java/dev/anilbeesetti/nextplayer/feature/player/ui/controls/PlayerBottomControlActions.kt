@@ -10,11 +10,13 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlPainter
 import dev.anilbeesetti.nextplayer.core.ui.components.labelRes
+import dev.anilbeesetti.nextplayer.feature.player.buttons.DecoderButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.LoopButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.RotateButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.ShuffleButton
 import dev.anilbeesetti.nextplayer.feature.player.extensions.drawableRes
+import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.VideoZoomAndContentScaleState
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
@@ -72,6 +74,7 @@ private val DefaultBackgroundPlaySlot =
 @OptIn(UnstableApi::class)
 internal fun playerControlButtons(
     player: Player?,
+    videoDecoderMode: DecoderMode?,
     controlsVisibilityState: ControlsVisibilityState,
     videoZoomAndContentScaleState: VideoZoomAndContentScaleState,
     onPictureInPictureClick: () -> Unit,
@@ -80,7 +83,11 @@ internal fun playerControlButtons(
     onDismissOverlay: () -> Unit = {},
 ): @Composable (BottomControlAction) -> Unit = { action ->
     when (action) {
-        BottomControlAction.DECODER,
+        BottomControlAction.DECODER -> DecoderButton(
+            mode = videoDecoderMode,
+            onClick = { onShowOverlay(OverlayView.DECODER_SELECTOR) },
+        )
+
         BottomControlAction.AUDIO,
         BottomControlAction.SUBTITLE,
         BottomControlAction.CHAPTERS,
@@ -91,7 +98,6 @@ internal fun playerControlButtons(
             onClick = {
                 onShowOverlay(
                     when (action) {
-                        BottomControlAction.DECODER -> OverlayView.DECODER_SELECTOR
                         BottomControlAction.AUDIO -> OverlayView.AUDIO_SELECTOR
                         BottomControlAction.SUBTITLE -> OverlayView.SUBTITLE_SELECTOR
                         BottomControlAction.CHAPTERS -> OverlayView.CHAPTERS

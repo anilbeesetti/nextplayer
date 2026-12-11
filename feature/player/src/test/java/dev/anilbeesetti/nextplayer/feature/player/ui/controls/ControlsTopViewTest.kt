@@ -10,10 +10,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -21,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.ui.MoreOptionsView
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
 import org.junit.Assert.assertEquals
@@ -99,6 +102,35 @@ class ControlsTopViewTest {
         assertEquals(
             subtitle.bottom - subtitle.top,
             decoder.bottom - decoder.top,
+        )
+    }
+
+    @Test
+    fun decoderButtonShowsTheCurrentModeWithoutChangingSize() {
+        var mode by mutableStateOf(DecoderMode.HARDWARE)
+        composeRule.setContent {
+            NextPlayerTheme {
+                ControlsTopView(
+                    title = "Video",
+                    videoDecoderMode = mode,
+                    inlineActionCount = 0,
+                )
+            }
+        }
+
+        val hardwareBounds = node(R.string.select_decoders).getUnclippedBoundsInRoot()
+        composeRule.onNodeWithText("HW").assertIsDisplayed()
+        composeRule.runOnIdle { mode = DecoderMode.HW_PLUS }
+        composeRule.onNodeWithText("HW+").assertIsDisplayed()
+        composeRule.runOnIdle { mode = DecoderMode.FFMPEG }
+        composeRule.onNodeWithText("SW").assertIsDisplayed()
+        assertEquals(
+            hardwareBounds,
+            node(R.string.select_decoders).getUnclippedBoundsInRoot(),
+        )
+        assertEquals(
+            hardwareBounds.right - hardwareBounds.left,
+            hardwareBounds.bottom - hardwareBounds.top,
         )
     }
 

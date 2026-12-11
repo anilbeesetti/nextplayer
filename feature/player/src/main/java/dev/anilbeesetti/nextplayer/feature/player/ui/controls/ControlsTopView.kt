@@ -8,14 +8,12 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
@@ -39,7 +37,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -57,9 +54,9 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.buttons.DecoderButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
-import dev.anilbeesetti.nextplayer.feature.player.model.labelRes
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 
 @OptIn(UnstableApi::class)
@@ -84,7 +81,6 @@ fun ControlsTopView(
 ) {
     val firstControlFocusRequester = remember { FocusRequester() }
     val systemBarsPadding = topControlsInsets.asPaddingValues()
-    val decoderDescription = stringResource(R.string.select_decoders)
     val decoderVisible =
         titleSlotContent == null &&
             (bottomTitleActions == null || BottomControlAction.DECODER in bottomTitleActions)
@@ -151,20 +147,11 @@ fun ControlsTopView(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val decoderButton: @Composable () -> Unit = {
-                PlayerButton(
-                    modifier = Modifier
-                        .heightIn(min = TopControlSize)
-                        .semantics { contentDescription = decoderDescription }
-                        .focusRequester(focusRequester = firstControlFocusRequester),
+                DecoderButton(
+                    mode = videoDecoderMode,
                     onClick = onDecoderClick,
-                    contentPadding = PaddingValues(horizontal = 8.dp),
-                ) {
-                    Text(
-                        text = stringResource((videoDecoderMode ?: DecoderMode.HARDWARE).labelRes),
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                    )
-                }
+                    modifier = Modifier.focusRequester(firstControlFocusRequester),
+                )
             }
             val trackButton: @Composable (PlayerTopAction) -> Unit = { action ->
                 PlayerButton(

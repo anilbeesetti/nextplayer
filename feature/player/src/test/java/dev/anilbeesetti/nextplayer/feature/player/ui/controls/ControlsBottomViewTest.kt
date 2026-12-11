@@ -375,6 +375,7 @@ class ControlsBottomViewTest {
                             ),
                             utilityButton = playerControlButtons(
                                 player = player,
+                                videoDecoderMode = null,
                                 controlsVisibilityState = controlsVisibility,
                                 videoZoomAndContentScaleState = zoomState,
                                 onPictureInPictureClick = {},

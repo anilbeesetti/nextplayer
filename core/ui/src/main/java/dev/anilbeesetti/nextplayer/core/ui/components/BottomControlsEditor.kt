@@ -66,11 +66,14 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
@@ -449,7 +452,11 @@ fun BottomControlSlotButton(
                 onLongClick = dragAction,
             )
             .semantics { selected = isSelected },
-        shape = if (highlighted) RoundedCornerShape(8.dp) else CircleShape,
+        shape = if (highlighted && action != BottomControlAction.DECODER) {
+            RoundedCornerShape(8.dp)
+        } else {
+            CircleShape
+        },
         color = when {
             isSelected && highlighted -> colors.primaryContainer
             isSelected -> colors.primary
@@ -464,14 +471,10 @@ fun BottomControlSlotButton(
         },
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(
-                painter = if (action == null) {
-                    painterResource(R.drawable.ic_add)
-                } else {
-                    bottomControlPainter(action)
-                },
+            BottomControlGlyph(
+                action = action,
                 contentDescription = description,
-                modifier = Modifier.size(20.dp),
+                iconSize = 20.dp,
             )
         }
     }
@@ -518,10 +521,9 @@ fun LandscapeControlPaletteItem(
                 },
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        bottomControlPainter(action),
-                        contentDescription = null,
-                        modifier = Modifier.size(22.dp),
+                    BottomControlGlyph(
+                        action = action,
+                        iconSize = 22.dp,
                     )
                 }
             }
@@ -609,16 +611,47 @@ private fun ControlPickerChip(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = bottomControlPainter(action),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
+            BottomControlGlyph(
+                action = action,
+                iconSize = 18.dp,
             )
             Text(
                 text = stringResource(action.labelRes),
                 style = MaterialTheme.typography.labelLarge,
             )
         }
+    }
+}
+
+@Composable
+private fun BottomControlGlyph(
+    action: BottomControlAction?,
+    iconSize: Dp,
+    contentDescription: String? = null,
+) {
+    if (action == BottomControlAction.DECODER) {
+        Text(
+            text = stringResource(R.string.decoder_mode_hardware),
+            modifier = Modifier.semantics {
+                if (contentDescription != null) this.contentDescription = contentDescription
+            },
+            style = MaterialTheme.typography.labelLarge,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+        )
+    } else {
+        Icon(
+            painter = if (action ==
+                null
+            ) {
+                painterResource(R.drawable.ic_add)
+            } else {
+                bottomControlPainter(action)
+            },
+            contentDescription = contentDescription,
+            modifier = Modifier.size(iconSize),
+        )
     }
 }
 

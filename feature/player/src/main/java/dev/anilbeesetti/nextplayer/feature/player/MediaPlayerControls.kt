@@ -159,6 +159,7 @@ internal fun MediaPlayerControls(
     }
     val controlButton = playerControlButtons(
         player = player,
+        videoDecoderMode = state.decoderServiceState.videoMode,
         controlsVisibilityState = controlsVisibilityState,
         videoZoomAndContentScaleState = videoZoomAndContentScaleState,
         onPictureInPictureClick = onPictureInPictureClick,
