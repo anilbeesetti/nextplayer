@@ -101,6 +101,12 @@ class PlayerPreferencesViewModel(
                 }
             }
 
+            PlayerPreferencesUiEvent.ToggleAvoidControlsDisplayCutout -> viewModelScope.launch {
+                preferencesRepository.updatePlayerPreferences {
+                    it.copy(avoidControlsDisplayCutout = !it.avoidControlsDisplayCutout)
+                }
+            }
+
             PlayerPreferencesUiEvent.ToggleAvoidOverlayDisplayCutout -> {
                 viewModelScope.launch {
                     preferencesRepository.updatePlayerPreferences {
@@ -244,5 +250,6 @@ sealed interface PlayerPreferencesUiEvent {
     data class UpdateControlsLayout(val layout: PlayerControlsLayout) : PlayerPreferencesUiEvent
     data class EditBottomControls(val edit: BottomControlsEdit) : PlayerPreferencesUiEvent
     data object ToggleShowSystemBarsWithControls : PlayerPreferencesUiEvent
+    data object ToggleAvoidControlsDisplayCutout : PlayerPreferencesUiEvent
     data object ToggleAvoidOverlayDisplayCutout : PlayerPreferencesUiEvent
 }

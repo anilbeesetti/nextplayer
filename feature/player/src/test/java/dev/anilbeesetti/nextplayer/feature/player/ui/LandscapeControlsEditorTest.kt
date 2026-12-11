@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui
 
+import android.graphics.Rect
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
+import androidx.core.view.DisplayCutoutCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
@@ -40,6 +42,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportSpa
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsBottomView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LandscapeControlsEditor
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalAvoidControlsDisplayCutout
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalIncludeSystemBarInsets
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
 import org.junit.Assert.assertEquals
@@ -184,12 +187,14 @@ class LandscapeControlsEditorTest {
     }
 
     @Test
-    fun editorReservesSystemBarInsetsOnlyWhenEnabled() {
+    fun editorAppliesSystemBarAndCutoutInsetsIndependently() {
         var includeSystemBarInsets by mutableStateOf(true)
+        var avoidControlsCutout by mutableStateOf(false)
         composeRule.setContent {
             NextPlayerTheme {
                 CompositionLocalProvider(
                     LocalIncludeSystemBarInsets provides includeSystemBarInsets,
+                    LocalAvoidControlsDisplayCutout provides avoidControlsCutout,
                 ) {
                     val player = rememberPreviewPlayer()
                     val progress = rememberVisiblePlaybackProgress(
@@ -221,35 +226,57 @@ class LandscapeControlsEditorTest {
         val backBounds = back.getUnclippedBoundsInRoot()
         val lockBounds = lock.getUnclippedBoundsInRoot()
 
+        val statusBars = WindowInsetsCompat.Type.statusBars()
+        val navigationBars = WindowInsetsCompat.Type.navigationBars()
+        val insets = WindowInsetsCompat.Builder()
+            .setDisplayCutout(
+                DisplayCutoutCompat(
+                    Rect(
+                        40,
+                        0,
+                        0,
+                        0,
+                    ),
+                    emptyList(),
+                ),
+            )
+            .setInsets(
+                WindowInsetsCompat.Type.displayCutout(),
+                Insets.of(
+                    40,
+                    0,
+                    0,
+                    0,
+                ),
+            )
+            .setInsets(
+                statusBars,
+                Insets.of(
+                    0,
+                    with(composeRule.density) { 48.dp.roundToPx() },
+                    0,
+                    0,
+                ),
+            )
+            .setInsets(
+                navigationBars,
+                Insets.of(
+                    0,
+                    0,
+                    24,
+                    with(composeRule.density) { 56.dp.roundToPx() },
+                ),
+            )
+            .setVisible(
+                statusBars or navigationBars,
+                true,
+            )
+            .build()
+        val rootView = composeRule.activity.findViewById<View>(android.R.id.content)
         composeRule.runOnIdle {
-            val statusBars = WindowInsetsCompat.Type.statusBars()
-            val navigationBars = WindowInsetsCompat.Type.navigationBars()
             ViewCompat.dispatchApplyWindowInsets(
-                composeRule.activity.findViewById<View>(android.R.id.content),
-                WindowInsetsCompat.Builder()
-                    .setInsets(
-                        statusBars,
-                        Insets.of(
-                            0,
-                            with(composeRule.density) { 48.dp.roundToPx() },
-                            0,
-                            0,
-                        ),
-                    )
-                    .setInsets(
-                        navigationBars,
-                        Insets.of(
-                            0,
-                            0,
-                            24,
-                            with(composeRule.density) { 56.dp.roundToPx() },
-                        ),
-                    )
-                    .setVisible(
-                        statusBars or navigationBars,
-                        true,
-                    )
-                    .build(),
+                rootView,
+                insets,
             )
         }
 
@@ -272,6 +299,17 @@ class LandscapeControlsEditorTest {
             lockBounds,
             lock.getUnclippedBoundsInRoot(),
         )
+
+        composeRule.runOnIdle { avoidControlsCutout = true }
+        composeRule.runOnIdle {
+            ViewCompat.dispatchApplyWindowInsets(
+                rootView,
+                insets,
+            )
+        }
+
+        assertTrue(back.getUnclippedBoundsInRoot().left > backBounds.left)
+        assertTrue(lock.getUnclippedBoundsInRoot().left > lockBounds.left)
     }
 
     @Test

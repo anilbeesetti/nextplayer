@@ -113,6 +113,23 @@ class PlayerPreferencesViewModelTest {
     }
 
     @Test
+    fun toggleControlsCutoutAvoidanceSavesIndependentlyOfOverlayAvoidance() =
+        runTest(context = dispatcher) {
+            val viewModel = PlayerPreferencesViewModel(
+                preferencesRepository = repository,
+                PlayerPreferencesViewModel.Output(navigateUp = {}),
+            )
+            assertFalse(viewModel.state.value.preferences.avoidControlsDisplayCutout)
+
+            viewModel.onAction(PlayerPreferencesUiEvent.ToggleAvoidControlsDisplayCutout)
+            advanceUntilIdle()
+
+            assertTrue(repository.playerPreferences.value.avoidControlsDisplayCutout)
+            assertTrue(viewModel.state.value.preferences.avoidControlsDisplayCutout)
+            assertFalse(repository.playerPreferences.value.avoidOverlayDisplayCutout)
+        }
+
+    @Test
     fun toggleOverlayCutoutAvoidanceUpdatesTheSavedPreference() = runTest(context = dispatcher) {
         val viewModel = PlayerPreferencesViewModel(
             preferencesRepository = repository,

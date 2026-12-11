@@ -51,6 +51,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayShowView
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerGestureIndicators
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LandscapeControlsEditor
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalAvoidControlsDisplayCutout
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalIncludeSystemBarInsets
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBottomControlActions
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBufferingIndicator
@@ -203,6 +204,7 @@ internal fun MediaPlayerControls(
         LocalControlsVisibilityState provides controlsVisibilityState,
         LocalUseMaterialYouControls provides playerPreferences.useMaterialYouControls,
         LocalIncludeSystemBarInsets provides playerPreferences.showSystemBarsWithControls,
+        LocalAvoidControlsDisplayCutout provides playerPreferences.avoidControlsDisplayCutout,
         LocalAvoidOverlayDisplayCutout provides playerPreferences.avoidOverlayDisplayCutout,
     ) {
         BoxWithConstraints(

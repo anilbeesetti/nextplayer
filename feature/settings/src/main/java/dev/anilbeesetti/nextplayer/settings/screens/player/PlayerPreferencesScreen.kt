@@ -177,6 +177,17 @@ private fun PlayerPreferencesScreenContent(
                     },
                 )
                 PreferenceSwitch(
+                    title = stringResource(R.string.avoid_controls_display_cutout),
+                    description = stringResource(
+                        R.string.avoid_controls_display_cutout_description,
+                    ),
+                    icon = NextIcons.Rotation,
+                    isChecked = state.preferences.avoidControlsDisplayCutout,
+                    onClick = {
+                        onAction(PlayerPreferencesUiEvent.ToggleAvoidControlsDisplayCutout)
+                    },
+                )
+                PreferenceSwitch(
                     title = stringResource(R.string.avoid_overlay_display_cutout),
                     description = stringResource(R.string.avoid_overlay_display_cutout_description),
                     icon = NextIcons.Rotation,
