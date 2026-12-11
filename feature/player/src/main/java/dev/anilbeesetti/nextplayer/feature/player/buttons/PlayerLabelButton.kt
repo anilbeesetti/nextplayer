@@ -31,7 +31,7 @@ internal fun DecoderButton(
     val description = stringResource(R.string.select_decoders)
     PlayerLabelButton(
         label = stringResource((mode ?: DecoderMode.HARDWARE).labelRes),
-        fontSize = 16.sp,
+        fontSize = 14.sp,
         modifier = modifier.semantics { contentDescription = description },
         onClick = onClick,
         useBottomRowStyle = true,

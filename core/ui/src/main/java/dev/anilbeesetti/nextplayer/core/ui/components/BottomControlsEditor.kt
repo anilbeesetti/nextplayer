@@ -666,7 +666,7 @@ private fun BottomControlGlyph(
                 if (contentDescription != null) this.contentDescription = contentDescription
             },
             style = MaterialTheme.typography.labelLarge,
-            fontSize = 16.sp,
+            fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
         )
