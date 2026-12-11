@@ -36,7 +36,6 @@ import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.PlayerShortcutScope
 import dev.anilbeesetti.nextplayer.core.model.bottomControls
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlsEditorDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.currentBottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.ui.components.requestFocusUntilLanded
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
@@ -317,6 +316,15 @@ internal fun MediaPlayerControls(
                                 null
                             },
                         ),
+                    ) + listOfNotNull(
+                        editControls?.let {
+                            playerMenuAction(
+                                id = "edit_controls",
+                                label = R.string.customize_bottom_controls,
+                                icon = NextIcons.Edit,
+                                onClick = it,
+                            )
+                        },
                     )
             val defaultIds = if (playerPreferences.showPlayerShortcuts) {
                 defaultShortcuts.mapTo(mutableSetOf()) { it.name }
@@ -390,10 +398,8 @@ internal fun MediaPlayerControls(
                     },
                     bottomControlActions = bottomControlActions,
                     utilityButton = controlButton,
-                    onEditControls = editControls,
                     shortcuts = pinned,
                     pinnedControls = pinnedControls,
-                    orientation = orientation,
                     resumePrompt = prompt?.let { activePrompt ->
                         {
                             ResumePlaybackPrompt(
@@ -447,7 +453,6 @@ internal fun MediaPlayerControls(
                 videoContentScale = videoZoomAndContentScaleState.videoContentScale,
                 renamedVideoTitles = state.renamedVideoTitles,
                 shortcuts = shortcutMenu,
-                showCustomizeBottomControls = useBottomLayout && !isLandscape,
                 onDismiss = ::dismissOverlay,
                 onShowOverlay = ::showOverlay,
                 onVideoDecoderModeSelected = {
@@ -477,23 +482,12 @@ internal fun MediaPlayerControls(
                     onDismiss = ::dismissControlsEditor,
                 )
             }
-            if (overlayView == OverlayView.CUSTOMIZE_BOTTOM_CONTROLS &&
-                playerPreferences.controlsLayout == PlayerControlsLayout.BOTTOM
-            ) {
-                BottomControlsEditorDialog(
-                    preferences = playerPreferences,
-                    onEdit = { onAction(PlayerAction.EditBottomControls(it)) },
-                    onDismiss = { showOverlay(OverlayView.MORE_OPTIONS) },
-                )
-            }
         }
     }
 
     BackHandler {
         when {
-            overlayView == OverlayView.PLAYBACK_STATS ||
-                overlayView == OverlayView.CUSTOMIZE_BOTTOM_CONTROLS ->
-                showOverlay(OverlayView.MORE_OPTIONS)
+            overlayView == OverlayView.PLAYBACK_STATS -> showOverlay(OverlayView.MORE_OPTIONS)
 
             overlayView?.isControlsEditor == true -> dismissControlsEditor()
 

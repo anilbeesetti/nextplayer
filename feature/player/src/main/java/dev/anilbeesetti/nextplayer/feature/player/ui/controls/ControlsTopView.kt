@@ -238,10 +238,8 @@ fun ControlsTopView(
 internal fun PlayerShortcutRow(
     controlsAlignment: Alignment.Horizontal,
     actions: List<PlayerMenuAction>,
-    onEditControls: (() -> Unit)? = null,
-    @StringRes editControlsLabel: Int = R.string.edit_landscape_controls,
 ) {
-    if (actions.isEmpty() && onEditControls == null) return
+    if (actions.isEmpty()) return
     Row(
         modifier = Modifier
             .padding(
@@ -260,17 +258,6 @@ internal fun PlayerShortcutRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalPlayerButtonGroup provides PlayerButtonGroup.SHORTCUTS) {
-            if (onEditControls != null) {
-                PlayerButton(
-                    onClick = onEditControls,
-                    useBottomRowStyle = true,
-                ) {
-                    Icon(
-                        imageVector = NextIcons.Edit,
-                        contentDescription = stringResource(editControlsLabel),
-                    )
-                }
-            }
             for (action in actions) {
                 key(action.id) { action.button() }
             }

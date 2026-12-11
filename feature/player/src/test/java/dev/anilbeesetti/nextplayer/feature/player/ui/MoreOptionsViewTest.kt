@@ -17,6 +17,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -26,6 +27,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import dev.anilbeesetti.nextplayer.core.model.PlayerShortcutScope
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -167,6 +169,44 @@ class MoreOptionsViewTest {
             info.fetchSemanticsNode().boundsInRoot.bottom <=
                 zone.fetchSemanticsNode().boundsInRoot.top,
         )
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp-land")
+    fun shortcutZoneScrollsAfterTheMoreActions() {
+        val actions = List(24) { index ->
+            playerMenuAction(
+                "action-$index",
+                R.string.info,
+                NextIcons.Info,
+            ) {}
+        }
+        composeRule.setContent {
+            NextPlayerTheme {
+                Box(Modifier.fillMaxSize()) {
+                    MoreOptionsView(
+                        show = true,
+                        player = rememberPreviewPlayer(),
+                        showingInfo = false,
+                        onOptionClick = {},
+                        onDismissInfo = {},
+                        shortcuts = PlayerShortcutsMenu(
+                            scope = PlayerShortcutScope.CENTERED,
+                            pinned = emptyList(),
+                            other = actions,
+                            onPinChange = { _, _ -> },
+                        ),
+                    )
+                }
+            }
+        }
+        val zone = composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.player_shortcuts),
+        )
+        zone.assertIsNotDisplayed()
+        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
+            .performScrollToIndex(actions.size)
+        zone.assertIsDisplayed()
     }
 
     @Test

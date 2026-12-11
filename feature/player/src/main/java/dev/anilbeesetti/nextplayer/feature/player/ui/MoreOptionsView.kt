@@ -24,30 +24,38 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -75,7 +83,6 @@ internal fun BoxScope.MoreOptionsView(
     hdrEnabled: Boolean = false,
     hdrSwitchInProgress: Boolean = false,
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
-    showCustomizeBottomControls: Boolean = false,
     shortcuts: PlayerShortcutsMenu? = null,
 ) {
     val buttonsFocusRequester = remember { FocusRequester() }
@@ -137,7 +144,6 @@ internal fun BoxScope.MoreOptionsView(
                     MoreOptionsButtons(
                         modifier = Modifier.focusRequester(buttonsFocusRequester).focusGroup(),
                         inlineActionCount = inlineActionCount,
-                        showCustomizeBottomControls = showCustomizeBottomControls,
                         shortcuts = shortcuts,
                         onOptionClick = onOptionClick,
                         onShare = onShare,
@@ -157,7 +163,6 @@ internal fun BoxScope.MoreOptionsView(
 private fun MoreOptionsButtons(
     modifier: Modifier,
     inlineActionCount: Int,
-    showCustomizeBottomControls: Boolean,
     shortcuts: PlayerShortcutsMenu?,
     onOptionClick: (OverlayView) -> Unit,
     onShare: (() -> Unit)?,
@@ -211,17 +216,17 @@ private fun MoreOptionsButtons(
             .coerceAtMost(4)
             .coerceAtMost(menu.size.coerceAtLeast(1))
         Column(modifier = modifier.fillMaxWidth()) {
+            val gridState = rememberLazyGridState()
+            var zoneBounds by remember { mutableStateOf<Rect?>(null) }
             LazyVerticalGrid(
                 columns = GridCells.Fixed(columns),
-                modifier = Modifier.weight(
-                    1f,
-                    fill = false,
-                ).fillMaxWidth().then(
+                state = gridState,
+                modifier = Modifier.fillMaxWidth().then(
                     if (shortcuts != null) {
-                        Modifier.playerShortcutDropTarget(
-                            pinned = false,
-                            menu = shortcuts,
-                        )
+                        Modifier.scrollPlayerShortcutsDuringDrag(
+                            gridState,
+                            shortcuts,
+                        ) { zoneBounds }
                     } else {
                         Modifier
                     },
@@ -230,19 +235,6 @@ private fun MoreOptionsButtons(
                 horizontalArrangement = Arrangement.spacedBy(columnGap),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                if (showCustomizeBottomControls) {
-                    item(
-                        key = R.string.customize_bottom_controls,
-                        span = { GridItemSpan(maxLineSpan) },
-                    ) {
-                        FilledTonalButton(
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = { onOptionClick(OverlayView.CUSTOMIZE_BOTTOM_CONTROLS) },
-                        ) {
-                            Text(stringResource(R.string.customize_bottom_controls))
-                        }
-                    }
-                }
                 items(
                     menu,
                     key = { it.id },
@@ -270,44 +262,62 @@ private fun MoreOptionsButtons(
                         )
                     }
                 }
-            }
-            if (shortcuts != null) {
-                PlayerShortcutZone(
-                    shortcuts,
-                    modifier = Modifier.padding(bottom = 12.dp),
-                )
+                if (shortcuts != null) {
+                    item(
+                        key = R.string.player_shortcuts,
+                        span = { GridItemSpan(maxLineSpan) },
+                    ) {
+                        PlayerShortcutZone(shortcuts) { zoneBounds = it }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun PlayerShortcutZone(menu: PlayerShortcutsMenu, modifier: Modifier = Modifier) {
+private fun PlayerShortcutZone(menu: PlayerShortcutsMenu, onBoundsChange: (Rect?) -> Unit) {
+    var dropHighlighted by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    DisposableEffect(Unit) {
+        onDispose { onBoundsChange(null) }
+    }
     Surface(
-        modifier = modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth()
+            .heightIn(min = 72.dp)
+            .onGloballyPositioned { onBoundsChange(it.boundsInRoot()) }
             .playerShortcutDropTarget(
                 pinned = true,
                 menu = menu,
+                onHighlightChange = { dropHighlighted = it },
             ),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant,
-        ),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = if (dropHighlighted) colors.primaryContainer else colors.secondaryContainer,
+        contentColor = if (dropHighlighted) {
+            colors.onPrimaryContainer
+        } else {
+            colors.onSecondaryContainer
+        },
+        border = if (dropHighlighted) {
+            BorderStroke(
+                2.dp,
+                colors.primary,
+            )
+        } else {
+            null
+        },
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(
+                12.dp,
+                Alignment.CenterVertically,
+            ),
         ) {
             Text(
                 text = stringResource(R.string.player_shortcuts),
-                style = MaterialTheme.typography.titleSmall,
-            )
-            Text(
-                text = stringResource(R.string.player_shortcuts_drag_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
             )
             if (menu.pinned.isNotEmpty()) {
                 Row(

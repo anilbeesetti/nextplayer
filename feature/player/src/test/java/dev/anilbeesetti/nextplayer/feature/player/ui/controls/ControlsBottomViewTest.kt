@@ -378,7 +378,6 @@ class ControlsBottomViewTest {
                                     )
                                 }
                             },
-                            onEditControls = {},
                             bottomControlActions = PlayerBottomControlActions(
                                 layout = layout,
                                 isPipSupported = isPipSupported,
