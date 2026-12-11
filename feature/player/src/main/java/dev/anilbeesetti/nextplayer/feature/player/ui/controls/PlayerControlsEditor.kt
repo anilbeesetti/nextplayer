@@ -76,9 +76,6 @@ internal fun PlayerControlsEditor(
     onDismiss: () -> Unit,
 ) {
     val isPortrait = orientation == BottomControlsOrientation.PORTRAIT
-    val editableSlots = remember(orientation) {
-        ControlSlots.filter { it.area != BottomControlsArea.SHORTCUTS && orientation.canEdit(it) }
-    }
     var selectedSlot by remember { mutableStateOf<BottomControlSlot?>(null) }
     var pendingAction by remember { mutableStateOf<BottomControlAction?>(null) }
     var edits by remember { mutableStateOf(emptyList<BottomControlsEdit.Assign>()) }
@@ -117,35 +114,6 @@ internal fun PlayerControlsEditor(
         if (edit.applyTo(draftLayout) != draftLayout) edits = edits + edit
         selectedSlot = null
         pendingAction = null
-    }
-
-    fun pickControl(action: BottomControlAction, assignedSlot: BottomControlSlot?) {
-        val slot = selectedSlot
-        when {
-            slot != null -> assign(
-                slot,
-                action.takeUnless { assignedSlot == slot },
-            )
-
-            assignedSlot != null -> assign(
-                assignedSlot,
-                null,
-            )
-
-            else -> {
-                val emptySlot = editableSlots.firstOrNull {
-                    draftLayout.slots(it.area)[it.index] == null
-                }
-                if (emptySlot != null) {
-                    assign(
-                        emptySlot,
-                        action,
-                    )
-                } else {
-                    pendingAction = action.takeUnless { it == pendingAction }
-                }
-            }
-        }
     }
 
     val slotButton: @Composable (BottomControlsArea, Int) -> Unit = { area, index ->
@@ -259,6 +227,57 @@ internal fun PlayerControlsEditor(
         }
         val bottomBefore = if (isPortrait) beforeOrder.take(bottomSlots) else beforeOrder
         val bottomAfter = if (isPortrait) afterOrder.takeLast(bottomSlots) else afterOrder
+        val topSlots = titleOrder.take(inlineTitleSlots)
+        val editableSlots = (
+            topSlots.map {
+                BottomControlSlot(
+                    BottomControlsArea.TITLE,
+                    it,
+                )
+            } +
+                bottomBefore.map {
+                    BottomControlSlot(
+                        BottomControlsArea.BEFORE_PLAYBACK,
+                        it,
+                    )
+                } +
+                bottomAfter.map {
+                    BottomControlSlot(
+                        BottomControlsArea.AFTER_PLAYBACK,
+                        it,
+                    )
+                }
+            ).filter(orientation::canEdit)
+
+        fun pickControl(action: BottomControlAction, assignedSlot: BottomControlSlot?) {
+            val slot = selectedSlot
+            when {
+                slot != null -> assign(
+                    slot,
+                    action.takeUnless { assignedSlot == slot },
+                )
+
+                assignedSlot != null -> assign(
+                    assignedSlot,
+                    null,
+                )
+
+                else -> {
+                    val emptySlot = editableSlots.firstOrNull {
+                        draftLayout.slots(it.area)[it.index] == null
+                    }
+                    if (emptySlot != null) {
+                        assign(
+                            emptySlot,
+                            action,
+                        )
+                    } else {
+                        pendingAction = action.takeUnless { it == pendingAction }
+                    }
+                }
+            }
+        }
+
         Column(Modifier.fillMaxSize()) {
             ControlsTopView(
                 modifier = revealControls.focusRequester(focusRequester),
@@ -269,7 +288,7 @@ internal fun PlayerControlsEditor(
                 onBackClick = onDismiss,
                 moreEnabled = false,
                 titleSlotContent = {
-                    titleOrder.take(inlineTitleSlots).forEach {
+                    topSlots.forEach {
                         slotButton(
                             BottomControlsArea.TITLE,
                             it,
@@ -277,36 +296,6 @@ internal fun PlayerControlsEditor(
                     }
                 },
             )
-
-            if (isPortrait) {
-                FlowRow(
-                    modifier = revealControls.fillMaxWidth().padding(
-                        start = padding.calculateStartPadding(direction) + 16.dp,
-                        end = padding.calculateEndPadding(direction) + 16.dp,
-                    ),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    for (index in beforeOrder.drop(bottomSlots)) {
-                        slotButton(
-                            BottomControlsArea.BEFORE_PLAYBACK,
-                            index,
-                        )
-                    }
-                    for (index in afterOrder.dropLast(bottomSlots)) {
-                        slotButton(
-                            BottomControlsArea.AFTER_PLAYBACK,
-                            index,
-                        )
-                    }
-                    for (index in titleOrder.drop(inlineTitleSlots)) {
-                        slotButton(
-                            BottomControlsArea.TITLE,
-                            index,
-                        )
-                    }
-                }
-            }
 
             Box(
                 modifier = Modifier.fillMaxWidth().weight(1f),
@@ -504,14 +493,5 @@ private fun ControlPalette(
                 )
             }
         }
-    }
-}
-
-private val ControlSlots = BottomControlsArea.entries.flatMap { area ->
-    List(area.slotCount) { index ->
-        BottomControlSlot(
-            area,
-            index,
-        )
     }
 }

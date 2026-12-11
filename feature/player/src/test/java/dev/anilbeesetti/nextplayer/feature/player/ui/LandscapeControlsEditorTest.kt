@@ -62,7 +62,7 @@ class LandscapeControlsEditorTest {
 
     @Test
     @Config(qualifiers = "w360dp-h740dp-port")
-    fun portraitEditorCanEditAnOverflowSlotAndSavesOnlyPortrait() {
+    fun portraitEditorHidesOverflowSlotsAndSavesOnlyPortrait() {
         val original = PlayerPreferences()
         var preferences by mutableStateOf(original)
         var showEditor by mutableStateOf(true)
@@ -114,17 +114,27 @@ class LandscapeControlsEditorTest {
             2,
             R.string.background_play,
         )
-        val zoomSlot = slot(
+        slot(
             R.string.bottom_controls_after_playback,
             1,
             R.string.video_zoom,
+        ).assertDoesNotExist()
+        slot(
+            R.string.bottom_controls_title_actions,
+            4,
+            R.string.now_playing,
+        ).assertDoesNotExist()
+        val pipSlot = slot(
+            R.string.bottom_controls_after_playback,
+            2,
+            R.string.pip_settings,
         )
         val lock = composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.controls_lock),
         )
         val chapters = composeRule.onNodeWithText(composeRule.activity.getString(R.string.chapters))
         val bottomRowTop = lockSlot.getUnclippedBoundsInRoot().top
-        assertTrue(backgroundSlot.getUnclippedBoundsInRoot().top < bottomRowTop)
+        backgroundSlot.assertDoesNotExist()
         lockSlot.performClick()
         lock.performClick()
         assertEquals(
@@ -132,7 +142,7 @@ class LandscapeControlsEditorTest {
             backgroundSlot.getUnclippedBoundsInRoot().top,
         )
 
-        zoomSlot.assertIsDisplayed().performClick()
+        pipSlot.assertIsDisplayed().performClick()
         chapters.performClick()
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.cancel)).performClick()
         composeRule.runOnIdle {
@@ -143,16 +153,16 @@ class LandscapeControlsEditorTest {
             showEditor = true
         }
 
-        zoomSlot.performClick()
+        pipSlot.performClick()
         chapters.performClick()
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.apply)).performClick()
         composeRule.runOnIdle {
             assertEquals(
                 BottomControlAction.CHAPTERS,
-                preferences.portraitBottomControls.afterPlayback[0],
+                preferences.portraitBottomControls.afterPlayback[1],
             )
             assertEquals(
-                BottomControlAction.ZOOM,
+                BottomControlAction.PIP,
                 preferences.portraitBottomControls.shortcuts[0],
             )
             assertEquals(
