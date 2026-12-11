@@ -169,7 +169,7 @@ internal fun PlayerControlsEditor(
                 slot = slot,
                 action = action,
                 orientation = orientation,
-                isSelected = slot == moveSource,
+                isSelected = slot == menuSlot || slot == moveSource,
                 onClick = {
                     val source = moveSource
                     when {
@@ -200,6 +200,7 @@ internal fun PlayerControlsEditor(
                 expanded = menuSlot == slot,
                 onDismissRequest = { menuSlot = null },
                 visibleAnchorGap = 2.dp,
+                shape = MaterialTheme.shapes.medium,
             ) {
                 NextOverflowMenuItem(
                     label = stringResource(R.string.replace_control),

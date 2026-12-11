@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -46,9 +47,9 @@ fun NextOverflowMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     visibleAnchorGap: Dp? = null,
+    shape: Shape = MaterialTheme.shapes.extraLarge,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = MaterialTheme.shapes.extraLarge
     val shadowPadding = 16.dp
     val menuPositionProvider = if (visibleAnchorGap == null) {
         MenuDefaults.rememberDropdownMenuPopupPositionProvider(

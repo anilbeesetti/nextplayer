@@ -18,6 +18,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isDialog
@@ -276,14 +278,14 @@ class LandscapeControlsEditorTest {
         )
         assertTrue(resetBounds.bottom <= applyBounds.top)
         assertTrue(applyBounds.left > defaultSlot.getUnclippedBoundsInRoot().left)
-        defaultSlot.assertIsDisplayed()
-        defaultSlot.performClick()
+        defaultSlot.assertIsDisplayed().assertIsNotSelected()
+        defaultSlot.performClick().assertIsSelected()
         composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.replace_control),
         ).performClick()
         composeRule.onNode(isDialog()).assertExists()
         chapters.assertIsDisplayed().performClick()
-        assignedSlot.assertIsDisplayed()
+        assignedSlot.assertIsDisplayed().assertIsNotSelected()
 
         val move = composeRule.onNodeWithText(composeRule.activity.getString(R.string.move))
         val moveHint = composeRule.onNodeWithText(
