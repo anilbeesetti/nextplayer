@@ -46,11 +46,11 @@ class BottomControlsLayoutTest {
         )
         val original = Json.decodeFromString<PlayerPreferences>("{}")
         assertEquals(
-            BottomControlsLayout(),
+            BottomControlsLayout.Default,
             original.portraitBottomControls,
         )
         assertEquals(
-            BottomControlsLayout(),
+            BottomControlsLayout.Default,
             original.landscapeBottomControls,
         )
 
@@ -101,7 +101,7 @@ class BottomControlsLayoutTest {
             0,
         )
         assertTrue(orientation.canEdit(titleSlot))
-        assertFalse(BottomControlsOrientation.PORTRAIT.canEdit(titleSlot))
+        assertTrue(BottomControlsOrientation.PORTRAIT.canEdit(titleSlot))
         assertFalse(orientation.canEdit(lockSlot))
 
         val prefs = PlayerPreferences()
@@ -140,7 +140,7 @@ class BottomControlsLayoutTest {
             BottomControlsArea.TITLE,
             0,
         )
-        val emptyTitleSlot = BottomControlSlot(
+        val lastTitleSlot = BottomControlSlot(
             BottomControlsArea.TITLE,
             3,
         )
@@ -153,11 +153,11 @@ class BottomControlsLayoutTest {
             BottomControlsEdit.Assign(
                 orientation,
                 titleSlot,
-                BottomControlAction.QUEUE,
+                BottomControlAction.PIP,
             ),
             BottomControlsEdit.Assign(
                 orientation,
-                emptyTitleSlot,
+                lastTitleSlot,
                 BottomControlAction.REPEAT,
             ),
             BottomControlsEdit.Assign(
@@ -197,6 +197,69 @@ class BottomControlsLayoutTest {
         assertEquals(
             BottomControlAction.LOCK,
             preview.beforePlayback[0],
+        )
+    }
+
+    @Test
+    fun legacyStockLayoutsUpgradeAndPartialCustomLayoutsKeepTheirLegacySlots() {
+        val restored = Json.decodeFromString<PlayerPreferences>(
+            """{"portraitBottomControls":{},"landscapeBottomControls":{"title":["DECODER","SUBTITLE"]}}""",
+        )
+
+        assertEquals(
+            BottomControlsLayout.Default,
+            restored.bottomControls(BottomControlsOrientation.PORTRAIT),
+        )
+        val custom = restored.bottomControls(BottomControlsOrientation.LANDSCAPE)
+        assertEquals(
+            listOf(
+                BottomControlAction.DECODER,
+                BottomControlAction.SUBTITLE,
+            ),
+            custom.title,
+        )
+        assertEquals(
+            BottomControlAction.QUEUE,
+            custom.afterPlayback[1],
+        )
+        assertEquals(
+            BottomControlAction.PIP,
+            custom.beforePlayback[1],
+        )
+    }
+
+    @Test
+    fun resetAndEditUsesTheSamePictureInPictureFallbackAsTheDraft() {
+        val orientation = BottomControlsOrientation.LANDSCAPE
+        val edit = BottomControlsEdit.Assign(
+            orientation = orientation,
+            slot = BottomControlSlot(
+                BottomControlsArea.TITLE,
+                0,
+            ),
+            action = BottomControlAction.SPEED,
+        )
+        val original = PlayerPreferences()
+        val expected = edit.applyTo(
+            BottomControlsLayout.Default.withPictureInPictureFallback(false),
+        )
+        val saved = BottomControlsEdit.Batch(
+            edits = listOf(edit),
+            reset = BottomControlsEdit.Reset(orientation),
+            pictureInPictureFallbackOrientation = orientation,
+        ).applyTo(original)
+
+        assertEquals(
+            expected,
+            saved.landscapeBottomControls,
+        )
+        assertEquals(
+            BottomControlAction.DECODER,
+            saved.landscapeBottomControls.beforePlayback[1],
+        )
+        assertEquals(
+            original.portraitBottomControls,
+            saved.portraitBottomControls,
         )
     }
 

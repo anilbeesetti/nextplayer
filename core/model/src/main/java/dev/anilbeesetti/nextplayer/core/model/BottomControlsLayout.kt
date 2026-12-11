@@ -18,8 +18,7 @@ data class BottomControlSlot(val area: BottomControlsArea, val index: Int)
 
 fun BottomControlsOrientation.canEdit(slot: BottomControlSlot): Boolean =
     slot.index in 0 until slot.area.slotCount && when (this) {
-        BottomControlsOrientation.PORTRAIT ->
-            slot.area != BottomControlsArea.TITLE || slot.index < 3
+        BottomControlsOrientation.PORTRAIT -> true
 
         BottomControlsOrientation.LANDSCAPE -> when (slot.area) {
             BottomControlsArea.SHORTCUTS -> false
@@ -69,6 +68,32 @@ data class BottomControlsLayout(
         BottomControlAction.QUEUE,
     ),
 ) {
+    companion object {
+        val Default = BottomControlsLayout(
+            title = listOf(
+                BottomControlAction.DECODER,
+                BottomControlAction.AUDIO,
+                BottomControlAction.SUBTITLE,
+                BottomControlAction.QUEUE,
+            ),
+            shortcuts = listOf(
+                BottomControlAction.CHAPTERS,
+                BottomControlAction.SPEED,
+                BottomControlAction.ROTATION,
+                BottomControlAction.REPEAT,
+                BottomControlAction.SHUFFLE,
+            ),
+            beforePlayback = listOf(
+                BottomControlAction.LOCK,
+                BottomControlAction.BACKGROUND_PLAY,
+            ),
+            afterPlayback = listOf(
+                BottomControlAction.ZOOM,
+                BottomControlAction.PIP,
+            ),
+        )
+    }
+
     fun slots(area: BottomControlsArea): List<BottomControlAction?> {
         val actions = when (area) {
             BottomControlsArea.TITLE -> title
@@ -118,6 +143,66 @@ data class BottomControlsLayout(
     }
 }
 
+// Keep the constructor defaults for old JSON that only stores customized areas.
+private val LegacyDefaultLayout = BottomControlsLayout()
+private val DefaultPipSlot = BottomControlSlot(
+    BottomControlsArea.AFTER_PLAYBACK,
+    1,
+)
+private val DefaultBackgroundSlot = BottomControlSlot(
+    BottomControlsArea.BEFORE_PLAYBACK,
+    1,
+)
+private val DefaultSpeedSlot = BottomControlSlot(
+    BottomControlsArea.SHORTCUTS,
+    1,
+)
+private val LegacyBackgroundSlot = BottomControlSlot(
+    BottomControlsArea.SHORTCUTS,
+    3,
+)
+
+private fun BottomControlsLayout.updateLegacyDefaults(): BottomControlsLayout =
+    if (this == LegacyDefaultLayout) {
+        BottomControlsLayout.Default
+    } else {
+        this
+    }
+
+fun BottomControlsLayout.withPictureInPictureFallback(
+    isPipSupported: Boolean,
+): BottomControlsLayout {
+    if (isPipSupported) return this
+
+    val pipSlot = slotOf(BottomControlAction.PIP)
+    val backgroundSlot = slotOf(BottomControlAction.BACKGROUND_PLAY)
+    if (pipSlot == DefaultPipSlot && backgroundSlot == DefaultBackgroundSlot) {
+        val fallback = assign(
+            DefaultPipSlot,
+            BottomControlAction.BACKGROUND_PLAY,
+            canSwap = { false },
+        )
+        return if (slotOf(BottomControlAction.SPEED) == DefaultSpeedSlot) {
+            fallback.assign(
+                DefaultBackgroundSlot,
+                BottomControlAction.SPEED,
+            )
+        } else {
+            fallback
+        }
+    }
+    if (pipSlot == DefaultBackgroundSlot && backgroundSlot == LegacyBackgroundSlot) {
+        return assign(
+            DefaultBackgroundSlot,
+            BottomControlAction.BACKGROUND_PLAY,
+            canSwap = {
+                false
+            },
+        )
+    }
+    return this
+}
+
 private val LockSlot = BottomControlSlot(
     BottomControlsArea.BEFORE_PLAYBACK,
     0,
@@ -125,12 +210,15 @@ private val LockSlot = BottomControlSlot(
 
 fun PlayerPreferences.bottomControls(orientation: BottomControlsOrientation): BottomControlsLayout =
     when (orientation) {
-        BottomControlsOrientation.PORTRAIT -> portraitBottomControls
+        BottomControlsOrientation.PORTRAIT -> portraitBottomControls.updateLegacyDefaults()
 
-        BottomControlsOrientation.LANDSCAPE -> landscapeBottomControls.assign(
-            slot = LockSlot,
-            action = BottomControlAction.LOCK,
-        )
+        BottomControlsOrientation.LANDSCAPE ->
+            landscapeBottomControls
+                .updateLegacyDefaults()
+                .assign(
+                    slot = LockSlot,
+                    action = BottomControlAction.LOCK,
+                )
     }
 
 fun PlayerPreferences.updateBottomControls(
@@ -138,7 +226,7 @@ fun PlayerPreferences.updateBottomControls(
     transform: (BottomControlsLayout) -> BottomControlsLayout,
 ): PlayerPreferences = when (orientation) {
     BottomControlsOrientation.PORTRAIT ->
-        copy(portraitBottomControls = transform(portraitBottomControls))
+        copy(portraitBottomControls = transform(bottomControls(orientation)))
 
     BottomControlsOrientation.LANDSCAPE ->
         copy(landscapeBottomControls = transform(bottomControls(orientation)))
@@ -179,15 +267,28 @@ sealed interface BottomControlsEdit {
         }
     }
 
-    data class Batch(val edits: List<Assign>, val reset: Reset? = null) : BottomControlsEdit {
-        override fun applyTo(preferences: PlayerPreferences): PlayerPreferences =
-            edits.fold(reset?.applyTo(preferences) ?: preferences) { current, edit ->
-                edit.applyTo(current)
+    data class Batch(
+        val edits: List<Assign>,
+        val reset: Reset? = null,
+        val pictureInPictureFallbackOrientation: BottomControlsOrientation? = null,
+    ) : BottomControlsEdit {
+        override fun applyTo(preferences: PlayerPreferences): PlayerPreferences {
+            val startingPreferences = reset?.applyTo(preferences) ?: preferences
+            val preparedPreferences = if (pictureInPictureFallbackOrientation != null &&
+                edits.isNotEmpty()
+            ) {
+                startingPreferences.updateBottomControls(pictureInPictureFallbackOrientation) {
+                    it.withPictureInPictureFallback(isPipSupported = false)
+                }
+            } else {
+                startingPreferences
             }
+            return edits.fold(preparedPreferences) { current, edit -> edit.applyTo(current) }
+        }
     }
 
     data class Reset(val orientation: BottomControlsOrientation) : BottomControlsEdit {
         override fun applyTo(preferences: PlayerPreferences): PlayerPreferences =
-            preferences.updateBottomControls(orientation) { BottomControlsLayout() }
+            preferences.updateBottomControls(orientation) { BottomControlsLayout.Default }
     }
 }

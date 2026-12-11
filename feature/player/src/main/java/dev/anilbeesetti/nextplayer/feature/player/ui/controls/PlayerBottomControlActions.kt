@@ -8,6 +8,7 @@ import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
+import dev.anilbeesetti.nextplayer.core.model.withPictureInPictureFallback
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlPainter
 import dev.anilbeesetti.nextplayer.core.ui.components.labelRes
 import dev.anilbeesetti.nextplayer.feature.player.buttons.DecoderButton
@@ -36,24 +37,11 @@ internal class PlayerBottomControlActions(
         }
     }
 
-    // Only the stock placements share a fallback. Custom layouts choose Background play directly.
-    private val pipFallsBackToBackgroundPlay = !isPipSupported &&
-        layout.slotOf(BottomControlAction.PIP) == DefaultPipSlot &&
-        layout.slotOf(BottomControlAction.BACKGROUND_PLAY) == DefaultBackgroundPlaySlot
-
     private val assigned = mutableSetOf<BottomControlAction>()
+    private val resolvedLayout = layout.withPictureInPictureFallback(isPipSupported)
     private val byArea = BottomControlsArea.entries.associateWith { area ->
-        layout.slots(area).map { action ->
-            val availableAction = when {
-                action == BottomControlAction.PIP && pipFallsBackToBackgroundPlay ->
-                    BottomControlAction.BACKGROUND_PLAY
-
-                action == BottomControlAction.BACKGROUND_PLAY && pipFallsBackToBackgroundPlay ->
-                    null
-
-                else -> action
-            }
-            availableAction?.takeIf { it in available && assigned.add(it) }
+        resolvedLayout.slots(area).map { action ->
+            action?.takeIf { it in available && assigned.add(it) }
         }
     }
 
@@ -66,10 +54,6 @@ internal class PlayerBottomControlActions(
     val afterPlayback = afterPlaybackSlots.filterNotNull()
     val unassigned = available.filterNot { it in assigned }
 }
-
-private val DefaultPipSlot = BottomControlsLayout().slotOf(BottomControlAction.PIP)
-private val DefaultBackgroundPlaySlot =
-    BottomControlsLayout().slotOf(BottomControlAction.BACKGROUND_PLAY)
 
 @OptIn(UnstableApi::class)
 internal fun playerControlButtons(

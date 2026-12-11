@@ -442,7 +442,7 @@ fun BottomControlSlotButton(
                 onLongClick = dragAction,
             )
             .semantics { selected = isSelected },
-        shape = if (highlighted && action != BottomControlAction.DECODER) {
+        shape = if (highlighted) {
             RoundedCornerShape(8.dp)
         } else {
             CircleShape

@@ -340,7 +340,13 @@ class ControlsBottomViewTest {
                                 controlsLayout = PlayerControlsLayout.BOTTOM,
                             ),
                             videoDecoderMode = null,
-                            inlineActionCount = 0,
+                            inlineActionCount = if (placement ==
+                                BottomActionPlacement.ALL
+                            ) {
+                                3
+                            } else {
+                                0
+                            },
                             controlsVisibilityState = controlsVisibility,
                             seekGestureState = seekGestureState,
                             videoZoomAndContentScaleState = zoomState,
@@ -368,7 +374,7 @@ class ControlsBottomViewTest {
                                 }
                             },
                             bottomControlActions = PlayerBottomControlActions(
-                                layout = BottomControlsLayout(),
+                                layout = BottomControlsLayout.Default,
                                 isPipSupported = isPipSupported,
                                 hasChapters = true,
                                 isTv = false,
@@ -420,9 +426,16 @@ class ControlsBottomViewTest {
             assertTrue(chapters.fetchSemanticsNode().boundsInRoot.bottom < seekbar.top)
             composeRule.onNodeWithText("Opening").assertDoesNotExist()
             val secondaryStart = if (isPipSupported) {
-                R.string.pip_settings
-            } else {
                 R.string.background_play
+            } else {
+                R.string.select_playback_speed
+            }
+            val outerEnd = if (isPipSupported) R.string.pip_settings else R.string.background_play
+            if (placement == BottomActionPlacement.ALL) {
+                val queue = composeRule.onNodeWithContentDescription(
+                    composeRule.activity.getString(R.string.now_playing),
+                ).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                assertTrue(queue.bottom < seekbar.top)
             }
             val actions = listOf(
                 Triple(
@@ -441,7 +454,7 @@ class ControlsBottomViewTest {
                     false,
                 ),
                 Triple(
-                    R.string.now_playing,
+                    outerEnd,
                     placement.keepOuterActions,
                     false,
                 ),

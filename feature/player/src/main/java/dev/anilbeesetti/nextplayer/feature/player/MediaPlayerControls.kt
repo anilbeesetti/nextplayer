@@ -145,7 +145,12 @@ internal fun MediaPlayerControls(
     val orientation = currentBottomControlsOrientation()
     val canEditLandscape = orientation == BottomControlsOrientation.LANDSCAPE &&
         playerPreferences.controlsLayout == PlayerControlsLayout.BOTTOM
-    val bottomLayout = playerPreferences.bottomControls(orientation)
+    val bottomLayout = remember(
+        playerPreferences,
+        orientation,
+    ) {
+        playerPreferences.bottomControls(orientation)
+    }
     if (!canEditLandscape && overlayView == OverlayView.EDIT_LANDSCAPE_CONTROLS) {
         LaunchedEffect(overlayView) {
             dismissLandscapeEditor()
@@ -382,6 +387,7 @@ internal fun MediaPlayerControls(
                     chaptersState = chaptersState,
                     showRemainingTime = playerPreferences.showRemainingTime,
                     showRemainingTimeAtEnd = playerPreferences.showRemainingTimeAtEnd,
+                    isPipSupported = isPipSupported,
                     onEdit = { onAction(PlayerAction.EditBottomControls(it)) },
                     onDismiss = ::dismissLandscapeEditor,
                 )

@@ -88,7 +88,7 @@ class LandscapeControlsEditorTest {
             }
         }
 
-        val emptySlot = titleSlot(R.string.bottom_controls_empty_slot)
+        val defaultSlot = titleSlot(R.string.now_playing)
         val assignedSlot = titleSlot(R.string.chapters)
         val chapters = composeRule.onNodeWithText(composeRule.activity.getString(R.string.chapters))
         val apply = composeRule.onNodeWithText(composeRule.activity.getString(R.string.apply))
@@ -120,7 +120,8 @@ class LandscapeControlsEditorTest {
         ).assertIsDisplayed()
         reset.assertIsNotEnabled()
         apply.assertIsNotEnabled()
-        emptySlot.assertIsDisplayed()
+        defaultSlot.assertIsDisplayed()
+        defaultSlot.performClick()
         chapters.assertIsDisplayed().performClick()
         assignedSlot.assertIsDisplayed()
         composeRule.runOnIdle {
@@ -132,8 +133,9 @@ class LandscapeControlsEditorTest {
 
         cancel.performClick()
         composeRule.runOnIdle { showEditor = true }
-        emptySlot.assertIsDisplayed()
+        defaultSlot.assertIsDisplayed()
 
+        defaultSlot.performClick()
         chapters.performClick()
         back.performClick()
         composeRule.runOnIdle {
@@ -147,8 +149,9 @@ class LandscapeControlsEditorTest {
             )
             showEditor = true
         }
-        emptySlot.assertIsDisplayed()
+        defaultSlot.assertIsDisplayed()
 
+        defaultSlot.performClick()
         chapters.performClick()
         apply.performClick()
         composeRule.runOnIdle {
@@ -165,7 +168,7 @@ class LandscapeControlsEditorTest {
         assignedSlot.assertIsDisplayed()
 
         reset.performClick()
-        emptySlot.assertIsDisplayed()
+        defaultSlot.assertIsDisplayed()
         composeRule.runOnIdle {
             assertEquals(
                 BottomControlAction.CHAPTERS,

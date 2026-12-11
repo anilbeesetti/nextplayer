@@ -52,6 +52,7 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.canEdit
+import dev.anilbeesetti.nextplayer.core.model.withPictureInPictureFallback
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlSlotButton
 import dev.anilbeesetti.nextplayer.core.ui.components.LandscapeControlPaletteItem
@@ -65,6 +66,7 @@ internal fun LandscapeControlsEditor(
     chaptersState: ChaptersState,
     showRemainingTime: Boolean,
     showRemainingTimeAtEnd: Boolean,
+    isPipSupported: Boolean = true,
     onEdit: (BottomControlsEdit) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -73,14 +75,23 @@ internal fun LandscapeControlsEditor(
     var pendingAction by remember { mutableStateOf<BottomControlAction?>(null) }
     var edits by remember { mutableStateOf(emptyList<BottomControlsEdit.Assign>()) }
     var resetDraft by remember { mutableStateOf(false) }
-    val defaultLayout = remember { BottomControlsLayout() }
-    val draftLayout = remember(
+    val defaultLayout = remember(isPipSupported) {
+        BottomControlsLayout.Default.withPictureInPictureFallback(isPipSupported)
+    }
+    val startingLayout = remember(
         layout,
+        isPipSupported,
+    ) {
+        layout.withPictureInPictureFallback(isPipSupported)
+    }
+    val draftLayout = remember(
+        startingLayout,
+        defaultLayout,
         edits,
         resetDraft,
     ) {
-        val startingLayout = if (resetDraft) defaultLayout else layout
-        edits.fold(startingLayout) { draft, edit -> edit.applyTo(draft) }
+        val baseLayout = if (resetDraft) defaultLayout else startingLayout
+        edits.fold(baseLayout) { draft, edit -> edit.applyTo(draft) }
     }
 
     val paletteHint = when {
@@ -257,6 +268,7 @@ internal fun LandscapeControlsEditor(
                             ControlPalette(
                                 layout = draftLayout,
                                 pendingAction = pendingAction,
+                                isPipSupported = isPipSupported,
                                 onPick = ::pickControl,
                             )
                         }
@@ -278,7 +290,7 @@ internal fun LandscapeControlsEditor(
                                 Text(stringResource(R.string.cancel))
                             }
                             Button(
-                                enabled = draftLayout != layout,
+                                enabled = draftLayout != startingLayout,
                                 onClick = {
                                     onEdit(
                                         BottomControlsEdit.Batch(
@@ -286,6 +298,8 @@ internal fun LandscapeControlsEditor(
                                             reset = BottomControlsEdit.Reset(orientation).takeIf {
                                                 resetDraft
                                             },
+                                            pictureInPictureFallbackOrientation =
+                                                orientation.takeUnless { isPipSupported },
                                         ),
                                     )
                                     onDismiss()
@@ -357,6 +371,7 @@ internal fun LandscapeControlsEditor(
 private fun ControlPalette(
     layout: BottomControlsLayout,
     pendingAction: BottomControlAction?,
+    isPipSupported: Boolean,
     onPick: (BottomControlAction, BottomControlSlot?) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -371,7 +386,11 @@ private fun ControlPalette(
             maxItemsInEachRow = columns,
         ) {
             for (action in BottomControlAction.entries) {
-                if (action == BottomControlAction.LOCK) continue
+                if (action == BottomControlAction.LOCK ||
+                    (action == BottomControlAction.PIP && !isPipSupported)
+                ) {
+                    continue
+                }
                 val assignedSlot = layout.slotOf(
                     action,
                 )?.takeIf(BottomControlsOrientation.LANDSCAPE::canEdit)

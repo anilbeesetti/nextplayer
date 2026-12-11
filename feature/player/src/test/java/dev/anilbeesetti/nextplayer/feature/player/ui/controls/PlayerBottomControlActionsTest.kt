@@ -10,6 +10,42 @@ import org.junit.Test
 
 class PlayerBottomControlActionsTest {
     @Test
+    fun stockLayoutPlacesQueueInTheTitleAndAdaptsBottomActionsToPictureInPictureSupport() {
+        for (supportsPip in listOf(
+            true,
+            false,
+        )) {
+            val actions = PlayerBottomControlActions(
+                layout = BottomControlsLayout.Default,
+                isPipSupported = supportsPip,
+                hasChapters = true,
+                isTv = false,
+            )
+
+            assertEquals(
+                BottomControlAction.QUEUE,
+                actions.titleSlots[3],
+            )
+            assertEquals(
+                if (supportsPip) BottomControlAction.BACKGROUND_PLAY else BottomControlAction.SPEED,
+                actions.beforePlaybackSlots[1],
+            )
+            assertEquals(
+                if (supportsPip) BottomControlAction.PIP else BottomControlAction.BACKGROUND_PLAY,
+                actions.afterPlaybackSlots[1],
+            )
+            assertEquals(
+                supportsPip,
+                BottomControlAction.SPEED in actions.shortcuts,
+            )
+            assertEquals(
+                emptyList<BottomControlAction>(),
+                actions.unassigned,
+            )
+        }
+    }
+
+    @Test
     fun removedActionsAreAvailableInMoreAndUnsupportedActionsAreOmitted() {
         val layout = BottomControlsLayout()
             .assign(
