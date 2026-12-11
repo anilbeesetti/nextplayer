@@ -1,0 +1,101 @@
+package dev.anilbeesetti.nextplayer.feature.player.ui
+
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
+import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.state.rememberVisiblePlaybackProgress
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LandscapeControlsEditor
+import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w850dp-h390dp-land")
+class LandscapeControlsEditorTest {
+    @get:Rule
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun tappingControlsPreviewsChangesAndOnlyApplySavesThem() {
+        val original = PlayerPreferences()
+        var preferences by mutableStateOf(original)
+        var showEditor by mutableStateOf(true)
+        composeRule.setContent {
+            NextPlayerTheme {
+                if (showEditor) {
+                    LandscapeControlsEditor(
+                        title = "Sample video",
+                        layout = preferences.landscapeBottomControls,
+                        progressState = rememberVisiblePlaybackProgress(
+                            player = rememberPreviewPlayer(),
+                            visible = false,
+                        ),
+                        onEdit = { preferences = it.applyTo(preferences) },
+                        onDismiss = { showEditor = false },
+                        onMore = { showEditor = false },
+                    )
+                }
+            }
+        }
+
+        val emptySlot = titleSlot(R.string.bottom_controls_empty_slot)
+        val assignedSlot = titleSlot(R.string.chapters)
+        val chapters = composeRule.onNodeWithText(composeRule.activity.getString(R.string.chapters))
+        val apply = composeRule.onNodeWithText(composeRule.activity.getString(R.string.apply))
+        val cancel = composeRule.onNodeWithText(composeRule.activity.getString(R.string.cancel))
+
+        apply.assertIsNotEnabled()
+        emptySlot.assertIsDisplayed()
+        chapters.assertIsDisplayed().performClick()
+        assignedSlot.assertIsDisplayed()
+        composeRule.runOnIdle {
+            assertEquals(
+                original,
+                preferences,
+            )
+        }
+
+        cancel.performClick()
+        composeRule.runOnIdle { showEditor = true }
+        emptySlot.assertIsDisplayed()
+
+        chapters.performClick()
+        apply.performClick()
+        composeRule.runOnIdle {
+            assertEquals(
+                BottomControlAction.CHAPTERS,
+                preferences.landscapeBottomControls.title[3],
+            )
+            assertEquals(
+                original.portraitBottomControls,
+                preferences.portraitBottomControls,
+            )
+            showEditor = true
+        }
+        assignedSlot.assertIsDisplayed()
+    }
+
+    private fun titleSlot(actionLabel: Int) = composeRule.onNodeWithContentDescription(
+        composeRule.activity.getString(
+            R.string.bottom_controls_slot,
+            composeRule.activity.getString(R.string.bottom_controls_title_actions),
+            4,
+            composeRule.activity.getString(actionLabel),
+        ),
+    )
+}

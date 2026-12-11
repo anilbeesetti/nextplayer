@@ -134,6 +134,73 @@ class BottomControlsLayoutTest {
     }
 
     @Test
+    fun applyingLandscapeDraftKeepsItsPreviewAndOtherPreferences() {
+        val orientation = BottomControlsOrientation.LANDSCAPE
+        val titleSlot = BottomControlSlot(
+            BottomControlsArea.TITLE,
+            0,
+        )
+        val emptyTitleSlot = BottomControlSlot(
+            BottomControlsArea.TITLE,
+            3,
+        )
+        val lockSlot = BottomControlSlot(
+            BottomControlsArea.BEFORE_PLAYBACK,
+            0,
+        )
+        val original = PlayerPreferences()
+        val edits = listOf(
+            BottomControlsEdit.Assign(
+                orientation,
+                titleSlot,
+                BottomControlAction.QUEUE,
+            ),
+            BottomControlsEdit.Assign(
+                orientation,
+                emptyTitleSlot,
+                BottomControlAction.REPEAT,
+            ),
+            BottomControlsEdit.Assign(
+                orientation,
+                titleSlot,
+                null,
+            ),
+            BottomControlsEdit.Assign(
+                orientation,
+                lockSlot,
+                BottomControlAction.SPEED,
+            ),
+        )
+        val preview = edits.fold(original.bottomControls(orientation)) { layout, edit ->
+            edit.applyTo(layout)
+        }
+
+        val saved = BottomControlsEdit.Batch(edits).applyTo(original)
+
+        assertEquals(
+            preview,
+            saved.landscapeBottomControls,
+        )
+        assertEquals(
+            original.copy(landscapeBottomControls = preview),
+            saved,
+        )
+        assertNull(preview.title[0])
+        assertEquals(
+            BottomControlAction.REPEAT,
+            preview.title[3],
+        )
+        assertEquals(
+            BottomControlAction.DECODER,
+            preview.afterPlayback[1],
+        )
+        assertEquals(
+            BottomControlAction.LOCK,
+            preview.beforePlayback[0],
+        )
+    }
+
+    @Test
     fun legacyLandscapeMovesLockBackAndPreservesTheDisplacedControl() {
         val original = BottomControlsLayout().assign(
             slot = BottomControlSlot(

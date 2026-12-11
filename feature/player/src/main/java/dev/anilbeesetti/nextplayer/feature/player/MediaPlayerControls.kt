@@ -89,7 +89,8 @@ internal fun MediaPlayerControls(
         player = player,
         visible =
             (controlsVisibilityState.controlsVisible && !controlsVisibilityState.controlsLocked) ||
-                overlayView == OverlayView.CHAPTERS,
+                overlayView == OverlayView.CHAPTERS ||
+                overlayView == OverlayView.EDIT_LANDSCAPE_CONTROLS,
     )
     val chaptersState = rememberChaptersState(
         player = player,
@@ -361,6 +362,7 @@ internal fun MediaPlayerControls(
                 LandscapeControlsEditor(
                     title = state.renamedVideoTitles[videoUri] ?: mediaTitle,
                     layout = bottomLayout,
+                    progressState = progressState,
                     onEdit = { onAction(PlayerAction.EditBottomControls(it)) },
                     onDismiss = {
                         dismissOverlay()

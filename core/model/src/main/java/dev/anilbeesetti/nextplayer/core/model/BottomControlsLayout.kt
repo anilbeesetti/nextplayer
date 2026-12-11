@@ -152,21 +152,36 @@ sealed interface BottomControlsEdit {
         val slot: BottomControlSlot,
         val action: BottomControlAction?,
     ) : BottomControlsEdit {
-        override fun applyTo(preferences: PlayerPreferences): PlayerPreferences {
-            if (!orientation.canEdit(slot)) return preferences
-            if (orientation == BottomControlsOrientation.LANDSCAPE &&
-                action == BottomControlAction.LOCK
-            ) {
-                return preferences
-            }
-            return preferences.updateBottomControls(orientation) {
-                it.assign(
-                    slot = slot,
-                    action = action,
-                    canSwap = orientation::canEdit,
-                )
-            }
+        private val isAllowed: Boolean
+            get() = orientation.canEdit(slot) &&
+                (
+                    orientation != BottomControlsOrientation.LANDSCAPE ||
+                        action != BottomControlAction.LOCK
+                    )
+
+        fun applyTo(layout: BottomControlsLayout): BottomControlsLayout = if (isAllowed) {
+            layout.assign(
+                slot,
+                action,
+                orientation::canEdit,
+            )
+        } else {
+            layout
         }
+
+        override fun applyTo(preferences: PlayerPreferences): PlayerPreferences = if (isAllowed) {
+            preferences.updateBottomControls(
+                orientation,
+                ::applyTo,
+            )
+        } else {
+            preferences
+        }
+    }
+
+    data class Batch(val edits: List<Assign>) : BottomControlsEdit {
+        override fun applyTo(preferences: PlayerPreferences): PlayerPreferences =
+            edits.fold(preferences) { current, edit -> edit.applyTo(current) }
     }
 
     data class Reset(val orientation: BottomControlsOrientation) : BottomControlsEdit {

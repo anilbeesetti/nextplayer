@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.List
@@ -50,6 +51,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draganddrop.DragAndDropEvent
 import androidx.compose.ui.draganddrop.DragAndDropTarget
 import androidx.compose.ui.draganddrop.toAndroidDragEvent
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -61,6 +68,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -388,10 +396,46 @@ fun BottomControlSlotButton(
             orientation,
         )
     }
+    val colors = MaterialTheme.colorScheme
+    val outline = if (isSelected) colors.primary else colors.outline
     Surface(
         modifier = Modifier
             .size(size)
             .padding(inset)
+            .then(
+                if (highlighted) {
+                    Modifier.drawWithCache {
+                        val stroke = Stroke(
+                            width = 1.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(
+                                floatArrayOf(
+                                    3.dp.toPx(),
+                                    3.dp.toPx(),
+                                ),
+                            ),
+                        )
+                        val halfStroke = stroke.width / 2
+                        onDrawWithContent {
+                            drawContent()
+                            drawRoundRect(
+                                color = outline,
+                                topLeft = Offset(
+                                    halfStroke,
+                                    halfStroke,
+                                ),
+                                size = Size(
+                                    this.size.width - stroke.width,
+                                    this.size.height - stroke.width,
+                                ),
+                                cornerRadius = CornerRadius(8.dp.toPx() - halfStroke),
+                                style = stroke,
+                            )
+                        }
+                    }
+                } else {
+                    Modifier
+                },
+            )
             .dragAndDropTarget(
                 shouldStartDragAndDrop = {
                     (it.toAndroidDragEvent().localState as? DraggedControl)?.orientation ==
@@ -405,24 +449,18 @@ fun BottomControlSlotButton(
                 onLongClick = dragAction,
             )
             .semantics { selected = isSelected },
-        shape = CircleShape,
-        border = if (highlighted) {
-            BorderStroke(
-                2.dp,
-                MaterialTheme.colorScheme.primary,
-            )
-        } else {
-            null
+        shape = if (highlighted) RoundedCornerShape(8.dp) else CircleShape,
+        color = when {
+            isSelected && highlighted -> colors.primaryContainer
+            isSelected -> colors.primary
+            highlighted -> colors.surfaceContainerHigh
+            else -> colors.secondaryContainer
         },
-        color = if (isSelected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.secondaryContainer
-        },
-        contentColor = if (isSelected) {
-            MaterialTheme.colorScheme.onPrimary
-        } else {
-            MaterialTheme.colorScheme.onSecondaryContainer
+        contentColor = when {
+            isSelected && highlighted -> colors.onPrimaryContainer
+            isSelected -> colors.onPrimary
+            highlighted -> colors.onSurface
+            else -> colors.onSecondaryContainer
         },
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -436,6 +474,77 @@ fun BottomControlSlotButton(
                 modifier = Modifier.size(20.dp),
             )
         }
+    }
+}
+
+@Composable
+fun LandscapeControlPaletteItem(
+    action: BottomControlAction,
+    assigned: Boolean,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val dragAction = rememberControlDragAction(
+        action,
+        BottomControlsOrientation.LANDSCAPE,
+    )
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier
+            .combinedClickable(
+                role = Role.Button,
+                onClick = onClick,
+                onLongClick = dragAction,
+            )
+            .semantics { this.selected = assigned || selected }
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box {
+            Surface(
+                modifier = Modifier.size(44.dp),
+                shape = CircleShape,
+                color = if (selected) colors.primary else colors.surfaceContainerHighest,
+                contentColor = if (selected) colors.onPrimary else colors.onSurface,
+                border = if (assigned) {
+                    BorderStroke(
+                        1.dp,
+                        colors.primary,
+                    )
+                } else {
+                    null
+                },
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        bottomControlPainter(action),
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+            if (assigned) {
+                Surface(
+                    modifier = Modifier.align(Alignment.TopEnd).size(16.dp),
+                    shape = CircleShape,
+                    color = colors.primary,
+                    contentColor = colors.onPrimary,
+                ) {
+                    Icon(
+                        NextIcons.Check,
+                        contentDescription = null,
+                        modifier = Modifier.padding(2.dp),
+                    )
+                }
+            }
+        }
+        Text(
+            text = stringResource(action.labelRes),
+            style = MaterialTheme.typography.labelMedium,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
