@@ -7,8 +7,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
+import dev.anilbeesetti.nextplayer.core.model.BottomControlSlot
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
+import dev.anilbeesetti.nextplayer.core.model.MinimumShortcutSlots
 import dev.anilbeesetti.nextplayer.core.model.withPictureInPictureFallback
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlPainter
 import dev.anilbeesetti.nextplayer.core.ui.components.labelRes
@@ -22,6 +24,12 @@ import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.VideoZoomAndContentScaleState
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
+
+internal data class ShortcutEditorSlot(
+    val slot: BottomControlSlot,
+    val action: BottomControlAction?,
+    val isAutomatic: Boolean = false,
+)
 
 internal class PlayerBottomControlActions(
     layout: BottomControlsLayout,
@@ -59,7 +67,9 @@ internal class PlayerBottomControlActions(
         val area = layout.removedFrom[action] ?: BottomControlsLayout.Default.slotOf(action)?.area
         area == BottomControlsArea.TITLE
     }
-    private val removedShortcutActions = removedActions - removedTitleActions.toSet()
+    private val removedShortcutActions = removedActions.filterNot {
+        it in removedTitleActions || layout.removedFrom[it] == BottomControlsArea.SHORTCUTS
+    }
 
     fun utilityPlacement(width: Dp): BottomUtilityPlacement<BottomControlAction> =
         placeBottomUtilities(
@@ -72,6 +82,75 @@ internal class PlayerBottomControlActions(
 
     fun shortcutActions(overflow: List<BottomControlAction>): List<BottomControlAction> =
         overflow + shortcuts + removedShortcutActions
+
+    fun shortcutEditorSlots(overflow: List<BottomControlAction>): List<ShortcutEditorSlot> {
+        val area = BottomControlsArea.SHORTCUTS
+        val stored = resolvedLayout.shortcuts
+        val resolved = byArea.getValue(area)
+        val filledCount = overflow.size + shortcuts.size + removedShortcutActions.size
+        val slotCount = maxOf(
+            filledCount,
+            MinimumShortcutSlots,
+            resolvedLayout.shortcutSlotCount,
+        )
+        var blanks = slotCount - filledCount
+        var nextAutomaticIndex = stored.size + blanks
+        fun automatic(action: BottomControlAction) = ShortcutEditorSlot(
+            slot = BottomControlSlot(
+                area,
+                nextAutomaticIndex++,
+            ),
+            action = action,
+            isAutomatic = true,
+        )
+
+        return buildList {
+            overflow.mapTo(
+                this,
+                ::automatic,
+            )
+            for ((index, action) in stored.dropLastWhile { it == null }.withIndex()) {
+                val resolvedAction = resolved[index]
+                if (resolvedAction != null) {
+                    add(
+                        ShortcutEditorSlot(
+                            BottomControlSlot(
+                                area,
+                                index,
+                            ),
+                            resolvedAction,
+                        ),
+                    )
+                } else if (action == null && blanks > 0) {
+                    add(
+                        ShortcutEditorSlot(
+                            BottomControlSlot(
+                                area,
+                                index,
+                            ),
+                            null,
+                        ),
+                    )
+                    blanks--
+                }
+            }
+            removedShortcutActions.mapTo(
+                this,
+                ::automatic,
+            )
+            repeat(blanks) { index ->
+                add(
+                    ShortcutEditorSlot(
+                        BottomControlSlot(
+                            area,
+                            stored.size + index,
+                        ),
+                        null,
+                    ),
+                )
+            }
+        }
+    }
 
     fun inlineTitleActions(slotCount: Int): List<BottomControlAction> =
         titleSlots.take(slotCount).filterNotNull()

@@ -9,6 +9,49 @@ import org.junit.Test
 
 class BottomControlsLayoutTest {
     @Test
+    fun addedShortcutSlotsAndAssignmentsSurviveSerialization() {
+        val preferences = PlayerPreferences()
+        val orientation = BottomControlsOrientation.LANDSCAPE
+        val area = BottomControlsArea.SHORTCUTS
+        val newSlot = BottomControlSlot(
+            area,
+            7,
+        )
+        val edit = BottomControlsEdit.Batch(
+            edits = listOf(
+                BottomControlsEdit.Assign(
+                    orientation,
+                    newSlot,
+                    BottomControlAction.QUEUE,
+                ),
+            ),
+            resizeShortcuts = BottomControlsEdit.ResizeShortcuts(
+                orientation,
+                9,
+            ),
+        )
+        val saved = Json.decodeFromString<PlayerPreferences>(
+            Json.encodeToString(edit.applyTo(preferences)),
+        )
+        assertEquals(
+            9,
+            saved.landscapeBottomControls.shortcutSlotCount,
+        )
+        assertEquals(
+            newSlot,
+            saved.landscapeBottomControls.slotOf(BottomControlAction.QUEUE),
+        )
+        assertEquals(
+            preferences.portraitBottomControls,
+            saved.portraitBottomControls,
+        )
+        assertEquals(
+            preferences,
+            BottomControlsEdit.Reset(orientation).applyTo(saved),
+        )
+    }
+
+    @Test
     fun bottomCenterAssignmentsSurvivePositionChangesAndSerialization() {
         val orientation = BottomControlsOrientation.PORTRAIT
         val position = BottomControlsEdit.MovePlaybackControls(
@@ -132,12 +175,11 @@ class BottomControlsLayoutTest {
             BottomControlAction.SPEED,
             restored.landscapeBottomControls.afterPlayback[0],
         )
-        assertNull(restored.landscapeBottomControls.shortcuts[1])
-        assertNull(restored.landscapeBottomControls.slotOf(BottomControlAction.ZOOM))
         assertEquals(
-            BottomControlsArea.AFTER_PLAYBACK,
-            restored.landscapeBottomControls.removedFrom[BottomControlAction.ZOOM],
+            BottomControlAction.ZOOM,
+            restored.landscapeBottomControls.shortcuts[1],
         )
+        assertNull(restored.landscapeBottomControls.removedFrom[BottomControlAction.ZOOM])
 
         val reset = BottomControlsEdit.Reset(BottomControlsOrientation.PORTRAIT).applyTo(restored)
         assertEquals(
@@ -151,7 +193,7 @@ class BottomControlsLayoutTest {
     }
 
     @Test
-    fun allLandscapeTitleAndPlaybackSlotsCanBeClearedAndRefilled() {
+    fun allLandscapeSlotsCanBeClearedAndRefilled() {
         val orientation = BottomControlsOrientation.LANDSCAPE
         val original = PlayerPreferences()
         val editableSlots = BottomControlsArea.entries.flatMap { area ->
@@ -163,7 +205,7 @@ class BottomControlsLayoutTest {
             }
         }.filter(orientation::canEdit)
         assertEquals(
-            11,
+            17,
             editableSlots.size,
         )
 

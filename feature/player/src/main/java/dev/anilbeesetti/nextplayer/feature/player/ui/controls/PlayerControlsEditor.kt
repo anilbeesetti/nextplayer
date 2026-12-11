@@ -22,21 +22,27 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -114,8 +120,11 @@ internal fun PlayerControlsEditor(
     }
     var menuSlot by remember { mutableStateOf<BottomControlSlot?>(null) }
     var pickerSlot by remember { mutableStateOf<BottomControlSlot?>(null) }
-    var moveSource by remember { mutableStateOf<BottomControlSlot?>(null) }
+    var moveSource by remember {
+        mutableStateOf<Pair<BottomControlSlot, BottomControlAction>?>(null)
+    }
     var edits by remember { mutableStateOf(emptyList<BottomControlsEdit.Assign>()) }
+    var resizeShortcuts by remember { mutableStateOf<BottomControlsEdit.ResizeShortcuts?>(null) }
     var resetDraft by remember { mutableStateOf(false) }
     var showDiscardDialog by remember { mutableStateOf(false) }
     val defaultLayout = remember(isPipSupported) {
@@ -133,10 +142,12 @@ internal fun PlayerControlsEditor(
         edits,
         resetDraft,
         movePlaybackControls,
+        resizeShortcuts,
     ) {
         val baseLayout = if (resetDraft) defaultLayout else startingLayout
         val updated = edits.fold(baseLayout) { draft, edit -> edit.applyTo(draft) }
-        movePlaybackControls?.applyTo(updated) ?: updated
+        val moved = movePlaybackControls?.applyTo(updated) ?: updated
+        resizeShortcuts?.applyTo(moved) ?: moved
     }
     val hasChapters = chaptersState.chapters.isNotEmpty()
     val draftActions = remember(
@@ -199,11 +210,16 @@ internal fun PlayerControlsEditor(
         )
     }
 
-    fun assign(slot: BottomControlSlot, action: BottomControlAction?) {
+    fun assign(
+        slot: BottomControlSlot,
+        action: BottomControlAction?,
+        automaticShortcut: BottomControlAction? = null,
+    ) {
         val edit = BottomControlsEdit.Assign(
             orientation,
             slot,
             action,
+            automaticShortcut,
         )
         if (edit.applyTo(draftLayout) != draftLayout) edits = edits + edit
         menuSlot = null
@@ -211,26 +227,28 @@ internal fun PlayerControlsEditor(
         moveSource = null
     }
 
-    val slotButton: @Composable (BottomControlsArea, Int) -> Unit = { area, index ->
-        val slot = BottomControlSlot(
-            area,
-            index,
-        )
-        val action = draftLayout.slots(area)[index]
+    val slotButton: @Composable (BottomControlSlot, BottomControlAction?, Boolean, Int) -> Unit = {
+            slot,
+            action,
+            automatic,
+            displayIndex,
+        ->
+        val automaticShortcut = action.takeIf { automatic }
         Box {
             BottomControlSlotButton(
                 slot = slot,
                 action = action,
                 orientation = orientation,
-                isSelected = slot == menuSlot || slot == moveSource,
+                isSelected = slot == menuSlot || slot == moveSource?.first,
                 onClick = {
                     val source = moveSource
                     when {
-                        source == slot -> moveSource = null
+                        source?.first == slot -> moveSource = null
 
                         source != null -> assign(
                             slot,
-                            draftLayout.slots(source.area)[source.index],
+                            source.second,
+                            automaticShortcut,
                         )
 
                         action == null -> pickerSlot = slot
@@ -242,12 +260,14 @@ internal fun PlayerControlsEditor(
                     assign(
                         slot,
                         it,
+                        automaticShortcut,
                     )
                 },
                 size = BottomUtilityButtonWidth,
                 inset = 0.dp,
                 highlighted = true,
                 dropHaptics = true,
+                displayIndex = displayIndex,
             )
             NextOverflowMenu(
                 expanded = menuSlot == slot,
@@ -270,6 +290,7 @@ internal fun PlayerControlsEditor(
                         assign(
                             slot,
                             null,
+                            automaticShortcut,
                         )
                     },
                 )
@@ -278,7 +299,7 @@ internal fun PlayerControlsEditor(
                     icon = NextIcons.Reorder,
                     onClick = {
                         menuSlot = null
-                        moveSource = slot
+                        moveSource = action?.let { slot to it }
                     },
                 )
             }
@@ -373,7 +394,17 @@ internal fun PlayerControlsEditor(
             isAssigned = { draftLayout.slots(it.area)[it.index] != null },
         )
         val topSlots = slots(BottomControlsArea.TITLE).take(inlineTitleSlots)
-        val editableSlots = (topSlots + utilities.before + utilities.after)
+        val shortcuts = draftActions.shortcutEditorSlots(
+            draftActions.utilityPlacement(bottomWidth).overflow,
+        )
+        val automaticShortcuts = shortcuts.filter { it.isAutomatic }.associate {
+            it.slot to
+                it.action
+        }
+        val editableSlots = (
+            topSlots + utilities.before + utilities.after +
+                shortcuts.map { it.slot }
+            )
             .filter(orientation::canEdit)
 
         pickerSlot?.let { slot ->
@@ -399,6 +430,7 @@ internal fun PlayerControlsEditor(
                                 assign(
                                     slot,
                                     it,
+                                    automaticShortcuts[slot],
                                 )
                             },
                         )
@@ -419,28 +451,66 @@ internal fun PlayerControlsEditor(
                 titleSlotContent = {
                     topSlots.forEach { slot ->
                         slotButton(
-                            slot.area,
+                            slot,
+                            draftLayout.slots(slot.area)[slot.index],
+                            false,
                             slot.index,
                         )
                     }
                 },
             )
 
-            PlayerShortcutRow(
-                modifier = revealControls,
-                controlsAlignment = shortcutAlignment,
-                actions = draftActions.shortcutActions(
-                    draftActions.utilityPlacement(bottomWidth).overflow,
-                ),
-                actionButton = { action ->
-                    PlayerActionButton(
-                        icon = bottomControlPainter(action),
-                        label = action.labelRes,
-                        enabled = false,
-                        onClick = {},
+            val addShortcutRequester = remember { BringIntoViewRequester() }
+            LaunchedEffect(resizeShortcuts) {
+                if (resizeShortcuts != null) {
+                    withFrameNanos {}
+                    addShortcutRequester.bringIntoView()
+                }
+            }
+            PlayerShortcutRowLayout(
+                shortcutAlignment,
+                revealControls,
+            ) {
+                for ((index, shortcut) in shortcuts.withIndex()) {
+                    key(shortcut.slot) {
+                        if (shortcut.action == BottomControlAction.LOCK) {
+                            PlayerActionButton(
+                                icon = bottomControlPainter(BottomControlAction.LOCK),
+                                label = BottomControlAction.LOCK.labelRes,
+                                enabled = false,
+                                onClick = {},
+                            )
+                        } else {
+                            slotButton(
+                                shortcut.slot,
+                                shortcut.action,
+                                shortcut.isAutomatic,
+                                index,
+                            )
+                        }
+                    }
+                }
+                FilledTonalIconButton(
+                    modifier = Modifier.size(
+                        BottomUtilityButtonWidth,
+                    ).bringIntoViewRequester(addShortcutRequester),
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    ),
+                    onClick = {
+                        resizeShortcuts = BottomControlsEdit.ResizeShortcuts(
+                            orientation,
+                            shortcuts.size + 1,
+                        )
+                    },
+                ) {
+                    Icon(
+                        NextIcons.Add,
+                        contentDescription = stringResource(R.string.add_shortcut_slot),
                     )
-                },
-            )
+                }
+            }
 
             val editorActions: @Composable () -> Unit = {
                 Column(
@@ -455,6 +525,7 @@ internal fun PlayerControlsEditor(
                             edits = emptyList()
                             moveSource = null
                             movePlaybackControls = null
+                            resizeShortcuts = null
                         },
                     ) {
                         Icon(
@@ -479,6 +550,7 @@ internal fun PlayerControlsEditor(
                                         isPipSupported
                                     },
                                     movePlaybackControls = movePlaybackControls,
+                                    resizeShortcuts = resizeShortcuts,
                                 ),
                             )
                             onDismiss()
@@ -558,7 +630,9 @@ internal fun PlayerControlsEditor(
                         slotContent = { slot ->
                             if (orientation.canEdit(slot)) {
                                 slotButton(
-                                    slot.area,
+                                    slot,
+                                    draftLayout.slots(slot.area)[slot.index],
+                                    false,
                                     slot.index,
                                 )
                             } else {

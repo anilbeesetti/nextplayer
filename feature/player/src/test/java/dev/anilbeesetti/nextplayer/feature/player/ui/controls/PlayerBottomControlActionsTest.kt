@@ -14,6 +14,41 @@ import org.junit.Test
 
 class PlayerBottomControlActionsTest {
     @Test
+    fun removingAnOverflowShortcutClearsItsSourceAndDoesNotBringItBack() {
+        val layout = BottomControlsLayout.Default
+        fun actions(current: BottomControlsLayout) = PlayerBottomControlActions(
+            current,
+            isPipSupported = true,
+            hasChapters = false,
+            isTv = false,
+        )
+        val before = actions(layout)
+        val overflow = before.utilityPlacement(344.dp).overflow
+        val slots = before.shortcutEditorSlots(overflow)
+        assertEquals(
+            before.shortcutActions(overflow),
+            slots.mapNotNull { it.action },
+        )
+        val zoom = slots.single { it.action == BottomControlAction.ZOOM }
+        val edit = BottomControlsEdit.Assign(
+            orientation = BottomControlsOrientation.LANDSCAPE,
+            slot = zoom.slot,
+            action = null,
+            automaticShortcut = zoom.action,
+        )
+        val removed = edit.applyTo(layout)
+        assertEquals(
+            null,
+            removed.slotOf(BottomControlAction.ZOOM),
+        )
+        val after = actions(removed)
+        assertFalse(
+            BottomControlAction.ZOOM in
+                after.shortcutActions(after.utilityPlacement(344.dp).overflow),
+        )
+    }
+
+    @Test
     fun bottomEdgePositionsPackUtilitiesOppositeTheTransportAndOverflowNarrowly() {
         val stock = BottomControlsLayout.Default
         val allUtilities = (stock.beforePlayback + stock.afterPlayback).filterNotNull()

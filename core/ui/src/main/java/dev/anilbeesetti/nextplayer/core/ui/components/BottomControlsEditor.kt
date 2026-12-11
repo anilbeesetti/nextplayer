@@ -218,7 +218,7 @@ private fun BottomControlsEditor(
                         style = MaterialTheme.typography.titleSmall,
                     )
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        repeat(area.slotCount) { index ->
+                        repeat(layout.slots(area).size) { index ->
                             slotContent(
                                 area,
                                 index,
@@ -393,11 +393,12 @@ fun BottomControlSlotButton(
     inset: Dp = 4.dp,
     highlighted: Boolean = false,
     dropHaptics: Boolean = false,
+    displayIndex: Int = slot.index,
 ) {
     val description = stringResource(
         R.string.bottom_controls_slot,
         stringResource(slot.area.labelRes),
-        slot.index + 1,
+        displayIndex + 1,
         stringResource(action?.labelRes ?: R.string.bottom_controls_empty_slot),
     )
     val dragAction = action?.let {

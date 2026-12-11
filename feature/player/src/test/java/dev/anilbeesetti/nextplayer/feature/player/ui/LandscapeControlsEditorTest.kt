@@ -18,6 +18,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -130,10 +131,12 @@ class LandscapeControlsEditorTest {
             4,
             R.string.now_playing,
         ).assertDoesNotExist()
-        val zoomShortcut = composeRule.onNodeWithContentDescription(
-            composeRule.activity.getString(R.string.video_zoom),
+        val zoomShortcut = slot(
+            R.string.bottom_controls_shortcuts,
+            2,
+            R.string.video_zoom,
         )
-        zoomShortcut.assertIsDisplayed().assertIsNotEnabled()
+        zoomShortcut.assertIsDisplayed().assertIsEnabled()
         val playbackGroup = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.playback_controls_group),
         )
@@ -151,7 +154,7 @@ class LandscapeControlsEditorTest {
         composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.move_playback_controls_bottom),
         ).performClick()
-        zoomShortcut.assertIsDisplayed().assertIsNotEnabled()
+        zoomShortcut.assertIsDisplayed().assertIsEnabled()
 
         val pipSlot = slot(
             R.string.bottom_controls_after_playback,
@@ -223,6 +226,88 @@ class LandscapeControlsEditorTest {
         }
         emptyTitleSlot.assertIsDisplayed()
         backgroundSlot.assertDoesNotExist()
+    }
+
+    @Test
+    fun shortcutSlotsCanGrowAndSaveInLandscape() {
+        val original = PlayerPreferences()
+        var preferences by mutableStateOf(original)
+        var showEditor by mutableStateOf(true)
+        composeRule.setContent {
+            NextPlayerTheme {
+                if (showEditor) {
+                    val player = rememberPreviewPlayer()
+                    val progress = rememberVisiblePlaybackProgress(
+                        player,
+                        visible = false,
+                    )
+                    PlayerControlsEditor(
+                        layout = preferences.landscapeBottomControls,
+                        progressState = progress,
+                        chaptersState = rememberChaptersState(
+                            player,
+                            progress,
+                        ),
+                        showRemainingTime = false,
+                        showRemainingTimeAtEnd = false,
+                        onEdit = { preferences = it.applyTo(preferences) },
+                        onDismiss = { showEditor = false },
+                    )
+                }
+            }
+        }
+        fun label(id: Int) = composeRule.activity.getString(id)
+        fun shortcut(index: Int, action: Int) = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(
+                R.string.bottom_controls_slot,
+                label(R.string.bottom_controls_shortcuts),
+                index,
+                label(action),
+            ),
+        )
+        val add = composeRule.onNodeWithContentDescription(label(R.string.add_shortcut_slot))
+        val empty = R.string.bottom_controls_empty_slot
+        shortcut(
+            5,
+            empty,
+        ).assertIsDisplayed()
+        shortcut(
+            6,
+            empty,
+        ).assertDoesNotExist()
+        add.performClick()
+        add.performClick()
+        shortcut(
+            7,
+            empty,
+        ).assertIsDisplayed().performClick()
+        composeRule.onNodeWithText(label(R.string.now_playing)).performClick()
+        shortcut(
+            7,
+            R.string.now_playing,
+        ).assertIsDisplayed()
+        composeRule.runOnIdle {
+            assertEquals(
+                original,
+                preferences,
+            )
+        }
+        composeRule.onNodeWithText(label(R.string.apply)).performClick()
+        composeRule.runOnIdle {
+            assertEquals(
+                7,
+                preferences.landscapeBottomControls.shortcutSlotCount,
+            )
+            assertEquals(
+                original.portraitBottomControls,
+                preferences.portraitBottomControls,
+            )
+            showEditor = true
+        }
+        shortcut(
+            7,
+            R.string.now_playing,
+        ).assertIsDisplayed()
     }
 
     @Test
@@ -390,7 +475,7 @@ class LandscapeControlsEditorTest {
         )
 
         composeRule.onNodeWithText("HW").assertIsDisplayed()
-        composeRule.onNodeWithText("1X").assertDoesNotExist()
+        composeRule.onNodeWithText("1X").assertIsDisplayed()
         composeRule.onAllNodes(isDialog()).assertCountEquals(0)
         for ((control, size) in listOf(
             R.string.more to 40.dp,

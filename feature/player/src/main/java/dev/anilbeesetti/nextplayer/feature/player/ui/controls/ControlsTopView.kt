@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
@@ -239,6 +240,24 @@ internal fun PlayerShortcutRow(
     modifier: Modifier = Modifier,
 ) {
     if (actions.isEmpty()) return
+    PlayerShortcutRowLayout(
+        controlsAlignment,
+        modifier,
+    ) {
+        CompositionLocalProvider(LocalPlayerButtonGroup provides PlayerButtonGroup.SHORTCUTS) {
+            for (action in actions) {
+                key(action) { actionButton(action) }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun PlayerShortcutRowLayout(
+    controlsAlignment: Alignment.Horizontal,
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
     Row(
         modifier = modifier
             .padding(
@@ -255,13 +274,8 @@ internal fun PlayerShortcutRow(
             controlsAlignment,
         ),
         verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CompositionLocalProvider(LocalPlayerButtonGroup provides PlayerButtonGroup.SHORTCUTS) {
-            for (action in actions) {
-                key(action) { actionButton(action) }
-            }
-        }
-    }
+        content = content,
+    )
 }
 
 internal enum class PlayerTopAction(

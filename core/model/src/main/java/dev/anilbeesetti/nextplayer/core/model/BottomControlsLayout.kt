@@ -23,9 +23,13 @@ private val LockSlot = BottomControlSlot(
     0,
 )
 
+private fun BottomControlSlot.isValid(): Boolean =
+    index >= 0 && (area == BottomControlsArea.SHORTCUTS || index < area.slotCount)
+
 fun BottomControlsOrientation.canEdit(slot: BottomControlSlot): Boolean =
-    slot.index in 0 until slot.area.slotCount && slot != LockSlot &&
-        (this == BottomControlsOrientation.PORTRAIT || slot.area != BottomControlsArea.SHORTCUTS)
+    slot.isValid() && slot != LockSlot
+
+const val MinimumShortcutSlots = 5
 
 @Serializable
 enum class BottomControlAction {
@@ -78,6 +82,7 @@ data class BottomControlsLayout(
     val removedFrom: Map<BottomControlAction, BottomControlsArea> = emptyMap(),
     val playbackControlsPosition: PlaybackControlsPosition = PlaybackControlsPosition.BOTTOM,
     val bottomCenter: List<BottomControlAction?> = emptyList(),
+    val shortcutSlotCount: Int = MinimumShortcutSlots,
 ) {
     companion object {
         val Default = BottomControlsLayout(
@@ -113,7 +118,15 @@ data class BottomControlsLayout(
             BottomControlsArea.AFTER_PLAYBACK -> afterPlayback
             BottomControlsArea.BOTTOM_CENTER -> bottomCenter
         }
-        return List(area.slotCount) { actions.getOrNull(it) }
+        val count = if (area == BottomControlsArea.SHORTCUTS) {
+            maxOf(
+                area.slotCount,
+                actions.size,
+            )
+        } else {
+            area.slotCount
+        }
+        return List(count) { actions.getOrNull(it) }
     }
 
     fun slotOf(action: BottomControlAction): BottomControlSlot? {
@@ -134,11 +147,12 @@ data class BottomControlsLayout(
         action: BottomControlAction?,
         canSwap: (BottomControlSlot) -> Boolean = { true },
     ): BottomControlsLayout {
-        if (slot.index !in 0 until slot.area.slotCount) return this
+        if (!slot.isValid()) return this
         val slotsByArea = BottomControlsArea.entries.associateWith { slots(it).toMutableList() }
         val target = slotsByArea.getValue(slot.area)
-        val previous = target[slot.index]
+        val previous = target.getOrNull(slot.index)
         if (previous == action) return this
+        while (target.size <= slot.index) target.add(null)
 
         val existing = action?.let(::slotOf)
         if (existing != null) {
@@ -246,13 +260,33 @@ sealed interface BottomControlsEdit {
         val orientation: BottomControlsOrientation,
         val slot: BottomControlSlot,
         val action: BottomControlAction?,
+        val automaticShortcut: BottomControlAction? = null,
     ) : BottomControlsEdit {
         private val isAllowed: Boolean
-            get() = orientation.canEdit(slot) && action != BottomControlAction.LOCK
+            get() = orientation.canEdit(slot) && action != BottomControlAction.LOCK &&
+                (
+                    automaticShortcut == null ||
+                        (
+                            slot.area == BottomControlsArea.SHORTCUTS &&
+                                automaticShortcut != BottomControlAction.LOCK
+                            )
+                    )
 
-        fun applyTo(layout: BottomControlsLayout): BottomControlsLayout = if (isAllowed) {
-            val previous = layout.slots(slot.area)[slot.index]
-            val updated = layout.assign(
+        fun applyTo(layout: BottomControlsLayout): BottomControlsLayout {
+            if (!isAllowed) return layout
+            if (automaticShortcut != null && automaticShortcut == action) return layout
+            val prepared = if (automaticShortcut != null &&
+                layout.slots(slot.area).getOrNull(slot.index) == null
+            ) {
+                layout.assign(
+                    slot,
+                    automaticShortcut,
+                )
+            } else {
+                layout
+            }
+            val previous = prepared.slots(slot.area).getOrNull(slot.index)
+            val updated = prepared.assign(
                 slot,
                 action,
                 orientation::canEdit,
@@ -264,15 +298,13 @@ sealed interface BottomControlsEdit {
             } else {
                 layout.removedFrom
             }
-            updated.copy(
+            return updated.copy(
                 removedFrom = if (previous != null && updated.slotOf(previous) == null) {
                     removedFrom + (previous to slot.area)
                 } else {
                     removedFrom
                 },
             )
-        } else {
-            layout
         }
 
         override fun applyTo(preferences: PlayerPreferences): PlayerPreferences = if (isAllowed) {
@@ -304,6 +336,7 @@ sealed interface BottomControlsEdit {
         val reset: Reset? = null,
         val pictureInPictureFallbackOrientation: BottomControlsOrientation? = null,
         val movePlaybackControls: MovePlaybackControls? = null,
+        val resizeShortcuts: ResizeShortcuts? = null,
     ) : BottomControlsEdit {
         override fun applyTo(preferences: PlayerPreferences): PlayerPreferences {
             val startingPreferences = reset?.applyTo(preferences) ?: preferences
@@ -317,8 +350,21 @@ sealed interface BottomControlsEdit {
                 startingPreferences
             }
             val updated = edits.fold(preparedPreferences) { current, edit -> edit.applyTo(current) }
-            return movePlaybackControls?.applyTo(updated) ?: updated
+            val moved = movePlaybackControls?.applyTo(updated) ?: updated
+            return resizeShortcuts?.applyTo(moved) ?: moved
         }
+    }
+
+    data class ResizeShortcuts(val orientation: BottomControlsOrientation, val slotCount: Int) :
+        BottomControlsEdit {
+        fun applyTo(layout: BottomControlsLayout): BottomControlsLayout =
+            layout.copy(shortcutSlotCount = slotCount.coerceAtLeast(MinimumShortcutSlots))
+
+        override fun applyTo(preferences: PlayerPreferences): PlayerPreferences =
+            preferences.updateBottomControls(
+                orientation,
+                ::applyTo,
+            )
     }
 
     data class Reset(val orientation: BottomControlsOrientation) : BottomControlsEdit {
