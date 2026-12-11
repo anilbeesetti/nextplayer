@@ -42,7 +42,6 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -60,7 +59,6 @@ import dev.anilbeesetti.nextplayer.core.model.withPictureInPictureFallback
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlPaletteItem
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlSlotButton
-import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlDropTarget
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
 
 @Composable
@@ -334,15 +332,27 @@ internal fun PlayerControlsEditor(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            TextButton(
-                                enabled = draftLayout != defaultLayout,
-                                onClick = {
-                                    resetDraft = true
-                                    edits = emptyList()
-                                    selectedSlot = null
-                                    pendingAction = null
-                                },
-                            ) { Text(stringResource(R.string.reset)) }
+                            val slot = selectedSlot
+                            if (slot != null && draftLayout.slots(slot.area)[slot.index] != null) {
+                                TextButton(onClick = {
+                                    assign(
+                                        slot,
+                                        null,
+                                    )
+                                }) {
+                                    Text(stringResource(R.string.remove))
+                                }
+                            } else {
+                                TextButton(
+                                    enabled = draftLayout != defaultLayout,
+                                    onClick = {
+                                        resetDraft = true
+                                        edits = emptyList()
+                                        selectedSlot = null
+                                        pendingAction = null
+                                    },
+                                ) { Text(stringResource(R.string.reset)) }
+                            }
                             Spacer(Modifier.weight(1f))
                             TextButton(onClick = onDismiss) {
                                 Text(stringResource(R.string.cancel))
@@ -394,33 +404,10 @@ internal fun PlayerControlsEditor(
                             } else {
                                 bottomAfter[index]
                             }
-                            if (!orientation.canEdit(
-                                    BottomControlSlot(
-                                        area,
-                                        slotIndex,
-                                    ),
-                                )
-                            ) {
-                                Box(
-                                    Modifier.bottomControlDropTarget(
-                                        orientation = orientation,
-                                        onDrop = null,
-                                        dropHaptics = true,
-                                    ),
-                                ) {
-                                    PlayerActionButton(
-                                        icon = painterResource(R.drawable.ic_lock_open),
-                                        label = R.string.controls_lock,
-                                        enabled = false,
-                                        onClick = {},
-                                    )
-                                }
-                            } else {
-                                slotButton(
-                                    area,
-                                    slotIndex,
-                                )
-                            }
+                            slotButton(
+                                area,
+                                slotIndex,
+                            )
                         },
                     ) { transportModifier ->
                         ControlsMiddleView(
@@ -457,12 +444,7 @@ private fun ControlPalette(
             maxItemsInEachRow = columns,
         ) {
             for (action in BottomControlAction.entries) {
-                if ((
-                        action == BottomControlAction.LOCK &&
-                            orientation == BottomControlsOrientation.LANDSCAPE
-                        ) ||
-                    (action == BottomControlAction.PIP && !isPipSupported)
-                ) {
+                if (action == BottomControlAction.PIP && !isPipSupported) {
                     continue
                 }
                 val assignedSlot = layout.slotOf(

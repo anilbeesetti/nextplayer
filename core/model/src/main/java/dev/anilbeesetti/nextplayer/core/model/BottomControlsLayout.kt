@@ -17,15 +17,8 @@ enum class BottomControlsArea(val slotCount: Int) {
 data class BottomControlSlot(val area: BottomControlsArea, val index: Int)
 
 fun BottomControlsOrientation.canEdit(slot: BottomControlSlot): Boolean =
-    slot.index in 0 until slot.area.slotCount && when (this) {
-        BottomControlsOrientation.PORTRAIT -> true
-
-        BottomControlsOrientation.LANDSCAPE -> when (slot.area) {
-            BottomControlsArea.SHORTCUTS -> false
-            BottomControlsArea.BEFORE_PLAYBACK -> slot.index > 0
-            else -> true
-        }
-    }
+    slot.index in 0 until slot.area.slotCount &&
+        (this == BottomControlsOrientation.PORTRAIT || slot.area != BottomControlsArea.SHORTCUTS)
 
 @Serializable
 enum class BottomControlAction {
@@ -203,23 +196,11 @@ fun BottomControlsLayout.withPictureInPictureFallback(
     return this
 }
 
-private val LockSlot = BottomControlSlot(
-    BottomControlsArea.BEFORE_PLAYBACK,
-    0,
-)
-
 fun PlayerPreferences.bottomControls(orientation: BottomControlsOrientation): BottomControlsLayout =
     when (orientation) {
-        BottomControlsOrientation.PORTRAIT -> portraitBottomControls.updateLegacyDefaults()
-
-        BottomControlsOrientation.LANDSCAPE ->
-            landscapeBottomControls
-                .updateLegacyDefaults()
-                .assign(
-                    slot = LockSlot,
-                    action = BottomControlAction.LOCK,
-                )
-    }
+        BottomControlsOrientation.PORTRAIT -> portraitBottomControls
+        BottomControlsOrientation.LANDSCAPE -> landscapeBottomControls
+    }.updateLegacyDefaults()
 
 fun PlayerPreferences.updateBottomControls(
     orientation: BottomControlsOrientation,
@@ -241,11 +222,7 @@ sealed interface BottomControlsEdit {
         val action: BottomControlAction?,
     ) : BottomControlsEdit {
         private val isAllowed: Boolean
-            get() = orientation.canEdit(slot) &&
-                (
-                    orientation != BottomControlsOrientation.LANDSCAPE ||
-                        action != BottomControlAction.LOCK
-                    )
+            get() = orientation.canEdit(slot)
 
         fun applyTo(layout: BottomControlsLayout): BottomControlsLayout = if (isAllowed) {
             layout.assign(

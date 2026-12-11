@@ -174,27 +174,19 @@ private fun BottomControlsEditor(
             area,
             index,
         )
-        if (orientation.canEdit(slot)) {
-            BottomControlSlotButton(
-                slot = slot,
-                action = layout.slots(area)[index],
-                orientation = orientation,
-                isSelected = selectedSlot == slot,
-                onClick = { select(slot) },
-                onDrop = {
-                    assign(
-                        slot,
-                        it,
-                    )
-                },
-            )
-        } else if (area == BottomControlsArea.BEFORE_PLAYBACK) {
-            Icon(
-                painter = bottomControlPainter(BottomControlAction.LOCK),
-                contentDescription = stringResource(R.string.controls_lock),
-                modifier = Modifier.size(40.dp).padding(8.dp),
-            )
-        }
+        BottomControlSlotButton(
+            slot = slot,
+            action = layout.slots(area)[index],
+            orientation = orientation,
+            isSelected = selectedSlot == slot,
+            onClick = { select(slot) },
+            onDrop = {
+                assign(
+                    slot,
+                    it,
+                )
+            },
+        )
     }
 
     val preview: @Composable () -> Unit = {
@@ -448,14 +440,16 @@ fun BottomControlSlotButton(
             CircleShape
         },
         color = when {
-            isSelected && highlighted -> colors.primaryContainer
+            isSelected && highlighted && action != null -> colors.primaryContainer
             isSelected -> colors.primary
+            action == null -> colors.primaryContainer
             highlighted -> colors.surfaceContainerHigh
             else -> colors.secondaryContainer
         },
         contentColor = when {
-            isSelected && highlighted -> colors.onPrimaryContainer
+            isSelected && highlighted && action != null -> colors.onPrimaryContainer
             isSelected -> colors.onPrimary
+            action == null -> colors.onPrimaryContainer
             highlighted -> colors.onSurface
             else -> colors.onSecondaryContainer
         },
@@ -598,11 +592,6 @@ fun BottomControlsPalette(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         for (action in BottomControlAction.entries) {
-            if (orientation == BottomControlsOrientation.LANDSCAPE &&
-                action == BottomControlAction.LOCK
-            ) {
-                continue
-            }
             ControlPickerChip(
                 action = action,
                 orientation = orientation,

@@ -208,6 +208,9 @@ class LandscapeControlsEditorTest {
             }
         }
 
+        val emptyLockSlot = firstBottomLeftSlot(R.string.bottom_controls_empty_slot)
+        val lockSlot = firstBottomLeftSlot(R.string.controls_lock)
+        lockSlot.assertIsDisplayed().assertWidthIsEqualTo(40.dp)
         val defaultSlot = titleSlot(R.string.now_playing)
         val assignedSlot = titleSlot(R.string.chapters)
         val chapters = composeRule.onNodeWithText(composeRule.activity.getString(R.string.chapters))
@@ -225,7 +228,6 @@ class LandscapeControlsEditorTest {
         composeRule.onNodeWithText("1X").assertIsDisplayed()
         for ((control, size) in listOf(
             R.string.more to 40.dp,
-            R.string.controls_lock to 40.dp,
             R.string.player_controls_previous to 48.dp,
             R.string.play_pause to 56.dp,
             R.string.player_controls_next to 48.dp,
@@ -274,6 +276,9 @@ class LandscapeControlsEditorTest {
 
         defaultSlot.performClick()
         chapters.performClick()
+        lockSlot.performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.remove)).performClick()
+        emptyLockSlot.assertIsDisplayed()
         apply.performClick()
         composeRule.runOnIdle {
             assertEquals(
@@ -287,6 +292,7 @@ class LandscapeControlsEditorTest {
             showEditor = true
         }
         assignedSlot.assertIsDisplayed()
+        emptyLockSlot.assertIsDisplayed()
 
         reset.performClick()
         defaultSlot.assertIsDisplayed()
@@ -344,9 +350,7 @@ class LandscapeControlsEditorTest {
         val back = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.navigate_up),
         )
-        val lock = composeRule.onNodeWithContentDescription(
-            composeRule.activity.getString(R.string.controls_lock),
-        )
+        val lock = firstBottomLeftSlot(R.string.controls_lock)
         val backBounds = back.getUnclippedBoundsInRoot()
         val lockBounds = lock.getUnclippedBoundsInRoot()
 
@@ -520,6 +524,15 @@ class LandscapeControlsEditorTest {
         duration.assertIsNotEnabled()
         seekbar.assertIsNotEnabled()
     }
+
+    private fun firstBottomLeftSlot(actionLabel: Int) = composeRule.onNodeWithContentDescription(
+        composeRule.activity.getString(
+            R.string.bottom_controls_slot,
+            composeRule.activity.getString(R.string.bottom_controls_before_playback),
+            1,
+            composeRule.activity.getString(actionLabel),
+        ),
+    )
 
     private fun titleSlot(actionLabel: Int) = composeRule.onNodeWithContentDescription(
         composeRule.activity.getString(

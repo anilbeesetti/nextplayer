@@ -77,9 +77,10 @@ class BottomControlsLayoutTest {
     }
 
     @Test
-    fun landscapeAllowsSevenSlotsAndKeepsLockFixed() {
+    fun allLandscapeTitleAndPlaybackSlotsCanBeClearedAndRefilled() {
         val orientation = BottomControlsOrientation.LANDSCAPE
-        val editable = BottomControlsArea.entries.flatMap { area ->
+        val original = PlayerPreferences()
+        val editableSlots = BottomControlsArea.entries.flatMap { area ->
             List(area.slotCount) {
                 BottomControlSlot(
                     area,
@@ -88,49 +89,32 @@ class BottomControlsLayoutTest {
             }
         }.filter(orientation::canEdit)
         assertEquals(
-            7,
-            editable.size,
+            8,
+            editableSlots.size,
         )
 
-        val titleSlot = BottomControlSlot(
-            BottomControlsArea.TITLE,
-            3,
-        )
-        val lockSlot = BottomControlSlot(
-            BottomControlsArea.BEFORE_PLAYBACK,
-            0,
-        )
-        assertTrue(orientation.canEdit(titleSlot))
-        assertTrue(BottomControlsOrientation.PORTRAIT.canEdit(titleSlot))
-        assertFalse(orientation.canEdit(lockSlot))
+        for (slot in editableSlots) {
+            val cleared = BottomControlsEdit.Assign(
+                orientation,
+                slot,
+                null,
+            ).applyTo(original)
+            assertNull(cleared.bottomControls(orientation).slots(slot.area)[slot.index])
+            assertEquals(
+                original.portraitBottomControls,
+                cleared.portraitBottomControls,
+            )
 
-        val prefs = PlayerPreferences()
-        val rejected = BottomControlsEdit.Assign(
-            orientation,
-            titleSlot,
-            BottomControlAction.LOCK,
-        )
-        assertEquals(
-            prefs,
-            rejected.applyTo(prefs),
-        )
-        val edited = BottomControlsEdit.Assign(
-            orientation = orientation,
-            slot = titleSlot,
-            action = BottomControlAction.REPEAT,
-        ).applyTo(prefs)
-        assertEquals(
-            prefs.portraitBottomControls,
-            edited.portraitBottomControls,
-        )
-        assertEquals(
-            BottomControlAction.REPEAT,
-            edited.landscapeBottomControls.title[3],
-        )
-        assertEquals(
-            BottomControlAction.LOCK,
-            edited.landscapeBottomControls.beforePlayback[0],
-        )
+            val refilled = BottomControlsEdit.Assign(
+                orientation,
+                slot,
+                BottomControlAction.LOCK,
+            ).applyTo(cleared)
+            assertEquals(
+                slot,
+                refilled.bottomControls(orientation).slotOf(BottomControlAction.LOCK),
+            )
+        }
     }
 
     @Test
@@ -195,7 +179,7 @@ class BottomControlsLayoutTest {
             preview.afterPlayback[1],
         )
         assertEquals(
-            BottomControlAction.LOCK,
+            BottomControlAction.SPEED,
             preview.beforePlayback[0],
         )
     }
@@ -264,7 +248,7 @@ class BottomControlsLayoutTest {
     }
 
     @Test
-    fun legacyLandscapeMovesLockBackAndPreservesTheDisplacedControl() {
+    fun customizedLockPlacementSurvivesReadingEitherOrientation() {
         val original = BottomControlsLayout().assign(
             slot = BottomControlSlot(
                 BottomControlsArea.TITLE,
@@ -279,12 +263,8 @@ class BottomControlsLayoutTest {
 
         val landscape = prefs.bottomControls(BottomControlsOrientation.LANDSCAPE)
         assertEquals(
-            BottomControlAction.LOCK,
-            landscape.beforePlayback[0],
-        )
-        assertEquals(
-            BottomControlAction.AUDIO,
-            landscape.title[1],
+            original,
+            landscape,
         )
         assertEquals(
             original,
