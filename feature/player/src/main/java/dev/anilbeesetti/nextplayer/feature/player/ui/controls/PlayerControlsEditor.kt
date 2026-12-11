@@ -199,7 +199,7 @@ internal fun PlayerControlsEditor(
             NextOverflowMenu(
                 expanded = menuSlot == slot,
                 onDismissRequest = { menuSlot = null },
-                visibleAnchorGap = 2.dp,
+                visibleAnchorGap = 4.dp,
                 shape = MaterialTheme.shapes.medium,
             ) {
                 NextOverflowMenuItem(

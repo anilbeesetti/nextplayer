@@ -10,7 +10,7 @@ import org.junit.Test
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 class ShadowPaddedMenuPositionProviderTest {
     private val shadowPadding = 16
-    private val gap = 2
+    private val gap = 4
     private val windowSize = IntSize(
         400,
         400,
