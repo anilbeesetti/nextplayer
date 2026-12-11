@@ -98,7 +98,7 @@ class MoreOptionsViewTest {
         info.assertExists()
         overview.assertDoesNotExist()
         composeRule.onNodeWithContentDescription(
-            composeRule.activity.getString(R.string.now_playing),
+            composeRule.activity.getString(R.string.audio_track),
         ).assertIsFocused()
 
         composeRule.runOnIdle { inlineActionCount = 3 }

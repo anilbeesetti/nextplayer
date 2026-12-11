@@ -314,6 +314,12 @@ internal enum class PlayerTopAction(
             PlayerControlsLayout.CENTERED -> entries
             PlayerControlsLayout.BOTTOM -> trackActions
         }
+
+        fun overflow(layout: PlayerControlsLayout, inlineCount: Int): List<PlayerTopAction> =
+            orderPlayerMoreActions(
+                forLayout(layout).drop(inlineCount),
+                PlayerTopAction::controlAction,
+            )
     }
 }
 

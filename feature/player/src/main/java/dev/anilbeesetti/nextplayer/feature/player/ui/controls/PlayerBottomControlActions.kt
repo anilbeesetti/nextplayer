@@ -26,6 +26,27 @@ import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.VideoZoomAndContentScaleState
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 
+private val PlayerMoreActionOrder = listOf(
+    BottomControlAction.DECODER,
+    BottomControlAction.AUDIO,
+    BottomControlAction.SUBTITLE,
+    BottomControlAction.QUEUE,
+    BottomControlAction.CHAPTERS,
+    BottomControlAction.SPEED,
+    BottomControlAction.ROTATION,
+    BottomControlAction.ZOOM,
+    BottomControlAction.PIP,
+    BottomControlAction.BACKGROUND_PLAY,
+    BottomControlAction.REPEAT,
+    BottomControlAction.SHUFFLE,
+    BottomControlAction.LOCK,
+)
+
+internal fun <T> orderPlayerMoreActions(
+    actions: List<T>,
+    control: (T) -> BottomControlAction,
+): List<T> = actions.sortedBy { PlayerMoreActionOrder.indexOf(control(it)) }
+
 internal data class ShortcutEditorSlot(
     val slot: BottomControlSlot,
     val action: BottomControlAction?,
@@ -38,7 +59,7 @@ internal class PlayerBottomControlActions(
     hasChapters: Boolean,
     isTv: Boolean,
 ) {
-    private val available = BottomControlAction.entries.filter {
+    private val available = PlayerMoreActionOrder.filter {
         when (it) {
             BottomControlAction.PIP -> isPipSupported
             BottomControlAction.CHAPTERS -> hasChapters
@@ -63,14 +84,6 @@ internal class PlayerBottomControlActions(
     val shortcuts = byArea.getValue(BottomControlsArea.SHORTCUTS).filterNotNull()
     val beforePlayback = beforePlaybackSlots.filterNotNull()
     val afterPlayback = afterPlaybackSlots.filterNotNull()
-    private val removedActions = available.filterNot { it in assigned }
-    private val removedTitleActions = removedActions.filter { action ->
-        val area = layout.removedFrom[action] ?: BottomControlsLayout.Default.slotOf(action)?.area
-        area == BottomControlsArea.TITLE
-    }
-    private val removedShortcutActions = removedActions.filterNot {
-        it in removedTitleActions || layout.removedFrom[it] == BottomControlsArea.SHORTCUTS
-    }
 
     fun utilityPlacement(width: Dp): BottomUtilityPlacement<BottomControlAction> =
         placeBottomUtilities(
@@ -82,13 +95,13 @@ internal class PlayerBottomControlActions(
         )
 
     fun shortcutActions(overflow: List<BottomControlAction>): List<BottomControlAction> =
-        overflow + shortcuts + removedShortcutActions
+        overflow + shortcuts
 
     fun shortcutEditorSlots(overflow: List<BottomControlAction>): List<ShortcutEditorSlot> {
         val area = BottomControlsArea.SHORTCUTS
         val stored = resolvedLayout.shortcuts
         val resolved = byArea.getValue(area)
-        val filledCount = overflow.size + shortcuts.size + removedShortcutActions.size
+        val filledCount = overflow.size + shortcuts.size
         val slotCount = maxOf(
             filledCount,
             resolvedLayout.shortcutSlotCount.coerceIn(
@@ -137,10 +150,6 @@ internal class PlayerBottomControlActions(
                     blanks--
                 }
             }
-            removedShortcutActions.mapTo(
-                this,
-                ::automatic,
-            )
             repeat(blanks) { index ->
                 add(
                     ShortcutEditorSlot(
@@ -158,8 +167,10 @@ internal class PlayerBottomControlActions(
     fun inlineTitleActions(slotCount: Int): List<BottomControlAction> =
         titleSlots.take(slotCount).filterNotNull()
 
-    fun moreActions(slotCount: Int): List<BottomControlAction> =
-        titleSlots.drop(slotCount).filterNotNull() + removedTitleActions
+    fun moreActions(slotCount: Int): List<BottomControlAction> {
+        val titleOverflow = titleSlots.drop(slotCount)
+        return available.filter { it in titleOverflow || it !in assigned }
+    }
 }
 
 @OptIn(UnstableApi::class)

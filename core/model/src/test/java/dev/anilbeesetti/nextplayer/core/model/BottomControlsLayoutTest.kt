@@ -9,6 +9,19 @@ import org.junit.Test
 
 class BottomControlsLayoutTest {
     @Test
+    fun oldRemovalMetadataDoesNotAffectSavedSlots() {
+        val json = Json { ignoreUnknownKeys = true }
+        val restored = json.decodeFromString<BottomControlsLayout>(
+            """{"afterPlayback":[null,"PIP"],"removedFrom":{"ZOOM":"AFTER_PLAYBACK"}}""",
+        )
+        assertNull(restored.slotOf(BottomControlAction.ZOOM))
+        assertEquals(
+            BottomControlAction.PIP,
+            restored.afterPlayback[1],
+        )
+    }
+
+    @Test
     fun addedShortcutSlotsAndAssignmentsSurviveSerialization() {
         val preferences = PlayerPreferences()
         val orientation = BottomControlsOrientation.LANDSCAPE
@@ -167,10 +180,7 @@ class BottomControlsLayoutTest {
         val restored = Json.decodeFromString<PlayerPreferences>(Json.encodeToString(edited))
 
         assertNull(restored.portraitBottomControls.afterPlayback[0])
-        assertEquals(
-            BottomControlsArea.AFTER_PLAYBACK,
-            restored.portraitBottomControls.removedFrom[BottomControlAction.ZOOM],
-        )
+        assertNull(restored.portraitBottomControls.slotOf(BottomControlAction.ZOOM))
         assertEquals(
             BottomControlAction.SPEED,
             restored.landscapeBottomControls.afterPlayback[0],
@@ -179,7 +189,6 @@ class BottomControlsLayoutTest {
             BottomControlAction.ZOOM,
             restored.landscapeBottomControls.shortcuts[1],
         )
-        assertNull(restored.landscapeBottomControls.removedFrom[BottomControlAction.ZOOM])
 
         val reset = BottomControlsEdit.Reset(BottomControlsOrientation.PORTRAIT).applyTo(restored)
         assertEquals(

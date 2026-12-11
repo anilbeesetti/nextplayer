@@ -80,7 +80,6 @@ data class BottomControlsLayout(
         BottomControlAction.ZOOM,
         BottomControlAction.QUEUE,
     ),
-    val removedFrom: Map<BottomControlAction, BottomControlsArea> = emptyMap(),
     val playbackControlsPosition: PlaybackControlsPosition = PlaybackControlsPosition.BOTTOM,
     val bottomCenter: List<BottomControlAction?> = emptyList(),
     val shortcutSlotCount: Int = MinimumShortcutSlots,
@@ -286,25 +285,10 @@ sealed interface BottomControlsEdit {
             } else {
                 layout
             }
-            val previous = prepared.slots(slot.area).getOrNull(slot.index)
-            val updated = prepared.assign(
+            return prepared.assign(
                 slot,
                 action,
                 orientation::canEdit,
-            )
-            val removedFrom = if (action !=
-                null
-            ) {
-                layout.removedFrom - action
-            } else {
-                layout.removedFrom
-            }
-            return updated.copy(
-                removedFrom = if (previous != null && updated.slotOf(previous) == null) {
-                    removedFrom + (previous to slot.area)
-                } else {
-                    removedFrom
-                },
             )
         }
 

@@ -251,12 +251,13 @@ internal fun MediaPlayerControls(
             val overflowActions = if (useBottomLayout) {
                 bottomControlActions.moreActions(inlineActionCount + 1)
             } else {
-                PlayerTopAction.forLayout(
+                PlayerTopAction.overflow(
                     playerPreferences.controlsLayout,
-                ).drop(inlineActionCount).map { it.controlAction }
+                    inlineActionCount,
+                ).map { it.controlAction }
             }
             val menuActions =
-                overflowActions.distinct().map {
+                overflowActions.map {
                     it.menuAction(controlButton)
                 } +
                     listOf(

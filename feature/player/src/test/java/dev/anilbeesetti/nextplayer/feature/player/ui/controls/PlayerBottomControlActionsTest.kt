@@ -46,6 +46,10 @@ class PlayerBottomControlActionsTest {
             BottomControlAction.ZOOM in
                 after.shortcutActions(after.utilityPlacement(344.dp).overflow),
         )
+        assertEquals(
+            listOf(BottomControlAction.ZOOM),
+            after.moreActions(4),
+        )
     }
 
     @Test
@@ -182,9 +186,9 @@ class PlayerBottomControlActionsTest {
         )
         assertEquals(
             listOf(
+                BottomControlAction.DECODER,
                 BottomControlAction.AUDIO,
                 BottomControlAction.SUBTITLE,
-                BottomControlAction.DECODER,
                 BottomControlAction.QUEUE,
             ),
             actions.moreActions(1),
@@ -271,45 +275,53 @@ class PlayerBottomControlActionsTest {
     }
 
     @Test
-    fun removalsFollowTheirLastAssignedRow() {
-        val titleSlot = BottomControlSlot(
-            BottomControlsArea.TITLE,
-            0,
-        )
-        val playbackSlot = BottomControlSlot(
-            BottomControlsArea.AFTER_PLAYBACK,
-            0,
-        )
+    fun removedControlsFromEveryRowUseTheSameMoreOrder() {
         val orientation = BottomControlsOrientation.LANDSCAPE
-        val swapped = BottomControlsEdit.Assign(
-            orientation,
-            titleSlot,
+        val removedInReverseOrder = listOf(
+            BottomControlAction.SHUFFLE,
+            BottomControlAction.REPEAT,
+            BottomControlAction.BACKGROUND_PLAY,
+            BottomControlAction.PIP,
             BottomControlAction.ZOOM,
-        ).applyTo(BottomControlsLayout.Default)
-        val removals = listOf(
-            titleSlot,
-            playbackSlot,
-        ).fold(swapped) { layout, slot ->
+            BottomControlAction.ROTATION,
+            BottomControlAction.SPEED,
+            BottomControlAction.CHAPTERS,
+            BottomControlAction.QUEUE,
+            BottomControlAction.SUBTITLE,
+            BottomControlAction.AUDIO,
+            BottomControlAction.DECODER,
+        )
+        val layout = removedInReverseOrder.fold(BottomControlsLayout.Default) { current, action ->
             BottomControlsEdit.Assign(
-                orientation,
-                slot,
+                orientation = orientation,
+                slot = checkNotNull(current.slotOf(action)),
                 action = null,
-            ).applyTo(layout)
+            ).applyTo(current)
         }
         val actions = PlayerBottomControlActions(
-            layout = removals,
+            layout = layout,
             isPipSupported = true,
             hasChapters = true,
             isTv = false,
         )
 
         assertEquals(
-            listOf(BottomControlAction.ZOOM),
-            actions.moreActions(BottomControlsArea.TITLE.slotCount),
+            removedInReverseOrder.asReversed(),
+            actions.moreActions(4),
         )
         assertEquals(
-            actions.shortcuts + BottomControlAction.DECODER,
-            actions.shortcutActions(overflow = emptyList()),
+            emptyList<BottomControlAction>(),
+            actions.shortcutActions(emptyList()),
+        )
+        assertEquals(
+            5,
+            actions.shortcutEditorSlots(emptyList()).size,
+        )
+        assertEquals(
+            emptyList<BottomControlAction>(),
+            actions.shortcutEditorSlots(emptyList()).mapNotNull {
+                it.action
+            },
         )
     }
 
@@ -392,7 +404,7 @@ class PlayerBottomControlActionsTest {
         )
         assertEquals(
             listOf(BottomControlAction.BACKGROUND_PLAY),
-            removed.shortcutActions(overflow = emptyList()) - removed.shortcuts.toSet(),
+            removed.moreActions(BottomControlsArea.TITLE.slotCount),
         )
     }
 }

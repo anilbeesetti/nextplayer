@@ -159,9 +159,10 @@ private fun MoreOptionsButtons(
     onHdrEnabledChange: ((Boolean) -> Unit)?,
 ) {
     val menu = menuActions ?: (
-        PlayerTopAction.forLayout(
+        PlayerTopAction.overflow(
             PlayerControlsLayout.CENTERED,
-        ).drop(inlineActionCount).map { action ->
+            inlineActionCount,
+        ).map { action ->
             PlayerMenuAction(
                 action.name,
                 action.labelRes,
