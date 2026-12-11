@@ -649,8 +649,11 @@ class ControlsBottomViewTest {
                         }
                     } else {
                         val movedZoom = zoom.fetchSemanticsNode().boundsInRoot
+                        val utilityCenterShift = with(composeRule.density) {
+                            ((BottomPlayPauseSize - BottomUtilityButtonWidth) / 2).toPx()
+                        }
                         assertEquals(
-                            zoomBounds.center.y,
+                            zoomBounds.center.y + utilityCenterShift,
                             movedZoom.center.y,
                             1f,
                         )
