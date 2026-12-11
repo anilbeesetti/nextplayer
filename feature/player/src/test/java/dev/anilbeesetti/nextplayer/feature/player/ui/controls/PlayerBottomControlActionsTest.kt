@@ -108,30 +108,11 @@ class PlayerBottomControlActionsTest {
             hasChapters = true,
             isTv = false,
         )
-        val centerAtEnd = PlayerBottomControlActions(
-            centerLayout.copy(alignCenteredUtilitiesToEnd = true),
-            isPipSupported = true,
-            hasChapters = true,
-            isTv = false,
-        )
         for (width in listOf(
             480.dp,
             268.dp,
         )) {
             val centered = center.utilityPlacement(width)
-            val endAligned = centerAtEnd.utilityPlacement(width)
-            assertEquals(
-                centered.before,
-                endAligned.after,
-            )
-            assertEquals(
-                centered.after,
-                endAligned.before,
-            )
-            assertEquals(
-                centered.overflow,
-                endAligned.overflow,
-            )
             assertEquals(
                 allUtilities + BottomControlAction.AUDIO,
                 centered.before,

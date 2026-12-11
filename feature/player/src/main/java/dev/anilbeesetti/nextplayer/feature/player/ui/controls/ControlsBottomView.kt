@@ -469,7 +469,6 @@ internal fun <T> placeBottomUtilities(
     before: List<T>,
     after: List<T>,
     bottomCenter: List<T>,
-    alignCenteredUtilitiesToEnd: Boolean = false,
     isAssigned: (T) -> Boolean = { true },
 ): BottomUtilityPlacement<T> {
     val slotWidth = BottomUtilityButtonWidth + UtilityButtonGap
@@ -481,11 +480,9 @@ internal fun <T> placeBottomUtilities(
             .partition(isAssigned)
         val utilities = assigned + empty
         val shown = utilities.take(capacity)
-        val alignToEnd = playbackPosition == PlaybackControlsPosition.START ||
-            (isCentered && alignCenteredUtilitiesToEnd)
         return BottomUtilityPlacement(
-            before = if (alignToEnd) emptyList() else shown,
-            after = if (alignToEnd) shown else emptyList(),
+            before = if (playbackPosition == PlaybackControlsPosition.START) emptyList() else shown,
+            after = if (playbackPosition == PlaybackControlsPosition.START) shown else emptyList(),
             overflow = utilities.drop(capacity) + bottomCenter.takeUnless { isCentered }.orEmpty(),
         )
     }
@@ -505,7 +502,6 @@ internal fun <T> BottomTransportRow(
     slotContent: @Composable (T) -> Unit,
     transport: (@Composable (Modifier) -> Unit)?,
     modifier: Modifier = Modifier,
-    utilityGroup: (@Composable (Modifier, @Composable () -> Unit) -> Unit)? = null,
 ) {
     val slotWidth = BottomUtilityButtonWidth + UtilityButtonGap
     val startInset = slotWidth * utilities.before.size
@@ -517,20 +513,6 @@ internal fun <T> BottomTransportRow(
     val alignToSide = playbackPosition == PlaybackControlsPosition.START ||
         playbackPosition == PlaybackControlsPosition.END
     Box(modifier.fillMaxWidth().heightIn(min = BottomPlayPauseSize)) {
-        if (utilityGroup != null && playbackPosition == PlaybackControlsPosition.CENTER) {
-            val atEnd = utilities.after.isNotEmpty()
-            val group = if (atEnd) utilities.after else utilities.before
-            utilityGroup(
-                Modifier.align(if (atEnd) Alignment.CenterEnd else Alignment.CenterStart),
-            ) {
-                BottomUtilityRow(
-                    group,
-                    Modifier,
-                    slotContent,
-                )
-            }
-            return@Box
-        }
         BottomUtilityRow(
             utilities.before,
             Modifier.align(Alignment.CenterStart),

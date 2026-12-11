@@ -119,9 +119,6 @@ internal fun PlayerControlsEditor(
     var movePlaybackControls by remember {
         mutableStateOf<BottomControlsEdit.MovePlaybackControls?>(null)
     }
-    var alignCenteredUtilities by remember {
-        mutableStateOf<BottomControlsEdit.AlignCenteredUtilities?>(null)
-    }
     var menuSlot by remember { mutableStateOf<BottomControlSlot?>(null) }
     var pickerSlot by remember { mutableStateOf<BottomControlSlot?>(null) }
     var moveSource by remember {
@@ -147,13 +144,11 @@ internal fun PlayerControlsEditor(
         resetDraft,
         movePlaybackControls,
         resizeShortcuts,
-        alignCenteredUtilities,
     ) {
         val baseLayout = if (resetDraft) defaultLayout else startingLayout
         val updated = edits.fold(baseLayout) { draft, edit -> edit.applyTo(draft) }
         val moved = movePlaybackControls?.applyTo(updated) ?: updated
-        val resized = resizeShortcuts?.applyTo(moved) ?: moved
-        alignCenteredUtilities?.applyTo(resized) ?: resized
+        resizeShortcuts?.applyTo(moved) ?: moved
     }
     val hasChapters = chaptersState.chapters.isNotEmpty()
     val draftActions = remember(
@@ -394,7 +389,6 @@ internal fun PlayerControlsEditor(
         val utilities = placeBottomUtilities(
             width = bottomWidth,
             playbackPosition = playbackPosition,
-            alignCenteredUtilitiesToEnd = draftLayout.alignCenteredUtilitiesToEnd,
             before = slots(BottomControlsArea.BEFORE_PLAYBACK),
             after = slots(BottomControlsArea.AFTER_PLAYBACK),
             bottomCenter = slots(BottomControlsArea.BOTTOM_CENTER),
@@ -539,7 +533,6 @@ internal fun PlayerControlsEditor(
                             moveSource = null
                             movePlaybackControls = null
                             resizeShortcuts = null
-                            alignCenteredUtilities = null
                         },
                     ) {
                         Icon(
@@ -565,7 +558,6 @@ internal fun PlayerControlsEditor(
                                     },
                                     movePlaybackControls = movePlaybackControls,
                                     resizeShortcuts = resizeShortcuts,
-                                    alignCenteredUtilities = alignCenteredUtilities,
                                 ),
                             )
                             onDismiss()
@@ -667,21 +659,6 @@ internal fun PlayerControlsEditor(
                                 }
                             }
                         },
-                        utilityGroup = { modifier, content ->
-                            EditableCenteredUtilityGroup(
-                                modifier = modifier,
-                                alignToEnd = draftLayout.alignCenteredUtilitiesToEnd,
-                                onAlign = { alignToEnd ->
-                                    moveSource = null
-                                    alignCenteredUtilities =
-                                        BottomControlsEdit.AlignCenteredUtilities(
-                                            orientation,
-                                            alignToEnd,
-                                        )
-                                },
-                                content = content,
-                            )
-                        },
                         transport = playbackGroup.takeIf {
                             playbackPosition != PlaybackControlsPosition.CENTER
                         },
@@ -709,54 +686,6 @@ internal fun PlayerControlsEditor(
                     ) { PlaybackGroupIcons() }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun EditableCenteredUtilityGroup(
-    modifier: Modifier,
-    alignToEnd: Boolean,
-    onAlign: (Boolean) -> Unit,
-    content: @Composable () -> Unit,
-) {
-    var menuOpen by remember { mutableStateOf(false) }
-    val label = stringResource(R.string.bottom_controls_utility_group)
-    Box(modifier) {
-        BottomControlSlotSurface(
-            isSelected = menuOpen,
-            modifier = Modifier.height(BottomPlayPauseSize)
-                .clickable(
-                    role = Role.Button,
-                    onClick = { menuOpen = true },
-                )
-                .semantics {
-                    contentDescription = label
-                    selected = menuOpen
-                },
-        ) {
-            Box(contentAlignment = Alignment.Center) { content() }
-        }
-        NextOverflowMenu(
-            expanded = menuOpen,
-            onDismissRequest = { menuOpen = false },
-            visibleAnchorGap = 4.dp,
-            shape = MaterialTheme.shapes.medium,
-        ) {
-            NextOverflowMenuItem(
-                label = stringResource(
-                    if (alignToEnd) {
-                        R.string.align_controls_to_start
-                    } else {
-                        R.string.align_controls_to_end
-                    },
-                ),
-                icon = if (alignToEnd) NextIcons.ArrowBack else NextIcons.ArrowForward,
-                onClick = {
-                    menuOpen = false
-                    onAlign(!alignToEnd)
-                },
-            )
         }
     }
 }

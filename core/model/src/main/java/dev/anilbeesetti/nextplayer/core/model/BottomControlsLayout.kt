@@ -84,7 +84,6 @@ data class BottomControlsLayout(
     val playbackControlsPosition: PlaybackControlsPosition = PlaybackControlsPosition.BOTTOM,
     val bottomCenter: List<BottomControlAction?> = emptyList(),
     val shortcutSlotCount: Int = MinimumShortcutSlots,
-    val alignCenteredUtilitiesToEnd: Boolean = false,
 ) {
     companion object {
         val Default = BottomControlsLayout(
@@ -333,27 +332,12 @@ sealed interface BottomControlsEdit {
             )
     }
 
-    data class AlignCenteredUtilities(
-        val orientation: BottomControlsOrientation,
-        val alignToEnd: Boolean,
-    ) : BottomControlsEdit {
-        fun applyTo(layout: BottomControlsLayout): BottomControlsLayout =
-            layout.copy(alignCenteredUtilitiesToEnd = alignToEnd)
-
-        override fun applyTo(preferences: PlayerPreferences): PlayerPreferences =
-            preferences.updateBottomControls(
-                orientation,
-                ::applyTo,
-            )
-    }
-
     data class Batch(
         val edits: List<Assign>,
         val reset: Reset? = null,
         val pictureInPictureFallbackOrientation: BottomControlsOrientation? = null,
         val movePlaybackControls: MovePlaybackControls? = null,
         val resizeShortcuts: ResizeShortcuts? = null,
-        val alignCenteredUtilities: AlignCenteredUtilities? = null,
     ) : BottomControlsEdit {
         override fun applyTo(preferences: PlayerPreferences): PlayerPreferences {
             val startingPreferences = reset?.applyTo(preferences) ?: preferences
@@ -368,8 +352,7 @@ sealed interface BottomControlsEdit {
             }
             val updated = edits.fold(preparedPreferences) { current, edit -> edit.applyTo(current) }
             val moved = movePlaybackControls?.applyTo(updated) ?: updated
-            val resized = resizeShortcuts?.applyTo(moved) ?: moved
-            return alignCenteredUtilities?.applyTo(resized) ?: resized
+            return resizeShortcuts?.applyTo(moved) ?: moved
         }
     }
 

@@ -23,7 +23,6 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -539,37 +538,6 @@ class LandscapeControlsEditorTest {
         )
         emptyCenterSlot.assertIsDisplayed()
 
-        val utilityGroup = composeRule.onNodeWithContentDescription(
-            composeRule.activity.getString(R.string.bottom_controls_utility_group),
-        )
-        val groupAtStart = utilityGroup.getUnclippedBoundsInRoot()
-        utilityGroup.performTouchInput {
-            click(
-                Offset(
-                    center.x,
-                    2f,
-                ),
-            )
-        }.assertIsSelected()
-        moveOption(R.string.align_controls_to_start).assertDoesNotExist()
-        moveOption(R.string.align_controls_to_end).performClick()
-        assertTrue(utilityGroup.getUnclippedBoundsInRoot().left > groupAtStart.left)
-        emptyCenterSlot.assertIsDisplayed()
-        utilityGroup.performTouchInput {
-            click(
-                Offset(
-                    center.x,
-                    2f,
-                ),
-            )
-        }
-        moveOption(R.string.align_controls_to_end).assertDoesNotExist()
-        moveOption(R.string.align_controls_to_start).performClick()
-        assertEquals(
-            groupAtStart,
-            utilityGroup.getUnclippedBoundsInRoot(),
-        )
-
         apply.assertIsDisplayed()
         back.performClick()
         keepEditing.performClick()
@@ -578,7 +546,6 @@ class LandscapeControlsEditorTest {
         moveOption(R.string.move_playback_controls_start).performClick()
         val bottomStart = group.getUnclippedBoundsInRoot()
         emptyCenterSlot.assertDoesNotExist()
-        utilityGroup.assertDoesNotExist()
         assertEquals(
             dockedGroup.top,
             bottomStart.top,
