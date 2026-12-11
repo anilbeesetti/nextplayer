@@ -140,19 +140,20 @@ internal class PlayerBottomControlActions(
     ): List<BottomControlSlot> {
         val bottomSlots = slotsIn(BottomControlsArea.BEFORE_PLAYBACK) + movedFromAbove +
             slotsIn(BottomControlsArea.AFTER_PLAYBACK) + slotsIn(BottomControlsArea.BOTTOM_CENTER)
-        val (assigned, empty) = bottomSlots.partition {
-            byArea.getValue(it.area)[it.index] != null
+        fun isAssigned(slot: BottomControlSlot) = byArea.getValue(slot.area)[slot.index] != null
+        val availableSlots = bottomSlots.filter {
+            isAssigned(it) || storedByArea.getValue(it.area)[it.index] == null
         }
         val slotCount = maxOf(
-            assigned.size,
+            availableSlots.indexOfLast(::isAssigned) + 1,
             resolvedLayout.centeredBottomSlotCount,
         ).coerceIn(
             MinimumCenteredBottomSlots,
             MaximumCenteredBottomSlots,
         )
-        return assigned + empty.filter {
-            storedByArea.getValue(it.area)[it.index] == null
-        }.take(slotCount - assigned.size)
+        // Keep gaps in their slot order and reserve room for every assigned button.
+        var emptySlots = slotCount - availableSlots.count(::isAssigned)
+        return availableSlots.filter { isAssigned(it) || emptySlots-- > 0 }
     }
 
     private fun slotsIn(area: BottomControlsArea): List<BottomControlSlot> =

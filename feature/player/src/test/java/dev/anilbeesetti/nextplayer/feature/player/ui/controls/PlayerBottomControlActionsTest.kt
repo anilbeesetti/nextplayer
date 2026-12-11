@@ -17,6 +17,35 @@ import org.junit.Test
 
 class PlayerBottomControlActionsTest {
     @Test
+    fun centeredEditorKeepsAnEmptySlotBeforeAnAssignedSlot() {
+        val emptySlot = BottomControlSlot(
+            BottomControlsArea.BOTTOM_CENTER,
+            1,
+        )
+        val assignedSlot = emptySlot.copy(index = 2)
+        val layout = BottomControlsLayout.Default.copy(
+            playbackControlsPosition = PlaybackControlsPosition.CENTER,
+            centeredBottomSlotCount = 7,
+        ).assign(
+            assignedSlot,
+            BottomControlAction.ROTATION,
+        )
+        val actions = PlayerBottomControlActions(
+            layout = layout,
+            isPipSupported = true,
+            hasChapters = false,
+            isTv = false,
+        )
+        assertEquals(
+            listOf(
+                emptySlot,
+                assignedSlot,
+            ),
+            actions.centeredBottomEditorSlots(emptyList()).takeLast(2),
+        )
+    }
+
+    @Test
     fun centeredEditorOmitsUnsupportedSlotsAndAddsAnEmptySlot() {
         val preset = checkNotNull(PlayerLayoutPresets.find(PlayerLayoutPresets.YouTube)).controls
         val layout = preset.portraitBottomControls

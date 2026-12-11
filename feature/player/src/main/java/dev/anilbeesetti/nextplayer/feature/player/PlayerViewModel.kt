@@ -111,11 +111,19 @@ class PlayerViewModel(
 
             is PlayerAction.ToggleTimeDisplay -> toggleTimeDisplay(atEnd = action.atEnd)
 
+            is PlayerAction.SavePlayerLayout -> viewModelScope.launch {
+                preferencesRepository.updatePlayerPreferences { it.savePlayerLayout(action.layout) }
+            }
+
             is PlayerAction.ApplyPlayerLayout -> viewModelScope.launch {
                 preferencesRepository.updatePlayerPreferences { preferences ->
-                    action.layouts.fold(preferences) { current, layout ->
-                        current.savePlayerLayout(layout)
-                    }.selectPlayerLayout(action.id)
+                    val id = action.layout.id
+                    val updated = if (preferences.playerLayouts.none { it.id == id }) {
+                        preferences.savePlayerLayout(action.layout)
+                    } else {
+                        preferences
+                    }
+                    updated.selectPlayerLayout(id)
                 }
             }
 
@@ -234,8 +242,8 @@ sealed interface PlayerAction {
     data class UpdatePlayerBrightness(val value: Float) : PlayerAction
     data class UpdateSubtitleOffset(val y: Float) : PlayerAction
     data class SetLoopMode(val loopMode: LoopMode) : PlayerAction
-    data class ApplyPlayerLayout(val id: String, val layouts: List<SavedPlayerLayout>) :
-        PlayerAction
+    data class SavePlayerLayout(val layout: SavedPlayerLayout) : PlayerAction
+    data class ApplyPlayerLayout(val layout: SavedPlayerLayout) : PlayerAction
     data class ToggleTimeDisplay(val atEnd: Boolean = false) : PlayerAction
     data class UpdateVideoContentScale(val contentScale: VideoContentScale) : PlayerAction
     data class OnSubtitleOptionEvent(val event: SubtitleOptionsEvent) : PlayerAction

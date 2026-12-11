@@ -3,6 +3,9 @@ package dev.anilbeesetti.nextplayer.feature.player.ui
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.assertIsEnabled
@@ -26,6 +29,8 @@ import com.google.common.util.concurrent.ListenableFuture
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutControls
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
+import dev.anilbeesetti.nextplayer.core.model.savePlayerLayout
+import dev.anilbeesetti.nextplayer.core.model.selectPlayerLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.MediaPlayerContent
@@ -239,23 +244,39 @@ class PlayerEditorPlaybackTest {
     }
 
     @Test
-    fun createsAnEmptyLayoutAndOnlySelectsItWhenTheCarouselApplies() {
+    fun savesAnEmptyLayoutBeforeCarouselClosesAndSelectsItOnApply() {
         val player = composeRule.runOnIdle { TestPlayer() }
-        var applied: PlayerAction.ApplyPlayerLayout? = null
+        var preferences by mutableStateOf(testPreferences)
         try {
-            showPlayer(player) { action ->
-                if (action is PlayerAction.ApplyPlayerLayout) applied = action
+            showPlayer(
+                player = player,
+                preferences = { preferences },
+            ) { action ->
+                when (action) {
+                    is PlayerAction.SavePlayerLayout ->
+                        preferences =
+                            preferences.savePlayerLayout(action.layout)
+
+                    is PlayerAction.ApplyPlayerLayout ->
+                        preferences =
+                            preferences.selectPlayerLayout(action.layout.id)
+
+                    else -> Unit
+                }
             }
             val context = composeRule.activity
-            composeRule.onNodeWithContentDescription(
-                context.getString(R.string.more),
-            ).performClick()
-            composeRule.onNodeWithContentDescription(
-                context.getString(R.string.customize_layout),
-            ).performClick()
-            composeRule.onNodeWithContentDescription("Test layout").performTouchInput {
-                swipeLeft()
+            fun openCarousel() {
+                composeRule.onNodeWithContentDescription(
+                    context.getString(R.string.more),
+                ).performClick()
+                composeRule.onNodeWithContentDescription(
+                    context.getString(R.string.customize_layout),
+                ).performClick()
+                composeRule.onNodeWithContentDescription("Test layout").performTouchInput {
+                    swipeLeft()
+                }
             }
+            openCarousel()
             composeRule.onNodeWithText(context.getString(R.string.create)).performClick()
             composeRule.onNode(hasSetTextAction()).performTextInput("My layout")
             composeRule.onNodeWithText(context.getString(R.string.customize_layout)).performClick()
@@ -265,23 +286,21 @@ class PlayerEditorPlaybackTest {
             composeRule.runOnIdle {
                 assertFalse(player.playWhenReady)
                 assertEquals(
-                    null,
-                    applied,
+                    "test",
+                    preferences.activePlayerLayout.id,
                 )
+                val saved = preferences.savedPlayerLayouts.single { it.name == "My layout" }
+                assertTrue(saved.controls.portraitBottomControls.title.isEmpty())
             }
+            composeRule.onNodeWithText(context.getString(R.string.exit)).performClick()
+            openCarousel()
+            composeRule.onNodeWithContentDescription("My layout").assertExists()
             composeRule.onNodeWithText(context.getString(R.string.apply)).performClick()
             composeRule.runOnIdle {
-                val result = checkNotNull(applied)
-                val saved = result.layouts.single()
                 assertEquals(
                     "My layout",
-                    saved.name,
+                    preferences.activePlayerLayout.name,
                 )
-                assertEquals(
-                    saved.id,
-                    result.id,
-                )
-                assertTrue(saved.controls.portraitBottomControls.title.isEmpty())
                 assertTrue(player.playWhenReady)
             }
         } finally {
@@ -289,25 +308,29 @@ class PlayerEditorPlaybackTest {
         }
     }
 
-    private fun showPlayer(player: Player, onAction: (PlayerAction) -> Unit = {}) {
+    private val testPreferences = PlayerPreferences(
+        activePlayerLayoutId = "test",
+        savedPlayerLayouts = listOf(
+            SavedPlayerLayout(
+                "test",
+                "Test layout",
+                PlayerLayoutControls(),
+            ),
+        ),
+        controllerAutoHideTimeout = 0,
+    )
+
+    private fun showPlayer(
+        player: Player,
+        preferences: () -> PlayerPreferences = { testPreferences },
+        onAction: (PlayerAction) -> Unit = {},
+    ) {
         composeRule.setContent {
             NextPlayerTheme {
                 CompositionLocalProvider(LocalInspectionMode provides true) {
                     MediaPlayerContent(
                         player = player,
-                        state = PlayerUiState(
-                            playerPreferences = PlayerPreferences(
-                                activePlayerLayoutId = "test",
-                                savedPlayerLayouts = listOf(
-                                    SavedPlayerLayout(
-                                        "test",
-                                        "Test layout",
-                                        PlayerLayoutControls(),
-                                    ),
-                                ),
-                                controllerAutoHideTimeout = 0,
-                            ),
-                        ),
+                        state = PlayerUiState(playerPreferences = preferences()),
                         onAction = onAction,
                     )
                 }

@@ -5,6 +5,8 @@ import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakeMediaRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakePreferencesRepository
 import dev.anilbeesetti.nextplayer.core.domain.GetSortedPlaylistUseCase
 import dev.anilbeesetti.nextplayer.core.domain.GetSortedVideosUseCase
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
+import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderServiceState
 import dev.anilbeesetti.nextplayer.feature.player.model.ResumePrompt
@@ -70,6 +72,32 @@ class PlayerViewModelTest {
     fun tearDown() {
         viewModel.viewModelScope.cancel()
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `editor save persists custom layout before selecting it`() = runTest(context = dispatcher) {
+        val layout = SavedPlayerLayout(
+            "personal",
+            "Personal",
+            PlayerLayoutPresets.emptyControls,
+        )
+        viewModel.onAction(PlayerAction.SavePlayerLayout(layout))
+        runCurrent()
+        assertEquals(
+            listOf(layout),
+            preferences.playerPreferences.value.savedPlayerLayouts,
+        )
+        assertEquals(
+            PlayerLayoutPresets.YouTube,
+            preferences.playerPreferences.value.activePlayerLayout.id,
+        )
+
+        viewModel.onAction(PlayerAction.ApplyPlayerLayout(layout))
+        runCurrent()
+        assertEquals(
+            layout,
+            preferences.playerPreferences.value.activePlayerLayout,
+        )
     }
 
     @Test

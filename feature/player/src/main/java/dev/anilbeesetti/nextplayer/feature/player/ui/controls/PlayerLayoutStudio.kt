@@ -71,7 +71,6 @@ import dev.anilbeesetti.nextplayer.core.model.bottomControls
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
-import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
@@ -106,7 +105,8 @@ internal fun PlayerLayoutStudio(
     chaptersState: ChaptersState,
     isPipSupported: Boolean,
     isTv: Boolean,
-    onApply: (String, List<SavedPlayerLayout>) -> Unit,
+    onSave: (SavedPlayerLayout) -> Unit,
+    onApply: (SavedPlayerLayout) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val session = remember(orientation) { PlayerLayoutSession(preferences) }
@@ -116,7 +116,6 @@ internal fun PlayerLayoutStudio(
         pageCount = { session.pages.size + 1 },
     )
     var nameRequest by remember { mutableStateOf(false) }
-    var showDiscardDialog by remember { mutableStateOf(false) }
     var copySource by remember { mutableStateOf<SavedPlayerLayout?>(null) }
     val scope = rememberCoroutineScope()
     val actionShapes = ButtonDefaults.shapes()
@@ -141,7 +140,7 @@ internal fun PlayerLayoutStudio(
                 ControlButtonsPosition.LEFT -> Alignment.Start
                 ControlButtonsPosition.RIGHT -> Alignment.End
             },
-            onEdit = session::save,
+            onEdit = { edit -> session.save(edit)?.let(onSave) },
             onDismiss = session::closeEditor,
         )
         return
@@ -153,34 +152,10 @@ internal fun PlayerLayoutStudio(
     ) {
         session.takeSavedPage()?.let { pager.scrollToPage(it) }
     }
-    val requestExit = {
-        if (session.changedLayouts().isEmpty()) onDismiss() else showDiscardDialog = true
-    }
     BackHandler(
         enabled = activeScreen,
-        onBack = requestExit,
+        onBack = onDismiss,
     )
-
-    if (showDiscardDialog) {
-        NextDialog(
-            title = stringResource(R.string.discard_control_layout_title),
-            onDismissRequest = { showDiscardDialog = false },
-            content = { Text(stringResource(R.string.discard_control_layout_description)) },
-            dismissButton = {
-                FilledTonalButton(onClick = { showDiscardDialog = false }) {
-                    Text(stringResource(R.string.keep_editing_control_layout))
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = onDismiss,
-                    colors = destructiveButtonColors(),
-                ) {
-                    Text(stringResource(R.string.discard_control_layout))
-                }
-            },
-        )
-    }
 
     fun openNameDialog(source: SavedPlayerLayout?) {
         copySource = source
@@ -318,7 +293,7 @@ internal fun PlayerLayoutStudio(
                 },
             ) {
                 FilledTonalButton(
-                    onClick = requestExit,
+                    onClick = onDismiss,
                     enabled = activeScreen,
                     shapes = actionShapes,
                 ) {
@@ -334,12 +309,7 @@ internal fun PlayerLayoutStudio(
                     shapes = actionShapes,
                     enabled = activeScreen && current != null && !pager.isScrollInProgress,
                     onClick = {
-                        current?.let {
-                            onApply(
-                                it.id,
-                                session.changedLayouts(),
-                            )
-                        }
+                        current?.let(onApply)
                     },
                 ) {
                     LayoutActionLabel(

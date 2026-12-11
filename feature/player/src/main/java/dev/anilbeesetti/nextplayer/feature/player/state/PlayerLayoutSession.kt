@@ -49,27 +49,20 @@ internal class PlayerLayoutSession(preferences: PlayerPreferences) {
         editing = null
     }
 
-    fun save(edit: BottomControlsEdit?) {
-        val original = editing ?: return
-        val layout = if (edit ==
-            null
-        ) {
-            original
-        } else {
-            original.copy(controls = edit.applyTo(original.controls))
-        }
+    fun save(edit: BottomControlsEdit): SavedPlayerLayout? {
+        val original = editing ?: return null
+        val layout = original.copy(controls = edit.applyTo(original.controls))
         val index = layouts.indexOfFirst { it.id == original.id }
         if (index < 0) layouts.add(layout) else layouts[index] = layout
         savedId = layout.id
         closeEditor()
+        return layout
     }
 
     fun takeSavedPage(): Int? = savedId?.let { id ->
         savedId = null
         layouts.indexOfFirst { it.id == id }.takeIf { it >= 0 }
     }
-
-    fun changedLayouts(): List<SavedPlayerLayout> = layouts.filterNot { it in originals }
 
     fun canSaveUneditedLayout(): Boolean = editing?.id?.let { id ->
         layouts.none { it.id == id }

@@ -449,13 +449,9 @@ internal fun MediaPlayerControls(
                             chaptersState = chaptersState,
                             isPipSupported = isPipSupported,
                             isTv = isTv,
-                            onApply = { id, layouts ->
-                                onAction(
-                                    PlayerAction.ApplyPlayerLayout(
-                                        id,
-                                        layouts,
-                                    ),
-                                )
+                            onSave = { onAction(PlayerAction.SavePlayerLayout(it)) },
+                            onApply = { layout ->
+                                onAction(PlayerAction.ApplyPlayerLayout(layout))
                                 dismissControlsEditor()
                             },
                             onDismiss = ::dismissControlsEditor,
