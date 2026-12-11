@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui
 
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,12 +10,16 @@ import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -50,7 +55,6 @@ class LandscapeControlsEditorTest {
                             player = rememberPreviewPlayer(),
                             visible = false,
                         ),
-                        showSystemBars = false,
                         onEdit = { preferences = it.applyTo(preferences) },
                         onDismiss = { showEditor = false },
                     )
@@ -128,6 +132,74 @@ class LandscapeControlsEditorTest {
             showEditor = true
         }
         assignedSlot.assertIsDisplayed()
+    }
+
+    @Test
+    fun visibleSystemBarsDoNotMoveEditorControls() {
+        composeRule.setContent {
+            NextPlayerTheme {
+                LandscapeControlsEditor(
+                    title = "Sample video",
+                    layout = PlayerPreferences().landscapeBottomControls,
+                    progressState = rememberVisiblePlaybackProgress(
+                        player = rememberPreviewPlayer(),
+                        visible = false,
+                    ),
+                    onEdit = {},
+                    onDismiss = {},
+                )
+            }
+        }
+
+        val back = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.navigate_up),
+        )
+        val lock = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.controls_lock),
+        )
+        val backBounds = back.getUnclippedBoundsInRoot()
+        val lockBounds = lock.getUnclippedBoundsInRoot()
+
+        composeRule.runOnIdle {
+            val statusBars = WindowInsetsCompat.Type.statusBars()
+            val navigationBars = WindowInsetsCompat.Type.navigationBars()
+            ViewCompat.dispatchApplyWindowInsets(
+                composeRule.activity.findViewById<View>(android.R.id.content),
+                WindowInsetsCompat.Builder()
+                    .setInsets(
+                        statusBars,
+                        Insets.of(
+                            0,
+                            32,
+                            0,
+                            0,
+                        ),
+                    )
+                    .setInsets(
+                        navigationBars,
+                        Insets.of(
+                            0,
+                            0,
+                            24,
+                            48,
+                        ),
+                    )
+                    .setVisible(
+                        statusBars or navigationBars,
+                        true,
+                    )
+                    .build(),
+            )
+        }
+
+        assertEquals(
+            backBounds,
+            back.getUnclippedBoundsInRoot(),
+        )
+        assertEquals(
+            lockBounds,
+            lock.getUnclippedBoundsInRoot(),
+        )
     }
 
     private fun titleSlot(actionLabel: Int) = composeRule.onNodeWithContentDescription(

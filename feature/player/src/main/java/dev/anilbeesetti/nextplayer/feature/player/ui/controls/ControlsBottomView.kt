@@ -28,8 +28,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.NavigateNext
@@ -108,7 +106,7 @@ internal fun ControlsBottomView(
     showRemainingTimeAtEnd: Boolean = false,
     onToggleDurationDisplay: () -> Unit = {},
 ) {
-    val systemBarsPadding = bottomControlsInsets.asPaddingValues()
+    val cutoutPadding = WindowInsets.displayCutout.asPaddingValues()
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
     val timeButtonFocusRequester = remember { FocusRequester() }
@@ -117,12 +115,12 @@ internal fun ControlsBottomView(
         val useCompactControls = maxWidth < 600.dp && !isTv
         Column(
             modifier = Modifier
-                .padding(systemBarsPadding.copy(top = 0.dp))
+                .padding(cutoutPadding.copy(top = 0.dp))
                 .padding(horizontal = BottomControlsHorizontalPadding)
                 .padding(top = 16.dp)
                 .padding(
                     bottom =
-                        16.dp.takeIf { systemBarsPadding.calculateBottomPadding() == 0.dp } ?: 0.dp,
+                        16.dp.takeIf { cutoutPadding.calculateBottomPadding() == 0.dp } ?: 0.dp,
                 ),
         ) {
             Row(
@@ -376,10 +374,6 @@ internal val BottomPlayPauseSize = 56.dp
 private val UtilityButtonWidth = 40.dp
 private val UtilityButtonGap = 8.dp
 private val BottomTransportButtonWidths = PlaybackSkipButtonSize * 2 + BottomPlayPauseSize
-
-@kotlin.OptIn(ExperimentalLayoutApi::class)
-internal val bottomControlsInsets: WindowInsets
-    @Composable get() = WindowInsets.systemBarsIgnoringVisibility.union(WindowInsets.displayCutout)
 
 internal enum class BottomActionPlacement(
     val keepInnerActions: Boolean,

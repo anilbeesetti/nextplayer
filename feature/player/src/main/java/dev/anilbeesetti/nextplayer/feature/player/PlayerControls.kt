@@ -7,7 +7,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -43,7 +45,6 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsTopView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBottomControlActions
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerShortcutRow
-import dev.anilbeesetti.nextplayer.feature.player.ui.controls.bottomControlsInsets
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -88,7 +89,7 @@ internal fun PlayerControls(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
-        val bottomPadding = bottomControlsInsets.asPaddingValues()
+        val bottomPadding = WindowInsets.displayCutout.asPaddingValues()
         val layoutDirection = LocalLayoutDirection.current
         val bottomWidth = maxWidth - bottomPadding.calculateLeftPadding(layoutDirection) -
             bottomPadding.calculateRightPadding(layoutDirection) -

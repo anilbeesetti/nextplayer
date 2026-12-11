@@ -1,16 +1,17 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,25 +28,26 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.lerp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowCompat
 import androidx.media3.common.util.Util.getStringForTime
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
@@ -59,14 +61,12 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlSlotButton
 import dev.anilbeesetti.nextplayer.core.ui.components.LandscapeControlPaletteItem
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
-import dev.anilbeesetti.nextplayer.feature.player.extensions.toggleSystemBars
 
 @Composable
 internal fun LandscapeControlsEditor(
     title: String,
     layout: BottomControlsLayout,
     progressState: ProgressStateWithTickInterval,
-    showSystemBars: Boolean,
     onEdit: (BottomControlsEdit) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -160,54 +160,47 @@ internal fun LandscapeControlsEditor(
         )
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false,
-        ),
+    val reveal = remember { Animatable(0f) }
+    val focusRequester = remember { FocusRequester() }
+    val inputModeManager = LocalInputModeManager.current
+    val editorTitle = stringResource(R.string.edit_landscape_controls)
+    LaunchedEffect(reveal) {
+        if (inputModeManager.inputMode == InputMode.Keyboard) focusRequester.requestFocus()
+        reveal.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(
+                durationMillis = 300,
+                easing = FastOutSlowInEasing,
+            ),
+        )
+    }
+    val revealControls = Modifier.graphicsLayer {
+        alpha = ((reveal.value - 0.4f) / 0.6f).coerceIn(
+            0f,
+            1f,
+        )
+    }
+    Box(
+        modifier = Modifier.fillMaxSize()
+            .semantics { paneTitle = editorTitle }
+            .drawBehind {
+                drawRect(
+                    Color.Black,
+                    alpha = (reveal.value * 2f).coerceAtMost(1f),
+                )
+            },
     ) {
-        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect {
-            window?.setWindowAnimations(0)
-            window?.setDimAmount(0f)
-        }
-        LaunchedEffect(
-            window,
-            showSystemBars,
-        ) {
-            if (window != null) {
-                WindowCompat.getInsetsController(
-                    window,
-                    window.decorView,
-                ).apply {
-                    isAppearanceLightStatusBars = false
-                    isAppearanceLightNavigationBars = false
+        // Blank space in the editor must intercept taps while the playback controls fade out.
+        Box(
+            Modifier.matchParentSize().pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) awaitPointerEvent().changes.forEach { it.consume() }
                 }
-                window.toggleSystemBars(showSystemBars)
-            }
-        }
-        val reveal = remember { Animatable(0f) }
-        LaunchedEffect(reveal) {
-            reveal.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(
-                    durationMillis = 250,
-                    easing = CubicBezierEasing(
-                        0.22f,
-                        1f,
-                        0.36f,
-                        1f,
-                    ),
-                ),
-            )
-        }
-        Column(
-            modifier = Modifier.fillMaxSize()
-                .graphicsLayer { alpha = reveal.value }
-                .background(Color.Black),
-        ) {
+            },
+        )
+        Column(Modifier.fillMaxSize()) {
             ControlsTopView(
+                modifier = revealControls.focusRequester(focusRequester),
                 title = title,
                 videoDecoderMode = null,
                 inlineActionCount = 0,
@@ -228,16 +221,7 @@ internal fun LandscapeControlsEditor(
                 contentAlignment = Alignment.Center,
             ) {
                 Surface(
-                    modifier = Modifier
-                        .graphicsLayer {
-                            val scale = lerp(
-                                0.96f,
-                                1f,
-                                reveal.value,
-                            )
-                            scaleX = scale
-                            scaleY = scale
-                        }
+                    modifier = revealControls
                         .padding(horizontal = 32.dp)
                         .widthIn(max = 560.dp)
                         .fillMaxWidth(),
@@ -294,9 +278,9 @@ internal fun LandscapeControlsEditor(
                 }
             }
 
-            val insets = bottomControlsInsets.asPaddingValues()
+            val insets = WindowInsets.displayCutout.asPaddingValues()
             Column(
-                modifier = Modifier.fillMaxWidth()
+                modifier = revealControls.fillMaxWidth()
                     .padding(insets.copy(top = 0.dp))
                     .padding(
                         start = BottomControlsHorizontalPadding,

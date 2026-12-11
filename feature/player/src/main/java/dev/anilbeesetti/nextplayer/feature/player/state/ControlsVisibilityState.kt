@@ -24,6 +24,7 @@ fun rememberControlsVisibilityState(
     hideAfter: Duration,
     initiallyVisible: Boolean,
     showSystemBarsWithControls: Boolean = true,
+    keepSystemBarsVisible: Boolean = false,
 ): ControlsVisibilityState {
     val activity = LocalActivity.current
     val coroutineScope = rememberCoroutineScope()
@@ -36,16 +37,15 @@ fun rememberControlsVisibilityState(
         )
     }
     LaunchedEffect(key1 = player) { controlsVisibilityState.observe() }
+    val playbackControlsVisible =
+        controlsVisibilityState.controlsVisible && !controlsVisibilityState.controlsLocked
+    val showSystemBars =
+        showSystemBarsWithControls && (keepSystemBarsVisible || playbackControlsVisible)
     LaunchedEffect(
-        controlsVisibilityState.controlsVisible,
-        controlsVisibilityState.controlsLocked,
-        showSystemBarsWithControls,
+        activity,
+        showSystemBars,
     ) {
-        activity?.toggleSystemBars(
-            showBars = showSystemBarsWithControls &&
-                controlsVisibilityState.controlsVisible &&
-                !controlsVisibilityState.controlsLocked,
-        )
+        activity?.toggleSystemBars(showBars = showSystemBars)
     }
     return controlsVisibilityState
 }

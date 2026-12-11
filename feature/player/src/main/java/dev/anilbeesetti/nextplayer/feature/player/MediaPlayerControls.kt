@@ -24,6 +24,8 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -111,6 +113,11 @@ internal fun MediaPlayerControls(
         onOverlayViewChange(null)
     }
 
+    fun dismissLandscapeEditor() {
+        dismissOverlay()
+        controlsVisibilityState.showControls()
+    }
+
     val context = LocalContext.current
     val videoUri = player.currentMediaItem?.localConfiguration?.uri
     val scope = rememberCoroutineScope()
@@ -139,8 +146,7 @@ internal fun MediaPlayerControls(
     val bottomLayout = playerPreferences.bottomControls(orientation)
     if (!canEditLandscape && overlayView == OverlayView.EDIT_LANDSCAPE_CONTROLS) {
         LaunchedEffect(overlayView) {
-            dismissOverlay()
-            controlsVisibilityState.showControls()
+            dismissLandscapeEditor()
         }
     }
     val hasChapters = chaptersState.chapters.isNotEmpty()
@@ -245,6 +251,9 @@ internal fun MediaPlayerControls(
                         overlayView != null
                 }
                 PlayerControls(
+                    modifier = Modifier.thenIf(overlayView == OverlayView.EDIT_LANDSCAPE_CONTROLS) {
+                        clearAndSetSemantics { hideFromAccessibility() }
+                    },
                     player = player,
                     title = state.renamedVideoTitles[videoUri] ?: mediaTitle,
                     dynamicRangeLabelRes = dynamicRangeLabelRes,
@@ -367,12 +376,8 @@ internal fun MediaPlayerControls(
                     title = state.renamedVideoTitles[videoUri] ?: mediaTitle,
                     layout = bottomLayout,
                     progressState = progressState,
-                    showSystemBars = playerPreferences.showSystemBarsWithControls,
                     onEdit = { onAction(PlayerAction.EditBottomControls(it)) },
-                    onDismiss = {
-                        dismissOverlay()
-                        controlsVisibilityState.showControls()
-                    },
+                    onDismiss = ::dismissLandscapeEditor,
                 )
             }
             if (overlayView == OverlayView.CUSTOMIZE_BOTTOM_CONTROLS &&
@@ -392,6 +397,8 @@ internal fun MediaPlayerControls(
             overlayView == OverlayView.PLAYBACK_STATS ||
                 overlayView == OverlayView.CUSTOMIZE_BOTTOM_CONTROLS ->
                 showOverlay(OverlayView.MORE_OPTIONS)
+
+            overlayView == OverlayView.EDIT_LANDSCAPE_CONTROLS -> dismissLandscapeEditor()
 
             overlayView != null -> dismissOverlay()
 

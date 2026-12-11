@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -80,7 +78,7 @@ fun ControlsTopView(
     moreEnabled: Boolean = true,
 ) {
     val firstControlFocusRequester = remember { FocusRequester() }
-    val systemBarsPadding = topControlsInsets.asPaddingValues()
+    val cutoutPadding = WindowInsets.displayCutout.asPaddingValues()
     val decoderVisible =
         titleSlotContent == null &&
             (bottomTitleActions == null || BottomControlAction.DECODER in bottomTitleActions)
@@ -91,11 +89,11 @@ fun ControlsTopView(
             ".\u200B",
         )
     }
-    // Add top spacing only when the system bars don't already provide it (e.g. on TV / landscape).
-    val extraTopPadding = if (systemBarsPadding.calculateTopPadding() == 0.dp) 16.dp else 0.dp
+    // Use the default top spacing when there is no cutout on that edge.
+    val extraTopPadding = if (cutoutPadding.calculateTopPadding() == 0.dp) 16.dp else 0.dp
     Row(
         modifier = modifier
-            .padding(systemBarsPadding.copy(bottom = 0.dp))
+            .padding(cutoutPadding.copy(bottom = 0.dp))
             .padding(horizontal = TopControlsHorizontalPadding)
             .padding(bottom = 16.dp)
             .padding(top = extraTopPadding)
@@ -237,7 +235,7 @@ internal fun PlayerShortcutRow(
     Row(
         modifier = Modifier
             .padding(
-                topControlsInsets.asPaddingValues().copy(
+                WindowInsets.displayCutout.asPaddingValues().copy(
                     top = 0.dp,
                     bottom = 0.dp,
                 ),
@@ -303,12 +301,9 @@ internal enum class PlayerTopAction(
     }
 }
 
-private val topControlsInsets: WindowInsets
-    @Composable get() = WindowInsets.systemBars.union(WindowInsets.displayCutout)
-
 @Composable
 internal fun inlineTopActionCount(width: Dp): Int {
-    val insets = topControlsInsets.asPaddingValues()
+    val insets = WindowInsets.displayCutout.asPaddingValues()
     val direction = LocalLayoutDirection.current
     val available = width - insets.calculateLeftPadding(direction) -
         insets.calculateRightPadding(direction) - TopControlsHorizontalPadding * 2
