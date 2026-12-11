@@ -77,6 +77,7 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
+import dev.anilbeesetti.nextplayer.core.model.MaximumShortcutSlots
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import dev.anilbeesetti.nextplayer.core.model.canEdit
@@ -460,9 +461,13 @@ internal fun PlayerControlsEditor(
                 },
             )
 
+            val canAddShortcut = shortcuts.size < MaximumShortcutSlots
             val addShortcutRequester = remember { BringIntoViewRequester() }
-            LaunchedEffect(resizeShortcuts) {
-                if (resizeShortcuts != null) {
+            LaunchedEffect(
+                resizeShortcuts,
+                canAddShortcut,
+            ) {
+                if (resizeShortcuts != null && canAddShortcut) {
                     withFrameNanos {}
                     addShortcutRequester.bringIntoView()
                 }
@@ -490,25 +495,27 @@ internal fun PlayerControlsEditor(
                         }
                     }
                 }
-                FilledTonalIconButton(
-                    modifier = Modifier.size(
-                        BottomUtilityButtonWidth,
-                    ).bringIntoViewRequester(addShortcutRequester),
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                    ),
-                    onClick = {
-                        resizeShortcuts = BottomControlsEdit.ResizeShortcuts(
-                            orientation,
-                            shortcuts.size + 1,
+                if (canAddShortcut) {
+                    FilledTonalIconButton(
+                        modifier = Modifier.size(
+                            BottomUtilityButtonWidth,
+                        ).bringIntoViewRequester(addShortcutRequester),
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                        ),
+                        onClick = {
+                            resizeShortcuts = BottomControlsEdit.ResizeShortcuts(
+                                orientation,
+                                shortcuts.size + 1,
+                            )
+                        },
+                    ) {
+                        Icon(
+                            NextIcons.Add,
+                            contentDescription = stringResource(R.string.add_shortcut_slot),
                         )
-                    },
-                ) {
-                    Icon(
-                        NextIcons.Add,
-                        contentDescription = stringResource(R.string.add_shortcut_slot),
-                    )
+                    }
                 }
             }
 

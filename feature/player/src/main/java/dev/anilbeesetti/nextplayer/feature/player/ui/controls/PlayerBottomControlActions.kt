@@ -10,6 +10,7 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.BottomControlSlot
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
+import dev.anilbeesetti.nextplayer.core.model.MaximumShortcutSlots
 import dev.anilbeesetti.nextplayer.core.model.MinimumShortcutSlots
 import dev.anilbeesetti.nextplayer.core.model.withPictureInPictureFallback
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlPainter
@@ -90,8 +91,10 @@ internal class PlayerBottomControlActions(
         val filledCount = overflow.size + shortcuts.size + removedShortcutActions.size
         val slotCount = maxOf(
             filledCount,
-            MinimumShortcutSlots,
-            resolvedLayout.shortcutSlotCount,
+            resolvedLayout.shortcutSlotCount.coerceIn(
+                MinimumShortcutSlots,
+                MaximumShortcutSlots,
+            ),
         )
         var blanks = slotCount - filledCount
         var nextAutomaticIndex = stored.size + blanks

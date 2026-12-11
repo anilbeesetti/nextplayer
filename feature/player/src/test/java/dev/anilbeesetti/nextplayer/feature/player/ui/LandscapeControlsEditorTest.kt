@@ -292,10 +292,20 @@ class LandscapeControlsEditorTest {
                 preferences,
             )
         }
+        repeat(8) { add.performClick() }
+        shortcut(
+            15,
+            empty,
+        ).assertIsDisplayed()
+        shortcut(
+            16,
+            empty,
+        ).assertDoesNotExist()
+        add.assertDoesNotExist()
         composeRule.onNodeWithText(label(R.string.apply)).performClick()
         composeRule.runOnIdle {
             assertEquals(
-                7,
+                15,
                 preferences.landscapeBottomControls.shortcutSlotCount,
             )
             assertEquals(
@@ -308,6 +318,11 @@ class LandscapeControlsEditorTest {
             7,
             R.string.now_playing,
         ).assertIsDisplayed()
+        shortcut(
+            15,
+            empty,
+        ).assertIsDisplayed()
+        add.assertDoesNotExist()
     }
 
     @Test

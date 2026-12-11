@@ -30,6 +30,7 @@ fun BottomControlsOrientation.canEdit(slot: BottomControlSlot): Boolean =
     slot.isValid() && slot != LockSlot
 
 const val MinimumShortcutSlots = 5
+const val MaximumShortcutSlots = 15
 
 @Serializable
 enum class BottomControlAction {
@@ -357,8 +358,12 @@ sealed interface BottomControlsEdit {
 
     data class ResizeShortcuts(val orientation: BottomControlsOrientation, val slotCount: Int) :
         BottomControlsEdit {
-        fun applyTo(layout: BottomControlsLayout): BottomControlsLayout =
-            layout.copy(shortcutSlotCount = slotCount.coerceAtLeast(MinimumShortcutSlots))
+        fun applyTo(layout: BottomControlsLayout): BottomControlsLayout = layout.copy(
+            shortcutSlotCount = slotCount.coerceIn(
+                MinimumShortcutSlots,
+                MaximumShortcutSlots,
+            ),
+        )
 
         override fun applyTo(preferences: PlayerPreferences): PlayerPreferences =
             preferences.updateBottomControls(
