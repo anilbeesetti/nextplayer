@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.feature.player.ui
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
@@ -98,6 +100,48 @@ class MoreOptionsViewTest {
         composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.share),
         ).assertIsFocused()
+    }
+
+    @Test
+    fun shortcutsAppearBelowTheSwitchOnlyWhenDisabled() {
+        var shortcutsEnabled by mutableStateOf(true)
+        composeRule.setContent {
+            NextPlayerTheme {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    MoreOptionsView(
+                        show = true,
+                        inlineActionCount = 3,
+                        player = rememberPreviewPlayer(),
+                        showingInfo = false,
+                        onOptionClick = {},
+                        onShare = {},
+                        onRename = {},
+                        onInfo = {},
+                        onDismissInfo = {},
+                        shortcuts = PlayerShortcutsOption(
+                            enabled = shortcutsEnabled,
+                            actions = listOf(BottomControlAction.SHUFFLE),
+                            onEnabledChange = { shortcutsEnabled = it },
+                        ),
+                        bottomControlButton = { Text("Relocated shuffle") },
+                    )
+                }
+            }
+        }
+        val toggle = composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.player_shortcuts),
+        )
+        val shortcut = composeRule.onNodeWithText("Relocated shuffle")
+        toggle.assertIsOn()
+        shortcut.assertDoesNotExist()
+
+        toggle.performClick().assertIsOff()
+        assertTrue(
+            shortcut.assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top >=
+                toggle.fetchSemanticsNode().boundsInRoot.bottom,
+        )
+        toggle.performClick().assertIsOn()
+        shortcut.assertDoesNotExist()
     }
 
     @Test

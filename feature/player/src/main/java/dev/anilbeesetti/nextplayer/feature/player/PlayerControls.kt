@@ -7,14 +7,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -35,8 +33,6 @@ import dev.anilbeesetti.nextplayer.feature.player.state.seekAmountFormatted
 import dev.anilbeesetti.nextplayer.feature.player.state.seekToPositionFormated
 import dev.anilbeesetti.nextplayer.feature.player.ui.InfoView
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
-import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomActionPlacement
-import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomControlsHorizontalPadding
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomPlayPauseSize
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportRow
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportSpacing
@@ -45,7 +41,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsTopView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBottomControlActions
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerShortcutRow
-import dev.anilbeesetti.nextplayer.feature.player.ui.controls.playerControlsInsets
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.bottomActionPlacement
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -91,16 +87,9 @@ internal fun PlayerControls(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
-        val bottomPadding = playerControlsInsets.asPaddingValues()
-        val layoutDirection = LocalLayoutDirection.current
-        val bottomWidth = maxWidth - bottomPadding.calculateLeftPadding(layoutDirection) -
-            bottomPadding.calculateRightPadding(layoutDirection) -
-            BottomControlsHorizontalPadding * 2
-        val slotsPerSide = BottomActionPlacement.forWidth(bottomWidth).slotsPerSide
+        val slotsPerSide = bottomActionPlacement(maxWidth).slotsPerSide
         val beforePlayback = bottomControlActions.beforePlayback.take(slotsPerSide)
         val afterPlayback = bottomControlActions.afterPlayback.takeLast(slotsPerSide)
-        val overflow = bottomControlActions.beforePlayback.drop(slotsPerSide) +
-            bottomControlActions.afterPlayback.dropLast(slotsPerSide)
         Column {
             AnimatedVisibility(
                 visible = controlsVisibilityState.controlsVisible,
@@ -127,10 +116,10 @@ internal fun PlayerControls(
                         onMoreClick = { onShowOverlay(OverlayView.MORE_OPTIONS) },
                         onBackClick = onBackClick,
                     )
-                    if (useBottomControls) {
+                    if (useBottomControls && playerPreferences.showPlayerShortcuts) {
                         PlayerShortcutRow(
                             controlsAlignment = controlButtonsAlignment,
-                            actions = overflow + bottomControlActions.shortcuts,
+                            actions = bottomControlActions.shortcutActions(slotsPerSide),
                             actionButton = utilityButton,
                             onEditControls = onEditControls,
                             editControlsLabel = if (orientation ==
@@ -177,6 +166,7 @@ internal fun PlayerControls(
                     null
                 },
                 utilityButton = utilityButton,
+                showShortcuts = playerPreferences.showPlayerShortcuts,
                 isPipSupported = isPipSupported,
                 showRemainingTime = playerPreferences.showRemainingTime,
                 onToggleTimeDisplay = { onToggleTimeDisplay(false) },

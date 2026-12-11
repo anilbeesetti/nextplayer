@@ -54,6 +54,9 @@ internal class PlayerBottomControlActions(
     val afterPlayback = afterPlaybackSlots.filterNotNull()
     val unassigned = available.filterNot { it in assigned }
 
+    fun shortcutActions(slotsPerSide: Int): List<BottomControlAction> =
+        beforePlayback.drop(slotsPerSide) + afterPlayback.dropLast(slotsPerSide) + shortcuts
+
     fun inlineTitleActions(slotCount: Int): List<BottomControlAction> =
         titleSlots.take(slotCount).filterNotNull()
 

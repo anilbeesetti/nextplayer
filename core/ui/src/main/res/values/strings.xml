@@ -473,6 +473,7 @@
     <string name="customize_bottom_controls">Customize bottom controls</string>
     <string name="bottom_controls_customization_description">Arrange shortcuts separately for portrait and landscape</string>
     <string name="bottom_controls_title_actions">Beside the title</string>
+    <string name="player_shortcuts">Shortcuts</string>
     <string name="bottom_controls_shortcuts">Below the title</string>
     <string name="bottom_controls_playback_row">Playback row</string>
     <string name="bottom_controls_before_playback">Before playback buttons</string>

@@ -319,6 +319,7 @@ class ControlsBottomViewTest {
         val seekGestureState = SeekGestureState(player = player)
         var openedOverlay: OverlayView? = null
         var layout by mutableStateOf(BottomControlsLayout.Default)
+        var showShortcuts by mutableStateOf(true)
         try {
             composeRule.setContent {
                 NextPlayerTheme {
@@ -340,6 +341,7 @@ class ControlsBottomViewTest {
                             player = player,
                             title = "Video",
                             playerPreferences = timePreferences.copy(
+                                showPlayerShortcuts = showShortcuts,
                                 controlsLayout = PlayerControlsLayout.BOTTOM,
                             ),
                             videoDecoderMode = null,
@@ -529,6 +531,16 @@ class ControlsBottomViewTest {
                 ).assertIsDisplayed()
             }
             composeRule.runOnIdle { seekGestureState.onSeekEnd() }
+            composeRule.runOnIdle { showShortcuts = false }
+            chapters.assertDoesNotExist()
+            for ((label, belowSeekbar) in actions.map { it.first to it.second }) {
+                val button = composeRule.onNodeWithContentDescription(
+                    composeRule.activity.getString(label),
+                )
+                if (belowSeekbar) button.assertIsDisplayed() else button.assertDoesNotExist()
+            }
+            composeRule.runOnIdle { showShortcuts = true }
+            chapters.assertIsDisplayed()
             if (placement == BottomActionPlacement.ALL && isPipSupported) {
                 val queue = composeRule.onNodeWithContentDescription(
                     composeRule.activity.getString(R.string.now_playing),
@@ -611,10 +623,12 @@ class ControlsBottomViewTest {
                 durationMs = 10_800_000,
             )
         }
+        val shortcutsVisible = mutableStateOf(true)
         try {
             showControls(
                 player = player,
                 modifier = modifier,
+                shortcutsVisible = { shortcutsVisible.value },
             )
             composeRule.onNodeWithText(text = "00:00 / 3:00:00").performTouchInput { click() }
             composeRule.onNodeWithText(text = "-3:00:00 / 3:00:00").assertIsDisplayed()
@@ -662,6 +676,15 @@ class ControlsBottomViewTest {
                 val minimumChapterWidth = with(composeRule.density) { 100.dp.toPx() }
                 assertTrue(chapter.fetchSemanticsNode().boundsInRoot.width >= minimumChapterWidth)
             }
+            composeRule.runOnIdle { shortcutsVisible.value = false }
+            composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.shuffle_off),
+            ).assertDoesNotExist()
+            val rotation = composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.screen_rotation),
+            )
+            if (compact) rotation.assertDoesNotExist() else rotation.assertIsDisplayed()
+            chapter.assertIsDisplayed()
         } finally {
             composeRule.runOnIdle { player.release() }
         }
@@ -716,6 +739,7 @@ class ControlsBottomViewTest {
         player: Player,
         modifier: Modifier = Modifier,
         controlsVisible: () -> Boolean = { true },
+        shortcutsVisible: () -> Boolean = { true },
         resumePrompt: () -> (@Composable () -> Unit)? = { null },
         useMaterialYou: Boolean = false,
         controlsVisibilityState: ControlsVisibilityState? = null,
@@ -749,6 +773,7 @@ class ControlsBottomViewTest {
                                 )
                             },
                             isPipSupported = true,
+                            showShortcuts = shortcutsVisible(),
                             showRemainingTime = showRemainingTime,
                             onToggleTimeDisplay = { showRemainingTime = !showRemainingTime },
                             onChaptersClick = {},

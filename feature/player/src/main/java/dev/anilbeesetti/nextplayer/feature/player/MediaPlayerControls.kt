@@ -50,12 +50,16 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.DpadSeekIndicator
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayShowView
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerGestureIndicators
+import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerShortcutsOption
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalAvoidControlsDisplayCutout
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalIncludeSystemBarInsets
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBottomControlActions
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBufferingIndicator
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerControlsEditor
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ResumePlaybackPrompt
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.bottomActionPlacement
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.centeredControlsAreCompact
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.centeredShortcutActions
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.inlineTopActionCount
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.playerControlButtons
 import dev.anilbeesetti.nextplayer.feature.player.utils.isMediaStoreVideo
@@ -148,6 +152,12 @@ internal fun MediaPlayerControls(
         playerPreferences.controlsLayout != PlayerControlsLayout.BOTTOM -> null
         isLandscape -> OverlayView.EDIT_LANDSCAPE_CONTROLS
         else -> OverlayView.EDIT_PORTRAIT_CONTROLS
+    }
+    val editControls = editorOverlay?.let { overlay ->
+        {
+            showOverlay(overlay)
+            player.pause()
+        }
     }
     val bottomLayout = remember(
         playerPreferences,
@@ -286,14 +296,7 @@ internal fun MediaPlayerControls(
                     },
                     bottomControlActions = bottomControlActions,
                     utilityButton = controlButton,
-                    onEditControls = if (editorOverlay != null) {
-                        {
-                            showOverlay(editorOverlay)
-                            player.pause()
-                        }
-                    } else {
-                        null
-                    },
+                    onEditControls = editControls,
                     orientation = orientation,
                     resumePrompt = prompt?.let { activePrompt ->
                         {
@@ -358,7 +361,25 @@ internal fun MediaPlayerControls(
                     null
                 },
                 bottomControlButton = controlButton,
-                showCustomizeBottomControls = !isLandscape,
+                showCustomizeBottomControls = !isLandscape && playerPreferences.showPlayerShortcuts,
+                shortcuts = PlayerShortcutsOption(
+                    enabled = playerPreferences.showPlayerShortcuts,
+                    actions = if (playerPreferences.controlsLayout == PlayerControlsLayout.BOTTOM) {
+                        bottomControlActions.shortcutActions(
+                            bottomActionPlacement(maxWidth).slotsPerSide,
+                        )
+                    } else {
+                        centeredShortcutActions(
+                            isPipSupported,
+                            centeredControlsAreCompact(
+                                maxWidth,
+                                isTv,
+                            ),
+                        )
+                    },
+                    onEnabledChange = { onAction(PlayerAction.SetPlayerShortcuts(it)) },
+                    onEditControls = editControls,
+                ),
                 onDismiss = ::dismissOverlay,
                 onShowOverlay = ::showOverlay,
                 onShare = (::shareCurrentVideo).takeIf { currentShareUri() != null },

@@ -107,6 +107,7 @@ internal fun ControlsBottomView(
     showRemainingTimeAtEnd: Boolean = false,
     onToggleDurationDisplay: () -> Unit = {},
     playbackControlsEnabled: Boolean = true,
+    showShortcuts: Boolean = true,
 ) {
     val controlsPadding = playerControlsInsets.asPaddingValues()
     val context = LocalContext.current
@@ -114,7 +115,10 @@ internal fun ControlsBottomView(
     val timeButtonFocusRequester = remember { FocusRequester() }
     val promptGap = if (resumePrompt != null) 6.dp else 0.dp
     BoxWithConstraints(modifier = modifier) {
-        val useCompactControls = maxWidth < 600.dp && !isTv
+        val useCompactControls = centeredControlsAreCompact(
+            maxWidth,
+            isTv,
+        )
         Column(
             modifier = Modifier
                 .padding(controlsPadding.copy(top = 0.dp))
@@ -290,32 +294,46 @@ internal fun ControlsBottomView(
                         bottomTransport()
                     } else {
                         seekbar(Modifier)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(state = rememberScrollState()),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(
-                                8.dp,
-                                alignment = controlsAlignment,
-                            ),
-                        ) {
-                            CompositionLocalProvider(
-                                LocalPlayerButtonGroup provides PlayerButtonGroup.UTILITIES,
+                        if (showShortcuts) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(state = rememberScrollState()),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(
+                                    8.dp,
+                                    alignment = controlsAlignment,
+                                ),
                             ) {
-                                utilityButton(BottomControlAction.LOCK)
-                                utilityButton(BottomControlAction.ZOOM)
-                                if (isPipSupported) utilityButton(BottomControlAction.PIP)
-                                utilityButton(BottomControlAction.BACKGROUND_PLAY)
-                                LoopButton(player = player)
-                                ShuffleButton(player = player)
-                                if (useCompactControls) {
-                                    PlaybackSpeedButton(
-                                        player = player,
-                                        onClick = onPlaybackSpeedClick,
-                                        useBottomRowStyle = true,
-                                    )
-                                    RotateButton(useBottomRowStyle = true)
+                                CompositionLocalProvider(
+                                    LocalPlayerButtonGroup provides PlayerButtonGroup.UTILITIES,
+                                ) {
+                                    centeredShortcutActions(
+                                        isPipSupported,
+                                        useCompactControls,
+                                    ).forEach { action ->
+                                        when (action) {
+                                            BottomControlAction.REPEAT -> LoopButton(
+                                                player = player,
+                                            )
+
+                                            BottomControlAction.SHUFFLE -> ShuffleButton(
+                                                player = player,
+                                            )
+
+                                            BottomControlAction.SPEED -> PlaybackSpeedButton(
+                                                player = player,
+                                                onClick = onPlaybackSpeedClick,
+                                                useBottomRowStyle = true,
+                                            )
+
+                                            BottomControlAction.ROTATION -> RotateButton(
+                                                useBottomRowStyle = true,
+                                            )
+
+                                            else -> utilityButton(action)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -391,6 +409,33 @@ internal val BottomPlayPauseSize = 56.dp
 internal val BottomUtilityButtonWidth = 40.dp
 private val UtilityButtonGap = 8.dp
 private val BottomTransportButtonWidths = PlaybackSkipButtonSize * 2 + BottomPlayPauseSize
+
+internal fun centeredControlsAreCompact(width: Dp, isTv: Boolean): Boolean = width < 600.dp && !isTv
+
+internal fun centeredShortcutActions(
+    isPipSupported: Boolean,
+    useCompactControls: Boolean,
+): List<BottomControlAction> = buildList {
+    add(BottomControlAction.LOCK)
+    add(BottomControlAction.ZOOM)
+    if (isPipSupported) add(BottomControlAction.PIP)
+    add(BottomControlAction.BACKGROUND_PLAY)
+    add(BottomControlAction.REPEAT)
+    add(BottomControlAction.SHUFFLE)
+    if (useCompactControls) {
+        add(BottomControlAction.SPEED)
+        add(BottomControlAction.ROTATION)
+    }
+}
+
+@Composable
+internal fun bottomActionPlacement(width: Dp): BottomActionPlacement {
+    val padding = playerControlsInsets.asPaddingValues()
+    val direction = LocalLayoutDirection.current
+    val availableWidth = width - padding.calculateLeftPadding(direction) -
+        padding.calculateRightPadding(direction) - BottomControlsHorizontalPadding * 2
+    return BottomActionPlacement.forWidth(availableWidth)
+}
 
 internal enum class BottomActionPlacement(
     val keepInnerActions: Boolean,

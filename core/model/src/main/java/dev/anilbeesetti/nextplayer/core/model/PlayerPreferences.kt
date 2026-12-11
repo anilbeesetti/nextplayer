@@ -42,6 +42,7 @@ data class PlayerPreferences(
     val controlButtonsPosition: ControlButtonsPosition = ControlButtonsPosition.LEFT,
     val hidePlayerButtonsBackground: Boolean = false,
     val useMaterialYouControls: Boolean = false,
+    val showPlayerShortcuts: Boolean = true,
     val controlsLayout: PlayerControlsLayout = PlayerControlsLayout.CENTERED,
     val portraitBottomControls: BottomControlsLayout = BottomControlsLayout.Default,
     val landscapeBottomControls: BottomControlsLayout = BottomControlsLayout.Default,

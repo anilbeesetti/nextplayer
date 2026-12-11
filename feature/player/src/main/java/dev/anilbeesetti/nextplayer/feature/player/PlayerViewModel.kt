@@ -109,6 +109,12 @@ class PlayerViewModel(
 
             is PlayerAction.ToggleTimeDisplay -> toggleTimeDisplay(atEnd = action.atEnd)
 
+            is PlayerAction.SetPlayerShortcuts -> viewModelScope.launch {
+                preferencesRepository.updatePlayerPreferences {
+                    it.copy(showPlayerShortcuts = action.enabled)
+                }
+            }
+
             is PlayerAction.EditBottomControls -> viewModelScope.launch {
                 preferencesRepository.updatePlayerPreferences { action.edit.applyTo(it) }
             }
@@ -228,6 +234,7 @@ sealed interface PlayerAction {
     data class UpdatePlayerBrightness(val value: Float) : PlayerAction
     data class UpdateSubtitleOffset(val y: Float) : PlayerAction
     data class SetLoopMode(val loopMode: LoopMode) : PlayerAction
+    data class SetPlayerShortcuts(val enabled: Boolean) : PlayerAction
     data class EditBottomControls(val edit: BottomControlsEdit) : PlayerAction
     data class ToggleTimeDisplay(val atEnd: Boolean = false) : PlayerAction
     data class UpdateVideoContentScale(val contentScale: VideoContentScale) : PlayerAction

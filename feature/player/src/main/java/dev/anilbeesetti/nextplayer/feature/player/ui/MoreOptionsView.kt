@@ -3,20 +3,28 @@ package dev.anilbeesetti.nextplayer.feature.player.ui
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -60,8 +68,15 @@ import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerActionButton
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerTopAction
 
+internal data class PlayerShortcutsOption(
+    val enabled: Boolean,
+    val actions: List<BottomControlAction>,
+    val onEnabledChange: (Boolean) -> Unit,
+    val onEditControls: (() -> Unit)? = null,
+)
+
 @Composable
-fun BoxScope.MoreOptionsView(
+internal fun BoxScope.MoreOptionsView(
     show: Boolean,
     inlineActionCount: Int,
     player: Player,
@@ -78,6 +93,7 @@ fun BoxScope.MoreOptionsView(
     unassignedBottomActions: List<BottomControlAction>? = null,
     bottomControlButton: @Composable (BottomControlAction) -> Unit = {},
     showCustomizeBottomControls: Boolean = true,
+    shortcuts: PlayerShortcutsOption? = null,
 ) {
     val buttonsFocusRequester = remember { FocusRequester() }
     val infoFocusRequester = remember { FocusRequester() }
@@ -142,6 +158,7 @@ fun BoxScope.MoreOptionsView(
                         unassignedBottomActions = unassignedBottomActions,
                         bottomControlButton = bottomControlButton,
                         showCustomizeBottomControls = showCustomizeBottomControls,
+                        shortcuts = shortcuts,
                         onOptionClick = onOptionClick,
                         onShare = onShare,
                         onRename = onRename,
@@ -164,6 +181,7 @@ private fun MoreOptionsButtons(
     unassignedBottomActions: List<BottomControlAction>?,
     bottomControlButton: @Composable (BottomControlAction) -> Unit,
     showCustomizeBottomControls: Boolean,
+    shortcuts: PlayerShortcutsOption?,
     onOptionClick: (OverlayView) -> Unit,
     onShare: (() -> Unit)?,
     onRename: (() -> Unit)?,
@@ -172,7 +190,6 @@ private fun MoreOptionsButtons(
     hdrSwitchInProgress: Boolean,
     onHdrEnabledChange: ((Boolean) -> Unit)?,
 ) {
-    val switchHapticFeedback = rememberSwitchHapticFeedback()
     val trackOptions = if (unassignedBottomActions == null) {
         PlayerTopAction.forLayout(controlsLayout).drop(inlineActionCount)
     } else {
@@ -253,35 +270,100 @@ private fun MoreOptionsButtons(
                     key = R.string.hdr_playback,
                     span = { GridItemSpan(maxLineSpan) },
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .tvFocusRing(shape = RoundedCornerShape(4.dp))
-                            .clip(RoundedCornerShape(4.dp))
-                            .toggleable(
-                                value = hdrEnabled,
-                                enabled = !hdrSwitchInProgress,
-                                role = Role.Switch,
-                                onValueChange = {
-                                    switchHapticFeedback()
-                                    onHdrEnabledChange(it)
-                                },
-                            )
-                            .heightIn(min = 48.dp)
-                            .padding(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(text = stringResource(R.string.hdr_playback))
-                        Switch(
-                            checked = hdrEnabled,
-                            enabled = !hdrSwitchInProgress,
-                            onCheckedChange = null,
+                    MoreOptionSwitch(
+                        label = R.string.hdr_playback,
+                        checked = hdrEnabled,
+                        enabled = !hdrSwitchInProgress,
+                        onCheckedChange = onHdrEnabledChange,
+                    )
+                }
+            }
+            if (shortcuts != null) {
+                item(
+                    key = R.string.player_shortcuts,
+                    span = { GridItemSpan(maxLineSpan) },
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MoreOptionSwitch(
+                            label = R.string.player_shortcuts,
+                            checked = shortcuts.enabled,
+                            onCheckedChange = shortcuts.onEnabledChange,
                         )
+                        AnimatedVisibility(
+                            visible = !shortcuts.enabled,
+                            enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
+                            exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
+                        ) {
+                            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                val tileWidth = with(LocalDensity.current) {
+                                    val gaps = columnGap.roundToPx() * (columns - 1)
+                                    ((constraints.maxWidth - gaps) / columns).toDp()
+                                }
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    maxItemsInEachRow = columns,
+                                    horizontalArrangement = Arrangement.spacedBy(columnGap),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                                ) {
+                                    shortcuts.actions.forEach { action ->
+                                        Box(Modifier.width(tileWidth)) {
+                                            MoreOptionTile(label = action.labelRes) {
+                                                bottomControlButton(action)
+                                            }
+                                        }
+                                    }
+                                    if (shortcuts.onEditControls != null) {
+                                        Box(Modifier.width(tileWidth)) {
+                                            MoreOptionButton(
+                                                label = R.string.customize_bottom_controls,
+                                                painter = rememberVectorPainter(NextIcons.Edit),
+                                                onClick = shortcuts.onEditControls,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MoreOptionSwitch(
+    @StringRes label: Int,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
+) {
+    val switchHapticFeedback = rememberSwitchHapticFeedback()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .tvFocusRing(shape = RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(4.dp))
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Switch,
+                onValueChange = {
+                    switchHapticFeedback()
+                    onCheckedChange(it)
+                },
+            )
+            .heightIn(min = 48.dp)
+            .padding(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(text = stringResource(label))
+        Switch(
+            checked = checked,
+            enabled = enabled,
+            onCheckedChange = null,
+        )
     }
 }
 
