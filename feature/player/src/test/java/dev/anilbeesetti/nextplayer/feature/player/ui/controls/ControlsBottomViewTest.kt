@@ -590,23 +590,48 @@ class ControlsBottomViewTest {
                             layout.copy(playbackControlsPosition = position)
                     }
                     val movedCenter = transportButton.fetchSemanticsNode().boundsInRoot.center
-                    assertTrue(movedCenter.y < originalCenter.y)
                     when (position) {
-                        PlaybackControlsPosition.CENTER -> assertEquals(
-                            originalCenter.x,
-                            movedCenter.x,
-                            1f,
-                        )
+                        PlaybackControlsPosition.CENTER -> {
+                            assertTrue(movedCenter.y < originalCenter.y)
+                            assertEquals(
+                                originalCenter.x,
+                                movedCenter.x,
+                                1f,
+                            )
+                        }
 
-                        PlaybackControlsPosition.START -> assertTrue(
-                            movedCenter.x < originalCenter.x,
-                        )
+                        PlaybackControlsPosition.START -> {
+                            assertEquals(
+                                originalCenter.y,
+                                movedCenter.y,
+                                1f,
+                            )
+                            assertTrue(movedCenter.x < originalCenter.x)
+                        }
 
-                        PlaybackControlsPosition.END -> assertTrue(movedCenter.x > originalCenter.x)
+                        PlaybackControlsPosition.END -> {
+                            assertEquals(
+                                originalCenter.y,
+                                movedCenter.y,
+                                1f,
+                            )
+                            assertTrue(movedCenter.x > originalCenter.x)
+                        }
 
-                        PlaybackControlsPosition.BOTTOM -> error(
-                            "Expected controls above the seekbar",
-                        )
+                        PlaybackControlsPosition.BOTTOM -> error("Expected a different position")
+                    }
+                    if (position != PlaybackControlsPosition.CENTER) {
+                        val previous = composeRule.onNodeWithContentDescription(
+                            composeRule.activity.getString(R.string.player_controls_previous),
+                        ).fetchSemanticsNode().boundsInRoot
+                        val next = composeRule.onNodeWithContentDescription(
+                            composeRule.activity.getString(R.string.player_controls_next),
+                        ).fetchSemanticsNode().boundsInRoot
+                        val lock = composeRule.onNodeWithContentDescription(
+                            composeRule.activity.getString(R.string.controls_lock),
+                        ).fetchSemanticsNode().boundsInRoot
+                        assertTrue(previous.left >= lock.right)
+                        assertTrue(next.right <= zoomBounds.left)
                     }
                     assertEquals(
                         zoomBounds,

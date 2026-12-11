@@ -36,12 +36,12 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomPlayPauseSiz
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportRow
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportSpacing
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportWidth
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.CenteredPlaybackControls
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsBottomView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsTopView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBottomControlActions
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerShortcutRow
-import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PositionedPlaybackControls
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.bottomActionPlacement
 
 @OptIn(UnstableApi::class)
@@ -71,7 +71,7 @@ internal fun PlayerControls(
 ) {
     val useBottomControls = playerPreferences.controlsLayout == PlayerControlsLayout.BOTTOM
     val playbackControlsPosition = bottomControlActions.playbackControlsPosition
-    val transportAtBottom = playbackControlsPosition == PlaybackControlsPosition.BOTTOM
+    val transportAtBottom = playbackControlsPosition != PlaybackControlsPosition.CENTER
     val controlButtonsAlignment = when (playerPreferences.controlButtonsPosition) {
         ControlButtonsPosition.LEFT -> Alignment.Start
         ControlButtonsPosition.RIGHT -> Alignment.End
@@ -141,6 +141,7 @@ internal fun PlayerControls(
                         BottomTransportRow(
                             beforePlayback = beforePlayback,
                             afterPlayback = afterPlayback,
+                            playbackPosition = playbackControlsPosition,
                             slotContent = { _, _, action -> action?.let { utilityButton(it) } },
                             transport = if (transportAtBottom && showBottomTransport) {
                                 { transportModifier ->
@@ -174,7 +175,7 @@ internal fun PlayerControls(
         if (useBottomControls && !transportAtBottom && showBottomTransport &&
             controlsVisibilityState.controlsVisible && !controlsVisibilityState.controlsLocked
         ) {
-            PositionedPlaybackControls(playbackControlsPosition) {
+            CenteredPlaybackControls {
                 ControlsMiddleView(
                     player = player,
                     modifier = Modifier.width(BottomTransportWidth).then(middleControlsModifier),

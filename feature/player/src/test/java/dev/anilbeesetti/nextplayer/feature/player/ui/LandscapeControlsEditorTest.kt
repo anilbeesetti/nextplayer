@@ -296,11 +296,21 @@ class LandscapeControlsEditorTest {
         group.performClick()
         moveOption(R.string.move_playback_controls_center).assertDoesNotExist()
         moveOption(R.string.move_playback_controls_start).performClick()
-        assertTrue(group.getUnclippedBoundsInRoot().left < centeredGroup.left)
+        val bottomStart = group.getUnclippedBoundsInRoot()
+        assertEquals(
+            dockedGroup.top,
+            bottomStart.top,
+        )
+        assertTrue(bottomStart.left < dockedGroup.left)
         group.performClick()
         moveOption(R.string.move_playback_controls_start).assertDoesNotExist()
         moveOption(R.string.move_playback_controls_end).performClick()
-        assertTrue(group.getUnclippedBoundsInRoot().left > centeredGroup.left)
+        val bottomEnd = group.getUnclippedBoundsInRoot()
+        assertEquals(
+            dockedGroup.top,
+            bottomEnd.top,
+        )
+        assertTrue(bottomEnd.left > dockedGroup.left)
         group.performClick()
         moveOption(R.string.move_playback_controls_end).assertDoesNotExist()
         moveOption(R.string.move_playback_controls_bottom).performClick()

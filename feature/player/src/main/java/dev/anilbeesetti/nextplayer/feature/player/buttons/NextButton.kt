@@ -16,13 +16,18 @@ import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
 
 @OptIn(UnstableApi::class)
 @Composable
-internal fun NextButton(modifier: Modifier = Modifier, player: Player?) {
+internal fun NextButton(
+    modifier: Modifier = Modifier,
+    player: Player?,
+    showEnabledColors: Boolean = false,
+) {
     val state = rememberNextButtonState(player = player)
     val controlsVisibilityState = LocalControlsVisibilityState.current
 
     PlaybackSkipButton(
         modifier = modifier,
         enabled = state.isEnabled,
+        showEnabledColors = showEnabledColors,
         onClick = {
             state.onClick()
             controlsVisibilityState?.showControls()

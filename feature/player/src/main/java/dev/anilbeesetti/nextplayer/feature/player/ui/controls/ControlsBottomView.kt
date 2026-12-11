@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.NavigateNext
@@ -414,21 +415,12 @@ internal val BottomTransportWidth =
     PlaybackSkipButtonSize * 2 + BottomPlayPauseSize + BottomTransportSpacing * 2
 
 @Composable
-internal fun PositionedPlaybackControls(
-    position: PlaybackControlsPosition,
-    content: @Composable () -> Unit,
-) {
-    val alignment = when (position) {
-        PlaybackControlsPosition.CENTER -> Alignment.Center
-        PlaybackControlsPosition.START -> Alignment.CenterStart
-        PlaybackControlsPosition.END -> Alignment.CenterEnd
-        PlaybackControlsPosition.BOTTOM -> Alignment.BottomCenter
-    }
+internal fun CenteredPlaybackControls(content: @Composable () -> Unit) {
     Box(
         modifier = Modifier.fillMaxSize()
             .padding(playerControlsInsets.asPaddingValues())
             .padding(horizontal = BottomControlsHorizontalPadding),
-        contentAlignment = alignment,
+        contentAlignment = Alignment.Center,
     ) {
         content()
     }
@@ -484,14 +476,18 @@ internal enum class BottomActionPlacement(
 internal fun BottomTransportRow(
     beforePlayback: List<BottomControlAction?>,
     afterPlayback: List<BottomControlAction?>,
+    playbackPosition: PlaybackControlsPosition,
     slotContent: @Composable (BottomControlsArea, Int, BottomControlAction?) -> Unit,
     transport: (@Composable (Modifier) -> Unit)?,
 ) {
-    val transportInset = (BottomUtilityButtonWidth + UtilityButtonGap) *
-        maxOf(
-            beforePlayback.size,
-            afterPlayback.size,
-        )
+    val startInset = (BottomUtilityButtonWidth + UtilityButtonGap) * beforePlayback.size
+    val endInset = (BottomUtilityButtonWidth + UtilityButtonGap) * afterPlayback.size
+    val centerInset = maxOf(
+        startInset,
+        endInset,
+    )
+    val alignToSide = playbackPosition == PlaybackControlsPosition.START ||
+        playbackPosition == PlaybackControlsPosition.END
     Box(Modifier.fillMaxWidth().heightIn(min = BottomPlayPauseSize)) {
         Row(
             modifier = Modifier.align(Alignment.CenterStart),
@@ -513,7 +509,21 @@ internal fun BottomTransportRow(
                 }
             }
         }
-        transport?.invoke(Modifier.align(Alignment.Center).padding(horizontal = transportInset))
+        if (transport != null) {
+            Box(
+                modifier = Modifier.fillMaxWidth().align(Alignment.Center).padding(
+                    start = if (alignToSide) startInset else centerInset,
+                    end = if (alignToSide) endInset else centerInset,
+                ),
+                contentAlignment = when (playbackPosition) {
+                    PlaybackControlsPosition.START -> Alignment.CenterStart
+                    PlaybackControlsPosition.END -> Alignment.CenterEnd
+                    else -> Alignment.Center
+                },
+            ) {
+                transport(Modifier.width(BottomTransportWidth))
+            }
+        }
         Row(
             modifier = Modifier.align(Alignment.CenterEnd),
             horizontalArrangement = Arrangement.spacedBy(UtilityButtonGap),

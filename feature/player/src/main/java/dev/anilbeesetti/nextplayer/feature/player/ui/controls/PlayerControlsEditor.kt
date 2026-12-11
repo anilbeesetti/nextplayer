@@ -470,22 +470,13 @@ internal fun PlayerControlsEditor(
                             ) + BottomControlsHorizontalPadding,
                     ),
             ) {
-                val transportAtBottom = playbackPosition == PlaybackControlsPosition.BOTTOM
-                val canPlaceActionsBesideGroup = bottomWidth >= BottomTransportWidth + 120.dp
-                val actionsAlignment = when {
-                    playbackPosition == PlaybackControlsPosition.CENTER &&
-                        bottomWidth < BottomTransportWidth + 256.dp -> Alignment.BottomEnd
-
-                    playbackPosition == PlaybackControlsPosition.START &&
-                        !canPlaceActionsBesideGroup -> Alignment.BottomEnd
-
-                    playbackPosition == PlaybackControlsPosition.END &&
-                        !canPlaceActionsBesideGroup -> Alignment.BottomStart
-
-                    playbackPosition == PlaybackControlsPosition.END -> Alignment.CenterStart
-
-                    else -> Alignment.CenterEnd
-                }
+                val transportAtBottom = playbackPosition != PlaybackControlsPosition.CENTER
+                val actionsAlignment =
+                    if (!transportAtBottom && bottomWidth < BottomTransportWidth + 256.dp) {
+                        Alignment.BottomEnd
+                    } else {
+                        Alignment.CenterEnd
+                    }
                 Box(Modifier.align(actionsAlignment)) { editorActions() }
                 if (moveSource != null) {
                     Text(
@@ -522,6 +513,7 @@ internal fun PlayerControlsEditor(
                     BottomTransportRow(
                         beforePlayback = bottomBefore.map(before::get),
                         afterPlayback = bottomAfter.map(after::get),
+                        playbackPosition = playbackPosition,
                         slotContent = { area, index, _ ->
                             val slotIndex = if (area == BottomControlsArea.BEFORE_PLAYBACK) {
                                 bottomBefore[index]
@@ -555,15 +547,14 @@ internal fun PlayerControlsEditor(
                             }
                         },
                         transport = playbackGroup.takeIf {
-                            playbackPosition ==
-                                PlaybackControlsPosition.BOTTOM
+                            playbackPosition != PlaybackControlsPosition.CENTER
                         },
                     )
                 },
             )
         }
-        if (playbackPosition != PlaybackControlsPosition.BOTTOM) {
-            PositionedPlaybackControls(playbackPosition) { playbackGroup(revealControls) }
+        if (playbackPosition == PlaybackControlsPosition.CENTER) {
+            CenteredPlaybackControls { playbackGroup(revealControls) }
         }
     }
 }
@@ -583,6 +574,7 @@ private fun EditablePlaybackControls(
     Box(Modifier.width(BottomTransportWidth)) {
         ControlsMiddleView(
             player = null,
+            showEnabledColors = true,
             buttonSpacing = BottomTransportSpacing,
             playPauseSize = BottomPlayPauseSize,
         )

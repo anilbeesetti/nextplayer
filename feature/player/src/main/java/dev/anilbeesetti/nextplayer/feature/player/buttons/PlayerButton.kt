@@ -51,6 +51,7 @@ fun PlayerButton(
     keepPillShape: Boolean = false,
     materialYouColors: IconButtonColors? = null,
     useBottomRowStyle: Boolean = false,
+    showEnabledColors: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val useMaterialYou = LocalUseMaterialYouControls.current
@@ -130,8 +131,9 @@ fun PlayerButton(
         )
     }
 
+    val useEnabledColors = enabled || showEnabledColors
     CompositionLocalProvider(
-        LocalContentColor provides if (enabled) {
+        LocalContentColor provides if (useEnabledColors) {
             colors.contentColor
         } else {
             colors.disabledContentColor
@@ -142,7 +144,11 @@ fun PlayerButton(
             modifier = styledModifier
                 .clip(shape = shape)
                 .background(
-                    color = if (enabled) colors.containerColor else colors.disabledContainerColor,
+                    color = if (useEnabledColors) {
+                        colors.containerColor
+                    } else {
+                        colors.disabledContainerColor
+                    },
                 )
                 .combinedClickable(
                     interactionSource = interactionSource,

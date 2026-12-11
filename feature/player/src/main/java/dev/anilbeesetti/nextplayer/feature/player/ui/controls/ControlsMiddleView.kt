@@ -33,6 +33,7 @@ fun ControlsMiddleView(
     showPlayPause: Boolean = true,
     buttonSpacing: Dp = 40.dp,
     playPauseSize: Dp = PlayPauseSize,
+    showEnabledColors: Boolean = false,
 ) {
     val playPauseFocusRequester = remember { FocusRequester() }
     Row(
@@ -50,14 +51,21 @@ fun ControlsMiddleView(
         ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PreviousButton(player = player)
+        PreviousButton(
+            player = player,
+            showEnabledColors = showEnabledColors,
+        )
         PlayPauseButton(
             player = player,
             modifier = Modifier.focusRequester(focusRequester = playPauseFocusRequester),
             visible = showPlayPause,
             size = playPauseSize,
+            showEnabledColors = showEnabledColors,
         )
-        NextButton(player = player)
+        NextButton(
+            player = player,
+            showEnabledColors = showEnabledColors,
+        )
     }
 }
 
