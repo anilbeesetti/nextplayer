@@ -244,9 +244,10 @@ internal fun PlayerShortcutRow(
     controlsAlignment: Alignment.Horizontal,
     actions: List<BottomControlAction>,
     actionButton: @Composable (BottomControlAction) -> Unit,
-    onEditLandscapeControls: (() -> Unit)? = null,
+    onEditControls: (() -> Unit)? = null,
+    @StringRes editControlsLabel: Int = R.string.edit_landscape_controls,
 ) {
-    if (actions.isEmpty() && onEditLandscapeControls == null) return
+    if (actions.isEmpty() && onEditControls == null) return
     Row(
         modifier = Modifier
             .padding(
@@ -265,14 +266,14 @@ internal fun PlayerShortcutRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalPlayerButtonGroup provides PlayerButtonGroup.SHORTCUTS) {
-            if (onEditLandscapeControls != null) {
+            if (onEditControls != null) {
                 PlayerButton(
-                    onClick = onEditLandscapeControls,
+                    onClick = onEditControls,
                     useBottomRowStyle = true,
                 ) {
                     Icon(
                         imageVector = NextIcons.Edit,
-                        contentDescription = stringResource(R.string.edit_landscape_controls),
+                        contentDescription = stringResource(editControlsLabel),
                     )
                 }
             }

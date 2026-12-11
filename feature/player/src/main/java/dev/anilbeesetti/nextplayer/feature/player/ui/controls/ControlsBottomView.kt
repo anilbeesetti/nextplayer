@@ -414,6 +414,13 @@ internal enum class BottomActionPlacement(
     ),
     ;
 
+    val slotsPerSide: Int
+        get() = when (this) {
+            ALL -> 2
+            OUTER_ONLY -> 1
+            TRANSPORT_ONLY -> 0
+        }
+
     companion object {
         fun forWidth(width: Dp): BottomActionPlacement {
             val transportWidth = BottomTransportButtonWidths + BottomTransportSpacing * 2

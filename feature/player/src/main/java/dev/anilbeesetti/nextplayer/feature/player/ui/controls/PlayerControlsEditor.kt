@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -38,6 +41,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
@@ -54,23 +58,25 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.canEdit
 import dev.anilbeesetti.nextplayer.core.model.withPictureInPictureFallback
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlPaletteItem
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlSlotButton
-import dev.anilbeesetti.nextplayer.core.ui.components.LandscapeControlPaletteItem
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlDropTarget
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
 
 @Composable
-internal fun LandscapeControlsEditor(
+internal fun PlayerControlsEditor(
     layout: BottomControlsLayout,
     progressState: ProgressStateWithTickInterval,
     chaptersState: ChaptersState,
     showRemainingTime: Boolean,
     showRemainingTimeAtEnd: Boolean,
     isPipSupported: Boolean = true,
+    orientation: BottomControlsOrientation = BottomControlsOrientation.LANDSCAPE,
     onEdit: (BottomControlsEdit) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val orientation = BottomControlsOrientation.LANDSCAPE
+    val isPortrait = orientation == BottomControlsOrientation.PORTRAIT
+    val editableSlots = remember(orientation) { ControlSlots.filter(orientation::canEdit) }
     var selectedSlot by remember { mutableStateOf<BottomControlSlot?>(null) }
     var pendingAction by remember { mutableStateOf<BottomControlAction?>(null) }
     var edits by remember { mutableStateOf(emptyList<BottomControlsEdit.Assign>()) }
@@ -125,7 +131,7 @@ internal fun LandscapeControlsEditor(
             )
 
             else -> {
-                val emptySlot = LandscapeEditableSlots.firstOrNull {
+                val emptySlot = editableSlots.firstOrNull {
                     draftLayout.slots(it.area)[it.index] == null
                 }
                 if (emptySlot != null) {
@@ -177,7 +183,9 @@ internal fun LandscapeControlsEditor(
     val reveal = remember { Animatable(0f) }
     val focusRequester = remember { FocusRequester() }
     val inputModeManager = LocalInputModeManager.current
-    val editorTitle = stringResource(R.string.edit_landscape_controls)
+    val editorTitle = stringResource(
+        if (isPortrait) R.string.edit_portrait_controls else R.string.edit_landscape_controls,
+    )
     LaunchedEffect(reveal) {
         if (inputModeManager.inputMode == InputMode.Keyboard) focusRequester.requestFocus()
         reveal.animateTo(
@@ -194,7 +202,7 @@ internal fun LandscapeControlsEditor(
             1f,
         )
     }
-    Box(
+    BoxWithConstraints(
         modifier = Modifier.fillMaxSize()
             .semantics { paneTitle = editorTitle }
             .drawBehind {
@@ -212,6 +220,43 @@ internal fun LandscapeControlsEditor(
                 }
             },
         )
+        val padding = playerControlsInsets.asPaddingValues()
+        val direction = LocalLayoutDirection.current
+        val bottomWidth = maxWidth - padding.calculateStartPadding(direction) -
+            padding.calculateEndPadding(direction) - BottomControlsHorizontalPadding * 2
+        val bottomSlots = BottomActionPlacement.forWidth(bottomWidth).slotsPerSide
+        val inlineTitleSlots = if (isPortrait) {
+            (inlineTopActionCount(maxWidth) + 1).coerceAtMost(BottomControlsArea.TITLE.slotCount)
+        } else {
+            BottomControlsArea.TITLE.slotCount
+        }
+        val title = draftLayout.slots(BottomControlsArea.TITLE)
+        val before = draftLayout.slots(BottomControlsArea.BEFORE_PLAYBACK)
+        val after = draftLayout.slots(BottomControlsArea.AFTER_PLAYBACK)
+        // Keep the real slot indices while previewing the compact portrait controls.
+        val titleOrder = if (isPortrait) {
+            title.indices.sortedBy {
+                title[it] == null
+            }
+        } else {
+            title.indices.toList()
+        }
+        val beforeOrder = if (isPortrait) {
+            before.indices.sortedBy {
+                before[it] == null
+            }
+        } else {
+            before.indices.toList()
+        }
+        val afterOrder = if (isPortrait) {
+            after.indices.sortedBy {
+                after[it] != null
+            }
+        } else {
+            after.indices.toList()
+        }
+        val bottomBefore = if (isPortrait) beforeOrder.take(bottomSlots) else beforeOrder
+        val bottomAfter = if (isPortrait) afterOrder.takeLast(bottomSlots) else afterOrder
         Column(Modifier.fillMaxSize()) {
             ControlsTopView(
                 modifier = revealControls.focusRequester(focusRequester),
@@ -222,7 +267,7 @@ internal fun LandscapeControlsEditor(
                 onBackClick = onDismiss,
                 moreEnabled = false,
                 titleSlotContent = {
-                    repeat(BottomControlsArea.TITLE.slotCount) {
+                    titleOrder.take(inlineTitleSlots).forEach {
                         slotButton(
                             BottomControlsArea.TITLE,
                             it,
@@ -231,13 +276,49 @@ internal fun LandscapeControlsEditor(
                 },
             )
 
+            if (isPortrait) {
+                FlowRow(
+                    modifier = revealControls.fillMaxWidth().padding(
+                        start = padding.calculateStartPadding(direction) + 16.dp,
+                        end = padding.calculateEndPadding(direction) + 16.dp,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    for (index in beforeOrder.drop(bottomSlots)) {
+                        slotButton(
+                            BottomControlsArea.BEFORE_PLAYBACK,
+                            index,
+                        )
+                    }
+                    for (index in afterOrder.dropLast(bottomSlots)) {
+                        slotButton(
+                            BottomControlsArea.AFTER_PLAYBACK,
+                            index,
+                        )
+                    }
+                    repeat(BottomControlsArea.SHORTCUTS.slotCount) {
+                        slotButton(
+                            BottomControlsArea.SHORTCUTS,
+                            it,
+                        )
+                    }
+                    for (index in titleOrder.drop(inlineTitleSlots)) {
+                        slotButton(
+                            BottomControlsArea.TITLE,
+                            index,
+                        )
+                    }
+                }
+            }
+
             Box(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 contentAlignment = Alignment.Center,
             ) {
                 Surface(
                     modifier = revealControls
-                        .padding(horizontal = 32.dp)
+                        .padding(horizontal = if (isPortrait) 16.dp else 32.dp)
                         .widthIn(max = 560.dp)
                         .fillMaxWidth(),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -267,6 +348,7 @@ internal fun LandscapeControlsEditor(
                             )
                             ControlPalette(
                                 layout = draftLayout,
+                                orientation = orientation,
                                 pendingAction = pendingAction,
                                 isPipSupported = isPipSupported,
                                 onPick = ::pickControl,
@@ -328,10 +410,21 @@ internal fun LandscapeControlsEditor(
                 playbackControlsEnabled = false,
                 bottomTransport = {
                     BottomTransportRow(
-                        beforePlayback = draftLayout.slots(BottomControlsArea.BEFORE_PLAYBACK),
-                        afterPlayback = draftLayout.slots(BottomControlsArea.AFTER_PLAYBACK),
+                        beforePlayback = bottomBefore.map(before::get),
+                        afterPlayback = bottomAfter.map(after::get),
                         slotContent = { area, index, _ ->
-                            if (area == BottomControlsArea.BEFORE_PLAYBACK && index == 0) {
+                            val slotIndex = if (area == BottomControlsArea.BEFORE_PLAYBACK) {
+                                bottomBefore[index]
+                            } else {
+                                bottomAfter[index]
+                            }
+                            if (!orientation.canEdit(
+                                    BottomControlSlot(
+                                        area,
+                                        slotIndex,
+                                    ),
+                                )
+                            ) {
                                 Box(
                                     Modifier.bottomControlDropTarget(
                                         orientation = orientation,
@@ -349,7 +442,7 @@ internal fun LandscapeControlsEditor(
                             } else {
                                 slotButton(
                                     area,
-                                    index,
+                                    slotIndex,
                                 )
                             }
                         },
@@ -370,6 +463,7 @@ internal fun LandscapeControlsEditor(
 @Composable
 private fun ControlPalette(
     layout: BottomControlsLayout,
+    orientation: BottomControlsOrientation,
     pendingAction: BottomControlAction?,
     isPipSupported: Boolean,
     onPick: (BottomControlAction, BottomControlSlot?) -> Unit,
@@ -386,16 +480,20 @@ private fun ControlPalette(
             maxItemsInEachRow = columns,
         ) {
             for (action in BottomControlAction.entries) {
-                if (action == BottomControlAction.LOCK ||
+                if ((
+                        action == BottomControlAction.LOCK &&
+                            orientation == BottomControlsOrientation.LANDSCAPE
+                        ) ||
                     (action == BottomControlAction.PIP && !isPipSupported)
                 ) {
                     continue
                 }
                 val assignedSlot = layout.slotOf(
                     action,
-                )?.takeIf(BottomControlsOrientation.LANDSCAPE::canEdit)
-                LandscapeControlPaletteItem(
+                )?.takeIf(orientation::canEdit)
+                BottomControlPaletteItem(
                     action = action,
+                    orientation = orientation,
                     assigned = assignedSlot != null,
                     selected = pendingAction == action,
                     modifier = Modifier.width(tileWidth),
@@ -411,11 +509,11 @@ private fun ControlPalette(
     }
 }
 
-private val LandscapeEditableSlots = BottomControlsArea.entries.flatMap { area ->
+private val ControlSlots = BottomControlsArea.entries.flatMap { area ->
     List(area.slotCount) { index ->
         BottomControlSlot(
             area,
             index,
         )
     }
-}.filter(BottomControlsOrientation.LANDSCAPE::canEdit)
+}

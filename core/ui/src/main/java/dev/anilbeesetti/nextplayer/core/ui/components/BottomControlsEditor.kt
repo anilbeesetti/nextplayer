@@ -471,8 +471,9 @@ fun BottomControlSlotButton(
 }
 
 @Composable
-fun LandscapeControlPaletteItem(
+fun BottomControlPaletteItem(
     action: BottomControlAction,
+    orientation: BottomControlsOrientation,
     assigned: Boolean,
     selected: Boolean,
     onClick: () -> Unit,
@@ -480,7 +481,7 @@ fun LandscapeControlPaletteItem(
 ) {
     val dragAction = rememberControlDragAction(
         action,
-        BottomControlsOrientation.LANDSCAPE,
+        orientation,
     )
     val colors = MaterialTheme.colorScheme
     Column(

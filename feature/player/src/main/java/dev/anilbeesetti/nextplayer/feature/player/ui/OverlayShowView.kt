@@ -160,5 +160,10 @@ enum class OverlayView {
     MORE_OPTIONS,
     CUSTOMIZE_BOTTOM_CONTROLS,
     EDIT_LANDSCAPE_CONTROLS,
+    EDIT_PORTRAIT_CONTROLS,
     PLAYBACK_STATS,
+    ;
+
+    val isControlsEditor: Boolean
+        get() = this == EDIT_LANDSCAPE_CONTROLS || this == EDIT_PORTRAIT_CONTROLS
 }

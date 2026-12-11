@@ -50,11 +50,11 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.DpadSeekIndicator
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayShowView
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerGestureIndicators
-import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LandscapeControlsEditor
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalAvoidControlsDisplayCutout
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalIncludeSystemBarInsets
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBottomControlActions
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBufferingIndicator
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerControlsEditor
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ResumePlaybackPrompt
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.inlineTopActionCount
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.playerControlButtons
@@ -94,7 +94,7 @@ internal fun MediaPlayerControls(
         visible =
             (controlsVisibilityState.controlsVisible && !controlsVisibilityState.controlsLocked) ||
                 overlayView == OverlayView.CHAPTERS ||
-                overlayView == OverlayView.EDIT_LANDSCAPE_CONTROLS,
+                overlayView?.isControlsEditor == true,
     )
     val chaptersState = rememberChaptersState(
         player = player,
@@ -115,7 +115,7 @@ internal fun MediaPlayerControls(
         onOverlayViewChange(null)
     }
 
-    fun dismissLandscapeEditor() {
+    fun dismissControlsEditor() {
         dismissOverlay()
         controlsVisibilityState.showControls()
     }
@@ -143,17 +143,24 @@ internal fun MediaPlayerControls(
     }
     val isTv = remember { context.isTelevision }
     val orientation = currentBottomControlsOrientation()
-    val canEditLandscape = orientation == BottomControlsOrientation.LANDSCAPE &&
-        playerPreferences.controlsLayout == PlayerControlsLayout.BOTTOM
+    val isLandscape = orientation == BottomControlsOrientation.LANDSCAPE
+    val editorOverlay = when {
+        playerPreferences.controlsLayout != PlayerControlsLayout.BOTTOM -> null
+        isLandscape -> OverlayView.EDIT_LANDSCAPE_CONTROLS
+        else -> OverlayView.EDIT_PORTRAIT_CONTROLS
+    }
     val bottomLayout = remember(
         playerPreferences,
         orientation,
     ) {
         playerPreferences.bottomControls(orientation)
     }
-    if (!canEditLandscape && overlayView == OverlayView.EDIT_LANDSCAPE_CONTROLS) {
-        LaunchedEffect(overlayView) {
-            dismissLandscapeEditor()
+    if (overlayView?.isControlsEditor == true && overlayView != editorOverlay) {
+        LaunchedEffect(
+            overlayView,
+            editorOverlay,
+        ) {
+            dismissControlsEditor()
         }
     }
     val hasChapters = chaptersState.chapters.isNotEmpty()
@@ -260,7 +267,7 @@ internal fun MediaPlayerControls(
                         overlayView != null
                 }
                 PlayerControls(
-                    modifier = Modifier.thenIf(overlayView == OverlayView.EDIT_LANDSCAPE_CONTROLS) {
+                    modifier = Modifier.thenIf(overlayView?.isControlsEditor == true) {
                         clearAndSetSemantics { hideFromAccessibility() }
                     },
                     player = player,
@@ -283,14 +290,15 @@ internal fun MediaPlayerControls(
                     },
                     bottomControlActions = bottomControlActions,
                     utilityButton = controlButton,
-                    onEditLandscapeControls = if (canEditLandscape) {
+                    onEditControls = if (editorOverlay != null) {
                         {
                             player.pause()
-                            showOverlay(OverlayView.EDIT_LANDSCAPE_CONTROLS)
+                            showOverlay(editorOverlay)
                         }
                     } else {
                         null
                     },
+                    orientation = orientation,
                     resumePrompt = prompt?.let { activePrompt ->
                         {
                             ResumePlaybackPrompt(
@@ -354,7 +362,7 @@ internal fun MediaPlayerControls(
                     null
                 },
                 bottomControlButton = controlButton,
-                showCustomizeBottomControls = !canEditLandscape,
+                showCustomizeBottomControls = !isLandscape,
                 onDismiss = ::dismissOverlay,
                 onShowOverlay = ::showOverlay,
                 onShare = (::shareCurrentVideo).takeIf { currentShareUri() != null },
@@ -380,8 +388,9 @@ internal fun MediaPlayerControls(
                 onVideoContentScaleChanged =
                     videoZoomAndContentScaleState::onVideoContentScaleChanged,
             )
-            if (canEditLandscape && overlayView == OverlayView.EDIT_LANDSCAPE_CONTROLS) {
-                LandscapeControlsEditor(
+            if (editorOverlay != null && overlayView == editorOverlay) {
+                PlayerControlsEditor(
+                    orientation = orientation,
                     layout = bottomLayout,
                     progressState = progressState,
                     chaptersState = chaptersState,
@@ -389,7 +398,7 @@ internal fun MediaPlayerControls(
                     showRemainingTimeAtEnd = playerPreferences.showRemainingTimeAtEnd,
                     isPipSupported = isPipSupported,
                     onEdit = { onAction(PlayerAction.EditBottomControls(it)) },
-                    onDismiss = ::dismissLandscapeEditor,
+                    onDismiss = ::dismissControlsEditor,
                 )
             }
             if (overlayView == OverlayView.CUSTOMIZE_BOTTOM_CONTROLS &&
@@ -410,7 +419,7 @@ internal fun MediaPlayerControls(
                 overlayView == OverlayView.CUSTOMIZE_BOTTOM_CONTROLS ->
                 showOverlay(OverlayView.MORE_OPTIONS)
 
-            overlayView == OverlayView.EDIT_LANDSCAPE_CONTROLS -> dismissLandscapeEditor()
+            overlayView?.isControlsEditor == true -> dismissControlsEditor()
 
             overlayView != null -> dismissOverlay()
 

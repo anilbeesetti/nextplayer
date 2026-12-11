@@ -21,9 +21,11 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.feature.player.extensions.nameRes
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
@@ -71,7 +73,8 @@ internal fun PlayerControls(
     middleControlsModifier: Modifier = Modifier,
     dynamicRangeLabelRes: Int? = null,
     resumePrompt: @Composable (() -> Unit)? = null,
-    onEditLandscapeControls: (() -> Unit)? = null,
+    onEditControls: (() -> Unit)? = null,
+    orientation: BottomControlsOrientation = BottomControlsOrientation.LANDSCAPE,
 ) {
     val useBottomControls = playerPreferences.controlsLayout == PlayerControlsLayout.BOTTOM
     val controlButtonsAlignment = when (playerPreferences.controlButtonsPosition) {
@@ -95,20 +98,16 @@ internal fun PlayerControls(
         val bottomWidth = maxWidth - bottomPadding.calculateLeftPadding(layoutDirection) -
             bottomPadding.calculateRightPadding(layoutDirection) -
             BottomControlsHorizontalPadding * 2
-        val placement = BottomActionPlacement.forWidth(bottomWidth)
-        val slotsPerSide = when (placement) {
-            BottomActionPlacement.ALL -> 2
-            BottomActionPlacement.OUTER_ONLY -> 1
-            BottomActionPlacement.TRANSPORT_ONLY -> 0
-        }
-        val useLandscapeSlots = onEditLandscapeControls != null &&
-            placement == BottomActionPlacement.ALL
-        val beforePlayback = if (useLandscapeSlots) {
+        val slotsPerSide = BottomActionPlacement.forWidth(bottomWidth).slotsPerSide
+        val useLandscapeSlots = orientation == BottomControlsOrientation.LANDSCAPE &&
+            onEditControls != null
+        val useFixedSlots = useLandscapeSlots && slotsPerSide == 2
+        val beforePlayback = if (useFixedSlots) {
             bottomControlActions.beforePlaybackSlots
         } else {
             bottomControlActions.beforePlayback.take(slotsPerSide)
         }
-        val afterPlayback = if (useLandscapeSlots) {
+        val afterPlayback = if (useFixedSlots) {
             bottomControlActions.afterPlaybackSlots
         } else {
             bottomControlActions.afterPlayback.takeLast(slotsPerSide)
@@ -131,7 +130,7 @@ internal fun PlayerControls(
                         bottomTitleActions = when {
                             !useBottomControls -> null
 
-                            onEditLandscapeControls != null &&
+                            useLandscapeSlots &&
                                 inlineActionCount + 1 >= bottomControlActions.titleSlots.size ->
                                 bottomControlActions.titleSlots
 
@@ -150,7 +149,14 @@ internal fun PlayerControls(
                             controlsAlignment = controlButtonsAlignment,
                             actions = overflow + bottomControlActions.shortcuts,
                             actionButton = utilityButton,
-                            onEditLandscapeControls = onEditLandscapeControls,
+                            onEditControls = onEditControls,
+                            editControlsLabel = if (orientation ==
+                                BottomControlsOrientation.PORTRAIT
+                            ) {
+                                R.string.edit_portrait_controls
+                            } else {
+                                R.string.edit_landscape_controls
+                            },
                         )
                     }
                 }

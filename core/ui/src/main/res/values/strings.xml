@@ -466,6 +466,7 @@
     <string name="player_controls_layout_bottom">Bottom controls</string>
     <string name="media_name">Media name</string>
     <string name="edit_landscape_controls">Edit landscape controls</string>
+    <string name="edit_portrait_controls">Edit portrait controls</string>
     <string name="landscape_controls_palette_hint">Tap a control to add or remove it, or drag it to an outlined slot.</string>
     <string name="bottom_controls_choose_slot">Tap an outlined slot to place this control.</string>
     <string name="apply">Apply</string>

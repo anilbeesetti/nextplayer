@@ -31,6 +31,7 @@ import androidx.core.view.DisplayCutoutCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
@@ -41,9 +42,9 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomPlayPauseSiz
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportSpacing
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsBottomView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
-import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LandscapeControlsEditor
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalAvoidControlsDisplayCutout
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalIncludeSystemBarInsets
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerControlsEditor
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -60,6 +61,103 @@ class LandscapeControlsEditorTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
+    @Config(qualifiers = "w360dp-h740dp-port")
+    fun portraitEditorCanEditAnOverflowSlotAndSavesOnlyPortrait() {
+        val original = PlayerPreferences()
+        var preferences by mutableStateOf(original)
+        var showEditor by mutableStateOf(true)
+        composeRule.setContent {
+            NextPlayerTheme {
+                if (showEditor) {
+                    val player = rememberPreviewPlayer()
+                    val progress = rememberVisiblePlaybackProgress(
+                        player,
+                        visible = false,
+                    )
+                    PlayerControlsEditor(
+                        orientation = BottomControlsOrientation.PORTRAIT,
+                        layout = preferences.portraitBottomControls,
+                        progressState = progress,
+                        chaptersState = rememberChaptersState(
+                            player,
+                            progress,
+                        ),
+                        showRemainingTime = false,
+                        showRemainingTimeAtEnd = false,
+                        onEdit = { preferences = it.applyTo(preferences) },
+                        onDismiss = { showEditor = false },
+                    )
+                }
+            }
+        }
+
+        fun slot(area: Int, index: Int, action: Int) = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(
+                R.string.bottom_controls_slot,
+                composeRule.activity.getString(area),
+                index,
+                composeRule.activity.getString(action),
+            ),
+        )
+        val lockSlot = slot(
+            R.string.bottom_controls_before_playback,
+            1,
+            R.string.controls_lock,
+        )
+        val backgroundSlot = slot(
+            R.string.bottom_controls_before_playback,
+            2,
+            R.string.background_play,
+        )
+        val zoomSlot = slot(
+            R.string.bottom_controls_after_playback,
+            1,
+            R.string.video_zoom,
+        )
+        val lock = composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.controls_lock),
+        )
+        val chapters = composeRule.onNodeWithText(composeRule.activity.getString(R.string.chapters))
+        val bottomRowTop = lockSlot.getUnclippedBoundsInRoot().top
+        assertTrue(backgroundSlot.getUnclippedBoundsInRoot().top < bottomRowTop)
+        lockSlot.performClick()
+        lock.performClick()
+        assertEquals(
+            bottomRowTop,
+            backgroundSlot.getUnclippedBoundsInRoot().top,
+        )
+
+        zoomSlot.assertIsDisplayed().performClick()
+        chapters.performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.cancel)).performClick()
+        composeRule.runOnIdle {
+            assertEquals(
+                original,
+                preferences,
+            )
+            showEditor = true
+        }
+
+        zoomSlot.performClick()
+        chapters.performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.apply)).performClick()
+        composeRule.runOnIdle {
+            assertEquals(
+                BottomControlAction.CHAPTERS,
+                preferences.portraitBottomControls.afterPlayback[0],
+            )
+            assertEquals(
+                BottomControlAction.ZOOM,
+                preferences.portraitBottomControls.shortcuts[0],
+            )
+            assertEquals(
+                original.landscapeBottomControls,
+                preferences.landscapeBottomControls,
+            )
+        }
+    }
+
+    @Test
     fun tappingControlsPreviewsChangesAndOnlyApplySavesThem() {
         val original = PlayerPreferences()
         var preferences by mutableStateOf(original)
@@ -72,7 +170,7 @@ class LandscapeControlsEditorTest {
                         player,
                         visible = false,
                     )
-                    LandscapeControlsEditor(
+                    PlayerControlsEditor(
                         layout = preferences.landscapeBottomControls,
                         progressState = progress,
                         chaptersState = rememberChaptersState(
@@ -205,7 +303,7 @@ class LandscapeControlsEditorTest {
                         player,
                         visible = false,
                     )
-                    LandscapeControlsEditor(
+                    PlayerControlsEditor(
                         layout = PlayerPreferences().landscapeBottomControls,
                         progressState = progress,
                         chaptersState = rememberChaptersState(
@@ -332,7 +430,7 @@ class LandscapeControlsEditorTest {
                         progress,
                     )
                     if (editing) {
-                        LandscapeControlsEditor(
+                        PlayerControlsEditor(
                             layout = PlayerPreferences().landscapeBottomControls,
                             progressState = progress,
                             chaptersState = chapters,
