@@ -13,9 +13,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.core.net.toUri
 import androidx.media3.common.Player
 import androidx.media3.extractor.metadata.Chapter
-import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
-import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.feature.player.extensions.noRippleClickable
@@ -32,17 +30,11 @@ internal fun BoxScope.OverlayShowView(
     chapters: List<Chapter>,
     currentChapterIndex: Int,
     renamedVideoTitles: Map<Uri, String>,
-    inlineActionCount: Int,
-    controlsLayout: PlayerControlsLayout,
-    unassignedBottomActions: List<BottomControlAction>?,
-    bottomControlButton: @Composable (BottomControlAction) -> Unit,
-    showCustomizeBottomControls: Boolean = true,
-    shortcuts: PlayerShortcutsOption? = null,
+    shortcuts: PlayerShortcutsMenu,
+    showCustomizeBottomControls: Boolean,
     onChapterSelected: (Chapter) -> Unit,
     onDismiss: () -> Unit,
     onShowOverlay: (OverlayView) -> Unit,
-    onShare: (() -> Unit)?,
-    onRename: (() -> Unit)?,
     onVideoDecoderModeSelected: (DecoderMode) -> Unit,
     onAudioDecoderModeSelected: (DecoderMode) -> Unit,
     onSelectSubtitleClick: () -> Unit,
@@ -110,22 +102,11 @@ internal fun BoxScope.OverlayShowView(
 
     MoreOptionsView(
         show = overlayView == OverlayView.MORE_OPTIONS || overlayView == OverlayView.PLAYBACK_STATS,
-        inlineActionCount = inlineActionCount,
-        controlsLayout = controlsLayout,
-        unassignedBottomActions = unassignedBottomActions,
-        bottomControlButton = bottomControlButton,
-        showCustomizeBottomControls = showCustomizeBottomControls,
         shortcuts = shortcuts,
+        showCustomizeBottomControls = showCustomizeBottomControls,
         player = player,
         showingInfo = overlayView == OverlayView.PLAYBACK_STATS,
         onOptionClick = onShowOverlay,
-        onShare = onShare,
-        onRename = onRename,
-        onInfo = if (player.currentMediaItem != null) {
-            { onShowOverlay(OverlayView.PLAYBACK_STATS) }
-        } else {
-            null
-        },
         onDismissInfo = { onShowOverlay(OverlayView.MORE_OPTIONS) },
         hdrEnabled = hdrEnabled,
         hdrSwitchInProgress = hdrSwitchInProgress,

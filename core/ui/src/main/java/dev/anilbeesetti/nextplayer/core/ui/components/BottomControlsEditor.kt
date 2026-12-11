@@ -728,15 +728,22 @@ private fun rememberControlDragAction(
     action: BottomControlAction,
     orientation: BottomControlsOrientation,
     sourceSlot: BottomControlSlot? = null,
-): () -> Unit {
+): () -> Unit = rememberLocalDragAction(
+    DraggedControl(
+        action,
+        orientation,
+        sourceSlot,
+    ),
+)
+
+@Composable
+fun rememberLocalDragAction(localState: Any): () -> Unit {
     val view = LocalView.current
     val shadowSize = with(LocalDensity.current) { 40.dp.roundToPx() }
     val shadowColor = MaterialTheme.colorScheme.primary.toArgb()
     return remember(
         view,
-        action,
-        orientation,
-        sourceSlot,
+        localState,
         shadowSize,
         shadowColor,
     ) {
@@ -750,11 +757,7 @@ private fun rememberControlDragAction(
                     shadowSize,
                     shadowColor,
                 ),
-                DraggedControl(
-                    action,
-                    orientation,
-                    sourceSlot,
-                ),
+                localState,
                 0,
             )
         }

@@ -33,6 +33,7 @@ import dev.anilbeesetti.nextplayer.feature.player.state.seekAmountFormatted
 import dev.anilbeesetti.nextplayer.feature.player.state.seekToPositionFormated
 import dev.anilbeesetti.nextplayer.feature.player.ui.InfoView
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
+import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerMenuAction
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomPlayPauseSize
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportRow
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportSpacing
@@ -42,6 +43,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsTopView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBottomControlActions
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerShortcutRow
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.bottomActionPlacement
+import dev.anilbeesetti.nextplayer.feature.player.ui.menuAction
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -68,6 +70,7 @@ internal fun PlayerControls(
     dynamicRangeLabelRes: Int? = null,
     resumePrompt: @Composable (() -> Unit)? = null,
     onEditControls: (() -> Unit)? = null,
+    shortcuts: List<PlayerMenuAction>? = null,
     orientation: BottomControlsOrientation = BottomControlsOrientation.LANDSCAPE,
 ) {
     val useBottomControls = playerPreferences.controlsLayout == PlayerControlsLayout.BOTTOM
@@ -116,11 +119,14 @@ internal fun PlayerControls(
                         onMoreClick = { onShowOverlay(OverlayView.MORE_OPTIONS) },
                         onBackClick = onBackClick,
                     )
-                    if (useBottomControls && playerPreferences.showPlayerShortcuts) {
+                    if (useBottomControls &&
+                        (shortcuts != null || playerPreferences.showPlayerShortcuts)
+                    ) {
                         PlayerShortcutRow(
                             controlsAlignment = controlButtonsAlignment,
-                            actions = bottomControlActions.shortcutActions(slotsPerSide),
-                            actionButton = utilityButton,
+                            actions =
+                                shortcuts ?: bottomControlActions.shortcutActions(slotsPerSide)
+                                    .map { it.menuAction(utilityButton) },
                             onEditControls = onEditControls,
                             editControlsLabel = if (orientation ==
                                 BottomControlsOrientation.PORTRAIT
@@ -167,6 +173,7 @@ internal fun PlayerControls(
                 },
                 utilityButton = utilityButton,
                 showShortcuts = playerPreferences.showPlayerShortcuts,
+                shortcutButtons = shortcuts,
                 isPipSupported = isPipSupported,
                 showRemainingTime = playerPreferences.showRemainingTime,
                 onToggleTimeDisplay = { onToggleTimeDisplay(false) },

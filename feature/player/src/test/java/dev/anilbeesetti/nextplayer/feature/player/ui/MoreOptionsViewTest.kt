@@ -3,7 +3,6 @@ package dev.anilbeesetti.nextplayer.feature.player.ui
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -12,6 +11,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -21,13 +22,16 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
+import dev.anilbeesetti.nextplayer.core.model.PlayerShortcutScope
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -103,45 +107,66 @@ class MoreOptionsViewTest {
     }
 
     @Test
-    fun shortcutsAppearBelowTheSwitchOnlyWhenDisabled() {
-        var shortcutsEnabled by mutableStateOf(true)
+    fun anActionMovesBetweenMoreAndTheShortcutZoneAndStillRespondsToTap() {
+        var pinned by mutableStateOf(false)
+        var clicks = 0
+        val action = playerMenuAction(
+            "info",
+            R.string.info,
+            NextIcons.Info,
+        ) { clicks++ }
         composeRule.setContent {
             NextPlayerTheme {
                 Box(modifier = Modifier.fillMaxSize()) {
                     MoreOptionsView(
                         show = true,
-                        inlineActionCount = 3,
                         player = rememberPreviewPlayer(),
                         showingInfo = false,
                         onOptionClick = {},
-                        onShare = {},
-                        onRename = {},
-                        onInfo = {},
                         onDismissInfo = {},
-                        shortcuts = PlayerShortcutsOption(
-                            enabled = shortcutsEnabled,
-                            actions = listOf(BottomControlAction.SHUFFLE),
-                            onEnabledChange = { shortcutsEnabled = it },
+                        shortcuts = PlayerShortcutsMenu(
+                            scope = PlayerShortcutScope.CENTERED,
+                            pinned = listOf(action).takeIf { pinned }.orEmpty(),
+                            other = listOf(action).takeUnless { pinned }.orEmpty(),
+                            onPinChange = { _, value -> pinned = value },
                         ),
-                        bottomControlButton = { Text("Relocated shuffle") },
                     )
                 }
             }
         }
-        val toggle = composeRule.onNodeWithText(
+        val label = composeRule.activity.getString(R.string.info)
+        val info = composeRule.onNodeWithContentDescription(label)
+        val zone = composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.player_shortcuts),
         )
-        val shortcut = composeRule.onNodeWithText("Relocated shuffle")
-        toggle.assertIsOn()
-        shortcut.assertDoesNotExist()
-
-        toggle.performClick().assertIsOff()
+        val move = composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
+        info.performClick()
         assertTrue(
-            shortcut.assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top >=
-                toggle.fetchSemanticsNode().boundsInRoot.bottom,
+            info.fetchSemanticsNode().boundsInRoot.bottom <=
+                zone.fetchSemanticsNode().boundsInRoot.top,
         )
-        toggle.performClick().assertIsOn()
-        shortcut.assertDoesNotExist()
+
+        val pinAction = move.fetchSemanticsNode().config[SemanticsActions.CustomActions].single()
+        composeRule.runOnIdle { pinAction.action() }
+        composeRule.onAllNodesWithContentDescription(label).assertCountEquals(1)
+        assertTrue(
+            info.fetchSemanticsNode().boundsInRoot.top >=
+                zone.fetchSemanticsNode().boundsInRoot.bottom,
+        )
+        info.performClick()
+        composeRule.runOnIdle {
+            assertEquals(
+                2,
+                clicks,
+            )
+        }
+
+        val unpinAction = move.fetchSemanticsNode().config[SemanticsActions.CustomActions].single()
+        composeRule.runOnIdle { unpinAction.action() }
+        assertTrue(
+            info.fetchSemanticsNode().boundsInRoot.bottom <=
+                zone.fetchSemanticsNode().boundsInRoot.top,
+        )
     }
 
     @Test

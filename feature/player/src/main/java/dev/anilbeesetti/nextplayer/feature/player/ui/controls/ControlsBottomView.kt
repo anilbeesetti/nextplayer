@@ -79,6 +79,7 @@ import dev.anilbeesetti.nextplayer.feature.player.buttons.ShuffleButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.materialColors
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
+import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerMenuAction
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
 import dev.anilbeesetti.nextplayer.feature.player.ui.titleOrDefault
 
@@ -108,6 +109,7 @@ internal fun ControlsBottomView(
     onToggleDurationDisplay: () -> Unit = {},
     playbackControlsEnabled: Boolean = true,
     showShortcuts: Boolean = true,
+    shortcutButtons: List<PlayerMenuAction>? = null,
 ) {
     val controlsPadding = playerControlsInsets.asPaddingValues()
     val context = LocalContext.current
@@ -294,7 +296,7 @@ internal fun ControlsBottomView(
                         bottomTransport()
                     } else {
                         seekbar(Modifier)
-                        if (showShortcuts) {
+                        if (shortcutButtons?.isNotEmpty() ?: showShortcuts) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -308,30 +310,36 @@ internal fun ControlsBottomView(
                                 CompositionLocalProvider(
                                     LocalPlayerButtonGroup provides PlayerButtonGroup.UTILITIES,
                                 ) {
-                                    centeredShortcutActions(
-                                        isPipSupported,
-                                        useCompactControls,
-                                    ).forEach { action ->
-                                        when (action) {
-                                            BottomControlAction.REPEAT -> LoopButton(
-                                                player = player,
-                                            )
+                                    if (shortcutButtons != null) {
+                                        shortcutButtons.forEach { action ->
+                                            key(action.id) { action.button() }
+                                        }
+                                    } else {
+                                        centeredShortcutActions(
+                                            isPipSupported,
+                                            useCompactControls,
+                                        ).forEach { action ->
+                                            when (action) {
+                                                BottomControlAction.REPEAT -> LoopButton(
+                                                    player = player,
+                                                )
 
-                                            BottomControlAction.SHUFFLE -> ShuffleButton(
-                                                player = player,
-                                            )
+                                                BottomControlAction.SHUFFLE -> ShuffleButton(
+                                                    player = player,
+                                                )
 
-                                            BottomControlAction.SPEED -> PlaybackSpeedButton(
-                                                player = player,
-                                                onClick = onPlaybackSpeedClick,
-                                                useBottomRowStyle = true,
-                                            )
+                                                BottomControlAction.SPEED -> PlaybackSpeedButton(
+                                                    player = player,
+                                                    onClick = onPlaybackSpeedClick,
+                                                    useBottomRowStyle = true,
+                                                )
 
-                                            BottomControlAction.ROTATION -> RotateButton(
-                                                useBottomRowStyle = true,
-                                            )
+                                                BottomControlAction.ROTATION -> RotateButton(
+                                                    useBottomRowStyle = true,
+                                                )
 
-                                            else -> utilityButton(action)
+                                                else -> utilityButton(action)
+                                            }
                                         }
                                     }
                                 }

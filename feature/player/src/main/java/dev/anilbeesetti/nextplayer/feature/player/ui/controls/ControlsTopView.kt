@@ -60,6 +60,7 @@ import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonGroup
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
+import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerMenuAction
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -238,8 +239,7 @@ fun ControlsTopView(
 @Composable
 internal fun PlayerShortcutRow(
     controlsAlignment: Alignment.Horizontal,
-    actions: List<BottomControlAction>,
-    actionButton: @Composable (BottomControlAction) -> Unit,
+    actions: List<PlayerMenuAction>,
     onEditControls: (() -> Unit)? = null,
     @StringRes editControlsLabel: Int = R.string.edit_landscape_controls,
 ) {
@@ -274,7 +274,7 @@ internal fun PlayerShortcutRow(
                 }
             }
             for (action in actions) {
-                key(action) { actionButton(action) }
+                key(action.id) { action.button() }
             }
         }
     }
