@@ -62,7 +62,6 @@ import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
 import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
-import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -427,12 +426,11 @@ internal fun CenteredPlaybackControls(content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun bottomActionPlacement(width: Dp): BottomActionPlacement {
+internal fun bottomControlsAvailableWidth(width: Dp): Dp {
     val padding = playerControlsInsets.asPaddingValues()
     val direction = LocalLayoutDirection.current
-    val availableWidth = width - padding.calculateLeftPadding(direction) -
+    return width - padding.calculateLeftPadding(direction) -
         padding.calculateRightPadding(direction) - BottomControlsHorizontalPadding * 2
-    return BottomActionPlacement.forWidth(availableWidth)
 }
 
 internal enum class BottomActionPlacement(
@@ -472,16 +470,74 @@ internal enum class BottomActionPlacement(
     }
 }
 
-@Composable
-internal fun BottomTransportRow(
-    beforePlayback: List<BottomControlAction?>,
-    afterPlayback: List<BottomControlAction?>,
+internal data class BottomUtilityPlacement<T>(
+    val before: List<T>,
+    val after: List<T>,
+    val center: List<T> = emptyList(),
+    val overflow: List<T> = emptyList(),
+)
+
+internal fun <T> placeBottomUtilities(
+    width: Dp,
     playbackPosition: PlaybackControlsPosition,
-    slotContent: @Composable (BottomControlsArea, Int, BottomControlAction?) -> Unit,
+    before: List<T>,
+    after: List<T>,
+    bottomCenter: List<T>,
+    isAssigned: (T) -> Boolean = { true },
+): BottomUtilityPlacement<T> {
+    val slotWidth = BottomUtilityButtonWidth + UtilityButtonGap
+    if (playbackPosition == PlaybackControlsPosition.START ||
+        playbackPosition == PlaybackControlsPosition.END
+    ) {
+        val capacity = ((width - BottomTransportWidth) / slotWidth).toInt().coerceAtLeast(0)
+        val (assigned, empty) = (before + after).partition(isAssigned)
+        val utilities = assigned + empty
+        val shown = utilities.take(capacity)
+        return BottomUtilityPlacement(
+            before = if (playbackPosition == PlaybackControlsPosition.END) shown else emptyList(),
+            after = if (playbackPosition == PlaybackControlsPosition.START) shown else emptyList(),
+            overflow = utilities.drop(capacity) + bottomCenter,
+        )
+    }
+
+    val isCentered = playbackPosition == PlaybackControlsPosition.CENTER
+    val slotsPerSide = if (isCentered) {
+        (width / (slotWidth * 2)).toInt().coerceAtLeast(0)
+    } else {
+        BottomActionPlacement.forWidth(width).slotsPerSide
+    }
+    val shownBefore = before.take(slotsPerSide)
+    val shownAfter = after.takeLast(slotsPerSide)
+    val centerCapacity = if (isCentered) {
+        val sideWidth = slotWidth * (
+            maxOf(
+                shownBefore.size,
+                shownAfter.size,
+            ) * 2
+            )
+        ((width - sideWidth) / slotWidth).toInt().coerceAtLeast(0)
+    } else {
+        0
+    }
+    return BottomUtilityPlacement(
+        before = shownBefore,
+        after = shownAfter,
+        center = bottomCenter.take(centerCapacity),
+        overflow = before.drop(slotsPerSide) + after.dropLast(slotsPerSide) +
+            bottomCenter.drop(centerCapacity),
+    )
+}
+
+@Composable
+internal fun <T> BottomTransportRow(
+    utilities: BottomUtilityPlacement<T>,
+    playbackPosition: PlaybackControlsPosition,
+    slotContent: @Composable (T) -> Unit,
     transport: (@Composable (Modifier) -> Unit)?,
 ) {
-    val startInset = (BottomUtilityButtonWidth + UtilityButtonGap) * beforePlayback.size
-    val endInset = (BottomUtilityButtonWidth + UtilityButtonGap) * afterPlayback.size
+    val slotWidth = BottomUtilityButtonWidth + UtilityButtonGap
+    val startInset = slotWidth * utilities.before.size
+    val endInset = slotWidth * utilities.after.size
     val centerInset = maxOf(
         startInset,
         endInset,
@@ -489,27 +545,12 @@ internal fun BottomTransportRow(
     val alignToSide = playbackPosition == PlaybackControlsPosition.START ||
         playbackPosition == PlaybackControlsPosition.END
     Box(Modifier.fillMaxWidth().heightIn(min = BottomPlayPauseSize)) {
-        Row(
-            modifier = Modifier.align(Alignment.CenterStart),
-            horizontalArrangement = Arrangement.spacedBy(UtilityButtonGap),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CompositionLocalProvider(LocalPlayerButtonGroup provides PlayerButtonGroup.UTILITIES) {
-                for ((index, action) in beforePlayback.withIndex()) {
-                    key(
-                        index,
-                        action,
-                    ) {
-                        slotContent(
-                            BottomControlsArea.BEFORE_PLAYBACK,
-                            index,
-                            action,
-                        )
-                    }
-                }
-            }
-        }
-        if (transport != null) {
+        BottomUtilityRow(
+            utilities.before,
+            Modifier.align(Alignment.CenterStart),
+            slotContent,
+        )
+        if (transport != null || utilities.center.isNotEmpty()) {
             Box(
                 modifier = Modifier.fillMaxWidth().align(Alignment.Center).padding(
                     start = if (alignToSide) startInset else centerInset,
@@ -521,27 +562,40 @@ internal fun BottomTransportRow(
                     else -> Alignment.Center
                 },
             ) {
-                transport(Modifier.width(BottomTransportWidth))
+                if (transport != null) {
+                    transport(Modifier.width(BottomTransportWidth))
+                } else {
+                    BottomUtilityRow(
+                        utilities.center,
+                        Modifier,
+                        slotContent,
+                    )
+                }
             }
         }
-        Row(
-            modifier = Modifier.align(Alignment.CenterEnd),
-            horizontalArrangement = Arrangement.spacedBy(UtilityButtonGap),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CompositionLocalProvider(LocalPlayerButtonGroup provides PlayerButtonGroup.UTILITIES) {
-                for ((index, action) in afterPlayback.withIndex()) {
-                    key(
-                        index,
-                        action,
-                    ) {
-                        slotContent(
-                            BottomControlsArea.AFTER_PLAYBACK,
-                            index,
-                            action,
-                        )
-                    }
-                }
+        BottomUtilityRow(
+            utilities.after,
+            Modifier.align(Alignment.CenterEnd),
+            slotContent,
+        )
+    }
+}
+
+@Composable
+private fun <T> BottomUtilityRow(
+    utilities: List<T>,
+    modifier: Modifier,
+    slotContent: @Composable (T) -> Unit,
+) {
+    if (utilities.isEmpty()) return
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(UtilityButtonGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CompositionLocalProvider(LocalPlayerButtonGroup provides PlayerButtonGroup.UTILITIES) {
+            for (utility in utilities) {
+                key(utility) { slotContent(utility) }
             }
         }
     }

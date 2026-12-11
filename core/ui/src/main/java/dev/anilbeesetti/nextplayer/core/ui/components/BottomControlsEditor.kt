@@ -83,6 +83,7 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlSlot
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
+import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.bottomControls
 import dev.anilbeesetti.nextplayer.core.model.canEdit
@@ -251,6 +252,20 @@ private fun BottomControlsEditor(
                             BottomControlsArea.AFTER_PLAYBACK,
                             it,
                         )
+                    }
+                }
+                if (layout.playbackControlsPosition == PlaybackControlsPosition.CENTER) {
+                    Text(
+                        text = stringResource(R.string.bottom_controls_bottom_center),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        repeat(BottomControlsArea.BOTTOM_CENTER.slotCount) {
+                            slotContent(
+                                BottomControlsArea.BOTTOM_CENTER,
+                                it,
+                            )
+                        }
                     }
                 }
             }
@@ -822,4 +837,5 @@ private val BottomControlsArea.labelRes: Int
         BottomControlsArea.SHORTCUTS -> R.string.bottom_controls_shortcuts
         BottomControlsArea.BEFORE_PLAYBACK -> R.string.bottom_controls_before_playback
         BottomControlsArea.AFTER_PLAYBACK -> R.string.bottom_controls_after_playback
+        BottomControlsArea.BOTTOM_CENTER -> R.string.bottom_controls_bottom_center
     }

@@ -13,6 +13,7 @@ enum class BottomControlsArea(val slotCount: Int) {
     SHORTCUTS(6),
     BEFORE_PLAYBACK(2),
     AFTER_PLAYBACK(2),
+    BOTTOM_CENTER(4),
 }
 
 data class BottomControlSlot(val area: BottomControlsArea, val index: Int)
@@ -76,6 +77,7 @@ data class BottomControlsLayout(
     ),
     val removedFrom: Map<BottomControlAction, BottomControlsArea> = emptyMap(),
     val playbackControlsPosition: PlaybackControlsPosition = PlaybackControlsPosition.BOTTOM,
+    val bottomCenter: List<BottomControlAction?> = emptyList(),
 ) {
     companion object {
         val Default = BottomControlsLayout(
@@ -109,6 +111,7 @@ data class BottomControlsLayout(
             BottomControlsArea.SHORTCUTS -> shortcuts
             BottomControlsArea.BEFORE_PLAYBACK -> beforePlayback
             BottomControlsArea.AFTER_PLAYBACK -> afterPlayback
+            BottomControlsArea.BOTTOM_CENTER -> bottomCenter
         }
         return List(area.slotCount) { actions.getOrNull(it) }
     }
@@ -148,6 +151,10 @@ data class BottomControlsLayout(
             shortcuts = slotsByArea.getValue(BottomControlsArea.SHORTCUTS),
             beforePlayback = slotsByArea.getValue(BottomControlsArea.BEFORE_PLAYBACK),
             afterPlayback = slotsByArea.getValue(BottomControlsArea.AFTER_PLAYBACK),
+            bottomCenter = slotsByArea.getValue(BottomControlsArea.BOTTOM_CENTER).dropLastWhile {
+                it ==
+                    null
+            },
         )
     }
 }

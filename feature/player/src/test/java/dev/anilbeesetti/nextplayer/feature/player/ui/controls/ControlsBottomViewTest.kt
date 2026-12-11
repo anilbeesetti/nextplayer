@@ -630,13 +630,25 @@ class ControlsBottomViewTest {
                         val lock = composeRule.onNodeWithContentDescription(
                             composeRule.activity.getString(R.string.controls_lock),
                         ).fetchSemanticsNode().boundsInRoot
-                        assertTrue(previous.left >= lock.right)
-                        assertTrue(next.right <= zoomBounds.left)
+                        val movedZoom = zoom.fetchSemanticsNode().boundsInRoot
+                        assertEquals(
+                            zoomBounds.center.y,
+                            movedZoom.center.y,
+                            1f,
+                        )
+                        if (position == PlaybackControlsPosition.START) {
+                            assertTrue(next.right <= lock.left)
+                            assertTrue(lock.right <= movedZoom.left)
+                        } else {
+                            assertTrue(lock.right <= movedZoom.left)
+                            assertTrue(movedZoom.right <= previous.left)
+                        }
+                    } else {
+                        assertEquals(
+                            zoomBounds,
+                            zoom.fetchSemanticsNode().boundsInRoot,
+                        )
                     }
-                    assertEquals(
-                        zoomBounds,
-                        zoom.fetchSemanticsNode().boundsInRoot,
-                    )
                 }
             }
         } finally {

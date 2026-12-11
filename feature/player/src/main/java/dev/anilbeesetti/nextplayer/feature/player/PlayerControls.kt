@@ -42,7 +42,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsTopView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBottomControlActions
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerShortcutRow
-import dev.anilbeesetti.nextplayer.feature.player.ui.controls.bottomActionPlacement
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.bottomControlsAvailableWidth
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -88,9 +88,9 @@ internal fun PlayerControls(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
-        val slotsPerSide = bottomActionPlacement(maxWidth).slotsPerSide
-        val beforePlayback = bottomControlActions.beforePlayback.take(slotsPerSide)
-        val afterPlayback = bottomControlActions.afterPlayback.takeLast(slotsPerSide)
+        val utilities = bottomControlActions.utilityPlacement(
+            bottomControlsAvailableWidth(maxWidth),
+        )
         Column {
             AnimatedVisibility(
                 visible = controlsVisibilityState.controlsVisible,
@@ -120,7 +120,7 @@ internal fun PlayerControls(
                     if (useBottomControls) {
                         PlayerShortcutRow(
                             controlsAlignment = controlButtonsAlignment,
-                            actions = bottomControlActions.shortcutActions(slotsPerSide),
+                            actions = bottomControlActions.shortcutActions(utilities.overflow),
                             actionButton = utilityButton,
                         )
                     }
@@ -139,10 +139,9 @@ internal fun PlayerControls(
                 bottomTransport = if (useBottomControls) {
                     {
                         BottomTransportRow(
-                            beforePlayback = beforePlayback,
-                            afterPlayback = afterPlayback,
+                            utilities = utilities,
                             playbackPosition = playbackControlsPosition,
-                            slotContent = { _, _, action -> action?.let { utilityButton(it) } },
+                            slotContent = utilityButton,
                             transport = if (transportAtBottom && showBottomTransport) {
                                 { transportModifier ->
                                     ControlsMiddleView(

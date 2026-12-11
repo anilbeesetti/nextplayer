@@ -9,6 +9,39 @@ import org.junit.Test
 
 class BottomControlsLayoutTest {
     @Test
+    fun bottomCenterAssignmentsSurvivePositionChangesAndSerialization() {
+        val orientation = BottomControlsOrientation.PORTRAIT
+        val position = BottomControlsEdit.MovePlaybackControls(
+            orientation,
+            PlaybackControlsPosition.CENTER,
+        )
+        val slot = BottomControlSlot(
+            BottomControlsArea.BOTTOM_CENTER,
+            2,
+        )
+        val assign = BottomControlsEdit.Assign(
+            orientation,
+            slot,
+            BottomControlAction.SPEED,
+        )
+        val saved = BottomControlsEdit.Batch(
+            edits = listOf(assign),
+            movePlaybackControls = position,
+        ).applyTo(PlayerPreferences())
+        val restored = Json.decodeFromString<PlayerPreferences>(Json.encodeToString(saved))
+        val movedBack = position.copy(position = PlaybackControlsPosition.BOTTOM).applyTo(restored)
+
+        assertEquals(
+            slot,
+            movedBack.bottomControls(orientation).slotOf(BottomControlAction.SPEED),
+        )
+        assertEquals(
+            emptyList<BottomControlAction?>(),
+            movedBack.landscapeBottomControls.bottomCenter,
+        )
+    }
+
+    @Test
     fun playbackControlsPositionPersistsIndependentlyAndResetsToBottom() {
         val original = Json.decodeFromString<PlayerPreferences>("{}")
         val orientation = BottomControlsOrientation.LANDSCAPE
@@ -130,7 +163,7 @@ class BottomControlsLayoutTest {
             }
         }.filter(orientation::canEdit)
         assertEquals(
-            7,
+            11,
             editableSlots.size,
         )
 

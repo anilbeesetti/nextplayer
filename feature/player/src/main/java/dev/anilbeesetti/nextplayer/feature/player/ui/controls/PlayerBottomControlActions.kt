@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
@@ -60,9 +61,17 @@ internal class PlayerBottomControlActions(
     }
     private val removedShortcutActions = removedActions - removedTitleActions.toSet()
 
-    fun shortcutActions(slotsPerSide: Int): List<BottomControlAction> =
-        beforePlayback.drop(slotsPerSide) + afterPlayback.dropLast(slotsPerSide) + shortcuts +
-            removedShortcutActions
+    fun utilityPlacement(width: Dp): BottomUtilityPlacement<BottomControlAction> =
+        placeBottomUtilities(
+            width = width,
+            playbackPosition = playbackControlsPosition,
+            before = beforePlayback,
+            after = afterPlayback,
+            bottomCenter = byArea.getValue(BottomControlsArea.BOTTOM_CENTER).filterNotNull(),
+        )
+
+    fun shortcutActions(overflow: List<BottomControlAction>): List<BottomControlAction> =
+        overflow + shortcuts + removedShortcutActions
 
     fun inlineTitleActions(slotCount: Int): List<BottomControlAction> =
         titleSlots.take(slotCount).filterNotNull()

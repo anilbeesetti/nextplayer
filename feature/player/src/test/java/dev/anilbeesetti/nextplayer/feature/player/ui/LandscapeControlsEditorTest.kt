@@ -289,6 +289,16 @@ class LandscapeControlsEditorTest {
         moveOption(R.string.move_playback_controls_center).performClick()
         val centeredGroup = group.assertIsNotSelected().getUnclippedBoundsInRoot()
         assertTrue(centeredGroup.top < dockedGroup.top)
+        val emptyCenterSlot = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(
+                R.string.bottom_controls_slot,
+                composeRule.activity.getString(R.string.bottom_controls_bottom_center),
+                1,
+                composeRule.activity.getString(R.string.bottom_controls_empty_slot),
+            ),
+        )
+        emptyCenterSlot.assertIsDisplayed()
+
         apply.assertIsDisplayed()
         back.performClick()
         keepEditing.performClick()
@@ -296,6 +306,7 @@ class LandscapeControlsEditorTest {
         moveOption(R.string.move_playback_controls_center).assertDoesNotExist()
         moveOption(R.string.move_playback_controls_start).performClick()
         val bottomStart = group.getUnclippedBoundsInRoot()
+        emptyCenterSlot.assertDoesNotExist()
         assertEquals(
             dockedGroup.top,
             bottomStart.top,
