@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.asPaddingValues
@@ -25,14 +24,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.DropdownMenuPopup
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -75,6 +69,8 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlPaletteItem
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlSlotButton
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
+import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlDropTarget
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -173,7 +169,7 @@ internal fun PlayerControlsEditor(
                 slot = slot,
                 action = action,
                 orientation = orientation,
-                isSelected = slot == menuSlot || slot == moveSource,
+                isSelected = slot == moveSource,
                 onClick = {
                     val source = moveSource
                     when {
@@ -200,24 +196,37 @@ internal fun PlayerControlsEditor(
                 highlighted = true,
                 dropHaptics = true,
             )
-            SlotActionsMenu(
+            NextOverflowMenu(
                 expanded = menuSlot == slot,
-                onDismiss = { menuSlot = null },
-                onReplace = {
-                    menuSlot = null
-                    pickerSlot = slot
-                },
-                onRemove = {
-                    assign(
-                        slot,
-                        null,
-                    )
-                },
-                onMove = {
-                    menuSlot = null
-                    moveSource = slot
-                },
-            )
+                onDismissRequest = { menuSlot = null },
+            ) {
+                NextOverflowMenuItem(
+                    label = stringResource(R.string.replace_control),
+                    icon = NextIcons.Edit,
+                    onClick = {
+                        menuSlot = null
+                        pickerSlot = slot
+                    },
+                )
+                NextOverflowMenuItem(
+                    label = stringResource(R.string.remove),
+                    icon = NextIcons.RemoveCircleOutline,
+                    onClick = {
+                        assign(
+                            slot,
+                            null,
+                        )
+                    },
+                )
+                NextOverflowMenuItem(
+                    label = stringResource(R.string.move),
+                    icon = NextIcons.Reorder,
+                    onClick = {
+                        menuSlot = null
+                        moveSource = slot
+                    },
+                )
+            }
         }
     }
 
@@ -503,73 +512,6 @@ internal fun PlayerControlsEditor(
                     }
                 },
             )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun SlotActionsMenu(
-    expanded: Boolean,
-    onDismiss: () -> Unit,
-    onReplace: () -> Unit,
-    onRemove: () -> Unit,
-    onMove: () -> Unit,
-) {
-    DropdownMenuPopup(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        modifier = Modifier.padding(8.dp),
-    ) {
-        val shape = MaterialTheme.shapes.medium
-        DropdownMenuGroup(
-            shapes = MenuDefaults.groupShapes(
-                shape = shape,
-                inactiveShape = shape,
-            ),
-            contentPadding = PaddingValues(8.dp),
-        ) {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(MenuDefaults.GroupSpacing),
-            ) {
-                val actions = listOf(
-                    Triple(
-                        R.string.replace_control,
-                        NextIcons.Edit,
-                        onReplace,
-                    ),
-                    Triple(
-                        R.string.remove,
-                        NextIcons.RemoveCircleOutline,
-                        onRemove,
-                    ),
-                    Triple(
-                        R.string.move,
-                        NextIcons.Reorder,
-                        onMove,
-                    ),
-                )
-                actions.forEachIndexed { index, (label, icon, action) ->
-                    DropdownMenuItem(
-                        text = { Text(stringResource(label)) },
-                        leadingIcon = {
-                            Icon(
-                                icon,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        },
-                        shape = MenuDefaults.itemShape(
-                            index,
-                            actions.size,
-                        ).shape,
-                        colors = MenuDefaults.itemVibrantColors(),
-                        contentPadding = PaddingValues(10.dp),
-                        onClick = action,
-                    )
-                }
-            }
         }
     }
 }
