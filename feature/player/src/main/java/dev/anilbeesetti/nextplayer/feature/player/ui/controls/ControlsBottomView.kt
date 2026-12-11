@@ -121,7 +121,7 @@ internal fun ControlsBottomView(
                 .padding(top = 16.dp)
                 .padding(
                     bottom =
-                        16.dp.takeIf { cutoutPadding.calculateBottomPadding() == 0.dp } ?: 0.dp,
+                        8.dp.takeIf { cutoutPadding.calculateBottomPadding() == 0.dp } ?: 0.dp,
                 ),
         ) {
             Row(
