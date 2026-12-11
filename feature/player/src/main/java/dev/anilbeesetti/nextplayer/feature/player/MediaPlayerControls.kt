@@ -373,7 +373,6 @@ internal fun MediaPlayerControls(
             )
             if (canEditLandscape && overlayView == OverlayView.EDIT_LANDSCAPE_CONTROLS) {
                 LandscapeControlsEditor(
-                    title = state.renamedVideoTitles[videoUri] ?: mediaTitle,
                     layout = bottomLayout,
                     progressState = progressState,
                     chaptersState = chaptersState,

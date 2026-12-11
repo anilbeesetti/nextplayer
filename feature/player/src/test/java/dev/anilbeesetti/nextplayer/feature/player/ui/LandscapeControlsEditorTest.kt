@@ -68,7 +68,6 @@ class LandscapeControlsEditorTest {
                         visible = false,
                     )
                     LandscapeControlsEditor(
-                        title = "Sample video",
                         layout = preferences.landscapeBottomControls,
                         progressState = progress,
                         chaptersState = rememberChaptersState(
@@ -89,6 +88,7 @@ class LandscapeControlsEditorTest {
         val chapters = composeRule.onNodeWithText(composeRule.activity.getString(R.string.chapters))
         val apply = composeRule.onNodeWithText(composeRule.activity.getString(R.string.apply))
         val cancel = composeRule.onNodeWithText(composeRule.activity.getString(R.string.cancel))
+        val reset = composeRule.onNodeWithText(composeRule.activity.getString(R.string.reset))
         val back = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.navigate_up),
         )
@@ -110,6 +110,10 @@ class LandscapeControlsEditorTest {
                 .assertWidthIsEqualTo(size)
                 .assertHeightIsEqualTo(size)
         }
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.media_name),
+        ).assertIsDisplayed()
+        reset.assertIsNotEnabled()
         apply.assertIsNotEnabled()
         emptySlot.assertIsDisplayed()
         chapters.assertIsDisplayed().performClick()
@@ -154,6 +158,27 @@ class LandscapeControlsEditorTest {
             showEditor = true
         }
         assignedSlot.assertIsDisplayed()
+
+        reset.performClick()
+        emptySlot.assertIsDisplayed()
+        composeRule.runOnIdle {
+            assertEquals(
+                BottomControlAction.CHAPTERS,
+                preferences.landscapeBottomControls.title[3],
+            )
+        }
+        cancel.performClick()
+        composeRule.runOnIdle { showEditor = true }
+        assignedSlot.assertIsDisplayed()
+
+        reset.performClick()
+        apply.performClick()
+        composeRule.runOnIdle {
+            assertEquals(
+                original,
+                preferences,
+            )
+        }
     }
 
     @Test
@@ -166,7 +191,6 @@ class LandscapeControlsEditorTest {
                     visible = false,
                 )
                 LandscapeControlsEditor(
-                    title = "Sample video",
                     layout = PlayerPreferences().landscapeBottomControls,
                     progressState = progress,
                     chaptersState = rememberChaptersState(
@@ -249,7 +273,6 @@ class LandscapeControlsEditorTest {
                     )
                     if (editing) {
                         LandscapeControlsEditor(
-                            title = "Sample video",
                             layout = PlayerPreferences().landscapeBottomControls,
                             progressState = progress,
                             chaptersState = chapters,

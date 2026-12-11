@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -54,11 +55,11 @@ import dev.anilbeesetti.nextplayer.core.model.canEdit
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlSlotButton
 import dev.anilbeesetti.nextplayer.core.ui.components.LandscapeControlPaletteItem
+import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlDropTarget
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
 
 @Composable
 internal fun LandscapeControlsEditor(
-    title: String,
     layout: BottomControlsLayout,
     progressState: ProgressStateWithTickInterval,
     chaptersState: ChaptersState,
@@ -71,11 +72,15 @@ internal fun LandscapeControlsEditor(
     var selectedSlot by remember { mutableStateOf<BottomControlSlot?>(null) }
     var pendingAction by remember { mutableStateOf<BottomControlAction?>(null) }
     var edits by remember { mutableStateOf(emptyList<BottomControlsEdit.Assign>()) }
+    var resetDraft by remember { mutableStateOf(false) }
+    val defaultLayout = remember { BottomControlsLayout() }
     val draftLayout = remember(
         layout,
         edits,
+        resetDraft,
     ) {
-        edits.fold(layout) { draft, edit -> edit.applyTo(draft) }
+        val startingLayout = if (resetDraft) defaultLayout else layout
+        edits.fold(startingLayout) { draft, edit -> edit.applyTo(draft) }
     }
 
     val paletteHint = when {
@@ -154,6 +159,7 @@ internal fun LandscapeControlsEditor(
             size = BottomUtilityButtonWidth,
             inset = 0.dp,
             highlighted = true,
+            dropHaptics = true,
         )
     }
 
@@ -198,7 +204,8 @@ internal fun LandscapeControlsEditor(
         Column(Modifier.fillMaxSize()) {
             ControlsTopView(
                 modifier = revealControls.focusRequester(focusRequester),
-                title = title,
+                title = stringResource(R.string.media_name),
+                titleColor = Color.White.copy(alpha = 0.38f),
                 videoDecoderMode = null,
                 inlineActionCount = 0,
                 onBackClick = onDismiss,
@@ -255,18 +262,32 @@ internal fun LandscapeControlsEditor(
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(
-                                8.dp,
-                                Alignment.CenterHorizontally,
-                            ),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
+                            TextButton(
+                                enabled = draftLayout != defaultLayout,
+                                onClick = {
+                                    resetDraft = true
+                                    edits = emptyList()
+                                    selectedSlot = null
+                                    pendingAction = null
+                                },
+                            ) { Text(stringResource(R.string.reset)) }
+                            Spacer(Modifier.weight(1f))
                             TextButton(onClick = onDismiss) {
                                 Text(stringResource(R.string.cancel))
                             }
                             Button(
                                 enabled = draftLayout != layout,
                                 onClick = {
-                                    onEdit(BottomControlsEdit.Batch(edits))
+                                    onEdit(
+                                        BottomControlsEdit.Batch(
+                                            edits = edits,
+                                            reset = BottomControlsEdit.Reset(orientation).takeIf {
+                                                resetDraft
+                                            },
+                                        ),
+                                    )
                                     onDismiss()
                                 },
                             ) { Text(stringResource(R.string.apply)) }
@@ -297,12 +318,20 @@ internal fun LandscapeControlsEditor(
                         afterPlayback = draftLayout.slots(BottomControlsArea.AFTER_PLAYBACK),
                         slotContent = { area, index, _ ->
                             if (area == BottomControlsArea.BEFORE_PLAYBACK && index == 0) {
-                                PlayerActionButton(
-                                    icon = painterResource(R.drawable.ic_lock_open),
-                                    label = R.string.controls_lock,
-                                    enabled = false,
-                                    onClick = {},
-                                )
+                                Box(
+                                    Modifier.bottomControlDropTarget(
+                                        orientation = orientation,
+                                        onDrop = null,
+                                        dropHaptics = true,
+                                    ),
+                                ) {
+                                    PlayerActionButton(
+                                        icon = painterResource(R.drawable.ic_lock_open),
+                                        label = R.string.controls_lock,
+                                        enabled = false,
+                                        onClick = {},
+                                    )
+                                }
                             } else {
                                 slotButton(
                                     area,

@@ -60,8 +60,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -375,18 +377,8 @@ fun BottomControlSlotButton(
     size: Dp = 48.dp,
     inset: Dp = 4.dp,
     highlighted: Boolean = false,
+    dropHaptics: Boolean = false,
 ) {
-    val latestOnDrop by rememberUpdatedState(onDrop)
-    val target = remember(orientation) {
-        object : DragAndDropTarget {
-            override fun onDrop(event: DragAndDropEvent): Boolean {
-                val drag = event.toAndroidDragEvent().localState as? DraggedControl ?: return false
-                if (drag.orientation != orientation) return false
-                latestOnDrop(drag.action)
-                return true
-            }
-        }
-    }
     val description = stringResource(
         R.string.bottom_controls_slot,
         stringResource(slot.area.labelRes),
@@ -439,12 +431,10 @@ fun BottomControlSlotButton(
                     Modifier
                 },
             )
-            .dragAndDropTarget(
-                shouldStartDragAndDrop = {
-                    (it.toAndroidDragEvent().localState as? DraggedControl)?.orientation ==
-                        orientation
-                },
-                target = target,
+            .bottomControlDropTarget(
+                orientation = orientation,
+                onDrop = onDrop.takeIf { orientation.canEdit(slot) },
+                dropHaptics = dropHaptics,
             )
             .combinedClickable(
                 role = Role.Button,
@@ -548,6 +538,46 @@ fun LandscapeControlPaletteItem(
             textAlign = TextAlign.Center,
         )
     }
+}
+
+@Composable
+fun Modifier.bottomControlDropTarget(
+    orientation: BottomControlsOrientation,
+    onDrop: ((BottomControlAction) -> Unit)?,
+    dropHaptics: Boolean = false,
+): Modifier {
+    val latestOnDrop by rememberUpdatedState(onDrop)
+    val hapticFeedback by rememberUpdatedState(LocalHapticFeedback.current)
+    val hapticsEnabled by rememberUpdatedState(dropHaptics)
+    val target = remember(orientation) {
+        object : DragAndDropTarget {
+            override fun onEntered(event: DragAndDropEvent) {
+                if (hapticsEnabled) {
+                    hapticFeedback.performHapticFeedback(
+                        if (latestOnDrop != null) {
+                            HapticFeedbackType.GestureThresholdActivate
+                        } else {
+                            HapticFeedbackType.Reject
+                        },
+                    )
+                }
+            }
+
+            override fun onDrop(event: DragAndDropEvent): Boolean {
+                val drag = event.toAndroidDragEvent().localState as? DraggedControl ?: return false
+                if (drag.orientation != orientation) return false
+                val drop = latestOnDrop ?: return false
+                drop(drag.action)
+                return true
+            }
+        }
+    }
+    return dragAndDropTarget(
+        shouldStartDragAndDrop = {
+            (it.toAndroidDragEvent().localState as? DraggedControl)?.orientation == orientation
+        },
+        target = target,
+    )
 }
 
 private data class DraggedControl(

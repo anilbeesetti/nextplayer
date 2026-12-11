@@ -76,6 +76,7 @@ fun ControlsTopView(
     bottomActionButton: @Composable (BottomControlAction) -> Unit = {},
     titleSlotContent: (@Composable () -> Unit)? = null,
     moreEnabled: Boolean = true,
+    titleColor: Color = Color.White,
 ) {
     val firstControlFocusRequester = remember { FocusRequester() }
     val cutoutPadding = WindowInsets.displayCutout.asPaddingValues()
@@ -126,7 +127,7 @@ fun ControlsTopView(
             Text(
                 text = displayTitle,
                 style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
-                color = Color.White,
+                color = titleColor,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { text = AnnotatedString(title) },

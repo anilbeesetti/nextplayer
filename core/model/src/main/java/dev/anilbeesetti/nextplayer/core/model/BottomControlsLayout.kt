@@ -179,9 +179,11 @@ sealed interface BottomControlsEdit {
         }
     }
 
-    data class Batch(val edits: List<Assign>) : BottomControlsEdit {
+    data class Batch(val edits: List<Assign>, val reset: Reset? = null) : BottomControlsEdit {
         override fun applyTo(preferences: PlayerPreferences): PlayerPreferences =
-            edits.fold(preferences) { current, edit -> edit.applyTo(current) }
+            edits.fold(reset?.applyTo(preferences) ?: preferences) { current, edit ->
+                edit.applyTo(current)
+            }
     }
 
     data class Reset(val orientation: BottomControlsOrientation) : BottomControlsEdit {

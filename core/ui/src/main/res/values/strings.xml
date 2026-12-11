@@ -463,6 +463,7 @@
     <string name="player_controls_layout_description">Choose where the playback buttons appear</string>
     <string name="player_controls_layout_centered">Centered</string>
     <string name="player_controls_layout_bottom">Bottom controls</string>
+    <string name="media_name">Media name</string>
     <string name="edit_landscape_controls">Edit landscape controls</string>
     <string name="landscape_controls_palette_hint">Tap a control to add or remove it, or drag it to an outlined slot.</string>
     <string name="bottom_controls_choose_slot">Tap an outlined slot to place this control.</string>
