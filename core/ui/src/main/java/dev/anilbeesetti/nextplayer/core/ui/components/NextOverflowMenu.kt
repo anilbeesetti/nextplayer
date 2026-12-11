@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
+import androidx.compose.material3.DropdownMenuPopupPositionProvider
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -19,33 +20,70 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.PopupProperties
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun NextOverflowMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
+    visibleAnchorGap: Dp? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = MaterialTheme.shapes.extraLarge
     val shadowPadding = 16.dp
+    val menuPositionProvider = if (visibleAnchorGap == null) {
+        MenuDefaults.rememberDropdownMenuPopupPositionProvider(
+            dropdownMenuAnchorPosition = MenuAnchorPosition.Below,
+            offset = DpOffset(
+                0.dp,
+                -shadowPadding,
+            ),
+        )
+    } else {
+        val density = LocalDensity.current
+        val paddingPx = with(density) { shadowPadding.roundToPx() }
+        val gapPx = with(density) { visibleAnchorGap.roundToPx() }
+        remember(
+            paddingPx,
+            gapPx,
+        ) {
+            ShadowPaddedMenuPositionProvider(
+                paddingPx,
+                gapPx,
+            )
+        }
+    }
     DropdownMenuPopup(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(
-            dropdownMenuAnchorPosition = MenuAnchorPosition.Below,
-            offset = DpOffset(
-                x = 0.dp,
-                y = -shadowPadding,
-            ),
-        ),
+        popupPositionProvider = menuPositionProvider,
+        properties = if (visibleAnchorGap == null) {
+            MenuDefaults.DefaultMenuProperties
+        } else {
+            PopupProperties(
+                focusable = true,
+                clippingEnabled = false,
+            )
+        },
     ) {
         Box(
             modifier = Modifier
@@ -77,6 +115,81 @@ fun NextOverflowMenu(
                 content = content,
             )
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+internal class ShadowPaddedMenuPositionProvider(
+    private val shadowPaddingPx: Int,
+    private val gapPx: Int,
+) : DropdownMenuPopupPositionProvider {
+    override var transformOrigin by mutableStateOf(TransformOrigin.Center)
+        private set
+
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        // The transparent shadow can extend outside the window while the menu stays inside.
+        val menuWidth = (popupContentSize.width - 2 * shadowPaddingPx).coerceAtLeast(0)
+        val menuHeight = (popupContentSize.height - 2 * shadowPaddingPx).coerceAtLeast(0)
+        val maxX = (windowSize.width - menuWidth).coerceAtLeast(0)
+        val maxY = (windowSize.height - menuHeight).coerceAtLeast(0)
+        val leftAligned = anchorBounds.left
+        val rightAligned = anchorBounds.right - menuWidth
+        val startAligned = if (layoutDirection == LayoutDirection.Ltr) leftAligned else rightAligned
+        val endAligned = if (layoutDirection == LayoutDirection.Ltr) rightAligned else leftAligned
+        val x = when {
+            startAligned in 0..maxX -> startAligned
+
+            endAligned in 0..maxX -> endAligned
+
+            else -> startAligned.coerceIn(
+                0,
+                maxX,
+            )
+        }
+        val below = anchorBounds.bottom + gapPx
+        val above = anchorBounds.top - gapPx - menuHeight
+        val y = when {
+            below in 0..maxY -> below
+
+            above in 0..maxY -> above
+
+            anchorBounds.center.y < windowSize.height / 2 -> below.coerceIn(
+                0,
+                maxY,
+            )
+
+            else -> above.coerceIn(
+                0,
+                maxY,
+            )
+        }
+
+        val offset = IntOffset(
+            x - shadowPaddingPx,
+            y - shadowPaddingPx,
+        )
+        transformOrigin = TransformOrigin(
+            pivotFractionX = (
+                (anchorBounds.center.x - offset.x).toFloat() /
+                    popupContentSize.width.coerceAtLeast(1)
+                ).coerceIn(
+                0f,
+                1f,
+            ),
+            pivotFractionY = (
+                (anchorBounds.center.y - offset.y).toFloat() /
+                    popupContentSize.height.coerceAtLeast(1)
+                ).coerceIn(
+                0f,
+                1f,
+            ),
+        )
+        return offset
     }
 }
 

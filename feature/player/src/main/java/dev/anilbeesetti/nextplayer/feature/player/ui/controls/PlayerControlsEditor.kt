@@ -199,6 +199,7 @@ internal fun PlayerControlsEditor(
             NextOverflowMenu(
                 expanded = menuSlot == slot,
                 onDismissRequest = { menuSlot = null },
+                visibleAnchorGap = 2.dp,
             ) {
                 NextOverflowMenuItem(
                     label = stringResource(R.string.replace_control),
