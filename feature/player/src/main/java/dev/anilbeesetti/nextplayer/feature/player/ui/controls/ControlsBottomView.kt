@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
@@ -63,6 +62,7 @@ import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
 import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlPainter
 import dev.anilbeesetti.nextplayer.core.ui.components.labelRes
@@ -105,6 +105,7 @@ internal fun ControlsBottomView(
     bottomTransport: (@Composable () -> Unit)? = null,
     showRemainingTimeAtEnd: Boolean = false,
     onToggleDurationDisplay: () -> Unit = {},
+    playbackControlsEnabled: Boolean = true,
 ) {
     val cutoutPadding = WindowInsets.displayCutout.asPaddingValues()
     val context = LocalContext.current
@@ -251,6 +252,7 @@ internal fun ControlsBottomView(
                             chapters = chaptersState.chapters,
                             onSeek = { onSeek(it.toLong()) },
                             onSeekFinished = { onSeekEnd() },
+                            enabled = playbackControlsEnabled,
                         )
                     }
                     if (bottomTransport != null) {
@@ -267,6 +269,7 @@ internal fun ControlsBottomView(
                                     showRemainingTime = showRemainingTime,
                                     onToggleTimeDisplay = onToggleTimeDisplay,
                                     label = TimeButtonLabel.POSITION,
+                                    enabled = playbackControlsEnabled,
                                 )
                                 seekbar(Modifier.weight(1f))
                                 PlayerTimeButton(
@@ -274,6 +277,7 @@ internal fun ControlsBottomView(
                                     showRemainingTime = showRemainingTimeAtEnd,
                                     onToggleTimeDisplay = onToggleDurationDisplay,
                                     label = TimeButtonLabel.DURATION,
+                                    enabled = playbackControlsEnabled,
                                 )
                             }
                         }
@@ -320,10 +324,12 @@ private fun PlayerTimeButton(
     onToggleTimeDisplay: () -> Unit,
     label: TimeButtonLabel,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val controlsVisibilityState = LocalControlsVisibilityState.current
     PlayerButton(
         modifier = modifier,
+        enabled = enabled,
         onClick = {
             onToggleTimeDisplay()
             controlsVisibilityState?.showControls()
@@ -371,7 +377,7 @@ private enum class TimeButtonLabel {
 internal val BottomControlsHorizontalPadding = 16.dp
 internal val BottomTransportSpacing = 16.dp
 internal val BottomPlayPauseSize = 56.dp
-private val UtilityButtonWidth = 40.dp
+internal val BottomUtilityButtonWidth = 40.dp
 private val UtilityButtonGap = 8.dp
 private val BottomTransportButtonWidths = PlaybackSkipButtonSize * 2 + BottomPlayPauseSize
 
@@ -383,12 +389,12 @@ internal enum class BottomActionPlacement(
     ALL(
         true,
         true,
-        (UtilityButtonWidth + UtilityButtonGap) * 2,
+        (BottomUtilityButtonWidth + UtilityButtonGap) * 2,
     ),
     OUTER_ONLY(
         false,
         true,
-        UtilityButtonWidth + UtilityButtonGap,
+        BottomUtilityButtonWidth + UtilityButtonGap,
     ),
     TRANSPORT_ONLY(
         false,
@@ -410,10 +416,10 @@ internal enum class BottomActionPlacement(
 internal fun BottomTransportRow(
     beforePlayback: List<BottomControlAction?>,
     afterPlayback: List<BottomControlAction?>,
-    utilityButton: @Composable (BottomControlAction) -> Unit,
+    slotContent: @Composable (BottomControlsArea, Int, BottomControlAction?) -> Unit,
     transport: @Composable (Modifier) -> Unit,
 ) {
-    val transportInset = (UtilityButtonWidth + UtilityButtonGap) *
+    val transportInset = (BottomUtilityButtonWidth + UtilityButtonGap) *
         maxOf(
             beforePlayback.size,
             afterPlayback.size,
@@ -429,13 +435,11 @@ internal fun BottomTransportRow(
                     index,
                     action,
                 ) {
-                    if (action ==
-                        null
-                    ) {
-                        Spacer(Modifier.size(UtilityButtonWidth))
-                    } else {
-                        utilityButton(action)
-                    }
+                    slotContent(
+                        BottomControlsArea.BEFORE_PLAYBACK,
+                        index,
+                        action,
+                    )
                 }
             }
         }
@@ -450,13 +454,11 @@ internal fun BottomTransportRow(
                     index,
                     action,
                 ) {
-                    if (action ==
-                        null
-                    ) {
-                        Spacer(Modifier.size(UtilityButtonWidth))
-                    } else {
-                        utilityButton(action)
-                    }
+                    slotContent(
+                        BottomControlsArea.AFTER_PLAYBACK,
+                        index,
+                        action,
+                    )
                 }
             }
         }

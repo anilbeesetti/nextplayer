@@ -9,19 +9,14 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -48,7 +43,6 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.media3.common.util.Util.getStringForTime
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.BottomControlSlot
@@ -60,13 +54,16 @@ import dev.anilbeesetti.nextplayer.core.model.canEdit
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlSlotButton
 import dev.anilbeesetti.nextplayer.core.ui.components.LandscapeControlPaletteItem
-import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
+import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
 
 @Composable
 internal fun LandscapeControlsEditor(
     title: String,
     layout: BottomControlsLayout,
     progressState: ProgressStateWithTickInterval,
+    chaptersState: ChaptersState,
+    showRemainingTime: Boolean,
+    showRemainingTimeAtEnd: Boolean,
     onEdit: (BottomControlsEdit) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -154,7 +151,7 @@ internal fun LandscapeControlsEditor(
                     it,
                 )
             },
-            size = 40.dp,
+            size = BottomUtilityButtonWidth,
             inset = 0.dp,
             highlighted = true,
         )
@@ -278,54 +275,51 @@ internal fun LandscapeControlsEditor(
                 }
             }
 
-            val insets = WindowInsets.displayCutout.asPaddingValues()
-            Column(
-                modifier = revealControls.fillMaxWidth()
-                    .padding(insets.copy(top = 0.dp))
-                    .padding(
-                        start = BottomControlsHorizontalPadding,
-                        end = BottomControlsHorizontalPadding,
-                        bottom = if (insets.calculateBottomPadding() == 0.dp) 16.dp else 0.dp,
-                    ),
-            ) {
-                PlaybackProgressPreview(progressState)
-                Box(Modifier.fillMaxWidth().height(BottomPlayPauseSize)) {
-                    Row(
-                        modifier = Modifier.align(Alignment.CenterStart),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        PlayerActionButton(
-                            icon = painterResource(R.drawable.ic_lock_open),
-                            label = R.string.controls_lock,
-                            enabled = false,
-                            onClick = {},
-                        )
-                        slotButton(
-                            BottomControlsArea.BEFORE_PLAYBACK,
-                            1,
+            ControlsBottomView(
+                modifier = revealControls.fillMaxWidth(),
+                player = null,
+                progressState = progressState,
+                chaptersState = chaptersState,
+                controlsAlignment = Alignment.CenterHorizontally,
+                utilityButton = {},
+                isPipSupported = false,
+                showRemainingTime = showRemainingTime,
+                showRemainingTimeAtEnd = showRemainingTimeAtEnd,
+                onToggleTimeDisplay = {},
+                onChaptersClick = {},
+                onPlaybackSpeedClick = {},
+                onSeek = {},
+                onSeekEnd = {},
+                playbackControlsEnabled = false,
+                bottomTransport = {
+                    BottomTransportRow(
+                        beforePlayback = draftLayout.slots(BottomControlsArea.BEFORE_PLAYBACK),
+                        afterPlayback = draftLayout.slots(BottomControlsArea.AFTER_PLAYBACK),
+                        slotContent = { area, index, _ ->
+                            if (area == BottomControlsArea.BEFORE_PLAYBACK && index == 0) {
+                                PlayerActionButton(
+                                    icon = painterResource(R.drawable.ic_lock_open),
+                                    label = R.string.controls_lock,
+                                    enabled = false,
+                                    onClick = {},
+                                )
+                            } else {
+                                slotButton(
+                                    area,
+                                    index,
+                                )
+                            }
+                        },
+                    ) { transportModifier ->
+                        ControlsMiddleView(
+                            modifier = transportModifier,
+                            player = null,
+                            buttonSpacing = BottomTransportSpacing,
+                            playPauseSize = BottomPlayPauseSize,
                         )
                     }
-                    ControlsMiddleView(
-                        modifier = Modifier.align(Alignment.Center),
-                        player = null,
-                        buttonSpacing = BottomTransportSpacing,
-                        playPauseSize = BottomPlayPauseSize,
-                    )
-                    Row(
-                        modifier = Modifier.align(Alignment.CenterEnd),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        repeat(BottomControlsArea.AFTER_PLAYBACK.slotCount) {
-                            slotButton(
-                                BottomControlsArea.AFTER_PLAYBACK,
-                                it,
-                            )
-                        }
-                    }
-                }
-            }
+                },
+            )
         }
     }
 }
@@ -377,43 +371,3 @@ private val LandscapeEditableSlots = BottomControlsArea.entries.flatMap { area -
         )
     }
 }.filter(BottomControlsOrientation.LANDSCAPE::canEdit)
-
-@Composable
-private fun PlaybackProgressPreview(progressState: ProgressStateWithTickInterval) {
-    val position = progressState.currentPositionMs
-    val duration = progressState.durationMs
-    val tint = Color.White.copy(alpha = 0.38f)
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            getStringForTime(position),
-            color = tint,
-            style = MaterialTheme.typography.labelMedium,
-        )
-        LinearProgressIndicator(
-            progress = {
-                if (duration >
-                    0
-                ) {
-                    (position.toFloat() / duration).coerceIn(
-                        0f,
-                        1f,
-                    )
-                } else {
-                    0f
-                }
-            },
-            modifier = Modifier.weight(1f),
-            color = tint,
-            trackColor = tint.copy(alpha = 0.28f),
-        )
-        Text(
-            getStringForTime(duration),
-            color = tint,
-            style = MaterialTheme.typography.labelMedium,
-        )
-    }
-}

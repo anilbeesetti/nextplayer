@@ -2,9 +2,17 @@ package dev.anilbeesetti.nextplayer.feature.player.ui
 
 import android.view.View
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
@@ -24,7 +32,13 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
+import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVisiblePlaybackProgress
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomPlayPauseSize
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportSpacing
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsBottomView
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LandscapeControlsEditor
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
 import org.junit.Assert.assertEquals
@@ -48,13 +62,21 @@ class LandscapeControlsEditorTest {
         composeRule.setContent {
             NextPlayerTheme {
                 if (showEditor) {
+                    val player = rememberPreviewPlayer()
+                    val progress = rememberVisiblePlaybackProgress(
+                        player,
+                        visible = false,
+                    )
                     LandscapeControlsEditor(
                         title = "Sample video",
                         layout = preferences.landscapeBottomControls,
-                        progressState = rememberVisiblePlaybackProgress(
-                            player = rememberPreviewPlayer(),
-                            visible = false,
+                        progressState = progress,
+                        chaptersState = rememberChaptersState(
+                            player,
+                            progress,
                         ),
+                        showRemainingTime = preferences.showRemainingTime,
+                        showRemainingTimeAtEnd = preferences.showRemainingTimeAtEnd,
                         onEdit = { preferences = it.applyTo(preferences) },
                         onDismiss = { showEditor = false },
                     )
@@ -138,13 +160,21 @@ class LandscapeControlsEditorTest {
     fun visibleSystemBarsDoNotMoveEditorControls() {
         composeRule.setContent {
             NextPlayerTheme {
+                val player = rememberPreviewPlayer()
+                val progress = rememberVisiblePlaybackProgress(
+                    player,
+                    visible = false,
+                )
                 LandscapeControlsEditor(
                     title = "Sample video",
                     layout = PlayerPreferences().landscapeBottomControls,
-                    progressState = rememberVisiblePlaybackProgress(
-                        player = rememberPreviewPlayer(),
-                        visible = false,
+                    progressState = progress,
+                    chaptersState = rememberChaptersState(
+                        player,
+                        progress,
                     ),
+                    showRemainingTime = false,
+                    showRemainingTimeAtEnd = false,
                     onEdit = {},
                     onDismiss = {},
                 )
@@ -200,6 +230,92 @@ class LandscapeControlsEditorTest {
             lockBounds,
             lock.getUnclippedBoundsInRoot(),
         )
+    }
+
+    @Test
+    fun editorMatchesPlaybackSeekbarPillsAndTransportSpacing() {
+        var editing by mutableStateOf(false)
+        composeRule.setContent {
+            NextPlayerTheme {
+                CompositionLocalProvider(LocalUseMaterialYouControls provides true) {
+                    val player = rememberPreviewPlayer()
+                    val progress = rememberVisiblePlaybackProgress(
+                        player,
+                        visible = true,
+                    )
+                    val chapters = rememberChaptersState(
+                        player,
+                        progress,
+                    )
+                    if (editing) {
+                        LandscapeControlsEditor(
+                            title = "Sample video",
+                            layout = PlayerPreferences().landscapeBottomControls,
+                            progressState = progress,
+                            chaptersState = chapters,
+                            showRemainingTime = true,
+                            showRemainingTimeAtEnd = false,
+                            onEdit = {},
+                            onDismiss = {},
+                        )
+                    } else {
+                        Box(
+                            Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.BottomCenter,
+                        ) {
+                            ControlsBottomView(
+                                modifier = Modifier.fillMaxWidth(),
+                                player = player,
+                                progressState = progress,
+                                chaptersState = chapters,
+                                controlsAlignment = Alignment.CenterHorizontally,
+                                utilityButton = {},
+                                isPipSupported = true,
+                                showRemainingTime = true,
+                                showRemainingTimeAtEnd = false,
+                                onToggleTimeDisplay = {},
+                                onChaptersClick = {},
+                                onPlaybackSpeedClick = {},
+                                onSeek = {},
+                                onSeekEnd = {},
+                                bottomTransport = {
+                                    ControlsMiddleView(
+                                        player = player,
+                                        buttonSpacing = BottomTransportSpacing,
+                                        playPauseSize = BottomPlayPauseSize,
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        val position = composeRule.onNodeWithText("-01:30")
+        val duration = composeRule.onNodeWithText("02:00")
+        val seekbar = composeRule.onNode(
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
+        )
+        val playPause = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.play_pause),
+        )
+        val controls = listOf(
+            position,
+            duration,
+            seekbar,
+            playPause,
+        )
+        val playbackBounds = controls.map { it.getUnclippedBoundsInRoot() }
+
+        composeRule.runOnIdle { editing = true }
+
+        assertEquals(
+            playbackBounds,
+            controls.map { it.getUnclippedBoundsInRoot() },
+        )
+        position.assertIsNotEnabled()
+        duration.assertIsNotEnabled()
+        seekbar.assertIsNotEnabled()
     }
 
     private fun titleSlot(actionLabel: Int) = composeRule.onNodeWithContentDescription(

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
@@ -40,6 +41,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomControlsHori
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomPlayPauseSize
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportRow
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportSpacing
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomUtilityButtonWidth
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsBottomView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsTopView
@@ -169,7 +171,13 @@ internal fun PlayerControls(
                         BottomTransportRow(
                             beforePlayback = beforePlayback,
                             afterPlayback = afterPlayback,
-                            utilityButton = utilityButton,
+                            slotContent = { _, _, action ->
+                                if (action == null) {
+                                    Spacer(Modifier.size(BottomUtilityButtonWidth))
+                                } else {
+                                    utilityButton(action)
+                                }
+                            },
                         ) { transportModifier ->
                             if (showBottomTransport) {
                                 ControlsMiddleView(

@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
@@ -61,6 +62,7 @@ internal fun PlayerSeekbar(
     chapters: List<Chapter>,
     onSeek: (Float) -> Unit,
     onSeekFinished: () -> Unit,
+    enabled: Boolean = true,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val currentOnSeekFinished by rememberUpdatedState(newValue = onSeekFinished)
@@ -92,6 +94,7 @@ internal fun PlayerSeekbar(
     var isFocused by remember { mutableStateOf(value = false) }
     val focusModifier = modifier
         .fillMaxWidth()
+        .then(if (enabled) Modifier else Modifier.alpha(0.38f))
         .onFocusChanged {
             if (isFocused && !it.isFocused) onValueChangeFinished()
             isFocused = it.isFocused
@@ -101,6 +104,7 @@ internal fun PlayerSeekbar(
             MaterialYouSlider(
                 modifier = focusModifier,
                 isFocused = isFocused,
+                enabled = enabled,
                 chapters = chapters,
                 value = position,
                 valueRange = 0f..(duration.takeIf { it > 0 } ?: 0f),
@@ -111,6 +115,7 @@ internal fun PlayerSeekbar(
             SimpleSlider(
                 modifier = focusModifier,
                 isFocused = isFocused,
+                enabled = enabled,
                 chapters = chapters,
                 value = position,
                 valueRange = 0f..(duration.takeIf { it > 0 } ?: 0f),
@@ -131,6 +136,7 @@ private fun MaterialYouSlider(
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
     isFocused: Boolean = false,
+    enabled: Boolean,
     chapters: List<Chapter> = emptyList(),
 ) {
     val primaryColor = MaterialTheme.colorScheme.primary
@@ -156,6 +162,7 @@ private fun MaterialYouSlider(
     sliderState.value = value
     Slider(
         state = sliderState,
+        enabled = enabled,
         onValueChange = onValueChange,
         onValueChangeFinished = onValueChangeFinished,
         interactionSource = interactionSource,
@@ -316,6 +323,7 @@ private fun SimpleSlider(
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
     isFocused: Boolean = false,
+    enabled: Boolean,
     chapters: List<Chapter> = emptyList(),
 ) {
     val thumbSize by animateDpAsState(
@@ -331,6 +339,7 @@ private fun SimpleSlider(
     sliderState.value = value
     Slider(
         state = sliderState,
+        enabled = enabled,
         onValueChange = onValueChange,
         onValueChangeFinished = onValueChangeFinished,
         modifier = modifier.height(24.dp),

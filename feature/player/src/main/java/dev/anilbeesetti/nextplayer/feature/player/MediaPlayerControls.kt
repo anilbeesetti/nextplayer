@@ -376,6 +376,9 @@ internal fun MediaPlayerControls(
                     title = state.renamedVideoTitles[videoUri] ?: mediaTitle,
                     layout = bottomLayout,
                     progressState = progressState,
+                    chaptersState = chaptersState,
+                    showRemainingTime = playerPreferences.showRemainingTime,
+                    showRemainingTimeAtEnd = playerPreferences.showRemainingTimeAtEnd,
                     onEdit = { onAction(PlayerAction.EditBottomControls(it)) },
                     onDismiss = ::dismissLandscapeEditor,
                 )
