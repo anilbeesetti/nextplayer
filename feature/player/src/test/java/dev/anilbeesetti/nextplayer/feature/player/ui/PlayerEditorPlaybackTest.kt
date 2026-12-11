@@ -44,6 +44,35 @@ class PlayerEditorPlaybackTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
+    fun layoutCarouselStartsAfterTheMoreOverlayFinishesClosing() {
+        val player = composeRule.runOnIdle { TestPlayer() }
+        try {
+            showPlayer(player)
+            val context = composeRule.activity
+            val moreTitle = composeRule.onNodeWithText(context.getString(R.string.more))
+            val carouselExit = composeRule.onNodeWithText(context.getString(R.string.exit))
+            composeRule.onNodeWithContentDescription(
+                context.getString(R.string.more),
+            ).performClick()
+            moreTitle.assertExists()
+            composeRule.mainClock.autoAdvance = false
+            composeRule.onNodeWithContentDescription(
+                context.getString(R.string.customize_layout),
+            ).performClick()
+            composeRule.mainClock.advanceTimeByFrame()
+            moreTitle.assertExists()
+            carouselExit.assertDoesNotExist()
+
+            composeRule.mainClock.advanceTimeBy(1_500)
+            moreTitle.assertDoesNotExist()
+            carouselExit.assertExists()
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
     fun backingOutRestoresThePlayRequestFromBeforeEditing() {
         val player = composeRule.runOnIdle { TestPlayer() }
         try {

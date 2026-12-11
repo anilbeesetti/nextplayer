@@ -3,7 +3,14 @@ package dev.anilbeesetti.nextplayer.feature.player
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -23,6 +30,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -65,6 +73,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.playerMenuAction
 import dev.anilbeesetti.nextplayer.feature.player.utils.isMediaStoreVideo
 import dev.anilbeesetti.nextplayer.feature.player.utils.isShareableVideo
 import dev.anilbeesetti.nextplayer.feature.player.utils.sharePlayerVideo
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.launch
 
@@ -148,14 +157,16 @@ internal fun MediaPlayerControls(
     val isTv = remember { context.isTelevision }
     val orientation = currentBottomControlsOrientation()
     val isLandscape = orientation == BottomControlsOrientation.LANDSCAPE
+    val moreVisibility = remember(isInPictureInPicture) { MutableTransitionState(false) }
     val editControls = {
-        showOverlay(
+        onOverlayViewChange(
             if (isLandscape) {
                 OverlayView.EDIT_LANDSCAPE_CONTROLS
             } else {
                 OverlayView.EDIT_PORTRAIT_CONTROLS
             },
         )
+        controlsVisibilityState.showControls(duration = Duration.INFINITE)
     }
     val bottomLayout = remember(
         playerPreferences,
@@ -164,7 +175,11 @@ internal fun MediaPlayerControls(
         playerPreferences.activePlayerLayout.controls.bottomControls(orientation)
     }
     val editingOrientation = overlayView?.controlsEditorOrientation
-    val visibleEditingOrientation = editingOrientation.takeUnless { isInPictureInPicture }
+    val waitingForMoreToClose = editingOrientation != null &&
+        (!moreVisibility.isIdle || moreVisibility.currentState)
+    val visibleEditingOrientation = editingOrientation.takeUnless {
+        isInPictureInPicture || waitingForMoreToClose
+    }
     val hasChapters = chaptersState.chapters.isNotEmpty()
     val bottomControlActions = remember(
         bottomLayout,
@@ -375,6 +390,7 @@ internal fun MediaPlayerControls(
             OverlayShowView(
                 player = player,
                 overlayView = overlayView,
+                moreVisibility = moreVisibility,
                 chapters = chaptersState.chapters,
                 currentChapterIndex = chaptersState.currentChapterIndex,
                 onChapterSelected = { chapter ->
@@ -408,25 +424,60 @@ internal fun MediaPlayerControls(
                 onVideoContentScaleChanged =
                     videoZoomAndContentScaleState::onVideoContentScaleChanged,
             )
-            if (visibleEditingOrientation != null) {
-                PlayerLayoutStudio(
-                    orientation = visibleEditingOrientation,
-                    preferences = playerPreferences,
-                    progressState = progressState,
-                    chaptersState = chaptersState,
-                    isPipSupported = isPipSupported,
-                    isTv = isTv,
-                    onApply = { id, layouts ->
-                        onAction(
-                            PlayerAction.ApplyPlayerLayout(
-                                id,
-                                layouts,
-                            ),
-                        )
-                        dismissControlsEditor()
+            if (waitingForMoreToClose) {
+                Box(
+                    Modifier.matchParentSize().pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) awaitPointerEvent().changes.forEach { it.consume() }
+                        }
                     },
-                    onDismiss = ::dismissControlsEditor,
                 )
+            }
+            if (visibleEditingOrientation != null) {
+                val studioVisibility = remember {
+                    MutableTransitionState(false).apply { targetState = true }
+                }
+                val studioEasing = CubicBezierEasing(
+                    0.22f,
+                    1f,
+                    0.36f,
+                    1f,
+                )
+                AnimatedVisibility(
+                    visibleState = studioVisibility,
+                    enter = fadeIn(
+                        tween(
+                            260,
+                            easing = studioEasing,
+                        ),
+                    ) +
+                        scaleIn(
+                            tween(
+                                320,
+                                easing = studioEasing,
+                            ),
+                            initialScale = 1.06f,
+                        ),
+                ) {
+                    PlayerLayoutStudio(
+                        orientation = visibleEditingOrientation,
+                        preferences = playerPreferences,
+                        progressState = progressState,
+                        chaptersState = chaptersState,
+                        isPipSupported = isPipSupported,
+                        isTv = isTv,
+                        onApply = { id, layouts ->
+                            onAction(
+                                PlayerAction.ApplyPlayerLayout(
+                                    id,
+                                    layouts,
+                                ),
+                            )
+                            dismissControlsEditor()
+                        },
+                        onDismiss = ::dismissControlsEditor,
+                    )
+                }
             }
         }
     }

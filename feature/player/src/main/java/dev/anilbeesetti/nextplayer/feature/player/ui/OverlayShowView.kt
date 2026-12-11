@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.feature.player.ui
 import android.content.ContentResolver
 import android.content.res.Configuration
 import android.net.Uri
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
@@ -43,6 +44,7 @@ internal fun BoxScope.OverlayShowView(
     hdrEnabled: Boolean = false,
     hdrSwitchInProgress: Boolean = false,
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
+    moreVisibility: MutableTransitionState<Boolean>? = null,
 ) {
     val dismissLabel = stringResource(R.string.close_player_overlay)
     Box(
@@ -101,6 +103,7 @@ internal fun BoxScope.OverlayShowView(
 
     MoreOptionsView(
         show = overlayView == OverlayView.MORE_OPTIONS || overlayView == OverlayView.PLAYBACK_STATS,
+        visibilityState = moreVisibility,
         menuActions = menuActions,
         player = player,
         showingInfo = overlayView == OverlayView.PLAYBACK_STATS,

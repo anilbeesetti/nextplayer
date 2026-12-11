@@ -1,6 +1,9 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,13 +20,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
@@ -59,6 +67,7 @@ import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.model.bottomControls
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
@@ -98,6 +107,7 @@ internal fun PlayerLayoutStudio(
     var showDiscardDialog by remember { mutableStateOf(false) }
     var copySource by remember { mutableStateOf<SavedPlayerLayout?>(null) }
     val scope = rememberCoroutineScope()
+    val actionShapes = ButtonDefaults.shapes()
     val editing = session.editing
     if (editing != null) {
         val defaults = PlayerLayoutPresets.find(editing.basePresetId)?.controls
@@ -168,21 +178,26 @@ internal fun PlayerLayoutStudio(
             title = stringResource(R.string.new_player_layout),
             onDismissRequest = { nameRequest = false },
             content = {
-                OutlinedTextField(
+                NextOutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.player_layout_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
                 )
             },
             dismissButton = {
-                FilledTonalButton(onClick = { nameRequest = false }) {
+                FilledTonalButton(
+                    onClick = { nameRequest = false },
+                    shapes = actionShapes,
+                ) {
                     Text(stringResource(R.string.cancel))
                 }
             },
             confirmButton = {
                 Button(
+                    shapes = actionShapes,
                     enabled = name.isNotBlank(),
                     onClick = {
                         session.create(
@@ -200,7 +215,17 @@ internal fun PlayerLayoutStudio(
 
     val current = pages.getOrNull(pager.currentPage)
     val portrait = orientation == BottomControlsOrientation.PORTRAIT
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(
+                listOf(
+                    colors.surfaceContainer,
+                    colors.surface,
+                ),
+            ),
+        ),
+    ) {
         Box(
             Modifier.matchParentSize().pointerInput(Unit) {
                 awaitPointerEventScope {
@@ -219,10 +244,17 @@ internal fun PlayerLayoutStudio(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                FilledTonalButton(onClick = requestExit) {
-                    Text(stringResource(R.string.exit))
+                FilledTonalButton(
+                    onClick = requestExit,
+                    shapes = actionShapes,
+                ) {
+                    LayoutActionLabel(
+                        NextIcons.Close,
+                        stringResource(R.string.exit),
+                    )
                 }
                 Button(
+                    shapes = actionShapes,
                     enabled = current != null && !pager.isScrollInProgress,
                     onClick = {
                         current?.let {
@@ -233,22 +265,25 @@ internal fun PlayerLayoutStudio(
                         }
                     },
                 ) {
-                    Text(stringResource(R.string.apply))
+                    LayoutActionLabel(
+                        NextIcons.Check,
+                        stringResource(R.string.apply),
+                    )
                 }
             }
-            Text(
-                text = if (current ==
-                    null
-                ) {
-                    stringResource(R.string.new_player_layout)
-                } else {
-                    current.displayName()
-                },
-                style = MaterialTheme.typography.headlineSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            Crossfade(
+                targetState = current?.displayName() ?: stringResource(R.string.new_player_layout),
+                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                 modifier = Modifier.padding(horizontal = 16.dp),
-            )
+                label = "Layout name",
+            ) { title ->
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineMediumEmphasized,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             BoxWithConstraints(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentAlignment = Alignment.Center,
@@ -269,6 +304,12 @@ internal fun PlayerLayoutStudio(
                     val layout = pages.getOrNull(index)
                     val label = layout?.displayName() ?: stringResource(R.string.new_player_layout)
                     val isCurrent = index == pager.currentPage
+                    val radius by animateDpAsState(
+                        targetValue = if (isCurrent) 36.dp else 24.dp,
+                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                        label = "Preview corners",
+                    )
+                    val cardShape = RoundedCornerShape(radius)
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -281,11 +322,11 @@ internal fun PlayerLayoutStudio(
                                         0f,
                                         1f,
                                     )
-                                scaleX = 1f - 0.12f * offset
+                                scaleX = 1f - 0.14f * offset
                                 scaleY = scaleX
                                 alpha = 1f - 0.35f * offset
                             }
-                            .clip(MaterialTheme.shapes.extraLarge)
+                            .clip(cardShape)
                             .clickable {
                                 if (!isCurrent) {
                                     scope.launch { pager.animateScrollToPage(index) }
@@ -294,9 +335,9 @@ internal fun PlayerLayoutStudio(
                                 }
                             }
                             .semantics { contentDescription = label },
-                        shape = MaterialTheme.shapes.extraLarge,
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        border = androidx.compose.foundation.BorderStroke(
+                        shape = cardShape,
+                        color = if (layout == null) colors.surfaceContainerHigh else colors.surface,
+                        border = BorderStroke(
                             width = if (isCurrent) 2.dp else 1.dp,
                             color = if (isCurrent) {
                                 MaterialTheme.colorScheme.primary
@@ -318,11 +359,22 @@ internal fun PlayerLayoutStudio(
                             )
                         } else {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = NextIcons.Add,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(40.dp),
-                                )
+                                Surface(
+                                    shape = CircleShape,
+                                    color = colors.tertiaryContainer,
+                                    contentColor = colors.onTertiaryContainer,
+                                ) {
+                                    Box(
+                                        Modifier.size(72.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            imageVector = NextIcons.Add,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(32.dp),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -330,6 +382,7 @@ internal fun PlayerLayoutStudio(
             }
             FilledTonalButton(
                 modifier = Modifier.heightIn(min = 40.dp),
+                shapes = actionShapes,
                 enabled = !pager.isScrollInProgress,
                 onClick = {
                     if (current == null) {
@@ -347,8 +400,9 @@ internal fun PlayerLayoutStudio(
                     }
                 },
             ) {
-                Text(
-                    stringResource(
+                LayoutActionLabel(
+                    icon = if (current == null) NextIcons.Add else NextIcons.CustomizeLayout,
+                    text = stringResource(
                         if (current ==
                             null
                         ) {
@@ -361,6 +415,17 @@ internal fun PlayerLayoutStudio(
             }
         }
     }
+}
+
+@Composable
+private fun LayoutActionLabel(icon: ImageVector, text: String) {
+    Icon(
+        imageVector = icon,
+        contentDescription = null,
+        modifier = Modifier.size(ButtonDefaults.IconSize),
+    )
+    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+    Text(text)
 }
 
 @Composable

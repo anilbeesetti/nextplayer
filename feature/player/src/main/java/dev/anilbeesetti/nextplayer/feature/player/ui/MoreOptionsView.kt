@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.focusGroup
@@ -69,6 +70,7 @@ internal fun BoxScope.MoreOptionsView(
     hdrSwitchInProgress: Boolean = false,
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
     menuActions: List<PlayerMenuAction>? = null,
+    visibilityState: MutableTransitionState<Boolean>? = null,
 ) {
     val buttonsFocusRequester = remember { FocusRequester() }
     val infoFocusRequester = remember { FocusRequester() }
@@ -86,6 +88,7 @@ internal fun BoxScope.MoreOptionsView(
     OverlayView(
         show = show,
         title = null,
+        visibilityState = visibilityState,
     ) {
         AnimatedContent(
             targetState = showingInfo,

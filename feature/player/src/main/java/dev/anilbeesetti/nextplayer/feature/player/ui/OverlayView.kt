@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -65,6 +66,7 @@ fun BoxScope.OverlayView(
     show: Boolean,
     title: String?,
     titleAction: @Composable (() -> Unit)? = null,
+    visibilityState: MutableTransitionState<Boolean>? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val configuration = LocalConfiguration.current
@@ -88,6 +90,8 @@ fun BoxScope.OverlayView(
         }
     }
 
+    val transition = visibilityState ?: remember { MutableTransitionState(show) }
+    transition.targetState = show
     AnimatedVisibility(
         modifier = Modifier.align(
             alignment = if (configuration.isPortrait) {
@@ -96,7 +100,7 @@ fun BoxScope.OverlayView(
                 Alignment.CenterEnd
             },
         ),
-        visible = show,
+        visibleState = transition,
         enter = if (configuration.isPortrait) {
             slideInVertically { it }
         } else {
