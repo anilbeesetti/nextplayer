@@ -52,16 +52,22 @@ internal class PlayerBottomControlActions(
     val shortcuts = byArea.getValue(BottomControlsArea.SHORTCUTS).filterNotNull()
     val beforePlayback = beforePlaybackSlots.filterNotNull()
     val afterPlayback = afterPlaybackSlots.filterNotNull()
-    val unassigned = available.filterNot { it in assigned }
+    private val removedActions = available.filterNot { it in assigned }
+    private val removedTitleActions = removedActions.filter { action ->
+        val area = layout.removedFrom[action] ?: BottomControlsLayout.Default.slotOf(action)?.area
+        area == BottomControlsArea.TITLE
+    }
+    private val removedShortcutActions = removedActions - removedTitleActions.toSet()
 
     fun shortcutActions(slotsPerSide: Int): List<BottomControlAction> =
-        beforePlayback.drop(slotsPerSide) + afterPlayback.dropLast(slotsPerSide) + shortcuts
+        beforePlayback.drop(slotsPerSide) + afterPlayback.dropLast(slotsPerSide) + shortcuts +
+            removedShortcutActions
 
     fun inlineTitleActions(slotCount: Int): List<BottomControlAction> =
         titleSlots.take(slotCount).filterNotNull()
 
-    fun overflowTitleActions(slotCount: Int): List<BottomControlAction> =
-        titleSlots.drop(slotCount).filterNotNull()
+    fun moreActions(slotCount: Int): List<BottomControlAction> =
+        titleSlots.drop(slotCount).filterNotNull() + removedTitleActions
 }
 
 @OptIn(UnstableApi::class)

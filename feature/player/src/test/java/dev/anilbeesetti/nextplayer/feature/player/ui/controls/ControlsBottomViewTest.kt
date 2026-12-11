@@ -561,7 +561,10 @@ class ControlsBottomViewTest {
                         )
                 }
                 queue.assertDoesNotExist()
-                pip.assertDoesNotExist()
+                assertTrue(
+                    pip.fetchSemanticsNode().boundsInRoot.bottom <
+                        zoom.fetchSemanticsNode().boundsInRoot.top,
+                )
                 assertEquals(
                     queueRight,
                     subtitle.fetchSemanticsNode().boundsInRoot.right,

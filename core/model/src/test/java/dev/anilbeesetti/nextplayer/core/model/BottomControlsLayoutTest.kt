@@ -59,11 +59,19 @@ class BottomControlsLayoutTest {
 
         assertNull(restored.portraitBottomControls.afterPlayback[0])
         assertEquals(
+            BottomControlsArea.AFTER_PLAYBACK,
+            restored.portraitBottomControls.removedFrom[BottomControlAction.ZOOM],
+        )
+        assertEquals(
             BottomControlAction.SPEED,
             restored.landscapeBottomControls.afterPlayback[0],
         )
         assertNull(restored.landscapeBottomControls.shortcuts[1])
         assertNull(restored.landscapeBottomControls.slotOf(BottomControlAction.ZOOM))
+        assertEquals(
+            BottomControlsArea.AFTER_PLAYBACK,
+            restored.landscapeBottomControls.removedFrom[BottomControlAction.ZOOM],
+        )
 
         val reset = BottomControlsEdit.Reset(BottomControlsOrientation.PORTRAIT).applyTo(restored)
         assertEquals(

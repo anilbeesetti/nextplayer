@@ -7,6 +7,7 @@ enum class BottomControlsOrientation {
     LANDSCAPE,
 }
 
+@Serializable
 enum class BottomControlsArea(val slotCount: Int) {
     TITLE(4),
     SHORTCUTS(6),
@@ -65,6 +66,7 @@ data class BottomControlsLayout(
         BottomControlAction.ZOOM,
         BottomControlAction.QUEUE,
     ),
+    val removedFrom: Map<BottomControlAction, BottomControlsArea> = emptyMap(),
 ) {
     companion object {
         val Default = BottomControlsLayout(
@@ -132,7 +134,7 @@ data class BottomControlsLayout(
                 previous.takeIf { canSwap(existing) }
         }
         target[slot.index] = action
-        return BottomControlsLayout(
+        return copy(
             title = slotsByArea.getValue(BottomControlsArea.TITLE),
             shortcuts = slotsByArea.getValue(BottomControlsArea.SHORTCUTS),
             beforePlayback = slotsByArea.getValue(BottomControlsArea.BEFORE_PLAYBACK),
@@ -233,10 +235,25 @@ sealed interface BottomControlsEdit {
             get() = orientation.canEdit(slot) && action != BottomControlAction.LOCK
 
         fun applyTo(layout: BottomControlsLayout): BottomControlsLayout = if (isAllowed) {
-            layout.assign(
+            val previous = layout.slots(slot.area)[slot.index]
+            val updated = layout.assign(
                 slot,
                 action,
                 orientation::canEdit,
+            )
+            val removedFrom = if (action !=
+                null
+            ) {
+                layout.removedFrom - action
+            } else {
+                layout.removedFrom
+            }
+            updated.copy(
+                removedFrom = if (previous != null && updated.slotOf(previous) == null) {
+                    removedFrom + (previous to slot.area)
+                } else {
+                    removedFrom
+                },
             )
         } else {
             layout

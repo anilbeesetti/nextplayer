@@ -245,8 +245,7 @@ internal fun MediaPlayerControls(
             val inlineActionCount = inlineTopActionCount(maxWidth)
             val useBottomLayout = playerPreferences.controlsLayout == PlayerControlsLayout.BOTTOM
             val overflowActions = if (useBottomLayout) {
-                bottomControlActions.overflowTitleActions(inlineActionCount + 1) +
-                    bottomControlActions.unassigned
+                bottomControlActions.moreActions(inlineActionCount + 1)
             } else {
                 PlayerTopAction.forLayout(
                     playerPreferences.controlsLayout,

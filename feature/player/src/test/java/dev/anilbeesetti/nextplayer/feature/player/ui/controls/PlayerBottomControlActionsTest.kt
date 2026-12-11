@@ -3,7 +3,9 @@ package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.BottomControlSlot
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -32,8 +34,10 @@ class PlayerBottomControlActionsTest {
             listOf(
                 BottomControlAction.AUDIO,
                 BottomControlAction.SUBTITLE,
+                BottomControlAction.DECODER,
+                BottomControlAction.QUEUE,
             ),
-            actions.overflowTitleActions(1),
+            actions.moreActions(1),
         )
         assertEquals(
             listOf(BottomControlAction.AUDIO),
@@ -72,13 +76,13 @@ class PlayerBottomControlActionsTest {
             )
             assertEquals(
                 emptyList<BottomControlAction>(),
-                actions.unassigned,
+                actions.moreActions(BottomControlsArea.TITLE.slotCount),
             )
         }
     }
 
     @Test
-    fun removedActionsAreAvailableInMoreAndUnsupportedActionsAreOmitted() {
+    fun legacyTitleRemovalsAreAvailableInMoreAndUnsupportedActionsAreOmitted() {
         val layout = BottomControlsLayout()
             .assign(
                 BottomControlSlot(
@@ -103,7 +107,7 @@ class PlayerBottomControlActionsTest {
 
         assertEquals(
             listOf(BottomControlAction.DECODER),
-            actions.unassigned,
+            actions.moreActions(BottomControlsArea.TITLE.slotCount),
         )
         assertEquals(
             listOf(
@@ -114,6 +118,49 @@ class PlayerBottomControlActionsTest {
         )
         assertFalse(BottomControlAction.BACKGROUND_PLAY in actions.shortcuts)
         assertFalse(BottomControlAction.CHAPTERS in actions.shortcuts)
+    }
+
+    @Test
+    fun removalsFollowTheirLastAssignedRow() {
+        val titleSlot = BottomControlSlot(
+            BottomControlsArea.TITLE,
+            0,
+        )
+        val playbackSlot = BottomControlSlot(
+            BottomControlsArea.AFTER_PLAYBACK,
+            0,
+        )
+        val orientation = BottomControlsOrientation.LANDSCAPE
+        val swapped = BottomControlsEdit.Assign(
+            orientation,
+            titleSlot,
+            BottomControlAction.ZOOM,
+        ).applyTo(BottomControlsLayout.Default)
+        val removals = listOf(
+            titleSlot,
+            playbackSlot,
+        ).fold(swapped) { layout, slot ->
+            BottomControlsEdit.Assign(
+                orientation,
+                slot,
+                action = null,
+            ).applyTo(layout)
+        }
+        val actions = PlayerBottomControlActions(
+            layout = removals,
+            isPipSupported = true,
+            hasChapters = true,
+            isTv = false,
+        )
+
+        assertEquals(
+            listOf(BottomControlAction.ZOOM),
+            actions.moreActions(BottomControlsArea.TITLE.slotCount),
+        )
+        assertEquals(
+            actions.shortcuts + BottomControlAction.DECODER,
+            actions.shortcutActions(slotsPerSide = 2),
+        )
     }
 
     @Test
@@ -158,7 +205,7 @@ class PlayerBottomControlActionsTest {
         )
         assertEquals(
             emptyList<BottomControlAction>(),
-            actions.unassigned,
+            actions.moreActions(BottomControlsArea.TITLE.slotCount),
         )
     }
 
@@ -195,7 +242,7 @@ class PlayerBottomControlActionsTest {
         )
         assertEquals(
             listOf(BottomControlAction.BACKGROUND_PLAY),
-            removed.unassigned,
+            removed.shortcutActions(slotsPerSide = 2) - removed.shortcuts.toSet(),
         )
     }
 }
