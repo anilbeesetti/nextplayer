@@ -127,7 +127,7 @@ class LandscapeControlsEditorTest {
         val pipSlot = slot(
             R.string.bottom_controls_after_playback,
             2,
-            R.string.pip_settings,
+            R.string.player_pip,
         )
         val chapters = composeRule.onNodeWithText(composeRule.activity.getString(R.string.chapters))
         val emptyTitleSlot = slot(

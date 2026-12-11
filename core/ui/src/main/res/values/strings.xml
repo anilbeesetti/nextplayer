@@ -70,6 +70,7 @@
     <string name="tunneled_playback">Tunneled playback</string>
     <string name="tunneled_playback_description">Use tunneled playback when supported by the device and media. May improve Dolby Vision and HDR10+ playback on Android TVs. Applies to new playback sessions.</string>
     <string name="pip_settings">Picture in Picture Mode</string>
+    <string name="player_pip">PIP</string>
     <string name="pip_settings_description">Automatically switch to miniature player when tapping Home Button</string>
     <string name="remember_brightness_level">Remember brightness level</string>
     <string name="remember_brightness_level_description">Remember brightness level between playback sessions</string>
@@ -188,7 +189,7 @@
     <string name="prefer_device_decoders">Prefer device decoders</string>
     <string name="prefer_app_decoders">Prefer app decoders</string>
     <string name="device_decoders_only">Device decoders only</string>
-    <string name="select_decoders">Select decoders</string>
+    <string name="select_decoders">Decoder mode</string>
     <string name="video_decoder">Video decoder</string>
     <string name="audio_decoder">Audio decoder</string>
     <string name="decoder_mode_hardware">HW</string>

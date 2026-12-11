@@ -802,7 +802,7 @@ val BottomControlAction.labelRes: Int
         BottomControlAction.REPEAT -> R.string.loop_mode
         BottomControlAction.SHUFFLE -> R.string.bottom_controls_shuffle
         BottomControlAction.LOCK -> R.string.controls_lock
-        BottomControlAction.PIP -> R.string.pip_settings
+        BottomControlAction.PIP -> R.string.player_pip
         BottomControlAction.ZOOM -> R.string.video_zoom
         BottomControlAction.QUEUE -> R.string.now_playing
     }

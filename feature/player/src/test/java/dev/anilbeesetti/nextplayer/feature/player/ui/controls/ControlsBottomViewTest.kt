@@ -435,7 +435,7 @@ class ControlsBottomViewTest {
             } else {
                 R.string.select_playback_speed
             }
-            val outerEnd = if (isPipSupported) R.string.pip_settings else R.string.background_play
+            val outerEnd = if (isPipSupported) R.string.player_pip else R.string.background_play
             if (placement == BottomActionPlacement.ALL) {
                 val queue = composeRule.onNodeWithContentDescription(
                     composeRule.activity.getString(R.string.now_playing),
@@ -490,7 +490,7 @@ class ControlsBottomViewTest {
                 composeRule.activity.getString(R.string.background_play),
             ).assertCountEquals(1)
             composeRule.onAllNodesWithContentDescription(
-                composeRule.activity.getString(R.string.pip_settings),
+                composeRule.activity.getString(R.string.player_pip),
             ).assertCountEquals(if (isPipSupported) 1 else 0)
 
             val remaining = composeRule.onNodeWithText("-01:00")
@@ -548,7 +548,7 @@ class ControlsBottomViewTest {
                     composeRule.activity.getString(R.string.subtitle_track),
                 )
                 val pip = composeRule.onNodeWithContentDescription(
-                    composeRule.activity.getString(R.string.pip_settings),
+                    composeRule.activity.getString(R.string.player_pip),
                 )
                 val zoom = composeRule.onNodeWithContentDescription(
                     composeRule.activity.getString(R.string.video_zoom),
