@@ -6,10 +6,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -63,9 +66,24 @@ class PlayerEditorPlaybackTest {
             moreTitle.assertExists()
             carouselExit.assertDoesNotExist()
 
+            composeRule.mainClock.advanceTimeUntil(timeoutMillis = 1_500) {
+                composeRule.onAllNodesWithText(context.getString(R.string.exit))
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.mainClock.advanceTimeByFrame()
+            val activeCard = composeRule.onNodeWithContentDescription("Test layout")
+            activeCard.assertIsNotEnabled()
+
             composeRule.mainClock.advanceTimeBy(1_500)
             moreTitle.assertDoesNotExist()
             carouselExit.assertExists()
+            val window = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
+            val card = activeCard.assertIsEnabled().fetchSemanticsNode().boundsInRoot
+            assertEquals(
+                window.width / window.height,
+                card.width / card.height,
+                0.01f,
+            )
         } finally {
             composeRule.mainClock.autoAdvance = true
             composeRule.runOnIdle { player.release() }

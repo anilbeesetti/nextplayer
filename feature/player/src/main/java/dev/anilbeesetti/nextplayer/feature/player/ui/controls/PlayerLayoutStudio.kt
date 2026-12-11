@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -55,6 +56,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
@@ -72,11 +74,12 @@ import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.PlayerControls
+import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
+import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.PlayerLayoutSession
 import dev.anilbeesetti.nextplayer.feature.player.state.SeekGestureState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
-import dev.anilbeesetti.nextplayer.feature.player.state.rememberControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVideoZoomAndContentScaleState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVisiblePlaybackProgress
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
@@ -89,6 +92,13 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun PlayerLayoutStudio(
     orientation: BottomControlsOrientation,
+    previewAspectRatio: Float,
+    previewWindowWidth: Dp,
+    previewTitle: String,
+    previewDecoderMode: DecoderMode?,
+    previewSharedBounds: @Composable (Shape) -> Modifier,
+    sharedTransitionRunning: Boolean,
+    activeScreen: Boolean,
     preferences: PlayerPreferences,
     progressState: ProgressStateWithTickInterval,
     chaptersState: ChaptersState,
@@ -144,7 +154,10 @@ internal fun PlayerLayoutStudio(
     val requestExit = {
         if (session.changedLayouts().isEmpty()) onDismiss() else showDiscardDialog = true
     }
-    BackHandler(onBack = requestExit)
+    BackHandler(
+        enabled = activeScreen,
+        onBack = requestExit,
+    )
 
     if (showDiscardDialog) {
         NextDialog(
@@ -214,7 +227,6 @@ internal fun PlayerLayoutStudio(
     }
 
     val current = pages.getOrNull(pager.currentPage)
-    val portrait = orientation == BottomControlsOrientation.PORTRAIT
     val colors = MaterialTheme.colorScheme
     Box(
         Modifier.fillMaxSize().background(
@@ -246,6 +258,7 @@ internal fun PlayerLayoutStudio(
             ) {
                 FilledTonalButton(
                     onClick = requestExit,
+                    enabled = activeScreen,
                     shapes = actionShapes,
                 ) {
                     LayoutActionLabel(
@@ -255,7 +268,7 @@ internal fun PlayerLayoutStudio(
                 }
                 Button(
                     shapes = actionShapes,
-                    enabled = current != null && !pager.isScrollInProgress,
+                    enabled = activeScreen && current != null && !pager.isScrollInProgress,
                     onClick = {
                         current?.let {
                             onApply(
@@ -288,13 +301,13 @@ internal fun PlayerLayoutStudio(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentAlignment = Alignment.Center,
             ) {
-                val aspect = if (portrait) 9f / 16f else 16f / 9f
                 val cardWidth = minOf(
                     maxWidth * 0.74f,
-                    maxHeight * aspect,
+                    maxHeight * previewAspectRatio,
                 )
                 HorizontalPager(
                     state = pager,
+                    userScrollEnabled = activeScreen && !sharedTransitionRunning,
                     contentPadding = PaddingValues(horizontal = (maxWidth - cardWidth) / 2),
                     pageSpacing = 12.dp,
                     modifier = Modifier.fillMaxWidth(),
@@ -305,15 +318,22 @@ internal fun PlayerLayoutStudio(
                     val label = layout?.displayName() ?: stringResource(R.string.new_player_layout)
                     val isCurrent = index == pager.currentPage
                     val radius by animateDpAsState(
-                        targetValue = if (isCurrent) 36.dp else 24.dp,
+                        targetValue = if (isCurrent) 20.dp else 16.dp,
                         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                         label = "Preview corners",
                     )
                     val cardShape = RoundedCornerShape(radius)
+                    val isActive = layout?.id == session.activeId
+                    val sharedBounds = if (isActive && index == pager.settledPage) {
+                        previewSharedBounds(cardShape)
+                    } else {
+                        Modifier
+                    }
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .aspectRatio(aspect)
+                            .aspectRatio(previewAspectRatio)
+                            .then(sharedBounds)
                             .graphicsLayer {
                                 val offset = abs(
                                     pager.currentPage - index + pager.currentPageOffsetFraction,
@@ -327,7 +347,7 @@ internal fun PlayerLayoutStudio(
                                 alpha = 1f - 0.35f * offset
                             }
                             .clip(cardShape)
-                            .clickable {
+                            .clickable(enabled = activeScreen && !sharedTransitionRunning) {
                                 if (!isCurrent) {
                                     scope.launch { pager.animateScrollToPage(index) }
                                 } else if (layout == null) {
@@ -338,7 +358,7 @@ internal fun PlayerLayoutStudio(
                         shape = cardShape,
                         color = if (layout == null) colors.surfaceContainerHigh else colors.surface,
                         border = BorderStroke(
-                            width = if (isCurrent) 2.dp else 1.dp,
+                            width = if (isCurrent) 4.dp else 2.dp,
                             color = if (isCurrent) {
                                 MaterialTheme.colorScheme.primary
                             } else {
@@ -354,6 +374,17 @@ internal fun PlayerLayoutStudio(
                                 ),
                                 preferences = preferences,
                                 orientation = orientation,
+                                previewWidth = previewWindowWidth,
+                                title = if (isActive) {
+                                    previewTitle
+                                } else {
+                                    stringResource(
+                                        R.string.media_name,
+                                    )
+                                },
+                                videoDecoderMode = previewDecoderMode.takeIf { isActive },
+                                activeProgress = progressState.takeIf { isActive },
+                                activeChapters = chaptersState.takeIf { isActive },
                                 isPipSupported = isPipSupported,
                                 isTv = isTv,
                             )
@@ -383,7 +414,7 @@ internal fun PlayerLayoutStudio(
             FilledTonalButton(
                 modifier = Modifier.heightIn(min = 40.dp),
                 shapes = actionShapes,
-                enabled = !pager.isScrollInProgress,
+                enabled = activeScreen && !pager.isScrollInProgress,
                 onClick = {
                     if (current == null) {
                         openNameDialog(null)
@@ -443,20 +474,32 @@ private fun PlayerLayoutCardPreview(
     layout: SavedPlayerLayout,
     preferences: PlayerPreferences,
     orientation: BottomControlsOrientation,
+    previewWidth: Dp,
+    title: String,
+    videoDecoderMode: DecoderMode?,
+    activeProgress: ProgressStateWithTickInterval?,
+    activeChapters: ChaptersState?,
     isPipSupported: Boolean,
     isTv: Boolean,
 ) {
     val player = rememberPreviewPlayer()
-    val visibility = rememberControlsVisibilityState(
+    val scope = rememberCoroutineScope()
+    val visibility = remember(
         player,
-        hideAfter = Duration.INFINITE,
-        initiallyVisible = true,
-    )
-    val progress = rememberVisiblePlaybackProgress(
+        scope,
+    ) {
+        ControlsVisibilityState(
+            player,
+            Duration.INFINITE,
+            scope,
+            initiallyVisible = true,
+        )
+    }
+    val progress = activeProgress ?: rememberVisiblePlaybackProgress(
         player,
         visible = false,
     )
-    val chapters = rememberChaptersState(
+    val chapters = activeChapters ?: rememberChaptersState(
         player,
         progress,
     )
@@ -467,21 +510,22 @@ private fun PlayerLayoutCardPreview(
         enableZoomGesture = false,
         enablePanGesture = false,
     )
+    val hasChapters = chapters.chapters.isNotEmpty()
     val controls = remember(
         layout,
         orientation,
         isPipSupported,
         isTv,
+        hasChapters,
     ) {
         PlayerBottomControlActions(
             layout = layout.controls.bottomControls(orientation),
             isPipSupported = isPipSupported,
-            hasChapters = false,
+            hasChapters = hasChapters,
             isTv = isTv,
             seekbarLayout = layout.controls.seekbarLayout,
         )
     }
-    val previewWidth = if (orientation == BottomControlsOrientation.PORTRAIT) 390.dp else 760.dp
     Box(
         Modifier.fillMaxSize().clearAndSetSemantics {}.background(
             Brush.verticalGradient(
@@ -496,16 +540,18 @@ private fun PlayerLayoutCardPreview(
             content = {
                 CompositionLocalProvider(
                     LocalControlsVisibilityState provides visibility,
-                    LocalIncludeSystemBarInsets provides false,
-                    LocalAvoidControlsDisplayCutout provides false,
+                    LocalIncludeSystemBarInsets provides
+                        (activeProgress != null && preferences.showSystemBarsWithControls),
+                    LocalAvoidControlsDisplayCutout provides
+                        (activeProgress != null && preferences.avoidControlsDisplayCutout),
                 ) {
                     PlayerControls(
                         player = player,
-                        title = stringResource(R.string.media_name),
+                        title = title,
                         playerPreferences = preferences.copy(
                             seekbarLayout = layout.controls.seekbarLayout,
                         ),
-                        videoDecoderMode = null,
+                        videoDecoderMode = videoDecoderMode,
                         inlineActionCount = inlineTopActionCount(previewWidth),
                         controlsVisibilityState = visibility,
                         seekGestureState = seek,
@@ -519,7 +565,7 @@ private fun PlayerLayoutCardPreview(
                         bottomControlActions = controls,
                         controlButton = playerControlButtons(
                             player = player,
-                            videoDecoderMode = null,
+                            videoDecoderMode = videoDecoderMode,
                             controlsVisibilityState = visibility,
                             videoZoomAndContentScaleState = zoom,
                             onPictureInPictureClick = {},
