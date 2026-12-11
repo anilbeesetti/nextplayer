@@ -320,8 +320,8 @@ internal fun MediaPlayerControls(
                         editControls?.let {
                             playerMenuAction(
                                 id = "edit_controls",
-                                label = R.string.edit,
-                                icon = NextIcons.ButtonsPosition,
+                                label = R.string.customize_layout,
+                                icon = NextIcons.CustomizeLayout,
                                 onClick = it,
                             )
                         },
