@@ -2,7 +2,10 @@ package dev.anilbeesetti.nextplayer.feature.player.ui
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -28,6 +31,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.PlayerShortcutScope
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -207,6 +211,84 @@ class MoreOptionsViewTest {
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
             .performScrollToIndex(actions.size)
         zone.assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w600dp-h1200dp-port")
+    fun bothActionGroupsFitFourOnPhonesAndMoreAtWiderWidths() {
+        var width by mutableStateOf(360.dp)
+        fun actions(prefix: String) = List(6) { index ->
+            val name = "$prefix $index"
+            PlayerMenuAction(
+                name,
+                R.string.info,
+            ) { Text(name) }
+        }
+        val menu = PlayerShortcutsMenu(
+            scope = PlayerShortcutScope.CENTERED,
+            pinned = actions("Pinned"),
+            other = actions("More"),
+            onPinChange = { _, _ -> },
+        )
+        composeRule.setContent {
+            NextPlayerTheme {
+                Box(Modifier.requiredWidth(width).fillMaxHeight()) {
+                    MoreOptionsView(
+                        show = true,
+                        player = rememberPreviewPlayer(),
+                        showingInfo = false,
+                        onOptionClick = {},
+                        onDismissInfo = {},
+                        shortcuts = menu,
+                    )
+                }
+            }
+        }
+        fun rowY(prefix: String, index: Int) =
+            composeRule.onNodeWithText("$prefix $index").fetchSemanticsNode().boundsInRoot.top
+
+        for (prefix in listOf(
+            "More",
+            "Pinned",
+        )) {
+            assertEquals(
+                rowY(
+                    prefix,
+                    0,
+                ),
+                rowY(
+                    prefix,
+                    3,
+                ),
+                1f,
+            )
+            assertTrue(
+                rowY(
+                    prefix,
+                    4,
+                ) > rowY(
+                    prefix,
+                    0,
+                ),
+            )
+        }
+        composeRule.runOnIdle { width = 540.dp }
+        for (prefix in listOf(
+            "More",
+            "Pinned",
+        )) {
+            assertEquals(
+                rowY(
+                    prefix,
+                    0,
+                ),
+                rowY(
+                    prefix,
+                    5,
+                ),
+                1f,
+            )
+        }
     }
 
     @Test

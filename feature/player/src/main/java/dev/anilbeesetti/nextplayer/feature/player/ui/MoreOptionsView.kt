@@ -8,11 +8,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -207,19 +206,17 @@ private fun MoreOptionsButtons(
             ),
         )
         )
-    val minColumnWidth = 72.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val minColumnWidth = 68.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
     val columnGap = 12.dp
     BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
         val columns = ((maxWidth + columnGap) / (minColumnWidth + columnGap))
             .toInt()
             .coerceAtLeast(1)
-            .coerceAtMost(4)
-            .coerceAtMost(menu.size.coerceAtLeast(1))
         Column(modifier = modifier.fillMaxWidth()) {
             val gridState = rememberLazyGridState()
             var zoneBounds by remember { mutableStateOf<Rect?>(null) }
             LazyVerticalGrid(
-                columns = GridCells.Fixed(columns),
+                columns = GridCells.Fixed(columns.coerceAtMost(menu.size.coerceAtLeast(1))),
                 state = gridState,
                 modifier = Modifier.fillMaxWidth().then(
                     if (shortcuts != null) {
@@ -267,7 +264,10 @@ private fun MoreOptionsButtons(
                         key = R.string.player_shortcuts,
                         span = { GridItemSpan(maxLineSpan) },
                     ) {
-                        PlayerShortcutZone(shortcuts) { zoneBounds = it }
+                        PlayerShortcutZone(
+                            menu = shortcuts,
+                            columns = columns,
+                        ) { zoneBounds = it }
                     }
                 }
             }
@@ -276,7 +276,11 @@ private fun MoreOptionsButtons(
 }
 
 @Composable
-private fun PlayerShortcutZone(menu: PlayerShortcutsMenu, onBoundsChange: (Rect?) -> Unit) {
+private fun PlayerShortcutZone(
+    menu: PlayerShortcutsMenu,
+    columns: Int,
+    onBoundsChange: (Rect?) -> Unit,
+) {
     var dropHighlighted by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     DisposableEffect(Unit) {
@@ -291,24 +295,16 @@ private fun PlayerShortcutZone(menu: PlayerShortcutsMenu, onBoundsChange: (Rect?
                 menu = menu,
                 onHighlightChange = { dropHighlighted = it },
             ),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = if (dropHighlighted) colors.primaryContainer else colors.secondaryContainer,
-        contentColor = if (dropHighlighted) {
-            colors.onPrimaryContainer
-        } else {
-            colors.onSecondaryContainer
-        },
-        border = if (dropHighlighted) {
-            BorderStroke(
-                2.dp,
-                colors.primary,
-            )
-        } else {
-            null
-        },
+        shape = RoundedCornerShape(8.dp),
+        color = colors.surfaceContainerHigh,
+        contentColor = colors.onSurface,
+        border = BorderStroke(
+            width = if (dropHighlighted) 2.dp else 1.dp,
+            color = if (dropHighlighted) colors.primary else colors.outline,
+        ),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(
                 12.dp,
                 Alignment.CenterVertically,
@@ -320,18 +316,25 @@ private fun PlayerShortcutZone(menu: PlayerShortcutsMenu, onBoundsChange: (Rect?
                 fontWeight = FontWeight.SemiBold,
             )
             if (menu.pinned.isNotEmpty()) {
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    menu.pinned.forEach { action ->
-                        PlayerShortcutTile(
-                            action = action,
-                            pinned = true,
-                            menu = menu,
-                            modifier = Modifier.width(76.dp),
-                        )
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val gap = 12.dp
+                    val cellWidth = with(LocalDensity.current) {
+                        val available = constraints.maxWidth - gap.roundToPx() * (columns - 1)
+                        (available / columns).toDp()
+                    }
+                    FlowRow(
+                        maxItemsInEachRow = columns,
+                        horizontalArrangement = Arrangement.spacedBy(gap),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        menu.pinned.forEach { action ->
+                            PlayerShortcutTile(
+                                action = action,
+                                pinned = true,
+                                menu = menu,
+                                modifier = Modifier.width(cellWidth),
+                            )
+                        }
                     }
                 }
             }
