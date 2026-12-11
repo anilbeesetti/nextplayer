@@ -156,6 +156,7 @@ internal fun PlayerControls(
                 utilityButton = utilityButton,
                 isPipSupported = isPipSupported,
                 showRemainingTime = playerPreferences.showRemainingTime,
+                seekbarLayout = playerPreferences.effectiveSeekbarLayout,
                 onToggleTimeDisplay = { onToggleTimeDisplay(false) },
                 showRemainingTimeAtEnd = playerPreferences.showRemainingTimeAtEnd,
                 onToggleDurationDisplay = { onToggleTimeDisplay(true) },

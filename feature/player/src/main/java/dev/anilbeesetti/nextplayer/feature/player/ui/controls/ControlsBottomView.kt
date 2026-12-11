@@ -61,6 +61,7 @@ import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
+import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlPainter
 import dev.anilbeesetti.nextplayer.core.ui.components.labelRes
@@ -107,7 +108,15 @@ internal fun ControlsBottomView(
     showRemainingTimeAtEnd: Boolean = false,
     onToggleDurationDisplay: () -> Unit = {},
     playbackControlsEnabled: Boolean = true,
+    seekbarLayout: SeekbarLayout = if (bottomTransport ==
+        null
+    ) {
+        SeekbarLayout.TIME_ABOVE
+    } else {
+        SeekbarLayout.TIME_ON_SIDES
+    },
 ) {
+    val timeOnSides = seekbarLayout == SeekbarLayout.TIME_ON_SIDES
     val controlsPadding = playerControlsInsets.asPaddingValues()
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
@@ -128,7 +137,7 @@ internal fun ControlsBottomView(
             Row(
                 modifier = Modifier
                     .focusProperties {
-                        if (controlsVisible && bottomTransport == null) {
+                        if (controlsVisible && !timeOnSides) {
                             onEnter = { timeButtonFocusRequester.requestFocus() }
                         }
                     }
@@ -150,7 +159,7 @@ internal fun ControlsBottomView(
                         prompt?.invoke()
                     }
                     BottomControlVisibility(
-                        visible = controlsVisible && bottomTransport == null,
+                        visible = controlsVisible && (!timeOnSides || bottomTransport == null),
                         movePrompt = resumePrompt != null,
                     ) {
                         Row(
@@ -158,15 +167,18 @@ internal fun ControlsBottomView(
                             verticalAlignment = Alignment.Bottom,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            PlayerTimeButton(
-                                modifier = Modifier.focusRequester(timeButtonFocusRequester),
-                                progressState = progressState,
-                                showRemainingTime = showRemainingTime,
-                                onToggleTimeDisplay = onToggleTimeDisplay,
-                                label = TimeButtonLabel.COMBINED,
-                            )
+                            if (!timeOnSides) {
+                                PlayerTimeButton(
+                                    modifier = Modifier.focusRequester(timeButtonFocusRequester),
+                                    progressState = progressState,
+                                    showRemainingTime = showRemainingTime,
+                                    onToggleTimeDisplay = onToggleTimeDisplay,
+                                    label = TimeButtonLabel.COMBINED,
+                                    enabled = playbackControlsEnabled,
+                                )
+                            }
 
-                            if (chaptersState.chapters.isNotEmpty()) {
+                            if (bottomTransport == null && chaptersState.chapters.isNotEmpty()) {
                                 PlayerButton(
                                     modifier = Modifier.weight(
                                         weight = 1f,
@@ -244,7 +256,13 @@ internal fun ControlsBottomView(
             ) {
                 Column(
                     modifier = Modifier.padding(
-                        top = if (bottomTransport != null) 4.dp + promptGap else 4.dp,
+                        top = if (bottomTransport != null &&
+                            timeOnSides
+                        ) {
+                            4.dp + promptGap
+                        } else {
+                            4.dp
+                        },
                     ),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
@@ -259,7 +277,7 @@ internal fun ControlsBottomView(
                             enabled = playbackControlsEnabled,
                         )
                     }
-                    if (bottomTransport != null) {
+                    if (timeOnSides) {
                         CompositionLocalProvider(
                             LocalLayoutDirection provides LayoutDirection.Ltr,
                         ) {
@@ -285,9 +303,12 @@ internal fun ControlsBottomView(
                                 )
                             }
                         }
-                        bottomTransport()
                     } else {
                         seekbar(Modifier)
+                    }
+                    if (bottomTransport != null) {
+                        bottomTransport()
+                    } else {
                         Row(
                             modifier = Modifier.fillMaxWidth()
                                 .horizontalScroll(state = rememberScrollState()),

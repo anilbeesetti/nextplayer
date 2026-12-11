@@ -10,6 +10,7 @@ import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.Resume
 import dev.anilbeesetti.nextplayer.core.model.ScreenOrientation
+import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -88,6 +89,12 @@ class PlayerPreferencesViewModel(
             is PlayerPreferencesUiEvent.UpdateControlsLayout -> viewModelScope.launch {
                 preferencesRepository.updatePlayerPreferences {
                     it.copy(controlsLayout = action.layout)
+                }
+            }
+
+            is PlayerPreferencesUiEvent.UpdateSeekbarLayout -> viewModelScope.launch {
+                preferencesRepository.updatePlayerPreferences {
+                    it.copy(seekbarLayout = action.layout)
                 }
             }
 
@@ -248,6 +255,7 @@ sealed interface PlayerPreferencesUiEvent {
     data class UpdateControlAutoHideTimeout(val value: Int) : PlayerPreferencesUiEvent
     data object ToggleUseMaterialYouControls : PlayerPreferencesUiEvent
     data class UpdateControlsLayout(val layout: PlayerControlsLayout) : PlayerPreferencesUiEvent
+    data class UpdateSeekbarLayout(val layout: SeekbarLayout) : PlayerPreferencesUiEvent
     data class EditBottomControls(val edit: BottomControlsEdit) : PlayerPreferencesUiEvent
     data object ToggleShowSystemBarsWithControls : PlayerPreferencesUiEvent
     data object ToggleAvoidControlsDisplayCutout : PlayerPreferencesUiEvent

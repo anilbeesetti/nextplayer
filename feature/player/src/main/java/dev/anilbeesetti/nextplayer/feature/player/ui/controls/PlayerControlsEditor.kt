@@ -55,6 +55,7 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
+import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import dev.anilbeesetti.nextplayer.core.model.canEdit
 import dev.anilbeesetti.nextplayer.core.model.withPictureInPictureFallback
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -71,6 +72,7 @@ internal fun PlayerControlsEditor(
     chaptersState: ChaptersState,
     showRemainingTime: Boolean,
     showRemainingTimeAtEnd: Boolean,
+    seekbarLayout: SeekbarLayout = SeekbarLayout.TIME_ON_SIDES,
     isPipSupported: Boolean = true,
     orientation: BottomControlsOrientation = BottomControlsOrientation.LANDSCAPE,
     onEdit: (BottomControlsEdit) -> Unit,
@@ -404,6 +406,7 @@ internal fun PlayerControlsEditor(
                 isPipSupported = false,
                 showRemainingTime = showRemainingTime,
                 showRemainingTimeAtEnd = showRemainingTimeAtEnd,
+                seekbarLayout = seekbarLayout,
                 onToggleTimeDisplay = {},
                 onChaptersClick = {},
                 onPlaybackSpeedClick = {},

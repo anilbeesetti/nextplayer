@@ -109,6 +109,10 @@ private fun PlayerPreferencesScreenContent(
                     selectedLayout = state.preferences.controlsLayout,
                     onSelect = { onAction(PlayerPreferencesUiEvent.UpdateControlsLayout(it)) },
                 )
+                SeekbarLayoutPreference(
+                    selectedLayout = state.preferences.effectiveSeekbarLayout,
+                    onSelect = { onAction(PlayerPreferencesUiEvent.UpdateSeekbarLayout(it)) },
+                )
                 if (state.preferences.controlsLayout == PlayerControlsLayout.BOTTOM) {
                     ClickablePreferenceItem(
                         title = stringResource(R.string.customize_bottom_controls),

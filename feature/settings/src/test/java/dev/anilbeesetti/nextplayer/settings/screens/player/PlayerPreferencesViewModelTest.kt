@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.settings.screens.player
 
 import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakePreferencesRepository
 import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
+import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -29,6 +30,30 @@ class PlayerPreferencesViewModelTest {
     @After
     fun tearDown() {
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun seekbarLayoutSelectionPersistsThroughThePreferencesRepository() = runTest(dispatcher) {
+        val original = repository.playerPreferences.value
+        val viewModel = PlayerPreferencesViewModel(
+            preferencesRepository = repository,
+            PlayerPreferencesViewModel.Output(navigateUp = {}),
+        )
+
+        viewModel.onAction(
+            PlayerPreferencesUiEvent.UpdateSeekbarLayout(SeekbarLayout.TIME_ON_SIDES),
+        )
+        advanceUntilIdle()
+
+        val expected = original.copy(seekbarLayout = SeekbarLayout.TIME_ON_SIDES)
+        assertEquals(
+            expected,
+            repository.playerPreferences.value,
+        )
+        assertEquals(
+            expected,
+            viewModel.state.value.preferences,
+        )
     }
 
     @Test

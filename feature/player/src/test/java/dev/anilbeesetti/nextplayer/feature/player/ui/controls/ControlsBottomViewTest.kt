@@ -57,6 +57,7 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlPainter
@@ -670,6 +671,60 @@ class ControlsBottomViewTest {
     }
 
     @Test
+    @Config(qualifiers = "w360dp-h800dp-port")
+    fun centeredControlsCanPlaceTimePillsOnTheSides() {
+        val player = composeRule.runOnIdle { TestPlayer() }
+        try {
+            showControls(
+                player = player,
+                seekbarLayout = SeekbarLayout.TIME_ON_SIDES,
+                resumePrompt = { { Text("Resume prompt") } },
+            )
+            val seekbar = composeRule.onNode(
+                SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
+            ).fetchSemanticsNode().boundsInRoot
+            val position = composeRule.onNodeWithText("00:00").assertIsDisplayed()
+            val duration = composeRule.onNodeWithText("01:00").assertIsDisplayed()
+            assertTrue(position.fetchSemanticsNode().boundsInRoot.right <= seekbar.left)
+            assertTrue(duration.fetchSemanticsNode().boundsInRoot.left >= seekbar.right)
+            val prompt = composeRule.onNodeWithText(
+                "Resume prompt",
+            ).fetchSemanticsNode().boundsInRoot
+            assertTrue(prompt.bottom <= seekbar.top)
+            composeRule.onNodeWithText("Opening").assertIsDisplayed()
+
+            position.performTouchInput { click() }
+            composeRule.onNodeWithText("-01:00").assertIsDisplayed()
+            duration.assertIsDisplayed()
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
+    fun bottomControlsCanPlaceCombinedTimeAboveSeekbar() {
+        val player = composeRule.runOnIdle { TestPlayer() }
+        try {
+            showControls(
+                player = player,
+                seekbarLayout = SeekbarLayout.TIME_ABOVE,
+                bottomTransport = { Text("Playback controls") },
+            )
+            val seekbar = composeRule.onNode(
+                SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
+            ).fetchSemanticsNode().boundsInRoot
+            val time = composeRule.onNodeWithText("00:00 / 01:00").fetchSemanticsNode().boundsInRoot
+            val transport = composeRule.onNodeWithText(
+                "Playback controls",
+            ).fetchSemanticsNode().boundsInRoot
+            assertTrue(time.bottom <= seekbar.top)
+            assertTrue(transport.top >= seekbar.bottom)
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
     fun resumePromptMovesWithControlsAndCanDismissWhileTheyAreHidden() {
         val player = composeRule.runOnIdle { TestPlayer() }
         val controlsVisible = mutableStateOf(true)
@@ -721,6 +776,8 @@ class ControlsBottomViewTest {
         resumePrompt: () -> (@Composable () -> Unit)? = { null },
         useMaterialYou: Boolean = false,
         controlsVisibilityState: ControlsVisibilityState? = null,
+        seekbarLayout: SeekbarLayout = SeekbarLayout.TIME_ABOVE,
+        bottomTransport: (@Composable () -> Unit)? = null,
     ) {
         composeRule.setContent {
             NextPlayerTheme {
@@ -759,6 +816,8 @@ class ControlsBottomViewTest {
                             onSeekEnd = {},
                             controlsVisible = controlsVisible(),
                             resumePrompt = resumePrompt(),
+                            seekbarLayout = seekbarLayout,
+                            bottomTransport = bottomTransport,
                         )
                     }
                 }

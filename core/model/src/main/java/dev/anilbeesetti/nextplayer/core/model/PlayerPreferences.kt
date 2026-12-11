@@ -43,6 +43,7 @@ data class PlayerPreferences(
     val hidePlayerButtonsBackground: Boolean = false,
     val useMaterialYouControls: Boolean = false,
     val controlsLayout: PlayerControlsLayout = PlayerControlsLayout.CENTERED,
+    val seekbarLayout: SeekbarLayout? = null,
     val portraitBottomControls: BottomControlsLayout = BottomControlsLayout.Default,
     val landscapeBottomControls: BottomControlsLayout = BottomControlsLayout.Default,
     val showSystemBarsWithControls: Boolean = true,
@@ -70,6 +71,11 @@ data class PlayerPreferences(
     // Vertical distance from the default subtitle spot, as a fraction of the player height.
     val subtitleOffsetY: Float = 0f,
 ) {
+    val effectiveSeekbarLayout: SeekbarLayout
+        get() = seekbarLayout ?: when (controlsLayout) {
+            PlayerControlsLayout.CENTERED -> SeekbarLayout.TIME_ABOVE
+            PlayerControlsLayout.BOTTOM -> SeekbarLayout.TIME_ON_SIDES
+        }
 
     companion object {
         const val DEFAULT_SEEK_INCREMENT = 10

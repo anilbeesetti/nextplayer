@@ -422,6 +422,7 @@ internal fun MediaPlayerControls(
                     chaptersState = chaptersState,
                     showRemainingTime = playerPreferences.showRemainingTime,
                     showRemainingTimeAtEnd = playerPreferences.showRemainingTimeAtEnd,
+                    seekbarLayout = playerPreferences.effectiveSeekbarLayout,
                     isPipSupported = isPipSupported,
                     onEdit = { onAction(PlayerAction.EditBottomControls(it)) },
                     onDismiss = ::dismissControlsEditor,

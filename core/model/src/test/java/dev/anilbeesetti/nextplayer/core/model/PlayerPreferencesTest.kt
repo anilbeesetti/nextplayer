@@ -8,6 +8,35 @@ import org.junit.Test
 
 class PlayerPreferencesTest {
     @Test
+    fun `seekbar layout defaults by controls layout until an override is saved`() {
+        val centered = Json.decodeFromString<PlayerPreferences>("{}")
+        val bottom = centered.copy(controlsLayout = PlayerControlsLayout.BOTTOM)
+        assertEquals(
+            SeekbarLayout.TIME_ABOVE,
+            centered.effectiveSeekbarLayout,
+        )
+        assertEquals(
+            SeekbarLayout.TIME_ON_SIDES,
+            bottom.effectiveSeekbarLayout,
+        )
+
+        val preferences = centered.copy(seekbarLayout = SeekbarLayout.TIME_ON_SIDES)
+        val restored = Json.decodeFromString<PlayerPreferences>(Json.encodeToString(preferences))
+        assertEquals(
+            SeekbarLayout.TIME_ON_SIDES,
+            restored.effectiveSeekbarLayout,
+        )
+        assertEquals(
+            SeekbarLayout.TIME_ON_SIDES,
+            restored.copy(controlsLayout = PlayerControlsLayout.BOTTOM).effectiveSeekbarLayout,
+        )
+        assertEquals(
+            SeekbarLayout.TIME_ABOVE,
+            bottom.copy(seekbarLayout = SeekbarLayout.TIME_ABOVE).effectiveSeekbarLayout,
+        )
+    }
+
+    @Test
     fun `player controls layout defaults to centered and survives serialization`() {
         assertEquals(
             PlayerControlsLayout.CENTERED,
