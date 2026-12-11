@@ -44,6 +44,14 @@ enum class BottomControlAction {
 }
 
 @Serializable
+enum class PlaybackControlsPosition {
+    CENTER,
+    START,
+    END,
+    BOTTOM,
+}
+
+@Serializable
 data class BottomControlsLayout(
     val title: List<BottomControlAction?> = listOf(
         BottomControlAction.DECODER,
@@ -67,6 +75,7 @@ data class BottomControlsLayout(
         BottomControlAction.QUEUE,
     ),
     val removedFrom: Map<BottomControlAction, BottomControlsArea> = emptyMap(),
+    val playbackControlsPosition: PlaybackControlsPosition = PlaybackControlsPosition.BOTTOM,
 ) {
     companion object {
         val Default = BottomControlsLayout(
@@ -269,10 +278,25 @@ sealed interface BottomControlsEdit {
         }
     }
 
+    data class MovePlaybackControls(
+        val orientation: BottomControlsOrientation,
+        val position: PlaybackControlsPosition,
+    ) : BottomControlsEdit {
+        fun applyTo(layout: BottomControlsLayout): BottomControlsLayout =
+            layout.copy(playbackControlsPosition = position)
+
+        override fun applyTo(preferences: PlayerPreferences): PlayerPreferences =
+            preferences.updateBottomControls(
+                orientation,
+                ::applyTo,
+            )
+    }
+
     data class Batch(
         val edits: List<Assign>,
         val reset: Reset? = null,
         val pictureInPictureFallbackOrientation: BottomControlsOrientation? = null,
+        val movePlaybackControls: MovePlaybackControls? = null,
     ) : BottomControlsEdit {
         override fun applyTo(preferences: PlayerPreferences): PlayerPreferences {
             val startingPreferences = reset?.applyTo(preferences) ?: preferences
@@ -285,7 +309,8 @@ sealed interface BottomControlsEdit {
             } else {
                 startingPreferences
             }
-            return edits.fold(preparedPreferences) { current, edit -> edit.applyTo(current) }
+            val updated = edits.fold(preparedPreferences) { current, edit -> edit.applyTo(current) }
+            return movePlaybackControls?.applyTo(updated) ?: updated
         }
     }
 

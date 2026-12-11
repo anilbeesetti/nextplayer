@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -49,6 +51,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -62,6 +66,7 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
+import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import dev.anilbeesetti.nextplayer.core.model.canEdit
 import dev.anilbeesetti.nextplayer.core.model.withPictureInPictureFallback
@@ -90,6 +95,10 @@ internal fun PlayerControlsEditor(
     onDismiss: () -> Unit,
 ) {
     val isPortrait = orientation == BottomControlsOrientation.PORTRAIT
+    var playbackMenuOpen by remember { mutableStateOf(false) }
+    var movePlaybackControls by remember {
+        mutableStateOf<BottomControlsEdit.MovePlaybackControls?>(null)
+    }
     var menuSlot by remember { mutableStateOf<BottomControlSlot?>(null) }
     var pickerSlot by remember { mutableStateOf<BottomControlSlot?>(null) }
     var moveSource by remember { mutableStateOf<BottomControlSlot?>(null) }
@@ -110,10 +119,13 @@ internal fun PlayerControlsEditor(
         defaultLayout,
         edits,
         resetDraft,
+        movePlaybackControls,
     ) {
         val baseLayout = if (resetDraft) defaultLayout else startingLayout
-        edits.fold(baseLayout) { draft, edit -> edit.applyTo(draft) }
+        val updated = edits.fold(baseLayout) { draft, edit -> edit.applyTo(draft) }
+        movePlaybackControls?.applyTo(updated) ?: updated
     }
+    val playbackPosition = draftLayout.playbackControlsPosition
 
     val hasUnsavedChanges = draftLayout != startingLayout
     val requestExit = {
@@ -229,6 +241,27 @@ internal fun PlayerControlsEditor(
                     },
                 )
             }
+        }
+    }
+
+    val playbackGroup: @Composable (Modifier) -> Unit = { modifier ->
+        Box(modifier) {
+            EditablePlaybackControls(
+                position = playbackPosition,
+                menuOpen = playbackMenuOpen,
+                onOpenMenu = {
+                    moveSource = null
+                    playbackMenuOpen = true
+                },
+                onDismissMenu = { playbackMenuOpen = false },
+                onPositionSelected = { position ->
+                    playbackMenuOpen = false
+                    movePlaybackControls = BottomControlsEdit.MovePlaybackControls(
+                        orientation,
+                        position,
+                    )
+                },
+            )
         }
     }
 
@@ -371,36 +404,7 @@ internal fun PlayerControlsEditor(
                 },
             )
 
-            Row(
-                modifier = revealControls
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(
-                        start =
-                            padding.calculateStartPadding(direction) +
-                                BottomControlsHorizontalPadding,
-                        end =
-                            padding.calculateEndPadding(
-                                direction,
-                            ) + BottomControlsHorizontalPadding,
-                    ),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (moveSource != null) {
-                        Text(
-                            text = stringResource(R.string.bottom_controls_move_hint),
-                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                            color = Color.White,
-                            style = MaterialTheme.typography.bodyLarge,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                }
+            val editorActions: @Composable () -> Unit = {
                 Column(
                     modifier = Modifier.width(IntrinsicSize.Max),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -412,6 +416,7 @@ internal fun PlayerControlsEditor(
                             resetDraft = true
                             edits = emptyList()
                             moveSource = null
+                            movePlaybackControls = null
                         },
                     ) {
                         Icon(
@@ -435,6 +440,7 @@ internal fun PlayerControlsEditor(
                                     pictureInPictureFallbackOrientation = orientation.takeUnless {
                                         isPipSupported
                                     },
+                                    movePlaybackControls = movePlaybackControls,
                                 ),
                             )
                             onDismiss()
@@ -448,6 +454,50 @@ internal fun PlayerControlsEditor(
                         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                         Text(stringResource(R.string.apply))
                     }
+                }
+            }
+            Box(
+                modifier = revealControls
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(
+                        start =
+                            padding.calculateStartPadding(direction) +
+                                BottomControlsHorizontalPadding,
+                        end =
+                            padding.calculateEndPadding(
+                                direction,
+                            ) + BottomControlsHorizontalPadding,
+                    ),
+            ) {
+                val transportAtBottom = playbackPosition == PlaybackControlsPosition.BOTTOM
+                val canPlaceActionsBesideGroup = bottomWidth >= BottomTransportWidth + 120.dp
+                val actionsAlignment = when {
+                    playbackPosition == PlaybackControlsPosition.CENTER &&
+                        bottomWidth < BottomTransportWidth + 256.dp -> Alignment.BottomEnd
+
+                    playbackPosition == PlaybackControlsPosition.START &&
+                        !canPlaceActionsBesideGroup -> Alignment.BottomEnd
+
+                    playbackPosition == PlaybackControlsPosition.END &&
+                        !canPlaceActionsBesideGroup -> Alignment.BottomStart
+
+                    playbackPosition == PlaybackControlsPosition.END -> Alignment.CenterStart
+
+                    else -> Alignment.CenterEnd
+                }
+                Box(Modifier.align(actionsAlignment)) { editorActions() }
+                if (moveSource != null) {
+                    Text(
+                        text = stringResource(R.string.bottom_controls_move_hint),
+                        modifier = Modifier.align(
+                            if (transportAtBottom) Alignment.Center else Alignment.TopCenter,
+                        )
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
 
@@ -504,16 +554,78 @@ internal fun PlayerControlsEditor(
                                 }
                             }
                         },
-                    ) { transportModifier ->
-                        ControlsMiddleView(
-                            modifier = transportModifier,
-                            player = null,
-                            buttonSpacing = BottomTransportSpacing,
-                            playPauseSize = BottomPlayPauseSize,
-                        )
-                    }
+                        transport = playbackGroup.takeIf {
+                            playbackPosition ==
+                                PlaybackControlsPosition.BOTTOM
+                        },
+                    )
                 },
             )
+        }
+        if (playbackPosition != PlaybackControlsPosition.BOTTOM) {
+            PositionedPlaybackControls(playbackPosition) { playbackGroup(revealControls) }
+        }
+    }
+}
+
+@Composable
+private fun EditablePlaybackControls(
+    position: PlaybackControlsPosition,
+    menuOpen: Boolean,
+    onOpenMenu: () -> Unit,
+    onDismissMenu: () -> Unit,
+    onPositionSelected: (PlaybackControlsPosition) -> Unit,
+) {
+    val shape = MaterialTheme.shapes.medium
+    val colors = MaterialTheme.colorScheme
+    val borderColor = if (menuOpen) colors.primary else colors.outline
+    val groupLabel = stringResource(R.string.playback_controls_group)
+    Box(Modifier.width(BottomTransportWidth)) {
+        ControlsMiddleView(
+            player = null,
+            buttonSpacing = BottomTransportSpacing,
+            playPauseSize = BottomPlayPauseSize,
+        )
+        Box(
+            Modifier.matchParentSize()
+                .border(
+                    1.dp,
+                    borderColor,
+                    shape,
+                )
+                .clickable(
+                    role = Role.Button,
+                    onClick = onOpenMenu,
+                )
+                .semantics { contentDescription = groupLabel },
+        )
+        NextOverflowMenu(
+            expanded = menuOpen,
+            onDismissRequest = onDismissMenu,
+            visibleAnchorGap = 4.dp,
+            shape = shape,
+        ) {
+            PlaybackControlsPosition.entries.forEach { destination ->
+                if (destination != position) {
+                    val icon = when (destination) {
+                        PlaybackControlsPosition.CENTER -> NextIcons.Move
+                        PlaybackControlsPosition.START -> NextIcons.ArrowBack
+                        PlaybackControlsPosition.END -> NextIcons.ArrowForward
+                        PlaybackControlsPosition.BOTTOM -> NextIcons.ArrowDownward
+                    }
+                    val label = when (destination) {
+                        PlaybackControlsPosition.CENTER -> R.string.move_playback_controls_center
+                        PlaybackControlsPosition.START -> R.string.move_playback_controls_start
+                        PlaybackControlsPosition.END -> R.string.move_playback_controls_end
+                        PlaybackControlsPosition.BOTTOM -> R.string.move_playback_controls_bottom
+                    }
+                    NextOverflowMenuItem(
+                        label = stringResource(label),
+                        icon = icon,
+                        onClick = { onPositionSelected(destination) },
+                    )
+                }
+            }
         }
     }
 }

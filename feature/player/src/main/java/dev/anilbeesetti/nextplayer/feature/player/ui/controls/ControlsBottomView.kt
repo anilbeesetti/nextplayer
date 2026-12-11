@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -61,6 +62,7 @@ import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
+import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlPainter
@@ -408,7 +410,29 @@ internal val BottomTransportSpacing = 16.dp
 internal val BottomPlayPauseSize = 56.dp
 internal val BottomUtilityButtonWidth = 40.dp
 private val UtilityButtonGap = 8.dp
-private val BottomTransportButtonWidths = PlaybackSkipButtonSize * 2 + BottomPlayPauseSize
+internal val BottomTransportWidth =
+    PlaybackSkipButtonSize * 2 + BottomPlayPauseSize + BottomTransportSpacing * 2
+
+@Composable
+internal fun PositionedPlaybackControls(
+    position: PlaybackControlsPosition,
+    content: @Composable () -> Unit,
+) {
+    val alignment = when (position) {
+        PlaybackControlsPosition.CENTER -> Alignment.Center
+        PlaybackControlsPosition.START -> Alignment.CenterStart
+        PlaybackControlsPosition.END -> Alignment.CenterEnd
+        PlaybackControlsPosition.BOTTOM -> Alignment.BottomCenter
+    }
+    Box(
+        modifier = Modifier.fillMaxSize()
+            .padding(playerControlsInsets.asPaddingValues())
+            .padding(horizontal = BottomControlsHorizontalPadding),
+        contentAlignment = alignment,
+    ) {
+        content()
+    }
+}
 
 @Composable
 internal fun bottomActionPlacement(width: Dp): BottomActionPlacement {
@@ -449,11 +473,10 @@ internal enum class BottomActionPlacement(
         }
 
     companion object {
-        fun forWidth(width: Dp): BottomActionPlacement {
-            val transportWidth = BottomTransportButtonWidths + BottomTransportSpacing * 2
-            return entries.firstOrNull { width >= transportWidth + it.transportInset * 2 }
-                ?: TRANSPORT_ONLY
+        fun forWidth(width: Dp): BottomActionPlacement = entries.firstOrNull {
+            width >= BottomTransportWidth + it.transportInset * 2
         }
+            ?: TRANSPORT_ONLY
     }
 }
 
@@ -462,7 +485,7 @@ internal fun BottomTransportRow(
     beforePlayback: List<BottomControlAction?>,
     afterPlayback: List<BottomControlAction?>,
     slotContent: @Composable (BottomControlsArea, Int, BottomControlAction?) -> Unit,
-    transport: @Composable (Modifier) -> Unit,
+    transport: (@Composable (Modifier) -> Unit)?,
 ) {
     val transportInset = (BottomUtilityButtonWidth + UtilityButtonGap) *
         maxOf(
@@ -490,7 +513,7 @@ internal fun BottomTransportRow(
                 }
             }
         }
-        transport(Modifier.align(Alignment.Center).padding(horizontal = transportInset))
+        transport?.invoke(Modifier.align(Alignment.Center).padding(horizontal = transportInset))
         Row(
             modifier = Modifier.align(Alignment.CenterEnd),
             horizontalArrangement = Arrangement.spacedBy(UtilityButtonGap),

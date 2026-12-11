@@ -34,6 +34,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
+import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
@@ -278,6 +279,37 @@ class LandscapeControlsEditorTest {
         )
         assertTrue(resetBounds.bottom <= applyBounds.top)
         assertTrue(applyBounds.left > defaultSlot.getUnclippedBoundsInRoot().left)
+        val group = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.playback_controls_group),
+        )
+        fun moveOption(label: Int) =
+            composeRule.onNodeWithText(composeRule.activity.getString(label))
+        val dockedGroup = group.getUnclippedBoundsInRoot()
+        group.performClick()
+        moveOption(R.string.move_playback_controls_bottom).assertDoesNotExist()
+        moveOption(R.string.move_playback_controls_center).performClick()
+        val centeredGroup = group.getUnclippedBoundsInRoot()
+        assertTrue(centeredGroup.top < dockedGroup.top)
+        apply.assertIsDisplayed()
+        back.performClick()
+        keepEditing.performClick()
+        group.performClick()
+        moveOption(R.string.move_playback_controls_center).assertDoesNotExist()
+        moveOption(R.string.move_playback_controls_start).performClick()
+        assertTrue(group.getUnclippedBoundsInRoot().left < centeredGroup.left)
+        group.performClick()
+        moveOption(R.string.move_playback_controls_start).assertDoesNotExist()
+        moveOption(R.string.move_playback_controls_end).performClick()
+        assertTrue(group.getUnclippedBoundsInRoot().left > centeredGroup.left)
+        group.performClick()
+        moveOption(R.string.move_playback_controls_end).assertDoesNotExist()
+        moveOption(R.string.move_playback_controls_bottom).performClick()
+        assertEquals(
+            dockedGroup,
+            group.getUnclippedBoundsInRoot(),
+        )
+        apply.assertIsNotEnabled()
+
         defaultSlot.assertIsDisplayed().assertIsNotSelected()
         defaultSlot.performClick().assertIsSelected()
         composeRule.onNodeWithText(
@@ -362,11 +394,17 @@ class LandscapeControlsEditorTest {
         utilitySlot.performClick()
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.remove)).performClick()
         emptyUtilitySlot.assertIsDisplayed()
+        group.performClick()
+        moveOption(R.string.move_playback_controls_end).performClick()
         apply.performClick()
         composeRule.runOnIdle {
             assertEquals(
                 BottomControlAction.CHAPTERS,
                 preferences.landscapeBottomControls.title[3],
+            )
+            assertEquals(
+                PlaybackControlsPosition.END,
+                preferences.landscapeBottomControls.playbackControlsPosition,
             )
             assertEquals(
                 original.portraitBottomControls,

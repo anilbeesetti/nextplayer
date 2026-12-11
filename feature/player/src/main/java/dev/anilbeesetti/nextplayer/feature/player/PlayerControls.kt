@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
@@ -19,6 +19,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
+import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.feature.player.extensions.nameRes
@@ -34,11 +35,13 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomPlayPauseSize
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportRow
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportSpacing
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportWidth
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsBottomView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsTopView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBottomControlActions
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerShortcutRow
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PositionedPlaybackControls
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.bottomActionPlacement
 
 @OptIn(UnstableApi::class)
@@ -67,6 +70,8 @@ internal fun PlayerControls(
     resumePrompt: @Composable (() -> Unit)? = null,
 ) {
     val useBottomControls = playerPreferences.controlsLayout == PlayerControlsLayout.BOTTOM
+    val playbackControlsPosition = bottomControlActions.playbackControlsPosition
+    val transportAtBottom = playbackControlsPosition == PlaybackControlsPosition.BOTTOM
     val controlButtonsAlignment = when (playerPreferences.controlButtonsPosition) {
         ControlButtonsPosition.LEFT -> Alignment.Start
         ControlButtonsPosition.RIGHT -> Alignment.End
@@ -137,18 +142,19 @@ internal fun PlayerControls(
                             beforePlayback = beforePlayback,
                             afterPlayback = afterPlayback,
                             slotContent = { _, _, action -> action?.let { utilityButton(it) } },
-                        ) { transportModifier ->
-                            if (showBottomTransport) {
-                                ControlsMiddleView(
-                                    player = player,
-                                    modifier = transportModifier.then(middleControlsModifier),
-                                    buttonSpacing = BottomTransportSpacing,
-                                    playPauseSize = BottomPlayPauseSize,
-                                )
+                            transport = if (transportAtBottom && showBottomTransport) {
+                                { transportModifier ->
+                                    ControlsMiddleView(
+                                        player = player,
+                                        modifier = transportModifier.then(middleControlsModifier),
+                                        buttonSpacing = BottomTransportSpacing,
+                                        playPauseSize = BottomPlayPauseSize,
+                                    )
+                                }
                             } else {
-                                Spacer(transportModifier.height(BottomPlayPauseSize))
-                            }
-                        }
+                                null
+                            },
+                        )
                     }
                 } else {
                     null
@@ -164,6 +170,18 @@ internal fun PlayerControls(
                 onSeekEnd = seekGestureState::onSeekEnd,
                 onPlaybackSpeedClick = { onShowOverlay(OverlayView.PLAYBACK_SPEED) },
             )
+        }
+        if (useBottomControls && !transportAtBottom && showBottomTransport &&
+            controlsVisibilityState.controlsVisible && !controlsVisibilityState.controlsLocked
+        ) {
+            PositionedPlaybackControls(playbackControlsPosition) {
+                ControlsMiddleView(
+                    player = player,
+                    modifier = Modifier.width(BottomTransportWidth).then(middleControlsModifier),
+                    buttonSpacing = BottomTransportSpacing,
+                    playPauseSize = BottomPlayPauseSize,
+                )
+            }
         }
         when {
             seekGestureState.seekAmount != null -> InfoView(

@@ -39,6 +39,7 @@ internal class PlayerBottomControlActions(
 
     private val assigned = mutableSetOf<BottomControlAction>()
     private val resolvedLayout = layout.withPictureInPictureFallback(isPipSupported)
+    val playbackControlsPosition = resolvedLayout.playbackControlsPosition
     private val byArea = BottomControlsArea.entries.associateWith { area ->
         resolvedLayout.slots(area).map { action ->
             action?.takeIf { it in available && assigned.add(it) }

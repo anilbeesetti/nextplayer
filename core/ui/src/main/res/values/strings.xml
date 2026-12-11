@@ -474,6 +474,11 @@
     <string name="edit_portrait_controls">Edit portrait controls</string>
     <string name="replace_control">Replace</string>
     <string name="bottom_controls_move_hint">Tap another outlined slot to move this control.</string>
+    <string name="playback_controls_group">Previous, Play/Pause, and Next</string>
+    <string name="move_playback_controls_center">Move to center</string>
+    <string name="move_playback_controls_start">Move to start</string>
+    <string name="move_playback_controls_end">Move to end</string>
+    <string name="move_playback_controls_bottom">Move to bottom</string>
     <string name="discard_control_layout_title">Discard changes?</string>
     <string name="discard_control_layout_description">Your changes to the player controls layout will be lost.</string>
     <string name="discard_control_layout">Discard</string>

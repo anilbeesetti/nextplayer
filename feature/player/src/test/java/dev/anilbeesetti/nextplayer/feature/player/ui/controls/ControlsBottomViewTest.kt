@@ -55,6 +55,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import dev.anilbeesetti.nextplayer.core.model.BottomControlSlot
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
+import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
@@ -399,12 +400,12 @@ class ControlsBottomViewTest {
             val seekbar = composeRule.onNode(
                 SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
             ).fetchSemanticsNode().boundsInRoot
-            val transport = composeRule.onNodeWithContentDescription(
+            val transportButton = composeRule.onNodeWithContentDescription(
                 composeRule.activity.getString(R.string.play_pause),
             ).assertIsDisplayed()
                 .assertWidthIsEqualTo(56.dp)
                 .assertHeightIsEqualTo(56.dp)
-                .fetchSemanticsNode().boundsInRoot
+            val transport = transportButton.fetchSemanticsNode().boundsInRoot
 
             assertTrue(transport.top >= seekbar.bottom)
             val position = composeRule.onNodeWithText("00:00")
@@ -576,6 +577,42 @@ class ControlsBottomViewTest {
                     zoom.fetchSemanticsNode().boundsInRoot.right,
                     1f,
                 )
+
+                val originalCenter = transport.center
+                val zoomBounds = zoom.fetchSemanticsNode().boundsInRoot
+                for (position in listOf(
+                    PlaybackControlsPosition.CENTER,
+                    PlaybackControlsPosition.START,
+                    PlaybackControlsPosition.END,
+                )) {
+                    composeRule.runOnIdle {
+                        layout =
+                            layout.copy(playbackControlsPosition = position)
+                    }
+                    val movedCenter = transportButton.fetchSemanticsNode().boundsInRoot.center
+                    assertTrue(movedCenter.y < originalCenter.y)
+                    when (position) {
+                        PlaybackControlsPosition.CENTER -> assertEquals(
+                            originalCenter.x,
+                            movedCenter.x,
+                            1f,
+                        )
+
+                        PlaybackControlsPosition.START -> assertTrue(
+                            movedCenter.x < originalCenter.x,
+                        )
+
+                        PlaybackControlsPosition.END -> assertTrue(movedCenter.x > originalCenter.x)
+
+                        PlaybackControlsPosition.BOTTOM -> error(
+                            "Expected controls above the seekbar",
+                        )
+                    }
+                    assertEquals(
+                        zoomBounds,
+                        zoom.fetchSemanticsNode().boundsInRoot,
+                    )
+                }
             }
         } finally {
             composeRule.runOnIdle { player.release() }

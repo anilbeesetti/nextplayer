@@ -9,6 +9,39 @@ import org.junit.Test
 
 class BottomControlsLayoutTest {
     @Test
+    fun playbackControlsPositionPersistsIndependentlyAndResetsToBottom() {
+        val original = Json.decodeFromString<PlayerPreferences>("{}")
+        val orientation = BottomControlsOrientation.LANDSCAPE
+        assertEquals(
+            PlaybackControlsPosition.BOTTOM,
+            original.bottomControls(orientation).playbackControlsPosition,
+        )
+
+        val edit = BottomControlsEdit.Batch(
+            edits = emptyList(),
+            movePlaybackControls = BottomControlsEdit.MovePlaybackControls(
+                orientation,
+                PlaybackControlsPosition.END,
+            ),
+        )
+        val saved = Json.decodeFromString<PlayerPreferences>(
+            Json.encodeToString(edit.applyTo(original)),
+        )
+        assertEquals(
+            PlaybackControlsPosition.END,
+            saved.bottomControls(orientation).playbackControlsPosition,
+        )
+        assertEquals(
+            original.portraitBottomControls,
+            saved.portraitBottomControls,
+        )
+        assertEquals(
+            original,
+            BottomControlsEdit.Reset(orientation).applyTo(saved),
+        )
+    }
+
+    @Test
     fun assigningAnExistingActionSwapsItWithTheOccupiedSlot() {
         val layout = BottomControlsLayout().assign(
             slot = BottomControlSlot(
