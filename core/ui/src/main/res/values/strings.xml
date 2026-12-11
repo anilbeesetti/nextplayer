@@ -109,6 +109,7 @@
     <string name="controls_unlock">Unlock controls</string>
     <string name="select_playback_speed">Select playback speed</string>
     <string name="playback_speed">Playback speed</string>
+    <string name="playback_speed_button_label" translatable="false">%1$dX</string>
     <string name="edit_playback_speed">Edit playback speed</string>
     <string name="decrease_playback_speed">Decrease playback speed</string>
     <string name="increase_playback_speed">Increase playback speed</string>

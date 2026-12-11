@@ -102,6 +102,7 @@ class LandscapeControlsEditorTest {
             "HW",
             useUnmergedTree = true,
         ).assertCountEquals(2)
+        composeRule.onNodeWithText("1X").assertIsDisplayed()
         for ((control, size) in listOf(
             R.string.more to 40.dp,
             R.string.controls_lock to 40.dp,

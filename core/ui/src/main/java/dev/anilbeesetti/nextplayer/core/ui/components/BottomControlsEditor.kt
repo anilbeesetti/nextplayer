@@ -659,14 +659,24 @@ private fun BottomControlGlyph(
     iconSize: Dp,
     contentDescription: String? = null,
 ) {
-    if (action == BottomControlAction.DECODER) {
+    val label = when (action) {
+        BottomControlAction.DECODER -> stringResource(R.string.decoder_mode_hardware)
+
+        BottomControlAction.SPEED -> stringResource(
+            R.string.playback_speed_button_label,
+            1,
+        )
+
+        else -> null
+    }
+    if (label != null) {
         Text(
-            text = stringResource(R.string.decoder_mode_hardware),
+            text = label,
             modifier = Modifier.semantics {
                 if (contentDescription != null) this.contentDescription = contentDescription
             },
             style = MaterialTheme.typography.labelLarge,
-            fontSize = 14.sp,
+            fontSize = if (action == BottomControlAction.SPEED) 16.sp else 14.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
         )
@@ -773,7 +783,7 @@ fun bottomControlPainter(action: BottomControlAction): Painter = when (action) {
     BottomControlAction.ROTATION -> painterResource(R.drawable.ic_screen_rotation)
     BottomControlAction.BACKGROUND_PLAY -> painterResource(R.drawable.ic_headset)
     BottomControlAction.REPEAT -> painterResource(R.drawable.ic_loop_all)
-    BottomControlAction.SHUFFLE -> painterResource(R.drawable.ic_shuffle_on)
+    BottomControlAction.SHUFFLE -> rememberVectorPainter(NextIcons.Shuffle)
     BottomControlAction.LOCK -> painterResource(R.drawable.ic_lock_open)
     BottomControlAction.PIP -> painterResource(R.drawable.ic_pip)
     BottomControlAction.ZOOM -> painterResource(R.drawable.ic_fit_screen)
