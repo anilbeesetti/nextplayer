@@ -37,7 +37,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -147,8 +146,14 @@ internal fun PlayerControlsEditor(
         )
     }
     val draftLayout = history.layout
-    var toolbarPosition by remember { mutableStateOf<Offset?>(null) }
-    var toolbarCanvasTop by remember { mutableFloatStateOf(0f) }
+    var toolbarPosition by remember {
+        mutableStateOf(
+            Offset(
+                0.5f,
+                0f,
+            ),
+        )
+    }
     fun clearSelection() {
         playbackMenuOpen = false
         menuSlot = null
@@ -446,7 +451,7 @@ internal fun PlayerControlsEditor(
             }
         }
 
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(top = ControlsEditorToolbarTopSpace)) {
             ControlsTopView(
                 modifier = revealControls.focusRequester(focusRequester),
                 title = stringResource(R.string.media_name),
@@ -526,9 +531,6 @@ internal fun PlayerControlsEditor(
                 modifier = revealControls
                     .fillMaxWidth()
                     .weight(1f)
-                    .onGloballyPositioned {
-                        toolbarCanvasTop = it.boundsInRoot().top - dragState.editorBounds.top
-                    }
                     .padding(
                         start =
                             padding.calculateStartPadding(direction) +
@@ -623,7 +625,6 @@ internal fun PlayerControlsEditor(
             FloatingControlsEditorToolbar(
                 modifier = Modifier.matchParentSize().then(revealControls),
                 position = toolbarPosition,
-                canvasTop = toolbarCanvasTop,
                 onPositionChange = { toolbarPosition = it },
                 canReset = draftLayout != defaultLayout,
                 canUndo = history.canUndo,

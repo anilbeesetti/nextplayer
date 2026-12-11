@@ -56,11 +56,16 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import kotlin.math.roundToInt
 
+private val ToolbarMargin = 8.dp
+private val ToolbarVerticalPadding = 5.dp
+private val ToolbarButtonHeight = 36.dp
+internal val ControlsEditorToolbarTopSpace =
+    ToolbarButtonHeight + (ToolbarVerticalPadding + ToolbarMargin) * 2
+
 @Composable
 internal fun FloatingControlsEditorToolbar(
     modifier: Modifier,
-    position: Offset?,
-    canvasTop: Float,
+    position: Offset,
     onPositionChange: (Offset) -> Unit,
     canReset: Boolean,
     canUndo: Boolean,
@@ -107,14 +112,13 @@ internal fun FloatingControlsEditorToolbar(
         disabledContentColor = disabledInk,
     )
     val insets = playerControlsInsets.asPaddingValues()
-    val margin = 8.dp
+    val currentPosition by rememberUpdatedState(position)
 
     BoxWithConstraints(
-        modifier = modifier.padding(insets).padding(margin),
+        modifier = modifier.padding(insets).padding(ToolbarMargin),
         contentAlignment = AbsoluteAlignment.TopLeft,
     ) {
         val horizontalPadding = 6.dp
-        val verticalPadding = 5.dp
         val gap = 4.dp
         val buttonSize = ((maxWidth - horizontalPadding * 2 - gap * 4) / 5)
             .coerceIn(
@@ -123,35 +127,19 @@ internal fun FloatingControlsEditorToolbar(
             )
         val toolbarWidth = buttonSize * 5 + gap * 4 + horizontalPadding * 2
         val buttonHeight = minOf(
-            36.dp,
+            ToolbarButtonHeight,
             buttonSize,
         )
-        val toolbarHeight = buttonHeight + verticalPadding * 2
+        val toolbarHeight = buttonHeight + ToolbarVerticalPadding * 2
         val xTravel = with(density) { (maxWidth - toolbarWidth).coerceAtLeast(0.dp).toPx() }
         val yTravel = with(density) { (maxHeight - toolbarHeight).coerceAtLeast(0.dp).toPx() }
 
-        // Start at the top of the canvas, clear of the title and shortcut slots.
-        val defaultTop = canvasTop - with(density) { insets.calculateTopPadding().toPx() }
-        val initialY = if (yTravel > 0f) {
-            (defaultTop / yTravel).coerceIn(
-                0f,
-                1f,
-            )
-        } else {
-            0f
-        }
-        val placement = position ?: Offset(
-            0.5f,
-            initialY,
-        )
-        val currentPosition by rememberUpdatedState(placement)
-
         Surface(
             modifier = Modifier.absoluteOffset {
-                val x = if (isLtr) placement.x else 1f - placement.x
+                val x = if (isLtr) position.x else 1f - position.x
                 IntOffset(
                     (x * xTravel).roundToInt(),
-                    (placement.y * yTravel).roundToInt(),
+                    (position.y * yTravel).roundToInt(),
                 )
             }.width(toolbarWidth),
             shape = CircleShape,
@@ -162,7 +150,7 @@ internal fun FloatingControlsEditorToolbar(
             Row(
                 modifier = Modifier.padding(
                     horizontal = horizontalPadding,
-                    vertical = verticalPadding,
+                    vertical = ToolbarVerticalPadding,
                 ),
                 horizontalArrangement = Arrangement.spacedBy(gap),
                 verticalAlignment = Alignment.CenterVertically,

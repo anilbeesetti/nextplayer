@@ -539,6 +539,7 @@ class LandscapeControlsEditorTest {
             applyBounds.top,
         )
         assertTrue(resetBounds.right <= applyBounds.left)
+        assertTrue(applyBounds.bottom < back.getUnclippedBoundsInRoot().top)
         val handle = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.move_editor_toolbar),
         )
