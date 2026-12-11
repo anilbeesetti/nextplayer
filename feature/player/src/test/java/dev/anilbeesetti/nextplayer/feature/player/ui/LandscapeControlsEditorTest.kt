@@ -157,7 +157,8 @@ class LandscapeControlsEditorTest {
                 R.string.bottom_controls_empty_slot,
             )
                 .assertIsDisplayed()
-                .assertWidthIsEqualTo(40.dp)
+                .assertWidthIsEqualTo(36.dp)
+                .assertHeightIsEqualTo(36.dp)
         }
         seekbarSlot(
             4,
@@ -168,7 +169,7 @@ class LandscapeControlsEditorTest {
         seekbarSlot(
             4,
             R.string.playback_speed,
-        ).assertIsDisplayed()
+        ).assertIsDisplayed().assertWidthIsEqualTo(36.dp).assertHeightIsEqualTo(36.dp)
         action(R.string.apply).performClick()
         composeRule.runOnIdle {
             assertEquals(

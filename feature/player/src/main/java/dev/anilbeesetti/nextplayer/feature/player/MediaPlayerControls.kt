@@ -260,7 +260,12 @@ internal fun MediaPlayerControls(
             }
             val menuActions =
                 overflowActions.map {
-                    it.menuAction(controlButton)
+                    it.menuAction { action ->
+                        controlButton(
+                            action,
+                            Modifier,
+                        )
+                    }
                 } +
                     listOf(
                         playerMenuAction(
@@ -351,7 +356,7 @@ internal fun MediaPlayerControls(
                         onAction(PlayerAction.ToggleTimeDisplay(atEnd = atEnd))
                     },
                     bottomControlActions = bottomControlActions,
-                    utilityButton = controlButton,
+                    controlButton = controlButton,
                     resumePrompt = prompt?.let { activePrompt ->
                         {
                             ResumePlaybackPrompt(

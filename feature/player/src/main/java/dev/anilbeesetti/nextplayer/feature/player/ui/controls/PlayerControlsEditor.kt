@@ -82,6 +82,7 @@ import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import dev.anilbeesetti.nextplayer.core.model.canEdit
 import dev.anilbeesetti.nextplayer.core.model.withPictureInPictureFallback
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.AboveSeekbarControlSize
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlPaletteItem
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlSlotButton
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlSlotSurface
@@ -270,7 +271,11 @@ internal fun PlayerControlsEditor(
                         automaticShortcut,
                     )
                 },
-                size = BottomUtilityButtonWidth,
+                size = if (slot.area == BottomControlsArea.ABOVE_SEEKBAR) {
+                    AboveSeekbarControlSize
+                } else {
+                    BottomUtilityButtonWidth
+                },
                 inset = 0.dp,
                 highlighted = true,
                 dropHaptics = true,

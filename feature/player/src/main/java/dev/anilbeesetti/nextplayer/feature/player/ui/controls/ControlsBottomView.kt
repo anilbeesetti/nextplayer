@@ -620,8 +620,10 @@ internal fun PlayerActionButton(
     @StringRes label: Int? = null,
     onLongClick: (() -> Unit)? = null,
     enabled: Boolean = true,
+    modifier: Modifier = Modifier,
 ) {
     PlayerButton(
+        modifier = modifier,
         enabled = enabled,
         onClick = onClick,
         onLongClick = onLongClick,

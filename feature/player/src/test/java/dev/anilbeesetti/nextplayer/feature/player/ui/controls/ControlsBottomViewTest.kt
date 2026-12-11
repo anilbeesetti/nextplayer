@@ -53,6 +53,7 @@ import androidx.media3.extractor.metadata.Chapter
 import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.BottomControlSlot
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
@@ -322,12 +323,14 @@ class ControlsBottomViewTest {
         val seekGestureState = SeekGestureState(player = player)
         var openedOverlay: OverlayView? = null
         var layout by mutableStateOf(BottomControlsLayout.Default)
+        var timePreferences by mutableStateOf(
+            PlayerPreferences(controlsLayout = PlayerControlsLayout.BOTTOM),
+        )
         try {
             composeRule.setContent {
                 NextPlayerTheme {
                     CompositionLocalProvider(LocalUseMaterialYouControls provides useMaterialYou) {
                         val progress = rememberProgressStateWithTickInterval(player = player)
-                        var timePreferences by remember { mutableStateOf(PlayerPreferences()) }
                         val controlsVisibility = rememberControlsVisibilityState(
                             player = player,
                             hideAfter = Duration.INFINITE,
@@ -342,9 +345,7 @@ class ControlsBottomViewTest {
                         PlayerControls(
                             player = player,
                             title = "Video",
-                            playerPreferences = timePreferences.copy(
-                                controlsLayout = PlayerControlsLayout.BOTTOM,
-                            ),
+                            playerPreferences = timePreferences,
                             videoDecoderMode = null,
                             inlineActionCount = if (placement ==
                                 BottomActionPlacement.ALL
@@ -384,8 +385,9 @@ class ControlsBottomViewTest {
                                 isPipSupported = isPipSupported,
                                 hasChapters = true,
                                 isTv = false,
+                                seekbarLayout = timePreferences.effectiveSeekbarLayout,
                             ),
-                            utilityButton = playerControlButtons(
+                            controlButton = playerControlButtons(
                                 player = player,
                                 videoDecoderMode = null,
                                 controlsVisibilityState = controlsVisibility,
@@ -659,6 +661,30 @@ class ControlsBottomViewTest {
                         )
                         assertTrue(movedZoom.left < zoomBounds.left)
                     }
+                }
+                composeRule.runOnIdle {
+                    timePreferences = timePreferences.copy(seekbarLayout = SeekbarLayout.TIME_ABOVE)
+                    layout = layout.assign(
+                        BottomControlSlot(
+                            BottomControlsArea.ABOVE_SEEKBAR,
+                            0,
+                        ),
+                        BottomControlAction.SPEED,
+                    ).assign(
+                        BottomControlSlot(
+                            BottomControlsArea.ABOVE_SEEKBAR,
+                            1,
+                        ),
+                        BottomControlAction.DECODER,
+                    )
+                }
+                listOf(
+                    R.string.select_playback_speed,
+                    R.string.select_decoders,
+                ).forEach { label ->
+                    composeRule.onNodeWithContentDescription(composeRule.activity.getString(label))
+                        .assertWidthIsEqualTo(36.dp)
+                        .assertHeightIsEqualTo(36.dp)
                 }
             }
         } finally {

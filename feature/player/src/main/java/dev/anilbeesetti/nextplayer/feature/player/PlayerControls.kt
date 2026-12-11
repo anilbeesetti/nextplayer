@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -22,6 +23,7 @@ import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.ui.components.AboveSeekbarControlSize
 import dev.anilbeesetti.nextplayer.feature.player.extensions.nameRes
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
@@ -62,13 +64,19 @@ internal fun PlayerControls(
     onBackClick: () -> Unit,
     onToggleTimeDisplay: (atEnd: Boolean) -> Unit,
     bottomControlActions: PlayerBottomControlActions,
-    utilityButton: @Composable (BottomControlAction) -> Unit,
+    controlButton: @Composable (BottomControlAction, Modifier) -> Unit,
     modifier: Modifier = Modifier,
     middleControlsModifier: Modifier = Modifier,
     dynamicRangeLabelRes: Int? = null,
     resumePrompt: @Composable (() -> Unit)? = null,
 ) {
     val useBottomControls = playerPreferences.controlsLayout == PlayerControlsLayout.BOTTOM
+    val utilityButton: @Composable (BottomControlAction) -> Unit = {
+        controlButton(
+            it,
+            Modifier,
+        )
+    }
     val playbackControlsPosition = bottomControlActions.playbackControlsPosition
     val transportAtBottom = playbackControlsPosition != PlaybackControlsPosition.CENTER
     val controlButtonsAlignment = when (playerPreferences.controlButtonsPosition) {
@@ -165,7 +173,14 @@ internal fun PlayerControls(
                 aboveSeekbarActions = if (useBottomControls &&
                     bottomControlActions.aboveSeekbar.isNotEmpty()
                 ) {
-                    { bottomControlActions.aboveSeekbar.forEach { utilityButton(it) } }
+                    {
+                        bottomControlActions.aboveSeekbar.forEach {
+                            controlButton(
+                                it,
+                                Modifier.size(AboveSeekbarControlSize),
+                            )
+                        }
+                    }
                 } else {
                     null
                 },

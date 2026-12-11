@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.media3.common.Player
@@ -190,9 +191,10 @@ internal fun playerControlButtons(
     onPlayInBackgroundClick: () -> Unit,
     onShowOverlay: (OverlayView) -> Unit,
     onDismissOverlay: () -> Unit = {},
-): @Composable (BottomControlAction) -> Unit = { action ->
+): @Composable (BottomControlAction, Modifier) -> Unit = { action, modifier ->
     when (action) {
         BottomControlAction.DECODER -> DecoderButton(
+            modifier = modifier,
             mode = videoDecoderMode,
             onClick = { onShowOverlay(OverlayView.DECODER_SELECTOR) },
         )
@@ -202,6 +204,7 @@ internal fun playerControlButtons(
         BottomControlAction.CHAPTERS,
         BottomControlAction.QUEUE,
         -> PlayerActionButton(
+            modifier = modifier,
             icon = bottomControlPainter(action),
             label = action.labelRes,
             onClick = {
@@ -217,18 +220,29 @@ internal fun playerControlButtons(
         )
 
         BottomControlAction.SPEED -> PlaybackSpeedButton(
+            modifier = modifier,
             player = player,
             onClick = { onShowOverlay(OverlayView.PLAYBACK_SPEED) },
             useBottomRowStyle = true,
         )
 
-        BottomControlAction.ROTATION -> RotateButton(useBottomRowStyle = true)
+        BottomControlAction.ROTATION -> RotateButton(
+            modifier = modifier,
+            useBottomRowStyle = true,
+        )
 
-        BottomControlAction.REPEAT -> LoopButton(player = player)
+        BottomControlAction.REPEAT -> LoopButton(
+            modifier = modifier,
+            player = player,
+        )
 
-        BottomControlAction.SHUFFLE -> ShuffleButton(player = player)
+        BottomControlAction.SHUFFLE -> ShuffleButton(
+            modifier = modifier,
+            player = player,
+        )
 
         BottomControlAction.LOCK -> PlayerActionButton(
+            modifier = modifier,
             icon = bottomControlPainter(action),
             label = action.labelRes,
             onClick = {
@@ -239,6 +253,7 @@ internal fun playerControlButtons(
         )
 
         BottomControlAction.PIP -> PlayerActionButton(
+            modifier = modifier,
             icon = bottomControlPainter(action),
             label = action.labelRes,
             onClick = {
@@ -248,6 +263,7 @@ internal fun playerControlButtons(
         )
 
         BottomControlAction.BACKGROUND_PLAY -> PlayerActionButton(
+            modifier = modifier,
             icon = bottomControlPainter(action),
             label = action.labelRes,
             onClick = {
@@ -257,6 +273,7 @@ internal fun playerControlButtons(
         )
 
         BottomControlAction.ZOOM -> PlayerActionButton(
+            modifier = modifier,
             icon = painterResource(videoZoomAndContentScaleState.videoContentScale.drawableRes()),
             label = action.labelRes,
             onClick = {

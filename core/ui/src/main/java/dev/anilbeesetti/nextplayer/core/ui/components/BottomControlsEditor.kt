@@ -178,6 +178,7 @@ private fun BottomControlsEditor(
             index,
         )
         if (orientation.canEdit(slot)) {
+            val aboveSeekbar = area == BottomControlsArea.ABOVE_SEEKBAR
             BottomControlSlotButton(
                 slot = slot,
                 action = layout.slots(area)[index].takeUnless {
@@ -192,6 +193,8 @@ private fun BottomControlsEditor(
                         it,
                     )
                 },
+                size = if (aboveSeekbar) AboveSeekbarControlSize else 48.dp,
+                inset = if (aboveSeekbar) 0.dp else 4.dp,
             )
         } else {
             Icon(
@@ -390,6 +393,8 @@ private fun BottomControlsEditor(
         }
     }
 }
+
+val AboveSeekbarControlSize = 36.dp
 
 @Composable
 fun BottomControlSlotButton(
