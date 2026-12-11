@@ -81,7 +81,9 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlDropTarget
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayPauseIconInset
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSkipButtonSize
+import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSkipIconSize
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
 
 @Composable
@@ -593,10 +595,22 @@ private fun EditablePlaybackControls(
                 ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                for ((icon, width) in listOf(
-                    R.drawable.ic_skip_prev to PlaybackSkipButtonSize,
-                    R.drawable.ic_play to BottomPlayPauseSize,
-                    R.drawable.ic_skip_next to PlaybackSkipButtonSize,
+                for ((icon, width, iconSize) in listOf(
+                    Triple(
+                        R.drawable.ic_skip_prev,
+                        PlaybackSkipButtonSize,
+                        PlaybackSkipIconSize,
+                    ),
+                    Triple(
+                        R.drawable.ic_play,
+                        BottomPlayPauseSize,
+                        BottomPlayPauseSize - PlayPauseIconInset * 2,
+                    ),
+                    Triple(
+                        R.drawable.ic_skip_next,
+                        PlaybackSkipButtonSize,
+                        PlaybackSkipIconSize,
+                    ),
                 )) {
                     Box(
                         Modifier.width(width),
@@ -605,7 +619,7 @@ private fun EditablePlaybackControls(
                         Icon(
                             painter = painterResource(icon),
                             contentDescription = null,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(iconSize),
                         )
                     }
                 }

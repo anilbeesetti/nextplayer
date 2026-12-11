@@ -13,6 +13,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 
 internal val PlaybackSkipButtonSize = 48.dp
+internal val PlaybackSkipIconSize = 28.dp
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

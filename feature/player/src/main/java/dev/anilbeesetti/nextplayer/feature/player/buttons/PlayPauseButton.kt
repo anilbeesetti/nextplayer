@@ -29,6 +29,7 @@ import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.CenterControlVisibility
 
 internal val PlayPauseSize = 64.dp
+internal val PlayPauseIconInset = 8.dp
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -81,7 +82,7 @@ private fun PlayPauseControl(
         Icon(
             painter = icon,
             contentDescription = contentDescription,
-            modifier = Modifier.size(size - 16.dp),
+            modifier = Modifier.size(size - PlayPauseIconInset * 2),
         )
     }
     if (useMaterialYou) {
