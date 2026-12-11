@@ -608,44 +608,42 @@ internal fun PlayerControlsEditor(
                 onSeekEnd = {},
                 playbackControlsEnabled = false,
                 bottomTransport = {
-                    Box(
-                        Modifier.fillMaxWidth().onGloballyPositioned {
-                            dragState.rowBounds = it.boundsInRoot()
+                    BottomTransportRow(
+                        utilities = utilities,
+                        modifier = Modifier.onGloballyPositioned {
+                            dragState.rowBounds =
+                                it.boundsInRoot()
                         },
-                    ) {
-                        BottomTransportRow(
-                            utilities = utilities,
-                            playbackPosition = playbackPosition,
-                            slotContent = { slot ->
-                                if (orientation.canEdit(slot)) {
-                                    slotButton(
-                                        slot,
-                                        draftLayout.slots(slot.area)[slot.index],
-                                        false,
-                                        slot.index,
+                        playbackPosition = playbackPosition,
+                        slotContent = { slot ->
+                            if (orientation.canEdit(slot)) {
+                                slotButton(
+                                    slot,
+                                    draftLayout.slots(slot.area)[slot.index],
+                                    false,
+                                    slot.index,
+                                )
+                            } else {
+                                Box(
+                                    Modifier.bottomControlDropTarget(
+                                        orientation = orientation,
+                                        onDrop = null,
+                                        dropHaptics = true,
+                                    ),
+                                ) {
+                                    PlayerActionButton(
+                                        icon = painterResource(R.drawable.ic_lock_open),
+                                        label = R.string.controls_lock,
+                                        enabled = false,
+                                        onClick = {},
                                     )
-                                } else {
-                                    Box(
-                                        Modifier.bottomControlDropTarget(
-                                            orientation = orientation,
-                                            onDrop = null,
-                                            dropHaptics = true,
-                                        ),
-                                    ) {
-                                        PlayerActionButton(
-                                            icon = painterResource(R.drawable.ic_lock_open),
-                                            label = R.string.controls_lock,
-                                            enabled = false,
-                                            onClick = {},
-                                        )
-                                    }
                                 }
-                            },
-                            transport = playbackGroup.takeIf {
-                                playbackPosition != PlaybackControlsPosition.CENTER
-                            },
-                        )
-                    }
+                            }
+                        },
+                        transport = playbackGroup.takeIf {
+                            playbackPosition != PlaybackControlsPosition.CENTER
+                        },
+                    )
                 },
             )
         }

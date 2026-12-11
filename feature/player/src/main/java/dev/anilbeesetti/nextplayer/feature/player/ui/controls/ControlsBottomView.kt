@@ -565,12 +565,7 @@ internal fun <T> BottomTransportRow(
     )
     val alignToSide = playbackPosition == PlaybackControlsPosition.START ||
         playbackPosition == PlaybackControlsPosition.END
-    val rowModifier = if (playbackPosition == PlaybackControlsPosition.CENTER) {
-        modifier
-    } else {
-        modifier.fillMaxWidth()
-    }
-    Box(rowModifier.heightIn(min = BottomPlayPauseSize)) {
+    Box(modifier.fillMaxWidth().heightIn(min = BottomPlayPauseSize)) {
         BottomUtilityRow(
             utilities.before,
             Modifier.align(Alignment.CenterStart),
