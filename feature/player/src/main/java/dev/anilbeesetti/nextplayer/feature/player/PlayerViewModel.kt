@@ -34,6 +34,7 @@ class PlayerViewModel(
     data class Output(
         val navigateUp: () -> Unit,
         val selectSubtitle: () -> Unit,
+        val selectDualSubtitle: () -> Unit,
         val selectAudio: () -> Unit,
         val playInBackground: () -> Unit,
         val setVideoDecoderMode: (DecoderMode) -> Unit,
@@ -64,6 +65,8 @@ class PlayerViewModel(
 
             is PlayerAction.SelectSubtitle -> output.selectSubtitle()
 
+            is PlayerAction.SelectDualSubtitle -> output.selectDualSubtitle()
+
             is PlayerAction.SelectAudio -> output.selectAudio()
 
             is PlayerAction.RequestRename -> output.requestRename()
@@ -89,6 +92,8 @@ class PlayerViewModel(
             is PlayerAction.UpdatePlayerBrightness -> updatePlayerBrightness(action.value)
 
             is PlayerAction.UpdateSubtitleOffset -> updateSubtitleOffset(action.y)
+
+            is PlayerAction.SetSubtitleScalePercent -> updateSubtitleScalePercent(action.percent)
 
             is PlayerAction.SetLoopMode -> setLoopMode(action.loopMode)
 
@@ -126,6 +131,19 @@ class PlayerViewModel(
     private fun updateSubtitleOffset(y: Float) {
         viewModelScope.launch {
             preferencesRepository.updatePlayerPreferences { it.copy(subtitleOffsetY = y) }
+        }
+    }
+
+    private fun updateSubtitleScalePercent(percent: Int) {
+        viewModelScope.launch {
+            preferencesRepository.updatePlayerPreferences {
+                it.copy(
+                    subtitleScalePercent = percent.coerceIn(
+                        PlayerPreferences.MIN_SUBTITLE_SCALE_PERCENT,
+                        PlayerPreferences.MAX_SUBTITLE_SCALE_PERCENT,
+                    ),
+                )
+            }
         }
     }
 
@@ -215,6 +233,7 @@ data class PlayerUiState(
 sealed interface PlayerAction {
     data object NavigateUp : PlayerAction
     data object SelectSubtitle : PlayerAction
+    data object SelectDualSubtitle : PlayerAction
     data object SelectAudio : PlayerAction
     data object RequestRename : PlayerAction
     data object PlayInBackground : PlayerAction
@@ -226,6 +245,7 @@ sealed interface PlayerAction {
     data class UpdatePlayWhenReady(val playWhenReady: Boolean) : PlayerAction
     data class UpdatePlayerBrightness(val value: Float) : PlayerAction
     data class UpdateSubtitleOffset(val y: Float) : PlayerAction
+    data class SetSubtitleScalePercent(val percent: Int) : PlayerAction
     data class SetLoopMode(val loopMode: LoopMode) : PlayerAction
     data object ToggleTimeDisplay : PlayerAction
     data class OnVideoZoomEvent(val event: VideoZoomEvent) : PlayerAction
