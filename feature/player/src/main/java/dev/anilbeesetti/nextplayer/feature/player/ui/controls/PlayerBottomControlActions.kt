@@ -76,6 +76,7 @@ internal class PlayerBottomControlActions(
         placeBottomUtilities(
             width = width,
             playbackPosition = playbackControlsPosition,
+            alignCenteredUtilitiesToEnd = resolvedLayout.alignCenteredUtilitiesToEnd,
             before = beforePlayback,
             after = afterPlayback,
             bottomCenter = byArea.getValue(BottomControlsArea.BOTTOM_CENTER).filterNotNull(),

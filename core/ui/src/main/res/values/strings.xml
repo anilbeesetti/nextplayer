@@ -478,6 +478,9 @@
     <string name="playback_drop_bottom_start">Bottom start</string>
     <string name="playback_drop_bottom">Bottom</string>
     <string name="playback_drop_bottom_end">Bottom end</string>
+    <string name="bottom_controls_utility_group">Bottom utility controls</string>
+    <string name="align_controls_to_start">Align to start</string>
+    <string name="align_controls_to_end">Align to end</string>
     <string name="playback_controls_group">Previous, Play/Pause, and Next</string>
     <string name="move_playback_controls_center">Move to center</string>
     <string name="move_playback_controls_start">Move to bottom start</string>

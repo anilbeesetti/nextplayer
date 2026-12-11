@@ -70,10 +70,21 @@ class BottomControlsLayoutTest {
         val saved = BottomControlsEdit.Batch(
             edits = listOf(assign),
             movePlaybackControls = position,
+            alignCenteredUtilities = BottomControlsEdit.AlignCenteredUtilities(
+                orientation,
+                true,
+            ),
         ).applyTo(PlayerPreferences())
         val restored = Json.decodeFromString<PlayerPreferences>(Json.encodeToString(saved))
         val movedBack = position.copy(position = PlaybackControlsPosition.BOTTOM).applyTo(restored)
 
+        assertTrue(restored.portraitBottomControls.alignCenteredUtilitiesToEnd)
+        assertTrue(movedBack.portraitBottomControls.alignCenteredUtilitiesToEnd)
+        assertFalse(restored.landscapeBottomControls.alignCenteredUtilitiesToEnd)
+        assertFalse(
+            BottomControlsEdit.Reset(orientation).applyTo(restored)
+                .portraitBottomControls.alignCenteredUtilitiesToEnd,
+        )
         assertEquals(
             slot,
             movedBack.bottomControls(orientation).slotOf(BottomControlAction.SPEED),
