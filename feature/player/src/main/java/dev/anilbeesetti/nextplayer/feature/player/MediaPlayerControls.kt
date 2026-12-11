@@ -154,10 +154,7 @@ internal fun MediaPlayerControls(
         else -> OverlayView.EDIT_PORTRAIT_CONTROLS
     }
     val editControls = editorOverlay?.let { overlay ->
-        {
-            showOverlay(overlay)
-            player.pause()
-        }
+        { showOverlay(overlay) }
     }
     val bottomLayout = remember(
         playerPreferences,

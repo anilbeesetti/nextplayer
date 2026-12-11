@@ -100,6 +100,7 @@ internal fun MediaPlayerContent(
     // Stopping the activity releases the controller and removes its controls from composition.
     var overlayView by rememberSaveable { mutableStateOf<OverlayView?>(null) }
     var chaptersMediaId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editorResumeMediaId by rememberSaveable { mutableStateOf<String?>(null) }
     if (player == null) {
         Box(
             modifier = Modifier.fillMaxSize().background(Color.Black),
@@ -206,6 +207,7 @@ internal fun MediaPlayerContent(
         if (pictureInPictureState?.isInPictureInPictureMode == true) {
             overlayView = null
             chaptersMediaId = null
+            editorResumeMediaId = null
             controlsVisibilityState.hideControls()
         }
     }
@@ -270,9 +272,23 @@ internal fun MediaPlayerContent(
             mediaTitle = metadataState.title.orEmpty(),
             overlayView = overlayView,
             onOverlayViewChange = { overlay ->
+                val wasEditing = overlayView?.isControlsEditor == true
+                val isEditing = overlay?.isControlsEditor == true
+                val mediaId = player.currentMediaItem?.mediaId
                 overlayView = overlay
-                chaptersMediaId = player.currentMediaItem?.mediaId.takeIf {
-                    overlay == OverlayView.CHAPTERS
+                chaptersMediaId = mediaId.takeIf { overlay == OverlayView.CHAPTERS }
+                when {
+                    isEditing && !wasEditing -> {
+                        editorResumeMediaId = mediaId.takeIf { player.playWhenReady }
+                        player.pause()
+                    }
+
+                    wasEditing && !isEditing -> {
+                        val shouldResume =
+                            editorResumeMediaId != null && editorResumeMediaId == mediaId
+                        editorResumeMediaId = null
+                        if (shouldResume) player.play()
+                    }
                 }
             },
             state = state,
