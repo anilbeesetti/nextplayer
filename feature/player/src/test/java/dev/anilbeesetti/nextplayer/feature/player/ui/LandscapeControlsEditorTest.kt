@@ -31,6 +31,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.DisplayCutoutCompat
@@ -206,7 +207,7 @@ class LandscapeControlsEditorTest {
             composeRule.activity.getString(R.string.replace_control),
         ).performClick()
         chapters.performClick()
-        composeRule.onNodeWithText(
+        composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.apply),
         ).performClick()
         composeRule.runOnIdle {
@@ -277,6 +278,29 @@ class LandscapeControlsEditorTest {
         ).assertDoesNotExist()
         add.performClick()
         add.performClick()
+        val undo = composeRule.onNodeWithContentDescription(label(R.string.undo))
+        val redo = composeRule.onNodeWithContentDescription(label(R.string.redo))
+        val reset = composeRule.onNodeWithContentDescription(label(R.string.reset))
+        undo.performClick()
+        shortcut(
+            7,
+            empty,
+        ).assertDoesNotExist()
+        redo.performClick()
+        shortcut(
+            7,
+            empty,
+        ).assertIsDisplayed()
+        reset.performClick()
+        shortcut(
+            6,
+            empty,
+        ).assertDoesNotExist()
+        undo.performClick()
+        shortcut(
+            7,
+            empty,
+        ).assertIsDisplayed()
         shortcut(
             7,
             empty,
@@ -292,6 +316,7 @@ class LandscapeControlsEditorTest {
                 preferences,
             )
         }
+        redo.assertIsNotEnabled()
         repeat(8) { add.performClick() }
         shortcut(
             15,
@@ -302,7 +327,7 @@ class LandscapeControlsEditorTest {
             empty,
         ).assertDoesNotExist()
         add.assertDoesNotExist()
-        composeRule.onNodeWithText(label(R.string.apply)).performClick()
+        composeRule.onNodeWithContentDescription(label(R.string.apply)).performClick()
         composeRule.runOnIdle {
             assertEquals(
                 15,
@@ -425,7 +450,7 @@ class LandscapeControlsEditorTest {
                 )
             }
         }
-        composeRule.onNodeWithText(label(R.string.apply)).performClick()
+        composeRule.onNodeWithContentDescription(label(R.string.apply)).performClick()
         composeRule.runOnIdle {
             assertEquals(
                 PlaybackControlsPosition.END,
@@ -473,7 +498,7 @@ class LandscapeControlsEditorTest {
         val defaultSlot = titleSlot(R.string.now_playing)
         val assignedSlot = titleSlot(R.string.chapters)
         val chapters = composeRule.onNodeWithText(composeRule.activity.getString(R.string.chapters))
-        val apply = composeRule.onNodeWithText(
+        val apply = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.apply),
         )
         val discard = composeRule.onNodeWithText(
@@ -482,7 +507,7 @@ class LandscapeControlsEditorTest {
         val keepEditing = composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.keep_editing_control_layout),
         )
-        val reset = composeRule.onNodeWithText(
+        val reset = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.reset),
         )
         val back = composeRule.onNodeWithContentDescription(
@@ -510,11 +535,27 @@ class LandscapeControlsEditorTest {
         val resetBounds = reset.getUnclippedBoundsInRoot()
         val applyBounds = apply.getUnclippedBoundsInRoot()
         assertEquals(
-            resetBounds.left,
-            applyBounds.left,
+            resetBounds.top,
+            applyBounds.top,
         )
-        assertTrue(resetBounds.bottom <= applyBounds.top)
-        assertTrue(applyBounds.left > defaultSlot.getUnclippedBoundsInRoot().left)
+        assertTrue(resetBounds.right <= applyBounds.left)
+        val handle = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.move_editor_toolbar),
+        )
+        val beforeDrag = handle.fetchSemanticsNode().boundsInRoot
+        handle.performTouchInput {
+            swipe(
+                start = center,
+                end = center - Offset(
+                    520f,
+                    60f,
+                ),
+            )
+        }
+        val afterDrag = handle.fetchSemanticsNode().boundsInRoot
+        assertTrue(afterDrag.left < beforeDrag.left)
+        assertTrue(afterDrag.top < beforeDrag.top)
+        apply.assertIsNotEnabled()
         val group = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.playback_controls_group),
         )

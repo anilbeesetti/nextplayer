@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -28,7 +26,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -50,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
@@ -99,6 +97,7 @@ import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayPauseIconInset
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSkipButtonSize
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSkipIconSize
+import dev.anilbeesetti.nextplayer.feature.player.state.BottomControlsEditHistory
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
 
 @Composable
@@ -118,17 +117,11 @@ internal fun PlayerControlsEditor(
 ) {
     val isPortrait = orientation == BottomControlsOrientation.PORTRAIT
     var playbackMenuOpen by remember { mutableStateOf(false) }
-    var movePlaybackControls by remember {
-        mutableStateOf<BottomControlsEdit.MovePlaybackControls?>(null)
-    }
     var menuSlot by remember { mutableStateOf<BottomControlSlot?>(null) }
     var pickerSlot by remember { mutableStateOf<BottomControlSlot?>(null) }
     var moveSource by remember {
         mutableStateOf<Pair<BottomControlSlot, BottomControlAction>?>(null)
     }
-    var edits by remember { mutableStateOf(emptyList<BottomControlsEdit.Assign>()) }
-    var resizeShortcuts by remember { mutableStateOf<BottomControlsEdit.ResizeShortcuts?>(null) }
-    var resetDraft by remember { mutableStateOf(false) }
     var showDiscardDialog by remember { mutableStateOf(false) }
     val defaultLayout = remember(isPipSupported) {
         BottomControlsLayout.Default.withPictureInPictureFallback(isPipSupported)
@@ -139,18 +132,33 @@ internal fun PlayerControlsEditor(
     ) {
         layout.withPictureInPictureFallback(isPipSupported)
     }
-    val draftLayout = remember(
+    val history = remember(
         startingLayout,
         defaultLayout,
-        edits,
-        resetDraft,
-        movePlaybackControls,
-        resizeShortcuts,
+        orientation,
+        isPipSupported,
     ) {
-        val baseLayout = if (resetDraft) defaultLayout else startingLayout
-        val updated = edits.fold(baseLayout) { draft, edit -> edit.applyTo(draft) }
-        val moved = movePlaybackControls?.applyTo(updated) ?: updated
-        resizeShortcuts?.applyTo(moved) ?: moved
+        BottomControlsEditHistory(
+            startingLayout,
+            defaultLayout,
+            orientation,
+            isPipSupported,
+        )
+    }
+    val draftLayout = history.layout
+    var toolbarPosition by remember {
+        mutableStateOf(
+            Offset(
+                if (isPortrait) 0.5f else 1f,
+                0.72f,
+            ),
+        )
+    }
+    fun clearSelection() {
+        playbackMenuOpen = false
+        menuSlot = null
+        pickerSlot = null
+        moveSource = null
     }
     val hasChapters = chaptersState.chapters.isNotEmpty()
     val draftActions = remember(
@@ -172,12 +180,8 @@ internal fun PlayerControlsEditor(
     val dragState = remember(haptics) { PlaybackGroupDragState(haptics) }
     val direction = LocalLayoutDirection.current
     fun movePlaybackGroup(position: PlaybackControlsPosition) {
-        playbackMenuOpen = false
-        moveSource = null
-        movePlaybackControls = BottomControlsEdit.MovePlaybackControls(
-            orientation,
-            position,
-        )
+        clearSelection()
+        history.move(position)
     }
 
     val hasUnsavedChanges = draftLayout != startingLayout
@@ -224,10 +228,8 @@ internal fun PlayerControlsEditor(
             action,
             automaticShortcut,
         )
-        if (edit.applyTo(draftLayout) != draftLayout) edits = edits + edit
-        menuSlot = null
-        pickerSlot = null
-        moveSource = null
+        history.assign(edit)
+        clearSelection()
     }
 
     val slotButton: @Composable (BottomControlSlot, BottomControlAction?, Boolean, Int) -> Unit = {
@@ -473,10 +475,10 @@ internal fun PlayerControlsEditor(
             val canAddShortcut = shortcuts.size < MaximumShortcutSlots
             val addShortcutRequester = remember { BringIntoViewRequester() }
             LaunchedEffect(
-                resizeShortcuts,
+                history.batch.resizeShortcuts,
                 canAddShortcut,
             ) {
-                if (resizeShortcuts != null && canAddShortcut) {
+                if (history.batch.resizeShortcuts != null && canAddShortcut) {
                     withFrameNanos {}
                     addShortcutRequester.bringIntoView()
                 }
@@ -514,10 +516,7 @@ internal fun PlayerControlsEditor(
                             contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                         ),
                         onClick = {
-                            resizeShortcuts = BottomControlsEdit.ResizeShortcuts(
-                                orientation,
-                                shortcuts.size + 1,
-                            )
+                            history.resizeShortcuts(shortcuts.size + 1)
                         },
                     ) {
                         Icon(
@@ -528,60 +527,6 @@ internal fun PlayerControlsEditor(
                 }
             }
 
-            val editorActions: @Composable () -> Unit = {
-                Column(
-                    modifier = Modifier.width(IntrinsicSize.Max),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    FilledTonalButton(
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = draftLayout != defaultLayout,
-                        onClick = {
-                            resetDraft = true
-                            edits = emptyList()
-                            moveSource = null
-                            movePlaybackControls = null
-                            resizeShortcuts = null
-                        },
-                    ) {
-                        Icon(
-                            NextIcons.Reset,
-                            contentDescription = null,
-                            modifier = Modifier.size(ButtonDefaults.IconSize),
-                        )
-                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                        Text(stringResource(R.string.reset))
-                    }
-                    Button(
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = hasUnsavedChanges,
-                        onClick = {
-                            onEdit(
-                                BottomControlsEdit.Batch(
-                                    edits = edits,
-                                    reset = BottomControlsEdit.Reset(orientation).takeIf {
-                                        resetDraft
-                                    },
-                                    pictureInPictureFallbackOrientation = orientation.takeUnless {
-                                        isPipSupported
-                                    },
-                                    movePlaybackControls = movePlaybackControls,
-                                    resizeShortcuts = resizeShortcuts,
-                                ),
-                            )
-                            onDismiss()
-                        },
-                    ) {
-                        Icon(
-                            NextIcons.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(ButtonDefaults.IconSize),
-                        )
-                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                        Text(stringResource(R.string.apply))
-                    }
-                }
-            }
             Box(
                 modifier = revealControls
                     .fillMaxWidth()
@@ -597,13 +542,6 @@ internal fun PlayerControlsEditor(
                     ),
             ) {
                 val transportAtBottom = playbackPosition != PlaybackControlsPosition.CENTER
-                val actionsAlignment =
-                    if (!transportAtBottom && bottomWidth < BottomTransportWidth + 256.dp) {
-                        Alignment.BottomEnd
-                    } else {
-                        Alignment.CenterEnd
-                    }
-                Box(Modifier.align(actionsAlignment)) { editorActions() }
                 if (moveSource != null) {
                     Text(
                         text = stringResource(R.string.bottom_controls_move_hint),
@@ -682,6 +620,33 @@ internal fun PlayerControlsEditor(
             ) {
                 playbackGroup(revealControls)
             }
+        }
+        if (!dragState.isDragging) {
+            FloatingControlsEditorToolbar(
+                modifier = Modifier.matchParentSize().then(revealControls),
+                position = toolbarPosition,
+                onPositionChange = { toolbarPosition = it },
+                canReset = draftLayout != defaultLayout,
+                canUndo = history.canUndo,
+                canRedo = history.canRedo,
+                canApply = hasUnsavedChanges,
+                onReset = {
+                    clearSelection()
+                    history.reset()
+                },
+                onUndo = {
+                    clearSelection()
+                    history.undo()
+                },
+                onRedo = {
+                    clearSelection()
+                    history.redo()
+                },
+                onApply = {
+                    onEdit(history.batch)
+                    onDismiss()
+                },
+            )
         }
         if (dragState.isDragging) {
             Box(

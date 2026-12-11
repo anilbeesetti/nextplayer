@@ -443,6 +443,7 @@
     <string name="now_playing">Now playing</string>
     <string name="queue_video_removed">removed</string>
     <string name="undo">Undo</string>
+    <string name="redo">Redo</string>
     <string name="no_videos_in_queue">No videos in queue</string>
     <string name="reorder">Reorder</string>
     <string name="remove">Remove</string>
@@ -478,6 +479,9 @@
     <string name="playback_drop_bottom_start">Bottom start</string>
     <string name="playback_drop_bottom">Bottom</string>
     <string name="playback_drop_bottom_end">Bottom end</string>
+    <string name="move_editor_toolbar">Move editor toolbar</string>
+    <string name="move_editor_toolbar_top_start">Move to top start</string>
+    <string name="move_editor_toolbar_top_end">Move to top end</string>
     <string name="playback_controls_group">Previous, Play/Pause, and Next</string>
     <string name="move_playback_controls_center">Move to center</string>
     <string name="move_playback_controls_start">Move to bottom start</string>

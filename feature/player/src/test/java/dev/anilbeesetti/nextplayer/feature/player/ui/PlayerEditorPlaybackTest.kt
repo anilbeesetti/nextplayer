@@ -99,7 +99,7 @@ class PlayerEditorPlaybackTest {
                 context.getString(R.string.keep_editing_control_layout),
             ).performClick()
             confirmation.assertDoesNotExist()
-            composeRule.onNodeWithText(
+            composeRule.onNodeWithContentDescription(
                 context.getString(R.string.apply),
             ).assertIsEnabled()
 
