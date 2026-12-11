@@ -5,12 +5,14 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.media3.common.Player
 import androidx.media3.common.listen
 import androidx.media3.common.util.UnstableApi
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.ScreenOrientation
 import dev.anilbeesetti.nextplayer.feature.player.extensions.isPortrait
 
@@ -37,8 +39,26 @@ fun PlayerOrientationEffect(
     player: Player,
     screenOrientation: ScreenOrientation,
     orientationOverride: Int? = null,
+    editorOrientation: BottomControlsOrientation? = null,
 ) {
     val activity = LocalActivity.current ?: return
+    if (editorOrientation != null) {
+        DisposableEffect(
+            activity,
+            editorOrientation,
+        ) {
+            val previousOrientation = activity.requestedOrientation
+            val lockedOrientation = if (editorOrientation == BottomControlsOrientation.PORTRAIT) {
+                ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            } else {
+                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            }
+            activity.requestedOrientation = lockedOrientation
+            onDispose { activity.requestedOrientation = previousOrientation }
+        }
+        return
+    }
+
     LaunchedEffect(
         activity,
         player,

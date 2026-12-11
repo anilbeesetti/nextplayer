@@ -14,6 +14,7 @@ import androidx.core.net.toUri
 import androidx.media3.common.Player
 import androidx.media3.extractor.metadata.Chapter
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -164,6 +165,13 @@ enum class OverlayView {
     PLAYBACK_STATS,
     ;
 
+    val controlsEditorOrientation: BottomControlsOrientation?
+        get() = when (this) {
+            EDIT_LANDSCAPE_CONTROLS -> BottomControlsOrientation.LANDSCAPE
+            EDIT_PORTRAIT_CONTROLS -> BottomControlsOrientation.PORTRAIT
+            else -> null
+        }
+
     val isControlsEditor: Boolean
-        get() = this == EDIT_LANDSCAPE_CONTROLS || this == EDIT_PORTRAIT_CONTROLS
+        get() = controlsEditorOrientation != null
 }

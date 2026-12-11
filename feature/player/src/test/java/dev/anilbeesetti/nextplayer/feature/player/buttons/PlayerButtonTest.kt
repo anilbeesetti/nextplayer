@@ -17,9 +17,11 @@ import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
@@ -42,6 +44,35 @@ import org.robolectric.annotation.GraphicsMode
 class PlayerButtonTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun buttonUsesTheCurrentEditCallbackAfterOrientationChanges() {
+        var isLandscape by mutableStateOf(false)
+        val clicks = mutableListOf<Boolean>()
+        composeRule.setContent {
+            val buttonOrientation = isLandscape
+            PlayerButton(
+                modifier = Modifier.size(40.dp).testTag("edit controls"),
+                onClick = { clicks.add(buttonOrientation) },
+            ) {}
+        }
+
+        val edit = composeRule.onNodeWithTag("edit controls")
+        edit.performTouchInput { click() }
+        composeRule.runOnIdle { isLandscape = true }
+        edit.performTouchInput { click() }
+        edit.performClick()
+        composeRule.runOnIdle {
+            assertEquals(
+                listOf(
+                    false,
+                    true,
+                    true,
+                ),
+                clicks,
+            )
+        }
+    }
 
     @Test
     fun classicBottomRowUsesTranslucentBlackAndHighlightsActiveButtons() {

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.VideoSize
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.ScreenOrientation
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
@@ -71,6 +72,79 @@ class RotateButtonTest {
             composeRule.runOnIdle {
                 assertEquals(
                     ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
+                    composeRule.activity.requestedOrientation,
+                )
+            }
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
+    fun editorOrientationOverridesVideoSizeUntilTheEditorCloses() {
+        val player = composeRule.runOnIdle { TestPlayer() }
+        val editor = mutableStateOf<BottomControlsOrientation?>(null)
+        try {
+            composeRule.setContent {
+                PlayerOrientationEffect(
+                    player,
+                    ScreenOrientation.VIDEO_ORIENTATION,
+                    editorOrientation = editor.value,
+                )
+            }
+            composeRule.runOnIdle {
+                composeRule.activity.requestedOrientation =
+                    ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
+                editor.value = BottomControlsOrientation.PORTRAIT
+            }
+            composeRule.runOnIdle {
+                player.updateVideoSize(
+                    VideoSize(
+                        1280,
+                        720,
+                    ),
+                )
+            }
+            composeRule.runOnIdle {
+                assertEquals(
+                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
+                    composeRule.activity.requestedOrientation,
+                )
+                editor.value = null
+            }
+            composeRule.runOnIdle {
+                assertEquals(
+                    ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE,
+                    composeRule.activity.requestedOrientation,
+                )
+                editor.value = BottomControlsOrientation.LANDSCAPE
+            }
+            composeRule.runOnIdle {
+                player.updateVideoSize(
+                    VideoSize(
+                        360,
+                        640,
+                    ),
+                )
+            }
+            composeRule.runOnIdle {
+                assertEquals(
+                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
+                    composeRule.activity.requestedOrientation,
+                )
+                editor.value = null
+            }
+            composeRule.runOnIdle {
+                player.updateVideoSize(
+                    VideoSize(
+                        720,
+                        1280,
+                    ),
+                )
+            }
+            composeRule.runOnIdle {
+                assertEquals(
+                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,
                     composeRule.activity.requestedOrientation,
                 )
             }

@@ -180,6 +180,7 @@ internal fun MediaPlayerContent(
             player = player,
             screenOrientation = playerPreferences.playerScreenOrientation,
             orientationOverride = api?.orientation,
+            editorOrientation = overlayView?.controlsEditorOrientation,
         )
     }
     val errorState = rememberErrorState(player = player)

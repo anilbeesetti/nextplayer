@@ -155,13 +155,9 @@ internal fun MediaPlayerControls(
     ) {
         playerPreferences.bottomControls(orientation)
     }
-    if (overlayView?.isControlsEditor == true && overlayView != editorOverlay) {
-        LaunchedEffect(
-            overlayView,
-            editorOverlay,
-        ) {
-            dismissControlsEditor()
-        }
+    val editingOrientation = overlayView?.controlsEditorOrientation
+    if (editingOrientation != null && editorOverlay == null) {
+        LaunchedEffect(Unit) { dismissControlsEditor() }
     }
     val hasChapters = chaptersState.chapters.isNotEmpty()
     val bottomControlActions = remember(
@@ -292,8 +288,8 @@ internal fun MediaPlayerControls(
                     utilityButton = controlButton,
                     onEditControls = if (editorOverlay != null) {
                         {
-                            player.pause()
                             showOverlay(editorOverlay)
+                            player.pause()
                         }
                     } else {
                         null
@@ -388,10 +384,10 @@ internal fun MediaPlayerControls(
                 onVideoContentScaleChanged =
                     videoZoomAndContentScaleState::onVideoContentScaleChanged,
             )
-            if (editorOverlay != null && overlayView == editorOverlay) {
+            if (editorOverlay != null && editingOrientation != null) {
                 PlayerControlsEditor(
-                    orientation = orientation,
-                    layout = bottomLayout,
+                    orientation = editingOrientation,
+                    layout = playerPreferences.bottomControls(editingOrientation),
                     progressState = progressState,
                     chaptersState = chaptersState,
                     showRemainingTime = playerPreferences.showRemainingTime,
