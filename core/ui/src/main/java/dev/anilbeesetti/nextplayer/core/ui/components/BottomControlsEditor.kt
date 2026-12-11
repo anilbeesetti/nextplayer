@@ -490,14 +490,14 @@ fun BottomControlSlotSurface(
         color = when {
             isSelected && highlighted && !isEmpty -> colors.primaryContainer
             isSelected -> colors.primary
-            isEmpty -> colors.primaryContainer
+            isEmpty -> colors.surfaceVariant
             highlighted -> colors.surfaceContainerHigh
             else -> colors.secondaryContainer
         },
         contentColor = when {
             isSelected && highlighted && !isEmpty -> colors.onPrimaryContainer
             isSelected -> colors.onPrimary
-            isEmpty -> colors.onPrimaryContainer
+            isEmpty -> colors.onSurfaceVariant
             highlighted -> colors.onSurface
             else -> colors.onSecondaryContainer
         },
