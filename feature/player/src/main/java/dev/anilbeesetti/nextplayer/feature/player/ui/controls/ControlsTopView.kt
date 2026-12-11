@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -56,7 +57,9 @@ import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.buttons.DecoderButton
+import dev.anilbeesetti.nextplayer.feature.player.buttons.LocalPlayerButtonGroup
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
+import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonGroup
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 
@@ -148,80 +151,88 @@ fun ControlsTopView(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            val decoderButton: @Composable () -> Unit = {
-                DecoderButton(
-                    mode = videoDecoderMode,
-                    onClick = onDecoderClick,
-                    modifier = Modifier.focusRequester(firstControlFocusRequester),
-                )
-            }
-            val trackButton: @Composable (PlayerTopAction) -> Unit = { action ->
-                PlayerButton(
-                    onClick = when (action) {
-                        PlayerTopAction.PLAYLIST -> onPlaylistClick
-                        PlayerTopAction.AUDIO -> onAudioClick
-                        PlayerTopAction.SUBTITLE -> onSubtitleClick
-                    },
-                ) {
-                    Icon(
-                        painter = painterResource(action.iconRes),
-                        contentDescription = stringResource(action.labelRes),
+            CompositionLocalProvider(LocalPlayerButtonGroup provides PlayerButtonGroup.TITLE) {
+                val decoderButton: @Composable () -> Unit = {
+                    DecoderButton(
+                        mode = videoDecoderMode,
+                        onClick = onDecoderClick,
+                        modifier = Modifier.focusRequester(firstControlFocusRequester),
                     )
                 }
-            }
-            if (titleSlotContent != null) {
-                titleSlotContent()
-            } else if (bottomTitleActions == null) {
-                decoderButton()
-                val actions = PlayerTopAction.forLayout(controlsLayout)
-                for (action in actions.take(inlineActionCount.coerceAtLeast(0))) {
-                    trackButton(action)
-                }
-            } else {
-                for ((index, action) in bottomTitleActions.withIndex()) {
-                    key(
-                        index,
-                        action,
+                val trackButton: @Composable (PlayerTopAction) -> Unit = { action ->
+                    PlayerButton(
+                        onClick = when (action) {
+                            PlayerTopAction.PLAYLIST -> onPlaylistClick
+                            PlayerTopAction.AUDIO -> onAudioClick
+                            PlayerTopAction.SUBTITLE -> onSubtitleClick
+                        },
                     ) {
-                        when (action) {
-                            null -> Spacer(Modifier.size(TopControlSize))
-                            BottomControlAction.DECODER -> decoderButton()
-                            BottomControlAction.AUDIO -> trackButton(PlayerTopAction.AUDIO)
-                            BottomControlAction.SUBTITLE -> trackButton(PlayerTopAction.SUBTITLE)
-                            else -> bottomActionButton(action)
+                        Icon(
+                            painter = painterResource(action.iconRes),
+                            contentDescription = stringResource(action.labelRes),
+                        )
+                    }
+                }
+                if (titleSlotContent != null) {
+                    titleSlotContent()
+                } else if (bottomTitleActions == null) {
+                    decoderButton()
+                    val actions = PlayerTopAction.forLayout(controlsLayout)
+                    for (action in actions.take(inlineActionCount.coerceAtLeast(0))) {
+                        trackButton(action)
+                    }
+                } else {
+                    for ((index, action) in bottomTitleActions.withIndex()) {
+                        key(
+                            index,
+                            action,
+                        ) {
+                            when (action) {
+                                null -> Spacer(Modifier.size(TopControlSize))
+
+                                BottomControlAction.DECODER -> decoderButton()
+
+                                BottomControlAction.AUDIO -> trackButton(PlayerTopAction.AUDIO)
+
+                                BottomControlAction.SUBTITLE -> trackButton(
+                                    PlayerTopAction.SUBTITLE,
+                                )
+
+                                else -> bottomActionButton(action)
+                            }
                         }
                     }
                 }
-            }
-            PlayerButton(
-                modifier = Modifier
-                    .then(
-                        if (decoderVisible || !moreEnabled) {
-                            Modifier
-                        } else {
-                            Modifier.focusRequester(firstControlFocusRequester)
-                        },
-                    )
-                    .then(
-                        if (moreEnabled) {
-                            Modifier.semantics {
-                                role = Role.Button
-                                onClick {
-                                    onMoreClick()
-                                    true
+                PlayerButton(
+                    modifier = Modifier
+                        .then(
+                            if (decoderVisible || !moreEnabled) {
+                                Modifier
+                            } else {
+                                Modifier.focusRequester(firstControlFocusRequester)
+                            },
+                        )
+                        .then(
+                            if (moreEnabled) {
+                                Modifier.semantics {
+                                    role = Role.Button
+                                    onClick {
+                                        onMoreClick()
+                                        true
+                                    }
                                 }
-                            }
-                        } else {
-                            Modifier
-                        },
-                    ),
-                enabled = moreEnabled,
-                onClick = onMoreClick,
-            ) {
-                Icon(
-                    imageVector = NextIcons.MoreVert,
-                    contentDescription = stringResource(R.string.more),
-                )
+                            } else {
+                                Modifier
+                            },
+                        ),
+                    enabled = moreEnabled,
+                    onClick = onMoreClick,
+                ) {
+                    Icon(
+                        imageVector = NextIcons.MoreVert,
+                        contentDescription = stringResource(R.string.more),
+                    )
+                }
             }
         }
     }
@@ -253,19 +264,21 @@ internal fun PlayerShortcutRow(
         ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (onEditLandscapeControls != null) {
-            PlayerButton(
-                onClick = onEditLandscapeControls,
-                useBottomRowStyle = true,
-            ) {
-                Icon(
-                    imageVector = NextIcons.Edit,
-                    contentDescription = stringResource(R.string.edit_landscape_controls),
-                )
+        CompositionLocalProvider(LocalPlayerButtonGroup provides PlayerButtonGroup.SHORTCUTS) {
+            if (onEditLandscapeControls != null) {
+                PlayerButton(
+                    onClick = onEditLandscapeControls,
+                    useBottomRowStyle = true,
+                ) {
+                    Icon(
+                        imageVector = NextIcons.Edit,
+                        contentDescription = stringResource(R.string.edit_landscape_controls),
+                    )
+                }
             }
-        }
-        for (action in actions) {
-            key(action) { actionButton(action) }
+            for (action in actions) {
+                key(action) { actionButton(action) }
+            }
         }
     }
 }

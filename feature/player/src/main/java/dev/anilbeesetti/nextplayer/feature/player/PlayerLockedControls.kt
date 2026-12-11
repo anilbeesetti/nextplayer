@@ -13,6 +13,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
+import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonGroup
+import dev.anilbeesetti.nextplayer.feature.player.buttons.materialColors
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.playerControlsInsets
 
 @Composable
@@ -30,6 +32,7 @@ fun PlayerLockedControls(
         PlayerButton(
             modifier = unlockButtonModifier,
             containerColor = Color.Black.copy(alpha = 0.5f),
+            materialYouColors = PlayerButtonGroup.UTILITIES.materialColors(),
             onClick = onUnlockControls,
         ) {
             Icon(

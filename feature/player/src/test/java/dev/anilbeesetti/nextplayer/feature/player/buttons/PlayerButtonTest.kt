@@ -153,6 +153,73 @@ class PlayerButtonTest {
     }
 
     @Test
+    fun materialYouGroupsUseDistinctPalettesAndEmphasizeActiveButtons() {
+        var active by mutableStateOf(false)
+        val scheme = darkColorScheme(
+            surfaceContainerHigh = Color.DarkGray,
+            inverseSurface = Color.LightGray,
+            tertiaryContainer = Color.Cyan,
+            tertiary = Color.Blue,
+            primaryContainer = Color.Magenta,
+            primary = Color.Red,
+            secondaryContainer = Color.Yellow,
+            secondary = Color.Green,
+        )
+        composeRule.setContent {
+            MaterialTheme(colorScheme = scheme) {
+                CompositionLocalProvider(LocalUseMaterialYouControls provides true) {
+                    Row {
+                        PlayerButtonGroup.entries.forEach { group ->
+                            CompositionLocalProvider(LocalPlayerButtonGroup provides group) {
+                                PlayerButton(
+                                    modifier = Modifier.size(48.dp).testTag(group.name),
+                                    active = active,
+                                    onClick = {},
+                                ) {}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        assertEquals(
+            scheme.surfaceContainerHigh,
+            buttonFill(PlayerButtonGroup.TITLE.name),
+        )
+        assertEquals(
+            scheme.tertiaryContainer,
+            buttonFill(PlayerButtonGroup.SHORTCUTS.name),
+        )
+        assertEquals(
+            scheme.primaryContainer,
+            buttonFill(PlayerButtonGroup.TIMELINE.name),
+        )
+        assertEquals(
+            scheme.secondaryContainer,
+            buttonFill(PlayerButtonGroup.UTILITIES.name),
+        )
+
+        composeRule.runOnIdle { active = true }
+        assertEquals(
+            scheme.inverseSurface,
+            buttonFill(PlayerButtonGroup.TITLE.name),
+        )
+        assertEquals(
+            scheme.tertiary,
+            buttonFill(PlayerButtonGroup.SHORTCUTS.name),
+        )
+        assertEquals(
+            scheme.primary,
+            buttonFill(PlayerButtonGroup.TIMELINE.name),
+        )
+        assertEquals(
+            scheme.secondary,
+            buttonFill(PlayerButtonGroup.UTILITIES.name),
+        )
+    }
+
+    @Test
     fun pillKeepsItsCornersWhilePressed() {
         composeRule.setContent {
             MaterialTheme {

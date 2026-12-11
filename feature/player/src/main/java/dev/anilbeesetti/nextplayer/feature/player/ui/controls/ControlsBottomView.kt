@@ -67,13 +67,16 @@ import dev.anilbeesetti.nextplayer.core.ui.components.labelRes
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
+import dev.anilbeesetti.nextplayer.feature.player.buttons.LocalPlayerButtonGroup
 import dev.anilbeesetti.nextplayer.feature.player.buttons.LoopButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSkipButtonSize
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonBlackAlpha
+import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonGroup
 import dev.anilbeesetti.nextplayer.feature.player.buttons.RotateButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.ShuffleButton
+import dev.anilbeesetti.nextplayer.feature.player.buttons.materialColors
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
@@ -170,6 +173,7 @@ internal fun ControlsBottomView(
                                         fill = false,
                                     ),
                                     onClick = onChaptersClick,
+                                    materialYouColors = PlayerButtonGroup.TIMELINE.materialColors(),
                                     containerColor = PlayerButtonBlackAlpha,
                                     keepPillShape = true,
                                     contentPadding = PaddingValues(
@@ -220,13 +224,17 @@ internal fun ControlsBottomView(
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            PlaybackSpeedButton(
-                                player = player,
-                                onClick = onPlaybackSpeedClick,
-                            )
+                            CompositionLocalProvider(
+                                LocalPlayerButtonGroup provides PlayerButtonGroup.SHORTCUTS,
+                            ) {
+                                PlaybackSpeedButton(
+                                    player = player,
+                                    onClick = onPlaybackSpeedClick,
+                                )
 
-                            if (!isTv) {
-                                RotateButton()
+                                if (!isTv) {
+                                    RotateButton()
+                                }
                             }
                         }
                     }
@@ -292,19 +300,23 @@ internal fun ControlsBottomView(
                                 alignment = controlsAlignment,
                             ),
                         ) {
-                            utilityButton(BottomControlAction.LOCK)
-                            utilityButton(BottomControlAction.ZOOM)
-                            if (isPipSupported) utilityButton(BottomControlAction.PIP)
-                            utilityButton(BottomControlAction.BACKGROUND_PLAY)
-                            LoopButton(player = player)
-                            ShuffleButton(player = player)
-                            if (useCompactControls) {
-                                PlaybackSpeedButton(
-                                    player = player,
-                                    onClick = onPlaybackSpeedClick,
-                                    useBottomRowStyle = true,
-                                )
-                                RotateButton(useBottomRowStyle = true)
+                            CompositionLocalProvider(
+                                LocalPlayerButtonGroup provides PlayerButtonGroup.UTILITIES,
+                            ) {
+                                utilityButton(BottomControlAction.LOCK)
+                                utilityButton(BottomControlAction.ZOOM)
+                                if (isPipSupported) utilityButton(BottomControlAction.PIP)
+                                utilityButton(BottomControlAction.BACKGROUND_PLAY)
+                                LoopButton(player = player)
+                                ShuffleButton(player = player)
+                                if (useCompactControls) {
+                                    PlaybackSpeedButton(
+                                        player = player,
+                                        onClick = onPlaybackSpeedClick,
+                                        useBottomRowStyle = true,
+                                    )
+                                    RotateButton(useBottomRowStyle = true)
+                                }
                             }
                         }
                     }
@@ -332,6 +344,7 @@ private fun PlayerTimeButton(
             onToggleTimeDisplay()
             controlsVisibilityState?.showControls()
         },
+        materialYouColors = PlayerButtonGroup.TIMELINE.materialColors(),
         containerColor = PlayerButtonBlackAlpha,
         keepPillShape = true,
         contentPadding = PaddingValues(
@@ -428,16 +441,18 @@ internal fun BottomTransportRow(
             horizontalArrangement = Arrangement.spacedBy(UtilityButtonGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            for ((index, action) in beforePlayback.withIndex()) {
-                key(
-                    index,
-                    action,
-                ) {
-                    slotContent(
-                        BottomControlsArea.BEFORE_PLAYBACK,
+            CompositionLocalProvider(LocalPlayerButtonGroup provides PlayerButtonGroup.UTILITIES) {
+                for ((index, action) in beforePlayback.withIndex()) {
+                    key(
                         index,
                         action,
-                    )
+                    ) {
+                        slotContent(
+                            BottomControlsArea.BEFORE_PLAYBACK,
+                            index,
+                            action,
+                        )
+                    }
                 }
             }
         }
@@ -447,16 +462,18 @@ internal fun BottomTransportRow(
             horizontalArrangement = Arrangement.spacedBy(UtilityButtonGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            for ((index, action) in afterPlayback.withIndex()) {
-                key(
-                    index,
-                    action,
-                ) {
-                    slotContent(
-                        BottomControlsArea.AFTER_PLAYBACK,
+            CompositionLocalProvider(LocalPlayerButtonGroup provides PlayerButtonGroup.UTILITIES) {
+                for ((index, action) in afterPlayback.withIndex()) {
+                    key(
                         index,
                         action,
-                    )
+                    ) {
+                        slotContent(
+                            BottomControlsArea.AFTER_PLAYBACK,
+                            index,
+                            action,
+                        )
+                    }
                 }
             }
         }

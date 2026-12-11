@@ -92,14 +92,13 @@ fun PlayerButton(
     }
 
     val colors = if (useMaterialYou) {
+        val group = LocalPlayerButtonGroup.current
         if (active) {
-            val scheme = MaterialTheme.colorScheme
-            IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = scheme.primary,
-                contentColor = scheme.onPrimary,
-            )
+            group?.materialColors(active = true)
+                ?: PlayerButtonGroup.TIMELINE.materialColors(active = true)
         } else {
-            materialYouColors ?: IconButtonDefaults.filledTonalIconButtonColors()
+            materialYouColors ?: group?.materialColors()
+                ?: IconButtonDefaults.filledTonalIconButtonColors()
         }
     } else {
         IconButtonDefaults.iconButtonColors(
