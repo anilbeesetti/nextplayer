@@ -9,17 +9,19 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
+import dev.anilbeesetti.nextplayer.core.model.withPictureInPictureFallback
 
 internal class BottomControlsEditHistory(
     private val startingLayout: BottomControlsLayout,
-    private val defaultLayout: BottomControlsLayout,
+    private val resetLayout: BottomControlsLayout,
     private val orientation: BottomControlsOrientation,
     isPipSupported: Boolean,
     private val startingSeekbarLayout: SeekbarLayout,
+    private val defaultSeekbarLayout: SeekbarLayout,
 ) {
+    private val defaultLayout = resetLayout.withPictureInPictureFallback(isPipSupported)
     private data class Draft(val layout: BottomControlsLayout, val batch: BottomControlsEdit.Batch)
 
-    private val defaultSeekbarLayout = SeekbarLayout.TIME_ON_SIDES
     private val startingBatch = BottomControlsEdit.Batch(
         edits = emptyList(),
         pictureInPictureFallbackOrientation = orientation.takeUnless { isPipSupported },
@@ -79,7 +81,10 @@ internal class BottomControlsEditHistory(
         record(
             defaultLayout,
             startingBatch.copy(
-                reset = BottomControlsEdit.Reset(orientation),
+                reset = BottomControlsEdit.Reset(
+                    orientation,
+                    resetLayout,
+                ),
                 seekbarLayout = defaultSeekbarLayout.takeUnless { it == startingSeekbarLayout },
             ),
         )

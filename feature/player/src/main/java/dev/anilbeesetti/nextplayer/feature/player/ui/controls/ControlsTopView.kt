@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
-import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
@@ -76,8 +76,8 @@ fun ControlsTopView(
     onPlaylistClick: () -> Unit = {},
     onMoreClick: () -> Unit = {},
     dynamicRangeLabelRes: Int? = null,
-    controlsLayout: PlayerControlsLayout = PlayerControlsLayout.CENTERED,
-    bottomTitleActions: List<BottomControlAction>? = null,
+    bottomTitleActions: List<BottomControlAction> = PlayerLayoutPresets.builtIns.first()
+        .controls.landscapeBottomControls.title.filterNotNull().take(inlineActionCount + 1),
     bottomActionButton: @Composable (BottomControlAction) -> Unit = {},
     titleSlotContent: (@Composable () -> Unit)? = null,
     moreEnabled: Boolean = true,
@@ -87,7 +87,7 @@ fun ControlsTopView(
     val controlsPadding = playerControlsInsets.asPaddingValues()
     val decoderVisible =
         titleSlotContent == null &&
-            (bottomTitleActions == null || BottomControlAction.DECODER in bottomTitleActions)
+            BottomControlAction.DECODER in bottomTitleActions
     // Android can treat dot-separated filename words as one long token.
     val displayTitle = remember(title) {
         title.replace(
@@ -174,11 +174,6 @@ fun ControlsTopView(
                 }
                 if (titleSlotContent != null) {
                     titleSlotContent()
-                } else if (bottomTitleActions == null) {
-                    if (decoderVisible) decoderButton()
-                    PlayerTopAction.forLayout(controlsLayout)
-                        .take(inlineActionCount.coerceAtLeast(0))
-                        .forEach { trackButton(it) }
                 } else {
                     for (action in bottomTitleActions) {
                         key(action) {
@@ -190,6 +185,8 @@ fun ControlsTopView(
                                 BottomControlAction.SUBTITLE -> trackButton(
                                     PlayerTopAction.SUBTITLE,
                                 )
+
+                                BottomControlAction.QUEUE -> trackButton(PlayerTopAction.PLAYLIST)
 
                                 else -> bottomActionButton(action)
                             }
@@ -305,21 +302,10 @@ internal enum class PlayerTopAction(
     ;
 
     companion object {
-        private val trackActions = listOf(
-            AUDIO,
-            SUBTITLE,
+        fun overflow(inlineCount: Int): List<PlayerTopAction> = orderPlayerMoreActions(
+            entries.drop(inlineCount),
+            PlayerTopAction::controlAction,
         )
-
-        fun forLayout(layout: PlayerControlsLayout): List<PlayerTopAction> = when (layout) {
-            PlayerControlsLayout.CENTERED -> entries
-            PlayerControlsLayout.BOTTOM -> trackActions
-        }
-
-        fun overflow(layout: PlayerControlsLayout, inlineCount: Int): List<PlayerTopAction> =
-            orderPlayerMoreActions(
-                forLayout(layout).drop(inlineCount),
-                PlayerTopAction::controlAction,
-            )
     }
 }
 

@@ -4,9 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.lifecycle.viewModelScope
 import dev.anilbeesetti.nextplayer.core.common.extensions.round
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
-import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
-import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.Resume
 import dev.anilbeesetti.nextplayer.core.model.ScreenOrientation
@@ -86,20 +84,10 @@ class PlayerPreferencesViewModel(
             is PlayerPreferencesUiEvent.ToggleUseMaterialYouControls ->
                 toggleUseMaterialYouControls()
 
-            is PlayerPreferencesUiEvent.UpdateControlsLayout -> viewModelScope.launch {
-                preferencesRepository.updatePlayerPreferences {
-                    it.copy(controlsLayout = action.layout)
-                }
-            }
-
             is PlayerPreferencesUiEvent.UpdateSeekbarLayout -> viewModelScope.launch {
                 preferencesRepository.updatePlayerPreferences {
                     it.copy(seekbarLayout = action.layout)
                 }
-            }
-
-            is PlayerPreferencesUiEvent.EditBottomControls -> viewModelScope.launch {
-                preferencesRepository.updatePlayerPreferences { action.edit.applyTo(it) }
             }
 
             PlayerPreferencesUiEvent.ToggleShowSystemBarsWithControls -> viewModelScope.launch {
@@ -233,7 +221,6 @@ sealed interface PlayerPreferenceDialog {
     data object ResumeDialog : PlayerPreferenceDialog
     data object PlayerScreenOrientationDialog : PlayerPreferenceDialog
     data object ControlButtonsDialog : PlayerPreferenceDialog
-    data object BottomControlsEditor : PlayerPreferenceDialog
 }
 
 sealed interface PlayerPreferencesUiEvent {
@@ -254,9 +241,7 @@ sealed interface PlayerPreferencesUiEvent {
     data class UpdateDefaultPlaybackSpeed(val value: Float) : PlayerPreferencesUiEvent
     data class UpdateControlAutoHideTimeout(val value: Int) : PlayerPreferencesUiEvent
     data object ToggleUseMaterialYouControls : PlayerPreferencesUiEvent
-    data class UpdateControlsLayout(val layout: PlayerControlsLayout) : PlayerPreferencesUiEvent
     data class UpdateSeekbarLayout(val layout: SeekbarLayout) : PlayerPreferencesUiEvent
-    data class EditBottomControls(val edit: BottomControlsEdit) : PlayerPreferencesUiEvent
     data object ToggleShowSystemBarsWithControls : PlayerPreferencesUiEvent
     data object ToggleAvoidControlsDisplayCutout : PlayerPreferencesUiEvent
     data object ToggleAvoidOverlayDisplayCutout : PlayerPreferencesUiEvent

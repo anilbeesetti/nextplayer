@@ -45,21 +45,17 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
-import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util.getStringForTime
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
 import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
-import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
@@ -70,18 +66,12 @@ import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.buttons.LocalPlayerButtonGroup
-import dev.anilbeesetti.nextplayer.feature.player.buttons.LoopButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSkipButtonSize
-import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonBlackAlpha
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonGroup
-import dev.anilbeesetti.nextplayer.feature.player.buttons.RotateButton
-import dev.anilbeesetti.nextplayer.feature.player.buttons.ShuffleButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.materialColors
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
-import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
-import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
 import dev.anilbeesetti.nextplayer.feature.player.ui.titleOrDefault
 
 private const val MILLISECONDS_PER_SECOND = 1_000L
@@ -95,43 +85,29 @@ internal val PlayerTimeButtonPadding = PaddingValues(
 @Composable
 internal fun ControlsBottomView(
     modifier: Modifier = Modifier,
-    player: Player?,
     progressState: ProgressStateWithTickInterval,
     chaptersState: ChaptersState,
-    controlsAlignment: Alignment.Horizontal,
-    utilityButton: @Composable (BottomControlAction) -> Unit,
-    isPipSupported: Boolean,
     showRemainingTime: Boolean,
     onToggleTimeDisplay: () -> Unit,
     onChaptersClick: () -> Unit,
-    onPlaybackSpeedClick: () -> Unit,
     onSeek: (Long) -> Unit,
     onSeekEnd: () -> Unit,
     resumePrompt: @Composable (() -> Unit)? = null,
     controlsVisible: Boolean = true,
-    bottomTransport: (@Composable () -> Unit)? = null,
+    bottomTransport: @Composable () -> Unit = {},
     showRemainingTimeAtEnd: Boolean = false,
     onToggleDurationDisplay: () -> Unit = {},
     playbackControlsEnabled: Boolean = true,
-    seekbarLayout: SeekbarLayout = if (bottomTransport ==
-        null
-    ) {
-        SeekbarLayout.TIME_ABOVE
-    } else {
-        SeekbarLayout.TIME_ON_SIDES
-    },
+    seekbarLayout: SeekbarLayout = SeekbarLayout.TIME_ABOVE,
     timeButtonSlot: (@Composable (TimeButtonLabel, @Composable () -> Unit) -> Unit)? = null,
     aboveSeekbarActions: (@Composable () -> Unit)? = null,
 ) {
     val timeOnSides = seekbarLayout == SeekbarLayout.TIME_ON_SIDES
     val controlsPadding = playerControlsInsets.asPaddingValues()
     val direction = LocalLayoutDirection.current
-    val context = LocalContext.current
-    val isTv = remember { context.isTelevision }
     val timeButtonFocusRequester = remember { FocusRequester() }
     val promptGap = if (resumePrompt != null) 6.dp else 0.dp
     BoxWithConstraints(modifier = modifier) {
-        val useCompactControls = maxWidth < 600.dp && !isTv
         val timelineWidth = maxWidth -
             controlsPadding.calculateLeftPadding(direction) -
             controlsPadding.calculateRightPadding(direction) -
@@ -171,7 +147,7 @@ internal fun ControlsBottomView(
                         prompt?.invoke()
                     }
                     BottomControlVisibility(
-                        visible = controlsVisible && (!timeOnSides || bottomTransport == null),
+                        visible = controlsVisible && !timeOnSides,
                         movePrompt = resumePrompt != null,
                     ) {
                         Row(
@@ -191,9 +167,7 @@ internal fun ControlsBottomView(
                                 )
                             }
 
-                            if ((!timeOnSides || bottomTransport == null) &&
-                                chaptersState.chapters.isNotEmpty()
-                            ) {
+                            if (chaptersState.chapters.isNotEmpty()) {
                                 PlayerButton(
                                     modifier = Modifier.weight(
                                         weight = 1f,
@@ -243,38 +217,23 @@ internal fun ControlsBottomView(
                     }
                 }
 
-                if ((!useCompactControls && bottomTransport == null) ||
-                    (!timeOnSides && aboveSeekbarActions != null)
-                ) {
+                if (!timeOnSides && aboveSeekbarActions != null) {
                     BottomControlVisibility(
                         visible = controlsVisible,
                         movePrompt = resumePrompt != null,
                     ) {
                         Row(
-                            modifier = if (aboveSeekbarActions != null) {
-                                Modifier.widthIn(max = (timelineWidth * 0.6f).coerceAtLeast(0.dp))
-                                    .horizontalScroll(rememberScrollState())
-                            } else {
-                                Modifier
-                            },
-                            horizontalArrangement = Arrangement.spacedBy(
-                                if (bottomTransport == null) 16.dp else 4.dp,
-                            ),
+                            modifier = Modifier.widthIn(
+                                max = (timelineWidth * 0.6f).coerceAtLeast(0.dp),
+                            )
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             CompositionLocalProvider(
                                 LocalPlayerButtonGroup provides PlayerButtonGroup.SHORTCUTS,
-                            ) {
-                                if (aboveSeekbarActions != null) {
-                                    aboveSeekbarActions()
-                                } else {
-                                    PlaybackSpeedButton(
-                                        player = player,
-                                        onClick = onPlaybackSpeedClick,
-                                    )
-                                    if (!isTv) RotateButton()
-                                }
-                            }
+                                content = aboveSeekbarActions,
+                            )
                         }
                     }
                 }
@@ -285,13 +244,7 @@ internal fun ControlsBottomView(
             ) {
                 Column(
                     modifier = Modifier.padding(
-                        top = if (bottomTransport != null &&
-                            timeOnSides
-                        ) {
-                            4.dp + promptGap
-                        } else {
-                            4.dp
-                        },
+                        top = 4.dp + if (timeOnSides) promptGap else 0.dp,
                     ),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
@@ -337,38 +290,7 @@ internal fun ControlsBottomView(
                     } else {
                         seekbar(Modifier)
                     }
-                    if (bottomTransport != null) {
-                        bottomTransport()
-                    } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth()
-                                .horizontalScroll(state = rememberScrollState()),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(
-                                8.dp,
-                                controlsAlignment,
-                            ),
-                        ) {
-                            CompositionLocalProvider(
-                                LocalPlayerButtonGroup provides PlayerButtonGroup.UTILITIES,
-                            ) {
-                                utilityButton(BottomControlAction.LOCK)
-                                utilityButton(BottomControlAction.ZOOM)
-                                if (isPipSupported) utilityButton(BottomControlAction.PIP)
-                                utilityButton(BottomControlAction.BACKGROUND_PLAY)
-                                LoopButton(player = player)
-                                ShuffleButton(player = player)
-                                if (useCompactControls) {
-                                    PlaybackSpeedButton(
-                                        player = player,
-                                        onClick = onPlaybackSpeedClick,
-                                        useBottomRowStyle = true,
-                                    )
-                                    RotateButton(useBottomRowStyle = true)
-                                }
-                            }
-                        }
-                    }
+                    bottomTransport()
                 }
             }
         }
@@ -658,40 +580,5 @@ private fun BottomControlVisibility(
         exit = fadeOut() + shrink,
     ) {
         content()
-    }
-}
-
-@OptIn(UnstableApi::class)
-@Preview
-@Composable
-private fun ControlsBottomViewPreview() {
-    val player = rememberPreviewPlayer()
-    val progressState = rememberProgressStateWithTickInterval(player = player)
-    NextPlayerTheme(darkTheme = true) {
-        Surface {
-            ControlsBottomView(
-                player = player,
-                progressState = progressState,
-                chaptersState = rememberChaptersState(
-                    player = player,
-                    progressState = progressState,
-                ),
-                controlsAlignment = Alignment.Start,
-                utilityButton = { action ->
-                    PlayerActionButton(
-                        icon = bottomControlPainter(action),
-                        label = action.labelRes,
-                        onClick = {},
-                    )
-                },
-                isPipSupported = true,
-                showRemainingTime = false,
-                onToggleTimeDisplay = {},
-                onChaptersClick = {},
-                onPlaybackSpeedClick = {},
-                onSeek = {},
-                onSeekEnd = {},
-            )
-        }
     }
 }

@@ -49,7 +49,7 @@ internal fun BoxScope.OverlayShowView(
         modifier = Modifier
             .matchParentSize()
             .then(
-                other = if (overlayView != null) {
+                other = if (overlayView != null && !overlayView.isControlsEditor) {
                     Modifier.noRippleClickable(onClick = onDismiss)
                         .semantics { contentDescription = dismissLabel }
                 } else {

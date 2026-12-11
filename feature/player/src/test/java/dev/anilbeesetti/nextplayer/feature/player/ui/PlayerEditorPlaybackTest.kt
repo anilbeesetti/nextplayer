@@ -6,23 +6,29 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeLeft
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
-import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutControls
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.MediaPlayerContent
+import dev.anilbeesetti.nextplayer.feature.player.PlayerAction
 import dev.anilbeesetti.nextplayer.feature.player.PlayerUiState
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -49,8 +55,8 @@ class PlayerEditorPlaybackTest {
             val customize = composeRule.onNodeWithContentDescription(
                 composeRule.activity.getString(R.string.customize_layout),
             )
-            val back = composeRule.onNodeWithContentDescription(
-                composeRule.activity.getString(R.string.navigate_up),
+            val back = composeRule.onNodeWithText(
+                composeRule.activity.getString(R.string.exit),
             )
             composeRule.runOnIdle { assertTrue(player.playWhenReady) }
             more.performClick()
@@ -83,6 +89,7 @@ class PlayerEditorPlaybackTest {
                 composeRule.activity.getString(R.string.customize_layout),
             ).performClick()
             val context = composeRule.activity
+            composeRule.onNodeWithText(context.getString(R.string.customize_layout)).performClick()
             val slot = context.getString(
                 R.string.bottom_controls_slot,
                 context.getString(R.string.bottom_controls_title_actions),
@@ -122,13 +129,66 @@ class PlayerEditorPlaybackTest {
                 context.getString(R.string.discard_control_layout),
             ).performClick()
             confirmation.assertDoesNotExist()
+            composeRule.runOnIdle { assertFalse(player.playWhenReady) }
+            composeRule.onNodeWithText(context.getString(R.string.exit)).performClick()
             composeRule.runOnIdle { assertTrue(player.playWhenReady) }
         } finally {
             composeRule.runOnIdle { player.release() }
         }
     }
 
-    private fun showPlayer(player: Player) {
+    @Test
+    fun createsAnEmptyLayoutAndOnlySelectsItWhenTheCarouselApplies() {
+        val player = composeRule.runOnIdle { TestPlayer() }
+        var applied: PlayerAction.ApplyPlayerLayout? = null
+        try {
+            showPlayer(player) { action ->
+                if (action is PlayerAction.ApplyPlayerLayout) applied = action
+            }
+            val context = composeRule.activity
+            composeRule.onNodeWithContentDescription(
+                context.getString(R.string.more),
+            ).performClick()
+            composeRule.onNodeWithContentDescription(
+                context.getString(R.string.customize_layout),
+            ).performClick()
+            composeRule.onNodeWithContentDescription("Test layout").performTouchInput {
+                swipeLeft()
+            }
+            composeRule.onNodeWithText(context.getString(R.string.create)).performClick()
+            composeRule.onNode(hasSetTextAction()).performTextInput("My layout")
+            composeRule.onNodeWithText(context.getString(R.string.customize_layout)).performClick()
+            composeRule.onNodeWithContentDescription(
+                context.getString(R.string.apply),
+            ).performClick()
+            composeRule.runOnIdle {
+                assertFalse(player.playWhenReady)
+                assertEquals(
+                    null,
+                    applied,
+                )
+            }
+            composeRule.onNodeWithText(context.getString(R.string.apply)).performClick()
+            composeRule.runOnIdle {
+                val result = checkNotNull(applied)
+                val saved = result.layouts.single()
+                assertEquals(
+                    "My layout",
+                    saved.name,
+                )
+                assertEquals(
+                    saved.id,
+                    result.id,
+                )
+                assertTrue(saved.controls.portraitBottomControls.title.isEmpty())
+                assertTrue(player.playWhenReady)
+            }
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    private fun showPlayer(player: Player, onAction: (PlayerAction) -> Unit = {}) {
         composeRule.setContent {
             NextPlayerTheme {
                 CompositionLocalProvider(LocalInspectionMode provides true) {
@@ -136,11 +196,18 @@ class PlayerEditorPlaybackTest {
                         player = player,
                         state = PlayerUiState(
                             playerPreferences = PlayerPreferences(
-                                controlsLayout = PlayerControlsLayout.BOTTOM,
+                                activePlayerLayoutId = "test",
+                                savedPlayerLayouts = listOf(
+                                    SavedPlayerLayout(
+                                        "test",
+                                        "Test layout",
+                                        PlayerLayoutControls(),
+                                    ),
+                                ),
                                 controllerAutoHideTimeout = 0,
                             ),
                         ),
-                        onAction = {},
+                        onAction = onAction,
                     )
                 }
             }

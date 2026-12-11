@@ -199,7 +199,7 @@ private val LegacyBackgroundSlot = BottomControlSlot(
     3,
 )
 
-private fun BottomControlsLayout.updateLegacyDefaults(): BottomControlsLayout =
+internal fun BottomControlsLayout.updateLegacyDefaults(): BottomControlsLayout =
     if (this == LegacyDefaultLayout) {
         BottomControlsLayout.Default
     } else {
@@ -240,19 +240,20 @@ fun BottomControlsLayout.withPictureInPictureFallback(
     return this
 }
 
-fun PlayerPreferences.bottomControls(orientation: BottomControlsOrientation): BottomControlsLayout =
-    when (orientation) {
-        BottomControlsOrientation.PORTRAIT -> portraitBottomControls
-        BottomControlsOrientation.LANDSCAPE -> landscapeBottomControls
-    }.updateLegacyDefaults().assign(
-        LockSlot,
-        BottomControlAction.LOCK,
-    )
+fun PlayerLayoutControls.bottomControls(
+    orientation: BottomControlsOrientation,
+): BottomControlsLayout = when (orientation) {
+    BottomControlsOrientation.PORTRAIT -> portraitBottomControls
+    BottomControlsOrientation.LANDSCAPE -> landscapeBottomControls
+}.updateLegacyDefaults().assign(
+    LockSlot,
+    BottomControlAction.LOCK,
+)
 
-fun PlayerPreferences.updateBottomControls(
+fun PlayerLayoutControls.updateBottomControls(
     orientation: BottomControlsOrientation,
     transform: (BottomControlsLayout) -> BottomControlsLayout,
-): PlayerPreferences = when (orientation) {
+): PlayerLayoutControls = when (orientation) {
     BottomControlsOrientation.PORTRAIT ->
         copy(portraitBottomControls = transform(bottomControls(orientation)))
 
@@ -261,7 +262,7 @@ fun PlayerPreferences.updateBottomControls(
 }
 
 sealed interface BottomControlsEdit {
-    fun applyTo(preferences: PlayerPreferences): PlayerPreferences
+    fun applyTo(preferences: PlayerLayoutControls): PlayerLayoutControls
 
     data class Assign(
         val orientation: BottomControlsOrientation,
@@ -299,14 +300,15 @@ sealed interface BottomControlsEdit {
             )
         }
 
-        override fun applyTo(preferences: PlayerPreferences): PlayerPreferences = if (isAllowed) {
-            preferences.updateBottomControls(
-                orientation,
-                ::applyTo,
-            )
-        } else {
-            preferences
-        }
+        override fun applyTo(preferences: PlayerLayoutControls): PlayerLayoutControls =
+            if (isAllowed) {
+                preferences.updateBottomControls(
+                    orientation,
+                    ::applyTo,
+                )
+            } else {
+                preferences
+            }
     }
 
     data class MovePlaybackControls(
@@ -316,7 +318,7 @@ sealed interface BottomControlsEdit {
         fun applyTo(layout: BottomControlsLayout): BottomControlsLayout =
             layout.copy(playbackControlsPosition = position)
 
-        override fun applyTo(preferences: PlayerPreferences): PlayerPreferences =
+        override fun applyTo(preferences: PlayerLayoutControls): PlayerLayoutControls =
             preferences.updateBottomControls(
                 orientation,
                 ::applyTo,
@@ -331,7 +333,7 @@ sealed interface BottomControlsEdit {
         val resizeShortcuts: ResizeShortcuts? = null,
         val seekbarLayout: SeekbarLayout? = null,
     ) : BottomControlsEdit {
-        override fun applyTo(preferences: PlayerPreferences): PlayerPreferences {
+        override fun applyTo(preferences: PlayerLayoutControls): PlayerLayoutControls {
             val startingPreferences = reset?.applyTo(preferences) ?: preferences
             val preparedPreferences = if (pictureInPictureFallbackOrientation != null &&
                 edits.isNotEmpty()
@@ -358,15 +360,18 @@ sealed interface BottomControlsEdit {
             ),
         )
 
-        override fun applyTo(preferences: PlayerPreferences): PlayerPreferences =
+        override fun applyTo(preferences: PlayerLayoutControls): PlayerLayoutControls =
             preferences.updateBottomControls(
                 orientation,
                 ::applyTo,
             )
     }
 
-    data class Reset(val orientation: BottomControlsOrientation) : BottomControlsEdit {
-        override fun applyTo(preferences: PlayerPreferences): PlayerPreferences =
-            preferences.updateBottomControls(orientation) { BottomControlsLayout.Default }
+    data class Reset(
+        val orientation: BottomControlsOrientation,
+        val layout: BottomControlsLayout = BottomControlsLayout.Default,
+    ) : BottomControlsEdit {
+        override fun applyTo(preferences: PlayerLayoutControls): PlayerLayoutControls =
+            preferences.updateBottomControls(orientation) { layout }
     }
 }

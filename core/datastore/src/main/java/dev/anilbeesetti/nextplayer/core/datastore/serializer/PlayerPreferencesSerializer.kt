@@ -3,10 +3,12 @@ package dev.anilbeesetti.nextplayer.core.datastore.serializer
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.Serializer
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.model.migratePlayerLayouts
 import java.io.InputStream
 import java.io.OutputStream
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 
 object PlayerPreferencesSerializer : Serializer<PlayerPreferences> {
 
@@ -17,9 +19,15 @@ object PlayerPreferencesSerializer : Serializer<PlayerPreferences> {
 
     override suspend fun readFrom(input: InputStream): PlayerPreferences {
         try {
-            return jsonFormat.decodeFromString(
-                deserializer = PlayerPreferences.serializer(),
-                string = input.readBytes().decodeToString(),
+            val fields =
+                jsonFormat.parseToJsonElement(input.readBytes().decodeToString()) as? JsonObject
+                    ?: throw SerializationException("Expected a player preferences object")
+            return jsonFormat.decodeFromJsonElement(
+                PlayerPreferences.serializer(),
+                migratePlayerLayouts(
+                    fields,
+                    migrateStandaloneSeekbar = true,
+                ),
             )
         } catch (exception: SerializationException) {
             throw CorruptionException(

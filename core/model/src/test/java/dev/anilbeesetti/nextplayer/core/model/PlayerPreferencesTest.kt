@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.core.model
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -10,7 +11,7 @@ class PlayerPreferencesTest {
     @Test
     fun `seekbar layout defaults by controls layout until an override is saved`() {
         val centered = Json.decodeFromString<PlayerPreferences>("{}")
-        val bottom = centered.copy(controlsLayout = PlayerControlsLayout.BOTTOM)
+        val bottom = centered.copy(activePlayerLayoutId = PlayerLayoutPresets.Mx)
         assertEquals(
             SeekbarLayout.TIME_ABOVE,
             centered.effectiveSeekbarLayout,
@@ -28,7 +29,7 @@ class PlayerPreferencesTest {
         )
         assertEquals(
             SeekbarLayout.TIME_ON_SIDES,
-            restored.copy(controlsLayout = PlayerControlsLayout.BOTTOM).effectiveSeekbarLayout,
+            restored.copy(activePlayerLayoutId = PlayerLayoutPresets.Mx).effectiveSeekbarLayout,
         )
         assertEquals(
             SeekbarLayout.TIME_ABOVE,
@@ -37,15 +38,62 @@ class PlayerPreferencesTest {
     }
 
     @Test
-    fun `player controls layout defaults to centered and survives serialization`() {
-        assertEquals(
-            PlayerControlsLayout.CENTERED,
-            Json.decodeFromString<PlayerPreferences>("{}").controlsLayout,
+    fun legacyBottomLayoutMigratesAndKeepsBothOrientations() {
+        val legacy = Json.parseToJsonElement(
+            """{"controlsLayout":"BOTTOM","portraitBottomControls":{"title":["QUEUE"]},"seekbarLayout":"TIME_ABOVE"}""",
+        ).jsonObject
+        val preferences = Json.decodeFromJsonElement(
+            PlayerPreferences.serializer(),
+            migratePlayerLayouts(legacy),
         )
-        val preferences = PlayerPreferences(controlsLayout = PlayerControlsLayout.BOTTOM)
+        assertEquals(
+            PlayerLayoutPresets.Legacy,
+            preferences.activePlayerLayout.id,
+        )
+        assertEquals(
+            listOf(BottomControlAction.QUEUE),
+            preferences.activePlayerLayout.controls.portraitBottomControls.title,
+        )
+        assertEquals(
+            BottomControlsLayout.Default,
+            preferences.activePlayerLayout.controls.landscapeBottomControls,
+        )
+        assertEquals(
+            SeekbarLayout.TIME_ABOVE,
+            preferences.effectiveSeekbarLayout,
+        )
+        assertEquals(
+            SeekbarLayout.TIME_ABOVE,
+            preferences.selectPlayerLayout(PlayerLayoutPresets.Mx)
+                .selectPlayerLayout(PlayerLayoutPresets.Legacy).effectiveSeekbarLayout,
+        )
         assertEquals(
             preferences,
             Json.decodeFromString<PlayerPreferences>(Json.encodeToString(preferences)),
+        )
+    }
+
+    @Test
+    fun legacyCenteredKeepsCustomBottomLayoutInTheCatalog() {
+        val legacy = Json.parseToJsonElement(
+            """{"landscapeBottomControls":{"title":["AUDIO"]}}""",
+        ).jsonObject
+        val preferences = Json.decodeFromJsonElement(
+            PlayerPreferences.serializer(),
+            migratePlayerLayouts(legacy),
+        )
+        assertEquals(
+            PlayerLayoutPresets.YouTube,
+            preferences.activePlayerLayout.id,
+        )
+        val custom = preferences.selectPlayerLayout(PlayerLayoutPresets.Legacy)
+        assertEquals(
+            listOf(BottomControlAction.AUDIO),
+            custom.activePlayerLayout.controls.landscapeBottomControls.title,
+        )
+        assertEquals(
+            SeekbarLayout.TIME_ON_SIDES,
+            custom.effectiveSeekbarLayout,
         )
     }
 

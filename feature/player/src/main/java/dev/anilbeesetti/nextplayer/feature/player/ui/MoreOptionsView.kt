@@ -46,7 +46,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
-import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberSwitchHapticFeedback
 import dev.anilbeesetti.nextplayer.core.ui.components.requestFocusUntilLanded
@@ -160,7 +159,6 @@ private fun MoreOptionsButtons(
 ) {
     val menu = menuActions ?: (
         PlayerTopAction.overflow(
-            PlayerControlsLayout.CENTERED,
             inlineActionCount,
         ).map { action ->
             PlayerMenuAction(

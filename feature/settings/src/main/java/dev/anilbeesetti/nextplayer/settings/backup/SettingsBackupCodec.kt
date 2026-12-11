@@ -4,6 +4,8 @@ import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
 import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
+import dev.anilbeesetti.nextplayer.core.model.migratePlayerLayouts
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
@@ -105,7 +107,7 @@ internal class SettingsBackupCodec(private val subtitleEncodings: Set<String>) {
             applicationPreferences,
             content["applicationPreferences"],
         ),
-        playerPreferences = merge(
+        playerPreferences = mergePlayer(
             playerPreferences,
             content["playerPreferences"],
         ),
@@ -117,6 +119,34 @@ internal class SettingsBackupCodec(private val subtitleEncodings: Set<String>) {
             (value as? JsonPrimitive)?.takeIf { it.isString }?.content?.let { name to it }
         }.toMap(),
     )
+
+    private fun mergePlayer(current: PlayerPreferences, fields: JsonElement?): PlayerPreferences {
+        if (fields !is JsonObject) return current
+        val migrated = migratePlayerLayouts(fields)
+        val updated = merge(
+            current,
+            JsonObject(migrated - "activePlayerLayoutId" - "savedPlayerLayouts"),
+        )
+        val layouts = (migrated["savedPlayerLayouts"] as? JsonArray)?.mapNotNull { entry ->
+            try {
+                json.decodeFromJsonElement(
+                    SavedPlayerLayout.serializer(),
+                    entry,
+                )
+            } catch (_: SerializationException) {
+                null
+            }
+        }
+        val withLayouts = updated.copy(savedPlayerLayouts = layouts ?: updated.savedPlayerLayouts)
+        val requestedId = (migrated["activePlayerLayoutId"] as? JsonPrimitive)?.takeIf {
+            it.isString
+        }?.content
+        return if (withLayouts.playerLayouts.any { it.id == requestedId }) {
+            withLayouts.copy(activePlayerLayoutId = checkNotNull(requestedId))
+        } else {
+            withLayouts
+        }
+    }
 
     private fun mergeConnections(
         fields: JsonElement?,

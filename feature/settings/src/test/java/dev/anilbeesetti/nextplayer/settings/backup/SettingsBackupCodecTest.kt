@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.settings.backup
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
 import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import dev.anilbeesetti.nextplayer.core.model.VideoTitleEllipsis
@@ -34,6 +35,27 @@ class SettingsBackupCodecTest {
         autoplay = false,
         defaultPlaybackSpeed = 1.5f,
     )
+
+    @Test
+    fun migratedCustomLayoutsRoundTripThroughSettingsBackups() {
+        val legacy = decode(
+            """
+            {"playerPreferences":{"controlsLayout":"BOTTOM","portraitBottomControls":{"title":["QUEUE"]}}}
+            """.trimIndent(),
+        ).playerPreferences
+        assertEquals(
+            PlayerLayoutPresets.Legacy,
+            legacy.activePlayerLayout.id,
+        )
+        val backup = codec.encode(
+            application,
+            legacy,
+        )
+        assertEquals(
+            legacy,
+            decode(backup).playerPreferences,
+        )
+    }
 
     @Test
     fun exportIncludesDefaultsAndOmitsDeprecatedAndSensitiveFields() {

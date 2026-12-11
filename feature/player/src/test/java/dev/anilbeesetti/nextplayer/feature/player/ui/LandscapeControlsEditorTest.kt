@@ -40,7 +40,7 @@ import androidx.core.view.WindowInsetsCompat
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
-import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutControls
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
@@ -71,7 +71,7 @@ class LandscapeControlsEditorTest {
 
     @Test
     fun timeSlotsOfferTheOtherPlacementAndSaveOnlyOnApply() {
-        val original = PlayerPreferences(seekbarLayout = SeekbarLayout.TIME_ON_SIDES)
+        val original = PlayerLayoutControls(seekbarLayout = SeekbarLayout.TIME_ON_SIDES)
         var preferences = original
         var showEditor by mutableStateOf(true)
         composeRule.setContent {
@@ -191,7 +191,7 @@ class LandscapeControlsEditorTest {
     @Test
     @Config(qualifiers = "w360dp-h740dp-port")
     fun portraitEditorHidesOverflowSlotsAndSavesOnlyPortrait() {
-        val original = PlayerPreferences()
+        val original = PlayerLayoutControls()
         var preferences by mutableStateOf(original)
         var showEditor by mutableStateOf(true)
         composeRule.setContent {
@@ -373,7 +373,7 @@ class LandscapeControlsEditorTest {
 
     @Test
     fun shortcutSlotsCanGrowAndSaveInLandscape() {
-        val original = PlayerPreferences()
+        val original = PlayerLayoutControls()
         var preferences by mutableStateOf(original)
         var showEditor by mutableStateOf(true)
         composeRule.setContent {
@@ -494,7 +494,7 @@ class LandscapeControlsEditorTest {
 
     @Test
     fun longPressDragPreviewsAllPlaybackPositionsAndOnlyApplySaves() {
-        val original = PlayerPreferences()
+        val original = PlayerLayoutControls()
         var preferences = original
         composeRule.setContent {
             NextPlayerTheme {
@@ -607,7 +607,7 @@ class LandscapeControlsEditorTest {
 
     @Test
     fun tappingControlsPreviewsChangesAndOnlyApplySavesThem() {
-        val original = PlayerPreferences()
+        val original = PlayerLayoutControls()
         var preferences by mutableStateOf(original)
         var showEditor by mutableStateOf(true)
         composeRule.setContent {
@@ -625,8 +625,8 @@ class LandscapeControlsEditorTest {
                             player,
                             progress,
                         ),
-                        showRemainingTime = preferences.showRemainingTime,
-                        showRemainingTimeAtEnd = preferences.showRemainingTimeAtEnd,
+                        showRemainingTime = false,
+                        showRemainingTimeAtEnd = false,
                         onEdit = { preferences = it.applyTo(preferences) },
                         onDismiss = { showEditor = false },
                     )
@@ -914,7 +914,7 @@ class LandscapeControlsEditorTest {
                         visible = false,
                     )
                     PlayerControlsEditor(
-                        layout = PlayerPreferences().landscapeBottomControls,
+                        layout = PlayerLayoutControls().landscapeBottomControls,
                         progressState = progress,
                         chaptersState = rememberChaptersState(
                             player,
@@ -1077,7 +1077,7 @@ class LandscapeControlsEditorTest {
                     )
                     if (editing) {
                         PlayerControlsEditor(
-                            layout = PlayerPreferences().landscapeBottomControls,
+                            layout = PlayerLayoutControls().landscapeBottomControls,
                             progressState = progress,
                             chaptersState = chapters,
                             showRemainingTime = true,
@@ -1092,19 +1092,15 @@ class LandscapeControlsEditorTest {
                         ) {
                             ControlsBottomView(
                                 modifier = Modifier.fillMaxWidth(),
-                                player = player,
                                 progressState = progress,
                                 chaptersState = chapters,
-                                controlsAlignment = Alignment.CenterHorizontally,
-                                utilityButton = {},
-                                isPipSupported = true,
                                 showRemainingTime = true,
                                 showRemainingTimeAtEnd = false,
                                 onToggleTimeDisplay = {},
                                 onChaptersClick = {},
-                                onPlaybackSpeedClick = {},
                                 onSeek = {},
                                 onSeekEnd = {},
+                                seekbarLayout = SeekbarLayout.TIME_ON_SIDES,
                                 bottomTransport = {
                                     ControlsMiddleView(
                                         player = player,

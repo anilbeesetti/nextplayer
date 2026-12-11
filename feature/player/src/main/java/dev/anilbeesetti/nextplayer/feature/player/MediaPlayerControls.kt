@@ -33,7 +33,6 @@ import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
-import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.bottomControls
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.currentBottomControlsOrientation
@@ -56,7 +55,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalAvoidControls
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalIncludeSystemBarInsets
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBottomControlActions
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBufferingIndicator
-import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerControlsEditor
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerLayoutStudio
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerTopAction
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ResumePlaybackPrompt
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.inlineTopActionCount
@@ -149,27 +148,23 @@ internal fun MediaPlayerControls(
     val isTv = remember { context.isTelevision }
     val orientation = currentBottomControlsOrientation()
     val isLandscape = orientation == BottomControlsOrientation.LANDSCAPE
-    val editorOverlay = when {
-        playerPreferences.controlsLayout != PlayerControlsLayout.BOTTOM -> null
-        isLandscape -> OverlayView.EDIT_LANDSCAPE_CONTROLS
-        else -> OverlayView.EDIT_PORTRAIT_CONTROLS
-    }
-    val editControls = editorOverlay?.let { overlay ->
-        { showOverlay(overlay) }
+    val editControls = {
+        showOverlay(
+            if (isLandscape) {
+                OverlayView.EDIT_LANDSCAPE_CONTROLS
+            } else {
+                OverlayView.EDIT_PORTRAIT_CONTROLS
+            },
+        )
     }
     val bottomLayout = remember(
         playerPreferences,
         orientation,
     ) {
-        playerPreferences.bottomControls(orientation)
+        playerPreferences.activePlayerLayout.controls.bottomControls(orientation)
     }
     val editingOrientation = overlayView?.controlsEditorOrientation
-    val visibleEditingOrientation = editingOrientation.takeIf {
-        editorOverlay != null && !isInPictureInPicture
-    }
-    if (editingOrientation != null && editorOverlay == null) {
-        LaunchedEffect(Unit) { dismissControlsEditor() }
-    }
+    val visibleEditingOrientation = editingOrientation.takeUnless { isInPictureInPicture }
     val hasChapters = chaptersState.chapters.isNotEmpty()
     val bottomControlActions = remember(
         bottomLayout,
@@ -249,15 +244,7 @@ internal fun MediaPlayerControls(
                 },
         ) {
             val inlineActionCount = inlineTopActionCount(maxWidth)
-            val useBottomLayout = playerPreferences.controlsLayout == PlayerControlsLayout.BOTTOM
-            val overflowActions = if (useBottomLayout) {
-                bottomControlActions.moreActions(inlineActionCount + 1)
-            } else {
-                PlayerTopAction.overflow(
-                    playerPreferences.controlsLayout,
-                    inlineActionCount,
-                ).map { it.controlAction }
-            }
+            val overflowActions = bottomControlActions.moreActions(inlineActionCount + 1)
             val menuActions =
                 overflowActions.map {
                     it.menuAction { action ->
@@ -297,15 +284,11 @@ internal fun MediaPlayerControls(
                                 null
                             },
                         ),
-                    ) + listOfNotNull(
-                        editControls?.let {
-                            playerMenuAction(
-                                id = "edit_controls",
-                                label = R.string.customize_layout,
-                                icon = NextIcons.CustomizeLayout,
-                                onClick = it,
-                            )
-                        },
+                    ) + playerMenuAction(
+                        id = "edit_controls",
+                        label = R.string.customize_layout,
+                        icon = NextIcons.CustomizeLayout,
+                        onClick = editControls,
                     )
             val showBufferingIndicator =
                 isPlaybackRequestPending || mediaPresentationState.showBufferingIndicator
@@ -348,7 +331,6 @@ internal fun MediaPlayerControls(
                     videoZoomAndContentScaleState = videoZoomAndContentScaleState,
                     progressState = progressState,
                     chaptersState = chaptersState,
-                    isPipSupported = isPipSupported,
                     showPlayPause = !showBufferingIndicator,
                     onShowOverlay = ::showOverlay,
                     onBackClick = { onAction(PlayerAction.NavigateUp) },
@@ -427,21 +409,22 @@ internal fun MediaPlayerControls(
                     videoZoomAndContentScaleState::onVideoContentScaleChanged,
             )
             if (visibleEditingOrientation != null) {
-                PlayerControlsEditor(
+                PlayerLayoutStudio(
                     orientation = visibleEditingOrientation,
-                    layout = playerPreferences.bottomControls(visibleEditingOrientation),
+                    preferences = playerPreferences,
                     progressState = progressState,
                     chaptersState = chaptersState,
-                    showRemainingTime = playerPreferences.showRemainingTime,
-                    showRemainingTimeAtEnd = playerPreferences.showRemainingTimeAtEnd,
-                    seekbarLayout = playerPreferences.effectiveSeekbarLayout,
                     isPipSupported = isPipSupported,
                     isTv = isTv,
-                    shortcutAlignment = when (playerPreferences.controlButtonsPosition) {
-                        ControlButtonsPosition.LEFT -> Alignment.Start
-                        ControlButtonsPosition.RIGHT -> Alignment.End
+                    onApply = { id, layouts ->
+                        onAction(
+                            PlayerAction.ApplyPlayerLayout(
+                                id,
+                                layouts,
+                            ),
+                        )
+                        dismissControlsEditor()
                     },
-                    onEdit = { onAction(PlayerAction.EditBottomControls(it)) },
                     onDismiss = ::dismissControlsEditor,
                 )
             }

@@ -21,7 +21,6 @@ import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
-import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.ui.components.AboveSeekbarControlSize
 import dev.anilbeesetti.nextplayer.feature.player.extensions.nameRes
@@ -58,7 +57,6 @@ internal fun PlayerControls(
     videoZoomAndContentScaleState: VideoZoomAndContentScaleState,
     progressState: ProgressStateWithTickInterval,
     chaptersState: ChaptersState,
-    isPipSupported: Boolean,
     showPlayPause: Boolean,
     onShowOverlay: (OverlayView) -> Unit,
     onBackClick: () -> Unit,
@@ -70,7 +68,6 @@ internal fun PlayerControls(
     dynamicRangeLabelRes: Int? = null,
     resumePrompt: @Composable (() -> Unit)? = null,
 ) {
-    val useBottomControls = playerPreferences.controlsLayout == PlayerControlsLayout.BOTTOM
     val utilityButton: @Composable (BottomControlAction) -> Unit = {
         controlButton(
             it,
@@ -85,7 +82,7 @@ internal fun PlayerControls(
     }
     val showBottomTransport = !videoZoomAndContentScaleState.isZooming &&
         !videoZoomAndContentScaleState.showContentScaleIndicator
-    if (useBottomControls && seekGestureState.isSeeking) {
+    if (transportAtBottom && seekGestureState.isSeeking) {
         DisposableEffect(controlsVisibilityState) {
             controlsVisibilityState.setAutoHidePaused(paused = true)
             onDispose { controlsVisibilityState.setAutoHidePaused(paused = false) }
@@ -110,12 +107,9 @@ internal fun PlayerControls(
                         dynamicRangeLabelRes = dynamicRangeLabelRes,
                         videoDecoderMode = videoDecoderMode,
                         inlineActionCount = inlineActionCount,
-                        controlsLayout = playerPreferences.controlsLayout,
                         bottomTitleActions = bottomControlActions.inlineTitleActions(
                             inlineActionCount + 1,
-                        ).takeIf {
-                            useBottomControls
-                        },
+                        ),
                         bottomActionButton = utilityButton,
                         onDecoderClick = { onShowOverlay(OverlayView.DECODER_SELECTOR) },
                         onAudioClick = { onShowOverlay(OverlayView.AUDIO_SELECTOR) },
@@ -124,55 +118,43 @@ internal fun PlayerControls(
                         onMoreClick = { onShowOverlay(OverlayView.MORE_OPTIONS) },
                         onBackClick = onBackClick,
                     )
-                    if (useBottomControls) {
-                        PlayerShortcutRow(
-                            controlsAlignment = controlButtonsAlignment,
-                            actions = bottomControlActions.shortcutActions(utilities.overflow),
-                            actionButton = utilityButton,
-                        )
-                    }
+                    PlayerShortcutRow(
+                        controlsAlignment = controlButtonsAlignment,
+                        actions = bottomControlActions.shortcutActions(utilities.overflow),
+                        actionButton = utilityButton,
+                    )
                 }
             }
             Spacer(modifier = Modifier.weight(weight = 1f))
             ControlsBottomView(
-                player = player,
                 progressState = progressState,
                 resumePrompt = resumePrompt,
                 controlsVisible = controlsVisibilityState.controlsVisible &&
                     !controlsVisibilityState.controlsLocked,
                 chaptersState = chaptersState,
                 onChaptersClick = { onShowOverlay(OverlayView.CHAPTERS) },
-                controlsAlignment = controlButtonsAlignment,
-                bottomTransport = if (useBottomControls) {
-                    {
-                        BottomTransportRow(
-                            utilities = utilities,
-                            playbackPosition = playbackControlsPosition,
-                            slotContent = utilityButton,
-                            transport = if (transportAtBottom && showBottomTransport) {
-                                { transportModifier ->
-                                    ControlsMiddleView(
-                                        player = player,
-                                        modifier = transportModifier.then(middleControlsModifier),
-                                        buttonSpacing = BottomTransportSpacing,
-                                        playPauseSize = BottomPlayPauseSize,
-                                    )
-                                }
-                            } else {
-                                null
-                            },
-                        )
-                    }
-                } else {
-                    null
+                bottomTransport = {
+                    BottomTransportRow(
+                        utilities = utilities,
+                        playbackPosition = playbackControlsPosition,
+                        slotContent = utilityButton,
+                        transport = if (transportAtBottom && showBottomTransport) {
+                            { transportModifier ->
+                                ControlsMiddleView(
+                                    player = player,
+                                    modifier = transportModifier.then(middleControlsModifier),
+                                    buttonSpacing = BottomTransportSpacing,
+                                    playPauseSize = BottomPlayPauseSize,
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                    )
                 },
-                utilityButton = utilityButton,
-                isPipSupported = isPipSupported,
                 showRemainingTime = playerPreferences.showRemainingTime,
                 seekbarLayout = playerPreferences.effectiveSeekbarLayout,
-                aboveSeekbarActions = if (useBottomControls &&
-                    bottomControlActions.aboveSeekbar.isNotEmpty()
-                ) {
+                aboveSeekbarActions = if (bottomControlActions.aboveSeekbar.isNotEmpty()) {
                     {
                         bottomControlActions.aboveSeekbar.forEach {
                             controlButton(
@@ -189,10 +171,9 @@ internal fun PlayerControls(
                 onToggleDurationDisplay = { onToggleTimeDisplay(true) },
                 onSeek = seekGestureState::onSeek,
                 onSeekEnd = seekGestureState::onSeekEnd,
-                onPlaybackSpeedClick = { onShowOverlay(OverlayView.PLAYBACK_SPEED) },
             )
         }
-        if (useBottomControls && !transportAtBottom && showBottomTransport &&
+        if (!transportAtBottom && showBottomTransport &&
             controlsVisibilityState.controlsVisible && !controlsVisibilityState.controlsLocked
         ) {
             ControlsMiddleView(
@@ -200,6 +181,7 @@ internal fun PlayerControls(
                 modifier = Modifier.width(BottomTransportWidth).then(middleControlsModifier),
                 buttonSpacing = BottomTransportSpacing,
                 playPauseSize = BottomPlayPauseSize,
+                showPlayPause = showPlayPause,
             )
         }
         when {
@@ -215,12 +197,6 @@ internal fun PlayerControls(
 
             videoZoomAndContentScaleState.showContentScaleIndicator -> InfoView(
                 info = stringResource(videoZoomAndContentScaleState.videoContentScale.nameRes()),
-            )
-
-            controlsVisibilityState.controlsVisible && !useBottomControls -> ControlsMiddleView(
-                player = player,
-                modifier = middleControlsModifier,
-                showPlayPause = showPlayPause,
             )
         }
     }

@@ -58,7 +58,7 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlSlot
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
-import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
@@ -70,6 +70,7 @@ import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import dev.anilbeesetti.nextplayer.feature.player.PlayerControls
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
+import dev.anilbeesetti.nextplayer.feature.player.buttons.RotateButton
 import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.SeekGestureState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
@@ -324,7 +325,7 @@ class ControlsBottomViewTest {
         var openedOverlay: OverlayView? = null
         var layout by mutableStateOf(BottomControlsLayout.Default)
         var timePreferences by mutableStateOf(
-            PlayerPreferences(controlsLayout = PlayerControlsLayout.BOTTOM),
+            PlayerPreferences(activePlayerLayoutId = PlayerLayoutPresets.Mx),
         )
         try {
             composeRule.setContent {
@@ -362,7 +363,6 @@ class ControlsBottomViewTest {
                                 player = player,
                                 progressState = progress,
                             ),
-                            isPipSupported = isPipSupported,
                             showPlayPause = true,
                             onShowOverlay = { openedOverlay = it },
                             onBackClick = {},
@@ -695,28 +695,27 @@ class ControlsBottomViewTest {
     @Test
     @Config(qualifiers = "w360dp-h800dp-port")
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun longVideoMovesSpeedAndRotateBelowSeekbarOnNarrowPlayer() {
-        assertControlRows(compact = true)
+    fun narrowTimelineKeepsAssignedSpeedAndRotateAboveSeekbar() {
+        assertControlRows()
     }
 
     @Test
     @Config(qualifiers = "w600dp-h800dp-port")
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun widePlayerKeepsSpeedAndRotateAboveSeekbar() {
-        assertControlRows(compact = false)
+        assertControlRows()
     }
 
     @Test
     @Config(qualifiers = "w800dp-h800dp-land")
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun narrowPlayerInWideWindowMovesSpeedAndRotateBelowSeekbar() {
+    fun narrowTimelineInWideWindowKeepsAssignedSpeedAndRotateAboveSeekbar() {
         assertControlRows(
-            compact = true,
             modifier = Modifier.width(360.dp),
         )
     }
 
-    private fun assertControlRows(compact: Boolean, modifier: Modifier = Modifier) {
+    private fun assertControlRows(modifier: Modifier = Modifier) {
         val longTitle = "[SponsorBlock]: Cinematic - Rooftop cigars and a very long chapter title"
         val player = composeRule.runOnIdle {
             TestPlayer(
@@ -735,24 +734,6 @@ class ControlsBottomViewTest {
             val seekbarBounds = composeRule.onNode(
                 SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
             ).fetchSemanticsNode().boundsInRoot
-            if (compact) {
-                composeRule.onNodeWithContentDescription(
-                    composeRule.activity.getString(R.string.screen_rotation),
-                ).performScrollTo()
-                val shuffle = composeRule.onNodeWithContentDescription(
-                    composeRule.activity.getString(R.string.shuffle_off),
-                ).fetchSemanticsNode().boundsInRoot
-                val speed = composeRule.onNodeWithContentDescription(
-                    composeRule.activity.getString(R.string.select_playback_speed),
-                ).assertWidthIsEqualTo(40.dp).assertHeightIsEqualTo(40.dp)
-                    .fetchSemanticsNode().boundsInRoot
-                val rotation = composeRule.onNodeWithContentDescription(
-                    composeRule.activity.getString(R.string.screen_rotation),
-                ).assertWidthIsEqualTo(40.dp).assertHeightIsEqualTo(40.dp)
-                    .fetchSemanticsNode().boundsInRoot
-                assertTrue(speed.left >= shuffle.right)
-                assertTrue(rotation.left >= speed.right)
-            }
             listOf(
                 R.string.select_playback_speed,
                 R.string.screen_rotation,
@@ -761,20 +742,12 @@ class ControlsBottomViewTest {
                 composeRule.onAllNodesWithContentDescription(description).assertCountEquals(1)
                 val bounds = composeRule.onNodeWithContentDescription(description)
                     .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-                assertTrue(
-                    "Control must be ${if (compact) "below" else "above"} the seekbar",
-                    if (compact) {
-                        bounds.top >= seekbarBounds.bottom
-                    } else {
-                        bounds.bottom <=
-                            seekbarBounds.top
-                    },
-                )
+                assertTrue(bounds.bottom <= seekbarBounds.top)
             }
-            if (compact) {
-                val minimumChapterWidth = with(composeRule.density) { 100.dp.toPx() }
-                assertTrue(chapter.fetchSemanticsNode().boundsInRoot.width >= minimumChapterWidth)
-            }
+            composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.select_playback_speed),
+            ).assertWidthIsEqualTo(36.dp).assertHeightIsEqualTo(36.dp)
+            assertTrue(chapter.fetchSemanticsNode().boundsInRoot.left < seekbarBounds.right)
         } finally {
             composeRule.runOnIdle { player.release() }
         }
@@ -801,7 +774,7 @@ class ControlsBottomViewTest {
                 "Resume prompt",
             ).fetchSemanticsNode().boundsInRoot
             assertTrue(prompt.bottom <= seekbar.top)
-            composeRule.onNodeWithText("Opening").assertIsDisplayed()
+            composeRule.onNodeWithText("Opening").assertDoesNotExist()
 
             position.performTouchInput { click() }
             composeRule.onNodeWithText("-01:00").assertIsDisplayed()
@@ -905,31 +878,27 @@ class ControlsBottomViewTest {
                     ) {
                         ControlsBottomView(
                             modifier = modifier,
-                            player = player,
                             progressState = progress,
                             chaptersState = rememberChaptersState(
                                 player = player,
                                 progressState = progress,
                             ),
-                            controlsAlignment = Alignment.Start,
-                            utilityButton = { action ->
-                                PlayerActionButton(
-                                    icon = bottomControlPainter(action),
-                                    label = action.labelRes,
-                                    onClick = {},
-                                )
-                            },
-                            isPipSupported = true,
                             showRemainingTime = showRemainingTime,
                             onToggleTimeDisplay = { showRemainingTime = !showRemainingTime },
                             onChaptersClick = {},
-                            onPlaybackSpeedClick = {},
                             onSeek = player::seekTo,
                             onSeekEnd = {},
                             controlsVisible = controlsVisible(),
                             resumePrompt = resumePrompt(),
                             seekbarLayout = seekbarLayout,
-                            bottomTransport = bottomTransport,
+                            bottomTransport = bottomTransport ?: {},
+                            aboveSeekbarActions = {
+                                PlaybackSpeedButton(
+                                    player = player,
+                                    onClick = {},
+                                )
+                                RotateButton()
+                            },
                         )
                     }
                 }

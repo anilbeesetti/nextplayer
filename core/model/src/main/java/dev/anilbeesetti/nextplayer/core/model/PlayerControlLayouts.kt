@@ -1,0 +1,108 @@
+package dev.anilbeesetti.nextplayer.core.model
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class PlayerLayoutControls(
+    val portraitBottomControls: BottomControlsLayout = BottomControlsLayout.Default,
+    val landscapeBottomControls: BottomControlsLayout = BottomControlsLayout.Default,
+    val seekbarLayout: SeekbarLayout = SeekbarLayout.TIME_ON_SIDES,
+) {
+    val effectiveSeekbarLayout: SeekbarLayout get() = seekbarLayout
+}
+
+@Serializable
+data class SavedPlayerLayout(
+    val id: String,
+    val name: String,
+    val controls: PlayerLayoutControls,
+    val basePresetId: String? = null,
+)
+
+object PlayerLayoutPresets {
+    const val YouTube = "youtube"
+    const val Mx = "mx"
+    const val Legacy = "legacy-custom"
+    const val LegacyCentered = "legacy-centered"
+
+    private val empty = BottomControlsLayout.Default.copy(
+        title = emptyList(),
+        shortcuts = emptyList(),
+        beforePlayback = listOf(BottomControlAction.LOCK),
+        afterPlayback = emptyList(),
+    )
+    val emptyControls = PlayerLayoutControls(
+        portraitBottomControls = empty,
+        landscapeBottomControls = empty,
+    )
+
+    private val centered = empty.copy(
+        title = listOf(
+            BottomControlAction.DECODER,
+            BottomControlAction.QUEUE,
+            BottomControlAction.AUDIO,
+            BottomControlAction.SUBTITLE,
+        ),
+        beforePlayback = listOf(
+            BottomControlAction.LOCK,
+            BottomControlAction.ZOOM,
+        ),
+        afterPlayback = listOf(
+            BottomControlAction.PIP,
+            BottomControlAction.BACKGROUND_PLAY,
+        ),
+        bottomCenter = listOf(
+            BottomControlAction.REPEAT,
+            BottomControlAction.SHUFFLE,
+        ),
+        aboveSeekbar = listOf(
+            BottomControlAction.SPEED,
+            BottomControlAction.ROTATION,
+        ),
+        playbackControlsPosition = PlaybackControlsPosition.CENTER,
+    )
+
+    val builtIns = listOf(
+        SavedPlayerLayout(
+            id = YouTube,
+            name = "YouTube style",
+            controls = PlayerLayoutControls(
+                centered,
+                centered,
+                SeekbarLayout.TIME_ABOVE,
+            ),
+        ),
+        SavedPlayerLayout(
+            id = Mx,
+            name = "MX style",
+            controls = PlayerLayoutControls(),
+        ),
+    )
+
+    fun find(id: String?): SavedPlayerLayout? = builtIns.firstOrNull { it.id == id }
+}
+
+fun PlayerPreferences.selectPlayerLayout(id: String): PlayerPreferences {
+    if (id == activePlayerLayout.id || playerLayouts.none { it.id == id }) return this
+    return copy(
+        activePlayerLayoutId = id,
+        seekbarLayout = null,
+    )
+}
+
+fun PlayerPreferences.savePlayerLayout(layout: SavedPlayerLayout): PlayerPreferences {
+    val name = layout.name.trim()
+    if (layout.id.isBlank() || name.isBlank() || PlayerLayoutPresets.find(layout.id) != null) {
+        return this
+    }
+    val updated = layout.copy(name = name)
+    val layouts = if (savedPlayerLayouts.any { it.id == updated.id }) {
+        savedPlayerLayouts.map { if (it.id == updated.id) updated else it }
+    } else {
+        savedPlayerLayouts + updated
+    }
+    return copy(
+        savedPlayerLayouts = layouts,
+        seekbarLayout = seekbarLayout.takeUnless { activePlayerLayout.id == updated.id },
+    )
+}

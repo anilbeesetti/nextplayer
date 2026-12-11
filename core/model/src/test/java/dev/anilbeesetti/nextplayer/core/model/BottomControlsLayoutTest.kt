@@ -50,7 +50,7 @@ class BottomControlsLayoutTest {
 
     @Test
     fun addedShortcutSlotsAndAssignmentsSurviveSerialization() {
-        val preferences = PlayerPreferences()
+        val preferences = PlayerLayoutControls()
         val orientation = BottomControlsOrientation.LANDSCAPE
         val area = BottomControlsArea.SHORTCUTS
         val newSlot = BottomControlSlot(
@@ -70,7 +70,7 @@ class BottomControlsLayoutTest {
                 9,
             ),
         )
-        val saved = Json.decodeFromString<PlayerPreferences>(
+        val saved = Json.decodeFromString<PlayerLayoutControls>(
             Json.encodeToString(edit.applyTo(preferences)),
         )
         assertEquals(
@@ -110,8 +110,8 @@ class BottomControlsLayoutTest {
         val saved = BottomControlsEdit.Batch(
             edits = listOf(assign),
             movePlaybackControls = position,
-        ).applyTo(PlayerPreferences())
-        val restored = Json.decodeFromString<PlayerPreferences>(Json.encodeToString(saved))
+        ).applyTo(PlayerLayoutControls())
+        val restored = Json.decodeFromString<PlayerLayoutControls>(Json.encodeToString(saved))
         val movedBack = position.copy(position = PlaybackControlsPosition.BOTTOM).applyTo(restored)
 
         assertEquals(
@@ -126,7 +126,7 @@ class BottomControlsLayoutTest {
 
     @Test
     fun playbackControlsPositionPersistsIndependentlyAndResetsToBottom() {
-        val original = Json.decodeFromString<PlayerPreferences>("{}")
+        val original = Json.decodeFromString<PlayerLayoutControls>("{}")
         val orientation = BottomControlsOrientation.LANDSCAPE
         assertEquals(
             PlaybackControlsPosition.BOTTOM,
@@ -140,7 +140,7 @@ class BottomControlsLayoutTest {
                 PlaybackControlsPosition.END,
             ),
         )
-        val saved = Json.decodeFromString<PlayerPreferences>(
+        val saved = Json.decodeFromString<PlayerLayoutControls>(
             Json.encodeToString(edit.applyTo(original)),
         )
         assertEquals(
@@ -193,7 +193,7 @@ class BottomControlsLayoutTest {
             slot = slot,
             action = BottomControlAction.SPEED,
         )
-        val original = Json.decodeFromString<PlayerPreferences>("{}")
+        val original = Json.decodeFromString<PlayerLayoutControls>("{}")
         assertEquals(
             BottomControlsLayout.Default,
             original.portraitBottomControls,
@@ -204,7 +204,7 @@ class BottomControlsLayoutTest {
         )
 
         val edited = landscape.applyTo(portrait.applyTo(original))
-        val restored = Json.decodeFromString<PlayerPreferences>(Json.encodeToString(edited))
+        val restored = Json.decodeFromString<PlayerLayoutControls>(Json.encodeToString(edited))
 
         assertNull(restored.portraitBottomControls.afterPlayback[0])
         assertNull(restored.portraitBottomControls.slotOf(BottomControlAction.ZOOM))
@@ -231,7 +231,7 @@ class BottomControlsLayoutTest {
     @Test
     fun allLandscapeSlotsCanBeClearedAndRefilled() {
         val orientation = BottomControlsOrientation.LANDSCAPE
-        val original = PlayerPreferences()
+        val original = PlayerLayoutControls()
         val editableSlots = BottomControlsArea.entries.flatMap { area ->
             List(area.slotCount) {
                 BottomControlSlot(
@@ -284,7 +284,7 @@ class BottomControlsLayoutTest {
             BottomControlsArea.BEFORE_PLAYBACK,
             0,
         )
-        val original = PlayerPreferences()
+        val original = PlayerLayoutControls()
         val edits = listOf(
             BottomControlsEdit.Assign(
                 orientation,
@@ -338,7 +338,7 @@ class BottomControlsLayoutTest {
 
     @Test
     fun legacyStockLayoutsUpgradeAndPartialCustomLayoutsKeepTheirLegacySlots() {
-        val restored = Json.decodeFromString<PlayerPreferences>(
+        val restored = Json.decodeFromString<PlayerLayoutControls>(
             """{"portraitBottomControls":{},"landscapeBottomControls":{"title":["DECODER","SUBTITLE"]}}""",
         )
 
@@ -375,7 +375,7 @@ class BottomControlsLayoutTest {
             ),
             action = BottomControlAction.SPEED,
         )
-        val original = PlayerPreferences()
+        val original = PlayerLayoutControls()
         val expected = edit.applyTo(
             BottomControlsLayout.Default.withPictureInPictureFallback(false),
         )
@@ -408,7 +408,7 @@ class BottomControlsLayoutTest {
             ),
             action = BottomControlAction.LOCK,
         )
-        val prefs = PlayerPreferences(
+        val prefs = PlayerLayoutControls(
             portraitBottomControls = original,
             landscapeBottomControls = original,
         )

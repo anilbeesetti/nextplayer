@@ -1,7 +1,6 @@
 package dev.anilbeesetti.nextplayer.settings.screens.player
 
 import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakePreferencesRepository
-import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,28 +52,6 @@ class PlayerPreferencesViewModelTest {
         assertEquals(
             expected,
             viewModel.state.value.preferences,
-        )
-    }
-
-    @Test
-    fun controlsLayoutSelectionPersistsThroughThePreferencesRepository() = runTest(dispatcher) {
-        val viewModel = PlayerPreferencesViewModel(
-            preferencesRepository = repository,
-            PlayerPreferencesViewModel.Output(navigateUp = {}),
-        )
-
-        viewModel.onAction(
-            PlayerPreferencesUiEvent.UpdateControlsLayout(PlayerControlsLayout.BOTTOM),
-        )
-        advanceUntilIdle()
-
-        assertEquals(
-            PlayerControlsLayout.BOTTOM,
-            repository.playerPreferences.value.controlsLayout,
-        )
-        assertEquals(
-            PlayerControlsLayout.BOTTOM,
-            viewModel.state.value.preferences.controlsLayout,
         )
     }
 

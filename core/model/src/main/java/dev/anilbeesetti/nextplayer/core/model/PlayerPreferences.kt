@@ -1,7 +1,10 @@
 package dev.anilbeesetti.nextplayer.core.model
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class PlayerPreferences(
     val resume: Resume = Resume.YES,
@@ -42,10 +45,10 @@ data class PlayerPreferences(
     val controlButtonsPosition: ControlButtonsPosition = ControlButtonsPosition.LEFT,
     val hidePlayerButtonsBackground: Boolean = false,
     val useMaterialYouControls: Boolean = false,
-    val controlsLayout: PlayerControlsLayout = PlayerControlsLayout.CENTERED,
+    @EncodeDefault
+    val activePlayerLayoutId: String = PlayerLayoutPresets.YouTube,
+    val savedPlayerLayouts: List<SavedPlayerLayout> = emptyList(),
     val seekbarLayout: SeekbarLayout? = null,
-    val portraitBottomControls: BottomControlsLayout = BottomControlsLayout.Default,
-    val landscapeBottomControls: BottomControlsLayout = BottomControlsLayout.Default,
     val showSystemBarsWithControls: Boolean = true,
     val avoidControlsDisplayCutout: Boolean = false,
     val avoidOverlayDisplayCutout: Boolean = false,
@@ -71,11 +74,17 @@ data class PlayerPreferences(
     // Vertical distance from the default subtitle spot, as a fraction of the player height.
     val subtitleOffsetY: Float = 0f,
 ) {
+    val playerLayouts: List<SavedPlayerLayout>
+        get() = PlayerLayoutPresets.builtIns + savedPlayerLayouts.filter {
+            PlayerLayoutPresets.find(it.id) == null && it.id.isNotBlank() && it.name.isNotBlank()
+        }.distinctBy { it.id }
+
+    val activePlayerLayout: SavedPlayerLayout
+        get() = playerLayouts.firstOrNull { it.id == activePlayerLayoutId }
+            ?: PlayerLayoutPresets.builtIns.first()
+
     val effectiveSeekbarLayout: SeekbarLayout
-        get() = seekbarLayout ?: when (controlsLayout) {
-            PlayerControlsLayout.CENTERED -> SeekbarLayout.TIME_ABOVE
-            PlayerControlsLayout.BOTTOM -> SeekbarLayout.TIME_ON_SIDES
-        }
+        get() = seekbarLayout ?: activePlayerLayout.controls.seekbarLayout
 
     companion object {
         const val DEFAULT_SEEK_INCREMENT = 10

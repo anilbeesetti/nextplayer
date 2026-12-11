@@ -1,0 +1,77 @@
+package dev.anilbeesetti.nextplayer.feature.player.state
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
+import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
+import java.util.UUID
+
+internal class PlayerLayoutSession(preferences: PlayerPreferences) {
+    private val originals = preferences.playerLayouts
+    val activeId = preferences.activePlayerLayout.id
+    private val layouts = mutableStateListOf<SavedPlayerLayout>().apply { addAll(originals) }
+    val pages: List<SavedPlayerLayout> get() = layouts.toList()
+    var editing by mutableStateOf<SavedPlayerLayout?>(null)
+        private set
+    private var savedId: String? = null
+
+    fun effectiveLayout(
+        layout: SavedPlayerLayout,
+        preferences: PlayerPreferences,
+    ): SavedPlayerLayout =
+        if (layout.id == activeId && layout == originals.firstOrNull { it.id == activeId }) {
+            layout.copy(
+                controls = layout.controls.copy(seekbarLayout = preferences.effectiveSeekbarLayout),
+            )
+        } else {
+            layout
+        }
+
+    fun edit(layout: SavedPlayerLayout) {
+        editing = layout
+    }
+
+    fun create(name: String, source: SavedPlayerLayout?) {
+        if (name.isBlank()) return
+        editing = SavedPlayerLayout(
+            id = UUID.randomUUID().toString(),
+            name = name.trim(),
+            controls = source?.controls ?: PlayerLayoutPresets.emptyControls,
+            basePresetId = source?.id,
+        )
+    }
+
+    fun closeEditor() {
+        editing = null
+    }
+
+    fun save(edit: BottomControlsEdit?) {
+        val original = editing ?: return
+        val layout = if (edit ==
+            null
+        ) {
+            original
+        } else {
+            original.copy(controls = edit.applyTo(original.controls))
+        }
+        val index = layouts.indexOfFirst { it.id == original.id }
+        if (index < 0) layouts.add(layout) else layouts[index] = layout
+        savedId = layout.id
+        closeEditor()
+    }
+
+    fun takeSavedPage(): Int? = savedId?.let { id ->
+        savedId = null
+        layouts.indexOfFirst { it.id == id }.takeIf { it >= 0 }
+    }
+
+    fun changedLayouts(): List<SavedPlayerLayout> = layouts.filterNot { it in originals }
+
+    fun canSaveUneditedLayout(): Boolean = editing?.id?.let { id ->
+        layouts.none { it.id == id }
+    } == true
+}

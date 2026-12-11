@@ -824,4 +824,10 @@
     <string name="bottom_bar_background_blur_description">Soften the content behind the bottom bar. Pauses while Battery Saver is on.</string>
     <string name="bottom_bar_floating">Floating</string>
     <string name="bottom_bar_material">Docked</string>
+    <string name="new_player_layout">New layout</string>
+    <string name="player_layout_name">Layout name</string>
+    <string name="player_layout_youtube">YouTube style</string>
+    <string name="player_layout_mx">MX style</string>
+    <string name="player_layout_previous">Previous layout</string>
+    <string name="player_layout_previous_centered">Previous centered layout</string>
 </resources>

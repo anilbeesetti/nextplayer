@@ -1,0 +1,511 @@
+package dev.anilbeesetti.nextplayer.feature.player.ui.controls
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
+import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
+import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
+import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
+import dev.anilbeesetti.nextplayer.core.model.bottomControls
+import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
+import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
+import dev.anilbeesetti.nextplayer.feature.player.PlayerControls
+import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
+import dev.anilbeesetti.nextplayer.feature.player.state.PlayerLayoutSession
+import dev.anilbeesetti.nextplayer.feature.player.state.SeekGestureState
+import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
+import dev.anilbeesetti.nextplayer.feature.player.state.rememberControlsVisibilityState
+import dev.anilbeesetti.nextplayer.feature.player.state.rememberVideoZoomAndContentScaleState
+import dev.anilbeesetti.nextplayer.feature.player.state.rememberVisiblePlaybackProgress
+import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.time.Duration
+import kotlinx.coroutines.launch
+
+@androidx.annotation.OptIn(UnstableApi::class)
+@Composable
+internal fun PlayerLayoutStudio(
+    orientation: BottomControlsOrientation,
+    preferences: PlayerPreferences,
+    progressState: ProgressStateWithTickInterval,
+    chaptersState: ChaptersState,
+    isPipSupported: Boolean,
+    isTv: Boolean,
+    onApply: (String, List<SavedPlayerLayout>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val session = remember(orientation) { PlayerLayoutSession(preferences) }
+    val pages = session.pages
+    val pager = rememberPagerState(
+        initialPage = pages.indexOfFirst { it.id == session.activeId }.coerceAtLeast(0),
+        pageCount = { session.pages.size + 1 },
+    )
+    var nameRequest by remember { mutableStateOf(false) }
+    var showDiscardDialog by remember { mutableStateOf(false) }
+    var copySource by remember { mutableStateOf<SavedPlayerLayout?>(null) }
+    val scope = rememberCoroutineScope()
+    val editing = session.editing
+    if (editing != null) {
+        val defaults = PlayerLayoutPresets.find(editing.basePresetId)?.controls
+            ?: PlayerLayoutPresets.emptyControls
+        PlayerControlsEditor(
+            layout = editing.controls.bottomControls(orientation),
+            orientation = orientation,
+            progressState = progressState,
+            chaptersState = chaptersState,
+            showRemainingTime = preferences.showRemainingTime,
+            showRemainingTimeAtEnd = preferences.showRemainingTimeAtEnd,
+            seekbarLayout = editing.controls.seekbarLayout,
+            resetLayout = defaults.bottomControls(orientation),
+            resetSeekbarLayout = defaults.seekbarLayout,
+            allowUnchangedApply = session.canSaveUneditedLayout(),
+            isPipSupported = isPipSupported,
+            isTv = isTv,
+            shortcutAlignment = when (preferences.controlButtonsPosition) {
+                ControlButtonsPosition.LEFT -> Alignment.Start
+                ControlButtonsPosition.RIGHT -> Alignment.End
+            },
+            onEdit = session::save,
+            onDismiss = session::closeEditor,
+        )
+        return
+    }
+
+    LaunchedEffect(
+        editing,
+        pages.size,
+    ) {
+        session.takeSavedPage()?.let { pager.scrollToPage(it) }
+    }
+    val requestExit = {
+        if (session.changedLayouts().isEmpty()) onDismiss() else showDiscardDialog = true
+    }
+    BackHandler(onBack = requestExit)
+
+    if (showDiscardDialog) {
+        NextDialog(
+            title = stringResource(R.string.discard_control_layout_title),
+            onDismissRequest = { showDiscardDialog = false },
+            content = { Text(stringResource(R.string.discard_control_layout_description)) },
+            dismissButton = {
+                FilledTonalButton(onClick = { showDiscardDialog = false }) {
+                    Text(stringResource(R.string.keep_editing_control_layout))
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = onDismiss,
+                    colors = destructiveButtonColors(),
+                ) {
+                    Text(stringResource(R.string.discard_control_layout))
+                }
+            },
+        )
+    }
+
+    fun openNameDialog(source: SavedPlayerLayout?) {
+        copySource = source
+        nameRequest = true
+    }
+
+    if (nameRequest) {
+        var name by remember { mutableStateOf("") }
+        NextDialog(
+            title = stringResource(R.string.new_player_layout),
+            onDismissRequest = { nameRequest = false },
+            content = {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.player_layout_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            dismissButton = {
+                FilledTonalButton(onClick = { nameRequest = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = name.isNotBlank(),
+                    onClick = {
+                        session.create(
+                            name,
+                            copySource,
+                        )
+                        nameRequest = false
+                    },
+                ) {
+                    Text(stringResource(R.string.customize_layout))
+                }
+            },
+        )
+    }
+
+    val current = pages.getOrNull(pager.currentPage)
+    val portrait = orientation == BottomControlsOrientation.PORTRAIT
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+        Box(
+            Modifier.matchParentSize().pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) awaitPointerEvent().changes.forEach { it.consume() }
+                }
+            },
+        )
+        Column(
+            modifier = Modifier.fillMaxSize()
+                .safeDrawingPadding()
+                .padding(vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                FilledTonalButton(onClick = requestExit) {
+                    Text(stringResource(R.string.exit))
+                }
+                Button(
+                    enabled = current != null && !pager.isScrollInProgress,
+                    onClick = {
+                        current?.let {
+                            onApply(
+                                it.id,
+                                session.changedLayouts(),
+                            )
+                        }
+                    },
+                ) {
+                    Text(stringResource(R.string.apply))
+                }
+            }
+            Text(
+                text = if (current ==
+                    null
+                ) {
+                    stringResource(R.string.new_player_layout)
+                } else {
+                    current.displayName()
+                },
+                style = MaterialTheme.typography.headlineSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            BoxWithConstraints(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                val aspect = if (portrait) 9f / 16f else 16f / 9f
+                val cardWidth = minOf(
+                    maxWidth * 0.74f,
+                    maxHeight * aspect,
+                )
+                HorizontalPager(
+                    state = pager,
+                    contentPadding = PaddingValues(horizontal = (maxWidth - cardWidth) / 2),
+                    pageSpacing = 12.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    key = { pages.getOrNull(it)?.id ?: "new-layout" },
+                ) { index ->
+                    val layout = pages.getOrNull(index)
+                    val label = layout?.displayName() ?: stringResource(R.string.new_player_layout)
+                    val isCurrent = index == pager.currentPage
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(aspect)
+                            .graphicsLayer {
+                                val offset = abs(
+                                    pager.currentPage - index + pager.currentPageOffsetFraction,
+                                )
+                                    .coerceIn(
+                                        0f,
+                                        1f,
+                                    )
+                                scaleX = 1f - 0.12f * offset
+                                scaleY = scaleX
+                                alpha = 1f - 0.35f * offset
+                            }
+                            .clip(MaterialTheme.shapes.extraLarge)
+                            .clickable {
+                                if (!isCurrent) {
+                                    scope.launch { pager.animateScrollToPage(index) }
+                                } else if (layout == null) {
+                                    openNameDialog(null)
+                                }
+                            }
+                            .semantics { contentDescription = label },
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        border = androidx.compose.foundation.BorderStroke(
+                            width = if (isCurrent) 2.dp else 1.dp,
+                            color = if (isCurrent) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant
+                            },
+                        ),
+                    ) {
+                        if (layout != null) {
+                            PlayerLayoutCardPreview(
+                                layout = session.effectiveLayout(
+                                    layout,
+                                    preferences,
+                                ),
+                                preferences = preferences,
+                                orientation = orientation,
+                                isPipSupported = isPipSupported,
+                                isTv = isTv,
+                            )
+                        } else {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = NextIcons.Add,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(40.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            FilledTonalButton(
+                modifier = Modifier.heightIn(min = 40.dp),
+                enabled = !pager.isScrollInProgress,
+                onClick = {
+                    if (current == null) {
+                        openNameDialog(null)
+                    } else {
+                        val source = session.effectiveLayout(
+                            current,
+                            preferences,
+                        )
+                        if (PlayerLayoutPresets.find(current.id) == null) {
+                            session.edit(source)
+                        } else {
+                            openNameDialog(source)
+                        }
+                    }
+                },
+            ) {
+                Text(
+                    stringResource(
+                        if (current ==
+                            null
+                        ) {
+                            R.string.create
+                        } else {
+                            R.string.customize_layout
+                        },
+                    ),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SavedPlayerLayout.displayName(): String = when (id) {
+    PlayerLayoutPresets.YouTube -> stringResource(R.string.player_layout_youtube)
+    PlayerLayoutPresets.Mx -> stringResource(R.string.player_layout_mx)
+    PlayerLayoutPresets.Legacy -> stringResource(R.string.player_layout_previous)
+    PlayerLayoutPresets.LegacyCentered -> stringResource(R.string.player_layout_previous_centered)
+    else -> name
+}
+
+@androidx.annotation.OptIn(UnstableApi::class)
+@Composable
+private fun PlayerLayoutCardPreview(
+    layout: SavedPlayerLayout,
+    preferences: PlayerPreferences,
+    orientation: BottomControlsOrientation,
+    isPipSupported: Boolean,
+    isTv: Boolean,
+) {
+    val player = rememberPreviewPlayer()
+    val visibility = rememberControlsVisibilityState(
+        player,
+        hideAfter = Duration.INFINITE,
+        initiallyVisible = true,
+    )
+    val progress = rememberVisiblePlaybackProgress(
+        player,
+        visible = false,
+    )
+    val chapters = rememberChaptersState(
+        player,
+        progress,
+    )
+    val seek = remember(player) { SeekGestureState(player) }
+    val zoom = rememberVideoZoomAndContentScaleState(
+        player,
+        initialContentScale = VideoContentScale.BEST_FIT,
+        enableZoomGesture = false,
+        enablePanGesture = false,
+    )
+    val controls = remember(
+        layout,
+        orientation,
+        isPipSupported,
+        isTv,
+    ) {
+        PlayerBottomControlActions(
+            layout = layout.controls.bottomControls(orientation),
+            isPipSupported = isPipSupported,
+            hasChapters = false,
+            isTv = isTv,
+            seekbarLayout = layout.controls.seekbarLayout,
+        )
+    }
+    val previewWidth = if (orientation == BottomControlsOrientation.PORTRAIT) 390.dp else 760.dp
+    Box(
+        Modifier.fillMaxSize().clearAndSetSemantics {}.background(
+            Brush.verticalGradient(
+                listOf(
+                    MaterialTheme.colorScheme.surfaceContainerHigh,
+                    Color.Black,
+                ),
+            ),
+        ),
+    ) {
+        Layout(
+            content = {
+                CompositionLocalProvider(
+                    LocalControlsVisibilityState provides visibility,
+                    LocalIncludeSystemBarInsets provides false,
+                    LocalAvoidControlsDisplayCutout provides false,
+                ) {
+                    PlayerControls(
+                        player = player,
+                        title = stringResource(R.string.media_name),
+                        playerPreferences = preferences.copy(
+                            seekbarLayout = layout.controls.seekbarLayout,
+                        ),
+                        videoDecoderMode = null,
+                        inlineActionCount = inlineTopActionCount(previewWidth),
+                        controlsVisibilityState = visibility,
+                        seekGestureState = seek,
+                        videoZoomAndContentScaleState = zoom,
+                        progressState = progress,
+                        chaptersState = chapters,
+                        showPlayPause = true,
+                        onShowOverlay = {},
+                        onBackClick = {},
+                        onToggleTimeDisplay = {},
+                        bottomControlActions = controls,
+                        controlButton = playerControlButtons(
+                            player = player,
+                            videoDecoderMode = null,
+                            controlsVisibilityState = visibility,
+                            videoZoomAndContentScaleState = zoom,
+                            onPictureInPictureClick = {},
+                            onPlayInBackgroundClick = {},
+                            onShowOverlay = {},
+                        ),
+                    )
+                }
+            },
+        ) { measurables, constraints ->
+            val width = constraints.maxWidth
+            val height = constraints.maxHeight
+            if (width == 0 || height == 0) {
+                return@Layout layout(
+                    width,
+                    height,
+                ) {}
+            }
+            val virtualWidth = previewWidth.roundToPx()
+            val scale = width.toFloat() / virtualWidth
+            val virtualHeight = (height / scale).roundToInt()
+            val child = measurables.single().measure(
+                Constraints.fixed(
+                    virtualWidth,
+                    virtualHeight,
+                ),
+            )
+            layout(
+                width,
+                height,
+            ) {
+                child.placeWithLayer(
+                    0,
+                    0,
+                ) {
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(
+                        0f,
+                        0f,
+                    )
+                    scaleX = scale
+                    scaleY = scale
+                }
+            }
+        }
+        // Keep the live preview decorative so the pager owns all card interactions.
+        Box(
+            Modifier.matchParentSize().pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) awaitPointerEvent()
+                }
+            },
+        )
+    }
+}

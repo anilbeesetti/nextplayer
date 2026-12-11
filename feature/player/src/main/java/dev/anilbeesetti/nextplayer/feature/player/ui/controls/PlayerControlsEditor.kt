@@ -113,6 +113,9 @@ internal fun PlayerControlsEditor(
     isTv: Boolean = false,
     shortcutAlignment: Alignment.Horizontal = Alignment.Start,
     orientation: BottomControlsOrientation = BottomControlsOrientation.LANDSCAPE,
+    resetLayout: BottomControlsLayout = BottomControlsLayout.Default,
+    resetSeekbarLayout: SeekbarLayout = SeekbarLayout.TIME_ON_SIDES,
+    allowUnchangedApply: Boolean = false,
     onEdit: (BottomControlsEdit) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -125,9 +128,6 @@ internal fun PlayerControlsEditor(
         mutableStateOf<Pair<BottomControlSlot, BottomControlAction>?>(null)
     }
     var showDiscardDialog by remember { mutableStateOf(false) }
-    val defaultLayout = remember(isPipSupported) {
-        BottomControlsLayout.Default.withPictureInPictureFallback(isPipSupported)
-    }
     val startingLayout = remember(
         layout,
         isPipSupported,
@@ -136,17 +136,19 @@ internal fun PlayerControlsEditor(
     }
     val history = remember(
         startingLayout,
-        defaultLayout,
+        resetLayout,
         orientation,
         isPipSupported,
         seekbarLayout,
+        resetSeekbarLayout,
     ) {
         BottomControlsEditHistory(
             startingLayout,
-            defaultLayout,
+            resetLayout,
             orientation,
             isPipSupported,
             seekbarLayout,
+            resetSeekbarLayout,
         )
     }
     val draftLayout = history.layout
@@ -571,12 +573,8 @@ internal fun PlayerControlsEditor(
 
             ControlsBottomView(
                 modifier = revealControls.fillMaxWidth(),
-                player = null,
                 progressState = progressState,
                 chaptersState = chaptersState,
-                controlsAlignment = Alignment.CenterHorizontally,
-                utilityButton = {},
-                isPipSupported = false,
                 showRemainingTime = showRemainingTime,
                 showRemainingTimeAtEnd = showRemainingTimeAtEnd,
                 seekbarLayout = history.seekbarLayout,
@@ -608,7 +606,6 @@ internal fun PlayerControlsEditor(
                 },
                 onToggleTimeDisplay = {},
                 onChaptersClick = {},
-                onPlaybackSpeedClick = {},
                 onSeek = {},
                 onSeekEnd = {},
                 playbackControlsEnabled = false,
@@ -668,7 +665,7 @@ internal fun PlayerControlsEditor(
                 canReset = history.canReset,
                 canUndo = history.canUndo,
                 canRedo = history.canRedo,
-                canApply = hasUnsavedChanges,
+                canApply = hasUnsavedChanges || allowUnchangedApply,
                 onReset = {
                     clearSelection()
                     history.reset()

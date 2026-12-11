@@ -23,12 +23,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.common.extensions.isPipFeatureSupported
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
-import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.Resume
 import dev.anilbeesetti.nextplayer.core.model.ScreenOrientation
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlsEditorDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.ClickablePreferenceItem
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
@@ -105,30 +103,10 @@ private fun PlayerPreferencesScreenContent(
                     onClick = { onAction(PlayerPreferencesUiEvent.ToggleUseMaterialYouControls) },
                     isFirstItem = true,
                 )
-                PlayerControlsLayoutPreference(
-                    selectedLayout = state.preferences.controlsLayout,
-                    onSelect = { onAction(PlayerPreferencesUiEvent.UpdateControlsLayout(it)) },
-                )
                 SeekbarLayoutPreference(
                     selectedLayout = state.preferences.effectiveSeekbarLayout,
                     onSelect = { onAction(PlayerPreferencesUiEvent.UpdateSeekbarLayout(it)) },
                 )
-                if (state.preferences.controlsLayout == PlayerControlsLayout.BOTTOM) {
-                    ClickablePreferenceItem(
-                        title = stringResource(R.string.customize_bottom_controls),
-                        description = stringResource(
-                            R.string.bottom_controls_customization_description,
-                        ),
-                        icon = NextIcons.Edit,
-                        onClick = {
-                            onAction(
-                                PlayerPreferencesUiEvent.ShowDialog(
-                                    value = PlayerPreferenceDialog.BottomControlsEditor,
-                                ),
-                            )
-                        },
-                    )
-                }
                 PreferenceSlider(
                     title = stringResource(R.string.controller_timeout),
                     description = if (state.preferences.controllerAutoHideTimeout == 0) {
@@ -317,16 +295,6 @@ private fun PlayerPreferencesScreenContent(
 
         state.showDialog?.let { showDialog ->
             when (showDialog) {
-                PlayerPreferenceDialog.BottomControlsEditor -> {
-                    BottomControlsEditorDialog(
-                        preferences = state.preferences,
-                        onEdit = { onAction(PlayerPreferencesUiEvent.EditBottomControls(it)) },
-                        onDismiss = {
-                            onAction(PlayerPreferencesUiEvent.ShowDialog(value = null))
-                        },
-                    )
-                }
-
                 PlayerPreferenceDialog.ResumeDialog -> {
                     PreferenceOptionsSheet(
                         title = stringResource(id = R.string.resume),
