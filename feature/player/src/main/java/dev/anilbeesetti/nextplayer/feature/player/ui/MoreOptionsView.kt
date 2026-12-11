@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -23,8 +24,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -58,6 +57,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.rememberSwitchHapticFeedba
 import dev.anilbeesetti.nextplayer.core.ui.components.requestFocusUntilLanded
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerActionButton
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerTopAction
 
 @Composable
@@ -182,7 +182,7 @@ private fun MoreOptionsButtons(
         controlsLayout == PlayerControlsLayout.BOTTOM
     val bottomActions = unassignedBottomActions.orEmpty()
     val minColumnWidth = 72.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-    val columnGap = 8.dp
+    val columnGap = 12.dp
     BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
         val columns = ((maxWidth + columnGap) / (minColumnWidth + columnGap))
             .toInt()
@@ -194,14 +194,14 @@ private fun MoreOptionsButtons(
             modifier = modifier.fillMaxWidth(),
             contentPadding = PaddingValues(vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(columnGap),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             items(
                 items = trackOptions,
                 key = { it.labelRes },
             ) { option ->
                 MoreOptionButton(
-                    label = stringResource(option.labelRes),
+                    label = option.labelRes,
                     painter = painterResource(option.iconRes),
                     onClick = { onOptionClick(option.overlay) },
                 )
@@ -223,35 +223,27 @@ private fun MoreOptionsButtons(
                 items = bottomActions,
                 key = { it.labelRes },
             ) { action ->
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
+                MoreOptionTile(label = action.labelRes) {
                     bottomControlButton(action)
-                    Text(
-                        text = stringResource(action.labelRes),
-                        style = MaterialTheme.typography.labelMedium,
-                        textAlign = TextAlign.Center,
-                    )
                 }
             }
             item(key = R.string.share) {
                 MoreOptionButton(
-                    label = stringResource(R.string.share),
+                    label = R.string.share,
                     painter = rememberVectorPainter(NextIcons.Share),
                     onClick = onShare,
                 )
             }
             item(key = R.string.rename) {
                 MoreOptionButton(
-                    label = stringResource(R.string.rename),
+                    label = R.string.rename,
                     painter = rememberVectorPainter(NextIcons.Edit),
                     onClick = onRename,
                 )
             }
             item(key = R.string.info) {
                 MoreOptionButton(
-                    label = stringResource(R.string.info),
+                    label = R.string.info,
                     painter = rememberVectorPainter(NextIcons.Info),
                     onClick = onInfo,
                 )
@@ -294,24 +286,27 @@ private fun MoreOptionsButtons(
 }
 
 @Composable
-private fun MoreOptionButton(label: String, painter: Painter, onClick: (() -> Unit)?) {
+private fun MoreOptionButton(@StringRes label: Int, painter: Painter, onClick: (() -> Unit)?) {
+    MoreOptionTile(label = label) {
+        PlayerActionButton(
+            icon = painter,
+            label = label,
+            enabled = onClick != null,
+            onClick = { onClick?.invoke() },
+        )
+    }
+}
+
+@Composable
+private fun MoreOptionTile(@StringRes label: Int, button: @Composable () -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        FilledTonalIconButton(
-            modifier = Modifier.tvFocusRing(),
-            enabled = onClick != null,
-            onClick = { onClick?.invoke() },
-        ) {
-            Icon(
-                painter = painter,
-                contentDescription = label,
-            )
-        }
+        button()
         Text(
-            text = label,
+            text = stringResource(label),
             modifier = Modifier.clearAndSetSemantics {},
             style = MaterialTheme.typography.labelMedium,
             textAlign = TextAlign.Center,
