@@ -52,6 +52,8 @@ import androidx.media3.extractor.metadata.Chapter
 import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import dev.anilbeesetti.nextplayer.core.model.BottomControlSlot
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
@@ -316,6 +318,7 @@ class ControlsBottomViewTest {
         val player = composeRule.runOnIdle { TestPlayer() }
         val seekGestureState = SeekGestureState(player = player)
         var openedOverlay: OverlayView? = null
+        var layout by mutableStateOf(BottomControlsLayout.Default)
         try {
             composeRule.setContent {
                 NextPlayerTheme {
@@ -373,8 +376,9 @@ class ControlsBottomViewTest {
                                     )
                                 }
                             },
+                            onEditControls = {},
                             bottomControlActions = PlayerBottomControlActions(
-                                layout = BottomControlsLayout.Default,
+                                layout = layout,
                                 isPipSupported = isPipSupported,
                                 hasChapters = true,
                                 isTv = false,
@@ -525,6 +529,51 @@ class ControlsBottomViewTest {
                 ).assertIsDisplayed()
             }
             composeRule.runOnIdle { seekGestureState.onSeekEnd() }
+            if (placement == BottomActionPlacement.ALL && isPipSupported) {
+                val queue = composeRule.onNodeWithContentDescription(
+                    composeRule.activity.getString(R.string.now_playing),
+                )
+                val subtitle = composeRule.onNodeWithContentDescription(
+                    composeRule.activity.getString(R.string.subtitle_track),
+                )
+                val pip = composeRule.onNodeWithContentDescription(
+                    composeRule.activity.getString(R.string.pip_settings),
+                )
+                val zoom = composeRule.onNodeWithContentDescription(
+                    composeRule.activity.getString(R.string.video_zoom),
+                )
+                val queueRight = queue.fetchSemanticsNode().boundsInRoot.right
+                val pipRight = pip.fetchSemanticsNode().boundsInRoot.right
+                composeRule.runOnIdle {
+                    layout = layout
+                        .assign(
+                            BottomControlSlot(
+                                BottomControlsArea.TITLE,
+                                3,
+                            ),
+                            null,
+                        )
+                        .assign(
+                            BottomControlSlot(
+                                BottomControlsArea.AFTER_PLAYBACK,
+                                1,
+                            ),
+                            null,
+                        )
+                }
+                queue.assertDoesNotExist()
+                pip.assertDoesNotExist()
+                assertEquals(
+                    queueRight,
+                    subtitle.fetchSemanticsNode().boundsInRoot.right,
+                    1f,
+                )
+                assertEquals(
+                    pipRight,
+                    zoom.fetchSemanticsNode().boundsInRoot.right,
+                    1f,
+                )
+            }
         } finally {
             composeRule.runOnIdle { player.release() }
         }

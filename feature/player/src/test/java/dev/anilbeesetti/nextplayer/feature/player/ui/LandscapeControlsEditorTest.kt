@@ -133,14 +133,16 @@ class LandscapeControlsEditorTest {
             composeRule.activity.getString(R.string.controls_lock),
         )
         val chapters = composeRule.onNodeWithText(composeRule.activity.getString(R.string.chapters))
-        val bottomRowTop = lockSlot.getUnclippedBoundsInRoot().top
+        val emptyLockSlot = slot(
+            R.string.bottom_controls_before_playback,
+            1,
+            R.string.bottom_controls_empty_slot,
+        )
         backgroundSlot.assertDoesNotExist()
         lockSlot.performClick()
         lock.performClick()
-        assertEquals(
-            bottomRowTop,
-            backgroundSlot.getUnclippedBoundsInRoot().top,
-        )
+        emptyLockSlot.assertIsDisplayed()
+        backgroundSlot.assertDoesNotExist()
 
         pipSlot.assertIsDisplayed().performClick()
         chapters.performClick()
@@ -153,6 +155,8 @@ class LandscapeControlsEditorTest {
             showEditor = true
         }
 
+        lockSlot.performClick()
+        lock.performClick()
         pipSlot.performClick()
         chapters.performClick()
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.apply)).performClick()
@@ -169,7 +173,10 @@ class LandscapeControlsEditorTest {
                 original.landscapeBottomControls,
                 preferences.landscapeBottomControls,
             )
+            showEditor = true
         }
+        emptyLockSlot.assertIsDisplayed()
+        backgroundSlot.assertDoesNotExist()
     }
 
     @Test

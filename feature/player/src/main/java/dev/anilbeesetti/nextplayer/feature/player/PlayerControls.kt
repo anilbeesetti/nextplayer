@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
@@ -41,7 +40,6 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomControlsHori
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomPlayPauseSize
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportRow
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportSpacing
-import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomUtilityButtonWidth
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsBottomView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsTopView
@@ -99,19 +97,8 @@ internal fun PlayerControls(
             bottomPadding.calculateRightPadding(layoutDirection) -
             BottomControlsHorizontalPadding * 2
         val slotsPerSide = BottomActionPlacement.forWidth(bottomWidth).slotsPerSide
-        val useLandscapeSlots = orientation == BottomControlsOrientation.LANDSCAPE &&
-            onEditControls != null
-        val useFixedSlots = useLandscapeSlots && slotsPerSide == 2
-        val beforePlayback = if (useFixedSlots) {
-            bottomControlActions.beforePlaybackSlots
-        } else {
-            bottomControlActions.beforePlayback.take(slotsPerSide)
-        }
-        val afterPlayback = if (useFixedSlots) {
-            bottomControlActions.afterPlaybackSlots
-        } else {
-            bottomControlActions.afterPlayback.takeLast(slotsPerSide)
-        }
+        val beforePlayback = bottomControlActions.beforePlayback.take(slotsPerSide)
+        val afterPlayback = bottomControlActions.afterPlayback.takeLast(slotsPerSide)
         val overflow = bottomControlActions.beforePlayback.drop(slotsPerSide) +
             bottomControlActions.afterPlayback.dropLast(slotsPerSide)
         Column {
@@ -127,15 +114,8 @@ internal fun PlayerControls(
                         videoDecoderMode = videoDecoderMode,
                         inlineActionCount = inlineActionCount,
                         controlsLayout = playerPreferences.controlsLayout,
-                        bottomTitleActions = when {
-                            !useBottomControls -> null
-
-                            useLandscapeSlots &&
-                                inlineActionCount + 1 >= bottomControlActions.titleSlots.size ->
-                                bottomControlActions.titleSlots
-
-                            else -> bottomControlActions.title.take(inlineActionCount + 1)
-                        },
+                        bottomTitleActions = bottomControlActions.title
+                            .take(inlineActionCount + 1).takeIf { useBottomControls },
                         bottomActionButton = utilityButton,
                         onDecoderClick = { onShowOverlay(OverlayView.DECODER_SELECTOR) },
                         onAudioClick = { onShowOverlay(OverlayView.AUDIO_SELECTOR) },
@@ -176,13 +156,7 @@ internal fun PlayerControls(
                         BottomTransportRow(
                             beforePlayback = beforePlayback,
                             afterPlayback = afterPlayback,
-                            slotContent = { _, _, action ->
-                                if (action == null) {
-                                    Spacer(Modifier.size(BottomUtilityButtonWidth))
-                                } else {
-                                    utilityButton(action)
-                                }
-                            },
+                            slotContent = { _, _, action -> action?.let { utilityButton(it) } },
                         ) { transportModifier ->
                             if (showBottomTransport) {
                                 ControlsMiddleView(

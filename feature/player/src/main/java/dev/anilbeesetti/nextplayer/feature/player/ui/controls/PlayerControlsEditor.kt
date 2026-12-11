@@ -203,31 +203,21 @@ internal fun PlayerControlsEditor(
         val title = draftLayout.slots(BottomControlsArea.TITLE)
         val before = draftLayout.slots(BottomControlsArea.BEFORE_PLAYBACK)
         val after = draftLayout.slots(BottomControlsArea.AFTER_PLAYBACK)
-        // Keep the real slot indices while previewing the compact portrait controls.
-        val titleOrder = if (isPortrait) {
-            title.indices.sortedBy {
-                title[it] == null
-            }
-        } else {
-            title.indices.toList()
-        }
-        val beforeOrder = if (isPortrait) {
-            before.indices.sortedBy {
-                before[it] == null
-            }
+        val bottomBefore = if (isPortrait) {
+            before.indices.take(
+                bottomSlots,
+            )
         } else {
             before.indices.toList()
         }
-        val afterOrder = if (isPortrait) {
-            after.indices.sortedBy {
-                after[it] != null
-            }
+        val bottomAfter = if (isPortrait) {
+            after.indices.toList().takeLast(
+                bottomSlots,
+            )
         } else {
             after.indices.toList()
         }
-        val bottomBefore = if (isPortrait) beforeOrder.take(bottomSlots) else beforeOrder
-        val bottomAfter = if (isPortrait) afterOrder.takeLast(bottomSlots) else afterOrder
-        val topSlots = titleOrder.take(inlineTitleSlots)
+        val topSlots = title.indices.take(inlineTitleSlots)
         val editableSlots = (
             topSlots.map {
                 BottomControlSlot(

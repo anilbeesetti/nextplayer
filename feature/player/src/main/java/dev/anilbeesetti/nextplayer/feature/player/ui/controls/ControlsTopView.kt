@@ -9,13 +9,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
@@ -78,7 +76,7 @@ fun ControlsTopView(
     onMoreClick: () -> Unit = {},
     dynamicRangeLabelRes: Int? = null,
     controlsLayout: PlayerControlsLayout = PlayerControlsLayout.CENTERED,
-    bottomTitleActions: List<BottomControlAction?>? = null,
+    bottomTitleActions: List<BottomControlAction>? = null,
     bottomActionButton: @Composable (BottomControlAction) -> Unit = {},
     titleSlotContent: (@Composable () -> Unit)? = null,
     moreEnabled: Boolean = true,
@@ -188,8 +186,6 @@ fun ControlsTopView(
                             action,
                         ) {
                             when (action) {
-                                null -> Spacer(Modifier.size(TopControlSize))
-
                                 BottomControlAction.DECODER -> decoderButton()
 
                                 BottomControlAction.AUDIO -> trackButton(PlayerTopAction.AUDIO)
