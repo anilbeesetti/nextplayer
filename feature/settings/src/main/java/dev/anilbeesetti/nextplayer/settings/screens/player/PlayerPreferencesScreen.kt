@@ -166,6 +166,17 @@ private fun PlayerPreferencesScreenContent(
                     },
                 )
                 PreferenceSwitch(
+                    title = stringResource(R.string.show_system_bars_with_controls),
+                    description = stringResource(
+                        R.string.show_system_bars_with_controls_description,
+                    ),
+                    icon = NextIcons.NavigationBar,
+                    isChecked = state.preferences.showSystemBarsWithControls,
+                    onClick = {
+                        onAction(PlayerPreferencesUiEvent.ToggleShowSystemBarsWithControls)
+                    },
+                )
+                PreferenceSwitch(
                     title = stringResource(R.string.avoid_overlay_display_cutout),
                     description = stringResource(R.string.avoid_overlay_display_cutout_description),
                     icon = NextIcons.Rotation,

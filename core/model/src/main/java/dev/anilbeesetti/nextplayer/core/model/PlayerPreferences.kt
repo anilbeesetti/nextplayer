@@ -45,6 +45,7 @@ data class PlayerPreferences(
     val controlsLayout: PlayerControlsLayout = PlayerControlsLayout.CENTERED,
     val portraitBottomControls: BottomControlsLayout = BottomControlsLayout(),
     val landscapeBottomControls: BottomControlsLayout = BottomControlsLayout(),
+    val showSystemBarsWithControls: Boolean = true,
     val avoidOverlayDisplayCutout: Boolean = false,
     val showRemainingTime: Boolean = false,
     val showRemainingTimeAtEnd: Boolean = false,

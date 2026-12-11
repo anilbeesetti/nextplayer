@@ -95,6 +95,12 @@ class PlayerPreferencesViewModel(
                 preferencesRepository.updatePlayerPreferences { action.edit.applyTo(it) }
             }
 
+            PlayerPreferencesUiEvent.ToggleShowSystemBarsWithControls -> viewModelScope.launch {
+                preferencesRepository.updatePlayerPreferences {
+                    it.copy(showSystemBarsWithControls = !it.showSystemBarsWithControls)
+                }
+            }
+
             PlayerPreferencesUiEvent.ToggleAvoidOverlayDisplayCutout -> {
                 viewModelScope.launch {
                     preferencesRepository.updatePlayerPreferences {
@@ -237,5 +243,6 @@ sealed interface PlayerPreferencesUiEvent {
     data object ToggleUseMaterialYouControls : PlayerPreferencesUiEvent
     data class UpdateControlsLayout(val layout: PlayerControlsLayout) : PlayerPreferencesUiEvent
     data class EditBottomControls(val edit: BottomControlsEdit) : PlayerPreferencesUiEvent
+    data object ToggleShowSystemBarsWithControls : PlayerPreferencesUiEvent
     data object ToggleAvoidOverlayDisplayCutout : PlayerPreferencesUiEvent
 }

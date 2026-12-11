@@ -477,6 +477,8 @@
     <string name="bottom_controls_empty_slot">Empty</string>
     <string name="bottom_controls_edit_hint">Tap a slot to choose a control, or drag a control onto a slot. Unassigned controls are in More.</string>
     <string name="bottom_controls_choose_action">Choose a control for this slot</string>
+    <string name="show_system_bars_with_controls">Show system bars with controls</string>
+    <string name="show_system_bars_with_controls_description">Show the status and navigation bars when playback controls are visible.</string>
     <string name="avoid_overlay_display_cutout">Avoid display cutout in overlays</string>
     <string name="avoid_overlay_display_cutout_description">Keep player overlay content clear of the camera cutout.</string>
 
