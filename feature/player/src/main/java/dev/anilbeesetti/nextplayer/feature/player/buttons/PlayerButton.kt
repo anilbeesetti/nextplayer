@@ -57,9 +57,9 @@ fun PlayerButton(
     val interactionSource = remember { MutableInteractionSource() }
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
+    val group = LocalPlayerButtonGroup.current
 
     val colors = if (useMaterialYou) {
-        val group = LocalPlayerButtonGroup.current
         if (active) {
             group?.materialColors(active = true)
                 ?: PlayerButtonGroup.TIMELINE.materialColors(active = true)
@@ -72,6 +72,8 @@ fun PlayerButton(
             contentColor = Color.White,
             disabledContentColor = Color.White.copy(alpha = 0.38f),
             containerColor = when {
+                group == PlayerButtonGroup.TITLE -> Color.Transparent
+
                 !useBottomRowStyle -> containerColor
 
                 active -> MaterialTheme.colorScheme.primary.copy(
@@ -80,7 +82,7 @@ fun PlayerButton(
 
                 else -> PlayerButtonBlackAlpha
             },
-            disabledContainerColor = if (useBottomRowStyle) {
+            disabledContainerColor = if (useBottomRowStyle && group != PlayerButtonGroup.TITLE) {
                 PlayerButtonBlackAlpha
             } else {
                 Color.Transparent

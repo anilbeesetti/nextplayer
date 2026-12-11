@@ -107,6 +107,32 @@ class PlayerButtonTest {
     }
 
     @Test
+    fun classicTitleButtonsStayTransparentDespiteUsingTheBottomRowStyle() {
+        composeRule.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(
+                    LocalUseMaterialYouControls provides false,
+                    LocalPlayerButtonGroup provides PlayerButtonGroup.TITLE,
+                ) {
+                    Row(Modifier.background(Color.White)) {
+                        PlayerButton(
+                            modifier = Modifier.size(40.dp).testTag("title action"),
+                            onClick = {},
+                            containerColor = PlayerButtonBlackAlpha,
+                            useBottomRowStyle = true,
+                        ) {}
+                    }
+                }
+            }
+        }
+
+        assertEquals(
+            Color.White,
+            buttonFill("title action"),
+        )
+    }
+
+    @Test
     fun playbackIconsKeepOffGlyphsAndDistinguishRepeatOne() {
         var repeatMode by mutableStateOf(Player.REPEAT_MODE_OFF)
         var shuffleOn by mutableStateOf(false)
