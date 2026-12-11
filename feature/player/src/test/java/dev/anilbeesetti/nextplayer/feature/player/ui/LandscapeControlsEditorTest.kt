@@ -575,6 +575,9 @@ class LandscapeControlsEditorTest {
             composeRule.activity.getString(R.string.replace_control),
         ).performClick()
         composeRule.onNode(isDialog()).assertExists()
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.bottom_controls_choose_action),
+        ).assertWidthIsEqualTo(560.dp)
         chapters.assertIsDisplayed().performClick()
         assignedSlot.assertIsDisplayed().assertIsNotSelected()
 

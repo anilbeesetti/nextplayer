@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -87,6 +88,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlPaletteItem
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlSlotButton
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlSlotSurface
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.NextDialogDefaults
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlDropTarget
@@ -409,8 +411,14 @@ internal fun PlayerControlsEditor(
             .filter(orientation::canEdit)
 
         pickerSlot?.let { slot ->
-            Dialog(onDismissRequest = { pickerSlot = null }) {
+            Dialog(
+                onDismissRequest = { pickerSlot = null },
+                properties = NextDialogDefaults.dialogProperties,
+            ) {
                 Surface(
+                    modifier = Modifier.padding(horizontal = NextDialogDefaults.dialogMargin)
+                        .widthIn(max = 600.dp)
+                        .fillMaxWidth(),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     shape = MaterialTheme.shapes.extraLarge,
                 ) {
@@ -420,6 +428,7 @@ internal fun PlayerControlsEditor(
                     ) {
                         Text(
                             text = stringResource(R.string.bottom_controls_choose_action),
+                            modifier = Modifier.fillMaxWidth(),
                             style = MaterialTheme.typography.titleLarge,
                         )
                         ControlPalette(
