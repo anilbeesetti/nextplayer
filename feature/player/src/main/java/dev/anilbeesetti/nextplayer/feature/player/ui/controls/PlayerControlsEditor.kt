@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +18,7 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -55,6 +55,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -73,12 +74,14 @@ import dev.anilbeesetti.nextplayer.core.model.withPictureInPictureFallback
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlPaletteItem
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlSlotButton
+import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlSlotSurface
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlDropTarget
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSkipButtonSize
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
 
 @Composable
@@ -567,35 +570,52 @@ private fun EditablePlaybackControls(
     onDismissMenu: () -> Unit,
     onPositionSelected: (PlaybackControlsPosition) -> Unit,
 ) {
-    val shape = MaterialTheme.shapes.medium
-    val colors = MaterialTheme.colorScheme
-    val borderColor = if (menuOpen) colors.primary else colors.outline
     val groupLabel = stringResource(R.string.playback_controls_group)
     Box(Modifier.width(BottomTransportWidth)) {
-        ControlsMiddleView(
-            player = null,
-            showEnabledColors = true,
-            buttonSpacing = BottomTransportSpacing,
-            playPauseSize = BottomPlayPauseSize,
-        )
-        Box(
-            Modifier.matchParentSize()
-                .border(
-                    1.dp,
-                    borderColor,
-                    shape,
-                )
+        BottomControlSlotSurface(
+            isSelected = menuOpen,
+            modifier = Modifier.fillMaxWidth()
+                .height(BottomPlayPauseSize)
                 .clickable(
                     role = Role.Button,
                     onClick = onOpenMenu,
                 )
-                .semantics { contentDescription = groupLabel },
-        )
+                .semantics {
+                    contentDescription = groupLabel
+                    selected = menuOpen
+                },
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(
+                    BottomTransportSpacing,
+                    Alignment.CenterHorizontally,
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                for ((icon, width) in listOf(
+                    R.drawable.ic_skip_prev to PlaybackSkipButtonSize,
+                    R.drawable.ic_play to BottomPlayPauseSize,
+                    R.drawable.ic_skip_next to PlaybackSkipButtonSize,
+                )) {
+                    Box(
+                        Modifier.width(width),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(icon),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+        }
         NextOverflowMenu(
             expanded = menuOpen,
             onDismissRequest = onDismissMenu,
             visibleAnchorGap = 4.dp,
-            shape = shape,
+            shape = MaterialTheme.shapes.medium,
         ) {
             PlaybackControlsPosition.entries.forEach { destination ->
                 if (destination != position) {

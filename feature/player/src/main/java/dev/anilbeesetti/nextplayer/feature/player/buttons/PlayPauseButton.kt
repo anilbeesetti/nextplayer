@@ -14,7 +14,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -38,7 +37,6 @@ fun PlayPauseButton(
     player: Player?,
     visible: Boolean = true,
     size: Dp = PlayPauseSize,
-    showEnabledColors: Boolean = false,
 ) {
     val useMaterialYou = LocalUseMaterialYouControls.current
     Box(
@@ -58,7 +56,6 @@ fun PlayPauseButton(
                 interactive = visible,
                 useMaterialYou = useMaterialYou,
                 size = size,
-                showEnabledColors = showEnabledColors,
             )
         }
     }
@@ -71,7 +68,6 @@ private fun PlayPauseControl(
     interactive: Boolean,
     useMaterialYou: Boolean,
     size: Dp,
-    showEnabledColors: Boolean,
 ) {
     val state = rememberPlayPauseButtonState(player = player)
     val canActivate by rememberUpdatedState(interactive)
@@ -107,16 +103,6 @@ private fun PlayPauseControl(
                 contentColor = colors.onTertiaryFixed,
                 checkedContainerColor = colors.tertiaryFixedDim,
                 checkedContentColor = colors.onTertiaryFixed,
-                disabledContainerColor = if (showEnabledColors) {
-                    colors.tertiaryFixedDim
-                } else {
-                    Color.Unspecified
-                },
-                disabledContentColor = if (showEnabledColors) {
-                    colors.onTertiaryFixed
-                } else {
-                    Color.Unspecified
-                },
             ),
             content = content,
         )
@@ -124,7 +110,6 @@ private fun PlayPauseControl(
         PlayerButton(
             modifier = focusModifier.size(size),
             enabled = state.isEnabled,
-            showEnabledColors = showEnabledColors,
             onClick = { if (canActivate) state.onClick() },
         ) { content() }
     }

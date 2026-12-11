@@ -256,9 +256,6 @@ class LandscapeControlsEditorTest {
         for ((control, size) in listOf(
             R.string.more to 40.dp,
             R.string.controls_lock to 40.dp,
-            R.string.player_controls_previous to 48.dp,
-            R.string.play_pause to 56.dp,
-            R.string.player_controls_next to 48.dp,
         )) {
             composeRule.onNodeWithContentDescription(composeRule.activity.getString(control))
                 .assertIsDisplayed()
@@ -284,11 +281,13 @@ class LandscapeControlsEditorTest {
         )
         fun moveOption(label: Int) =
             composeRule.onNodeWithText(composeRule.activity.getString(label))
-        val dockedGroup = group.getUnclippedBoundsInRoot()
-        group.performClick()
+        val dockedGroup = group.assertHeightIsEqualTo(
+            BottomPlayPauseSize,
+        ).getUnclippedBoundsInRoot()
+        group.assertIsNotSelected().performClick().assertIsSelected()
         moveOption(R.string.move_playback_controls_bottom).assertDoesNotExist()
         moveOption(R.string.move_playback_controls_center).performClick()
-        val centeredGroup = group.getUnclippedBoundsInRoot()
+        val centeredGroup = group.assertIsNotSelected().getUnclippedBoundsInRoot()
         assertTrue(centeredGroup.top < dockedGroup.top)
         apply.assertIsDisplayed()
         back.performClick()
@@ -640,20 +639,28 @@ class LandscapeControlsEditorTest {
         val playPause = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.play_pause),
         )
-        val controls = listOf(
+        val timeline = listOf(
             position,
             duration,
             seekbar,
-            playPause,
         )
-        val playbackBounds = controls.map { it.getUnclippedBoundsInRoot() }
+        val timelineBounds = timeline.map { it.getUnclippedBoundsInRoot() }
+        val playPauseCenter = playPause.fetchSemanticsNode().boundsInRoot.center
 
         composeRule.runOnIdle { editing = true }
 
         assertEquals(
-            playbackBounds,
-            controls.map { it.getUnclippedBoundsInRoot() },
+            timelineBounds,
+            timeline.map { it.getUnclippedBoundsInRoot() },
         )
+        val editorGroup = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.playback_controls_group),
+        )
+        assertEquals(
+            playPauseCenter,
+            editorGroup.fetchSemanticsNode().boundsInRoot.center,
+        )
+        playPause.assertDoesNotExist()
         position.assertIsNotEnabled()
         duration.assertIsNotEnabled()
         seekbar.assertIsNotEnabled()

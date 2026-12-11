@@ -4,23 +4,17 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertWidthIsEqualTo
@@ -235,56 +229,6 @@ class ControlsMiddleViewTest {
             playPause.assertIsOff()
         } finally {
             composeRule.runOnIdle { player.release() }
-        }
-    }
-
-    @Test
-    @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun editorTransportCanShowEnabledColorsWhilePlaybackActionsStayDisabled() {
-        var showEnabledColors by mutableStateOf(false)
-        var useMaterialYou by mutableStateOf(false)
-        composeRule.setContent {
-            NextPlayerTheme {
-                CompositionLocalProvider(LocalUseMaterialYouControls provides useMaterialYou) {
-                    Surface(color = Color.Black) {
-                        ControlsMiddleView(
-                            player = null,
-                            showEnabledColors = showEnabledColors,
-                        )
-                    }
-                }
-            }
-        }
-        val buttons = listOf(
-            R.string.player_controls_previous,
-            R.string.play_pause,
-            R.string.player_controls_next,
-        )
-            .map { composeRule.onNodeWithContentDescription(composeRule.activity.getString(it)) }
-
-        fun buttonColors() = buttons.map { button ->
-            val pixels = button.assertIsNotEnabled().captureToImage().toPixelMap()
-            List(pixels.width * pixels.height) { index ->
-                pixels[index % pixels.width, index / pixels.width]
-            }
-        }
-
-        for (materialYou in listOf(
-            false,
-            true,
-        )) {
-            composeRule.runOnIdle {
-                useMaterialYou = materialYou
-                showEnabledColors = false
-            }
-            val disabledColors = buttonColors()
-            composeRule.runOnIdle { showEnabledColors = true }
-            disabledColors.zip(buttonColors()).forEach { (disabled, shown) ->
-                assertNotEquals(
-                    disabled,
-                    shown,
-                )
-            }
         }
     }
 

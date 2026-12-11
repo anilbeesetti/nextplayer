@@ -391,12 +391,47 @@ fun BottomControlSlotButton(
             orientation,
         )
     }
-    val colors = MaterialTheme.colorScheme
-    val outline = if (isSelected) colors.primary else colors.outline
-    Surface(
+    BottomControlSlotSurface(
         modifier = Modifier
             .size(size)
             .padding(inset)
+            .bottomControlDropTarget(
+                orientation = orientation,
+                onDrop = onDrop.takeIf { orientation.canEdit(slot) },
+                dropHaptics = dropHaptics,
+            )
+            .combinedClickable(
+                role = Role.Button,
+                onClick = onClick,
+                onLongClick = dragAction,
+            )
+            .semantics { selected = isSelected },
+        isSelected = isSelected,
+        isEmpty = action == null,
+        highlighted = highlighted,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            BottomControlGlyph(
+                action = action,
+                contentDescription = description,
+                iconSize = 20.dp,
+            )
+        }
+    }
+}
+
+@Composable
+fun BottomControlSlotSurface(
+    isSelected: Boolean,
+    modifier: Modifier = Modifier,
+    isEmpty: Boolean = false,
+    highlighted: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val outline = if (isSelected) colors.primary else colors.outline
+    Surface(
+        modifier = modifier
             .then(
                 if (highlighted) {
                     Modifier.drawWithCache {
@@ -430,46 +465,28 @@ fun BottomControlSlotButton(
                 } else {
                     Modifier
                 },
-            )
-            .bottomControlDropTarget(
-                orientation = orientation,
-                onDrop = onDrop.takeIf { orientation.canEdit(slot) },
-                dropHaptics = dropHaptics,
-            )
-            .combinedClickable(
-                role = Role.Button,
-                onClick = onClick,
-                onLongClick = dragAction,
-            )
-            .semantics { selected = isSelected },
+            ),
         shape = if (highlighted) {
             RoundedCornerShape(8.dp)
         } else {
             CircleShape
         },
         color = when {
-            isSelected && highlighted && action != null -> colors.primaryContainer
+            isSelected && highlighted && !isEmpty -> colors.primaryContainer
             isSelected -> colors.primary
-            action == null -> colors.primaryContainer
+            isEmpty -> colors.primaryContainer
             highlighted -> colors.surfaceContainerHigh
             else -> colors.secondaryContainer
         },
         contentColor = when {
-            isSelected && highlighted && action != null -> colors.onPrimaryContainer
+            isSelected && highlighted && !isEmpty -> colors.onPrimaryContainer
             isSelected -> colors.onPrimary
-            action == null -> colors.onPrimaryContainer
+            isEmpty -> colors.onPrimaryContainer
             highlighted -> colors.onSurface
             else -> colors.onSecondaryContainer
         },
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            BottomControlGlyph(
-                action = action,
-                contentDescription = description,
-                iconSize = 20.dp,
-            )
-        }
-    }
+        content = content,
+    )
 }
 
 @Composable

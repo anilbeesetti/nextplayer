@@ -8,7 +8,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
@@ -21,7 +20,6 @@ internal fun PlaybackSkipButton(
     modifier: Modifier,
     enabled: Boolean,
     onClick: () -> Unit,
-    showEnabledColors: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     if (LocalUseMaterialYouControls.current) {
@@ -36,16 +34,6 @@ internal fun PlaybackSkipButton(
             colors = IconButtonDefaults.filledIconButtonColors(
                 containerColor = colors.secondaryFixedDim,
                 contentColor = colors.onSecondaryFixed,
-                disabledContainerColor = if (showEnabledColors) {
-                    colors.secondaryFixedDim
-                } else {
-                    Color.Unspecified
-                },
-                disabledContentColor = if (showEnabledColors) {
-                    colors.onSecondaryFixed
-                } else {
-                    Color.Unspecified
-                },
             ),
             content = content,
         )
@@ -54,7 +42,6 @@ internal fun PlaybackSkipButton(
             modifier = modifier.size(PlaybackSkipButtonSize),
             onClick = onClick,
             enabled = enabled,
-            showEnabledColors = showEnabledColors,
         ) { content() }
     }
 }
