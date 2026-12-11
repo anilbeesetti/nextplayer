@@ -104,6 +104,7 @@ fun PlayerButton(
     } else {
         IconButtonDefaults.iconButtonColors(
             contentColor = Color.White,
+            disabledContentColor = Color.White.copy(alpha = 0.38f),
             containerColor = when {
                 !useBottomRowStyle -> containerColor
 

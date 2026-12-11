@@ -475,8 +475,10 @@ internal fun PlayerActionButton(
     onClick: () -> Unit,
     @StringRes label: Int? = null,
     onLongClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
 ) {
     PlayerButton(
+        enabled = enabled,
         onClick = onClick,
         onLongClick = onLongClick,
         useBottomRowStyle = true,

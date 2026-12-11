@@ -5,13 +5,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -68,14 +71,18 @@ class LandscapeControlsEditorTest {
             "HW",
             useUnmergedTree = true,
         ).assertCountEquals(2)
-        for (control in listOf(
-            R.string.more,
-            R.string.controls_lock,
-            R.string.play_pause,
+        for ((control, size) in listOf(
+            R.string.more to 40.dp,
+            R.string.controls_lock to 40.dp,
+            R.string.player_controls_previous to 48.dp,
+            R.string.play_pause to 56.dp,
+            R.string.player_controls_next to 48.dp,
         )) {
             composeRule.onNodeWithContentDescription(composeRule.activity.getString(control))
                 .assertIsDisplayed()
                 .assertIsNotEnabled()
+                .assertWidthIsEqualTo(size)
+                .assertHeightIsEqualTo(size)
         }
         apply.assertIsNotEnabled()
         emptySlot.assertIsDisplayed()

@@ -1,5 +1,8 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,13 +15,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -26,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,15 +35,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
@@ -168,6 +168,10 @@ internal fun LandscapeControlsEditor(
         ),
     ) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect {
+            window?.setWindowAnimations(0)
+            window?.setDimAmount(0f)
+        }
         LaunchedEffect(
             window,
             showSystemBars,
@@ -183,8 +187,25 @@ internal fun LandscapeControlsEditor(
                 window.toggleSystemBars(showSystemBars)
             }
         }
+        val reveal = remember { Animatable(0f) }
+        LaunchedEffect(reveal) {
+            reveal.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = 250,
+                    easing = CubicBezierEasing(
+                        0.22f,
+                        1f,
+                        0.36f,
+                        1f,
+                    ),
+                ),
+            )
+        }
         Column(
-            modifier = Modifier.fillMaxSize().background(Color.Black),
+            modifier = Modifier.fillMaxSize()
+                .graphicsLayer { alpha = reveal.value }
+                .background(Color.Black),
         ) {
             ControlsTopView(
                 title = title,
@@ -207,9 +228,19 @@ internal fun LandscapeControlsEditor(
                 contentAlignment = Alignment.Center,
             ) {
                 Surface(
-                    modifier = Modifier.padding(
-                        horizontal = 32.dp,
-                    ).widthIn(max = 560.dp).fillMaxWidth(),
+                    modifier = Modifier
+                        .graphicsLayer {
+                            val scale = lerp(
+                                0.96f,
+                                1f,
+                                reveal.value,
+                            )
+                            scaleX = scale
+                            scaleY = scale
+                        }
+                        .padding(horizontal = 32.dp)
+                        .widthIn(max = 560.dp)
+                        .fillMaxWidth(),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     shape = MaterialTheme.shapes.extraLarge,
                 ) {
@@ -280,37 +311,23 @@ internal fun LandscapeControlsEditor(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        FixedControlIcon(
-                            icon = R.drawable.ic_lock_open,
+                        PlayerActionButton(
+                            icon = painterResource(R.drawable.ic_lock_open),
                             label = R.string.controls_lock,
-                            modifier = Modifier.size(40.dp).padding(8.dp),
+                            enabled = false,
+                            onClick = {},
                         )
                         slotButton(
                             BottomControlsArea.BEFORE_PLAYBACK,
                             1,
                         )
                     }
-                    Row(
+                    ControlsMiddleView(
                         modifier = Modifier.align(Alignment.Center),
-                        horizontalArrangement = Arrangement.spacedBy(BottomTransportSpacing),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        FixedControlIcon(
-                            icon = R.drawable.ic_skip_prev,
-                            label = R.string.player_controls_previous,
-                            modifier = Modifier.size(48.dp).padding(10.dp),
-                        )
-                        FixedControlIcon(
-                            icon = R.drawable.ic_play,
-                            label = R.string.play_pause,
-                            modifier = Modifier.size(BottomPlayPauseSize).padding(8.dp),
-                        )
-                        FixedControlIcon(
-                            icon = R.drawable.ic_skip_next,
-                            label = R.string.player_controls_next,
-                            modifier = Modifier.size(48.dp).padding(10.dp),
-                        )
-                    }
+                        player = null,
+                        buttonSpacing = BottomTransportSpacing,
+                        playPauseSize = BottomPlayPauseSize,
+                    )
                     Row(
                         modifier = Modifier.align(Alignment.CenterEnd),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -415,17 +432,4 @@ private fun PlaybackProgressPreview(progressState: ProgressStateWithTickInterval
             style = MaterialTheme.typography.labelMedium,
         )
     }
-}
-
-@Composable
-private fun FixedControlIcon(icon: Int, label: Int, modifier: Modifier) {
-    Icon(
-        painter = painterResource(icon),
-        contentDescription = stringResource(label),
-        modifier = modifier.semantics {
-            role = Role.Button
-            disabled()
-        },
-        tint = Color.White.copy(alpha = 0.38f),
-    )
 }
