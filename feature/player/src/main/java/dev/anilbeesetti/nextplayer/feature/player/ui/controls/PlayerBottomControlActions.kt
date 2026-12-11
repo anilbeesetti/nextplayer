@@ -28,7 +28,7 @@ internal class PlayerBottomControlActions(
     hasChapters: Boolean,
     isTv: Boolean,
 ) {
-    private val available = BottomControlAction.entries.filter {
+    val available = BottomControlAction.entries.filter {
         when (it) {
             BottomControlAction.PIP -> isPipSupported
             BottomControlAction.CHAPTERS -> hasChapters
@@ -63,6 +63,11 @@ internal class PlayerBottomControlActions(
     fun overflowTitleActions(slotCount: Int): List<BottomControlAction> =
         titleSlots.drop(slotCount).filterNotNull()
 }
+
+internal fun resolvePinnedControls(
+    overrides: Map<String, Boolean>,
+    available: List<BottomControlAction>,
+): Set<BottomControlAction> = available.filterTo(mutableSetOf()) { overrides[it.name] == true }
 
 @OptIn(UnstableApi::class)
 internal fun playerControlButtons(

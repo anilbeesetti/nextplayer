@@ -66,6 +66,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.centeredControlsAr
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.centeredShortcutActions
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.inlineTopActionCount
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.playerControlButtons
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.resolvePinnedControls
 import dev.anilbeesetti.nextplayer.feature.player.ui.menuAction
 import dev.anilbeesetti.nextplayer.feature.player.ui.playerMenuAction
 import dev.anilbeesetti.nextplayer.feature.player.utils.isMediaStoreVideo
@@ -275,16 +276,15 @@ internal fun MediaPlayerControls(
             } else {
                 PlayerTopAction.forLayout(
                     playerPreferences.controlsLayout,
-                ).drop(inlineActionCount).map {
-                    when (it) {
-                        PlayerTopAction.PLAYLIST -> BottomControlAction.QUEUE
-                        PlayerTopAction.AUDIO -> BottomControlAction.AUDIO
-                        PlayerTopAction.SUBTITLE -> BottomControlAction.SUBTITLE
-                    }
-                }
+                ).drop(inlineActionCount).map { it.controlAction }
             }
+            val overrides = playerPreferences.playerShortcutOverrides[scope].orEmpty()
+            val pinnedControls = resolvePinnedControls(
+                overrides,
+                bottomControlActions.available,
+            )
             val menuActions =
-                (defaultShortcuts + overflowActions).distinct().map {
+                (defaultShortcuts + overflowActions + pinnedControls).distinct().map {
                     it.menuAction(controlButton)
                 } +
                     listOf(
@@ -318,7 +318,6 @@ internal fun MediaPlayerControls(
                             },
                         ),
                     )
-            val overrides = playerPreferences.playerShortcutOverrides[scope].orEmpty()
             val defaultIds = if (playerPreferences.showPlayerShortcuts) {
                 defaultShortcuts.mapTo(mutableSetOf()) { it.name }
             } else {
@@ -393,6 +392,7 @@ internal fun MediaPlayerControls(
                     utilityButton = controlButton,
                     onEditControls = editControls,
                     shortcuts = pinned,
+                    pinnedControls = pinnedControls,
                     orientation = orientation,
                     resumePrompt = prompt?.let { activePrompt ->
                         {

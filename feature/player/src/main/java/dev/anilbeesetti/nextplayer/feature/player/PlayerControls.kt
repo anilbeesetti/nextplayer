@@ -71,6 +71,7 @@ internal fun PlayerControls(
     resumePrompt: @Composable (() -> Unit)? = null,
     onEditControls: (() -> Unit)? = null,
     shortcuts: List<PlayerMenuAction>? = null,
+    pinnedControls: Set<BottomControlAction> = emptySet(),
     orientation: BottomControlsOrientation = BottomControlsOrientation.LANDSCAPE,
 ) {
     val useBottomControls = playerPreferences.controlsLayout == PlayerControlsLayout.BOTTOM
@@ -91,8 +92,14 @@ internal fun PlayerControls(
         contentAlignment = Alignment.Center,
     ) {
         val slotsPerSide = bottomActionPlacement(maxWidth).slotsPerSide
-        val beforePlayback = bottomControlActions.beforePlayback.take(slotsPerSide)
-        val afterPlayback = bottomControlActions.afterPlayback.takeLast(slotsPerSide)
+        val beforePlayback = bottomControlActions.beforePlayback.take(slotsPerSide).filterNot {
+            it in
+                pinnedControls
+        }
+        val afterPlayback = bottomControlActions.afterPlayback.takeLast(slotsPerSide).filterNot {
+            it in
+                pinnedControls
+        }
         Column {
             AnimatedVisibility(
                 visible = controlsVisibilityState.controlsVisible,
@@ -106,6 +113,7 @@ internal fun PlayerControls(
                         videoDecoderMode = videoDecoderMode,
                         inlineActionCount = inlineActionCount,
                         controlsLayout = playerPreferences.controlsLayout,
+                        excludedActions = pinnedControls,
                         bottomTitleActions = bottomControlActions.inlineTitleActions(
                             inlineActionCount + 1,
                         ).takeIf {
@@ -174,6 +182,7 @@ internal fun PlayerControls(
                 utilityButton = utilityButton,
                 showShortcuts = playerPreferences.showPlayerShortcuts,
                 shortcutButtons = shortcuts,
+                pinnedControls = pinnedControls,
                 isPipSupported = isPipSupported,
                 showRemainingTime = playerPreferences.showRemainingTime,
                 onToggleTimeDisplay = { onToggleTimeDisplay(false) },

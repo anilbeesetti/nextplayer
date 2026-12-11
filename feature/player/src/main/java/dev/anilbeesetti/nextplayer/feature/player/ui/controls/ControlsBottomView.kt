@@ -110,6 +110,7 @@ internal fun ControlsBottomView(
     playbackControlsEnabled: Boolean = true,
     showShortcuts: Boolean = true,
     shortcutButtons: List<PlayerMenuAction>? = null,
+    pinnedControls: Set<BottomControlAction> = emptySet(),
 ) {
     val controlsPadding = playerControlsInsets.asPaddingValues()
     val context = LocalContext.current
@@ -233,12 +234,14 @@ internal fun ControlsBottomView(
                             CompositionLocalProvider(
                                 LocalPlayerButtonGroup provides PlayerButtonGroup.SHORTCUTS,
                             ) {
-                                PlaybackSpeedButton(
-                                    player = player,
-                                    onClick = onPlaybackSpeedClick,
-                                )
+                                if (BottomControlAction.SPEED !in pinnedControls) {
+                                    PlaybackSpeedButton(
+                                        player = player,
+                                        onClick = onPlaybackSpeedClick,
+                                    )
+                                }
 
-                                if (!isTv) {
+                                if (!isTv && BottomControlAction.ROTATION !in pinnedControls) {
                                     RotateButton()
                                 }
                             }

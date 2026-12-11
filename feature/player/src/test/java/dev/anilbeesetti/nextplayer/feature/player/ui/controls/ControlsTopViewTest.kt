@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
@@ -91,6 +92,34 @@ class ControlsTopViewTest {
         node(R.string.audio_track).assertExists()
         node(R.string.subtitle_track).assertExists()
         node(R.string.more).assertExists()
+    }
+
+    @Test
+    fun pinnedAudioStaysOutOfTheTopBarWhenThePlayerWidens() {
+        var inlineActions by mutableStateOf(0)
+        val pinned = resolvePinnedControls(
+            mapOf(BottomControlAction.AUDIO.name to true),
+            BottomControlAction.entries,
+        )
+        assertEquals(
+            setOf(BottomControlAction.AUDIO),
+            pinned,
+        )
+        composeRule.setContent {
+            NextPlayerTheme {
+                ControlsTopView(
+                    title = "Video",
+                    videoDecoderMode = null,
+                    inlineActionCount = inlineActions,
+                    excludedActions = pinned,
+                )
+            }
+        }
+
+        node(R.string.audio_track).assertDoesNotExist()
+        composeRule.runOnIdle { inlineActions = 3 }
+        node(R.string.audio_track).assertDoesNotExist()
+        node(R.string.subtitle_track).assertExists()
     }
 
     @Test

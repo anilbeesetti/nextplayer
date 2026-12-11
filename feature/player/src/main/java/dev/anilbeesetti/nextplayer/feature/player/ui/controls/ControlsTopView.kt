@@ -78,6 +78,7 @@ fun ControlsTopView(
     dynamicRangeLabelRes: Int? = null,
     controlsLayout: PlayerControlsLayout = PlayerControlsLayout.CENTERED,
     bottomTitleActions: List<BottomControlAction>? = null,
+    excludedActions: Set<BottomControlAction> = emptySet(),
     bottomActionButton: @Composable (BottomControlAction) -> Unit = {},
     titleSlotContent: (@Composable () -> Unit)? = null,
     moreEnabled: Boolean = true,
@@ -86,7 +87,7 @@ fun ControlsTopView(
     val firstControlFocusRequester = remember { FocusRequester() }
     val controlsPadding = playerControlsInsets.asPaddingValues()
     val decoderVisible =
-        titleSlotContent == null &&
+        titleSlotContent == null && BottomControlAction.DECODER !in excludedActions &&
             (bottomTitleActions == null || BottomControlAction.DECODER in bottomTitleActions)
     // Android can treat dot-separated filename words as one long token.
     val displayTitle = remember(title) {
@@ -175,17 +176,14 @@ fun ControlsTopView(
                 if (titleSlotContent != null) {
                     titleSlotContent()
                 } else if (bottomTitleActions == null) {
-                    decoderButton()
-                    val actions = PlayerTopAction.forLayout(controlsLayout)
-                    for (action in actions.take(inlineActionCount.coerceAtLeast(0))) {
-                        trackButton(action)
-                    }
+                    if (decoderVisible) decoderButton()
+                    PlayerTopAction.forLayout(controlsLayout)
+                        .take(inlineActionCount.coerceAtLeast(0))
+                        .filterNot { it.controlAction in excludedActions }
+                        .forEach { trackButton(it) }
                 } else {
-                    for ((index, action) in bottomTitleActions.withIndex()) {
-                        key(
-                            index,
-                            action,
-                        ) {
+                    for (action in bottomTitleActions.filterNot { it in excludedActions }) {
+                        key(action) {
                             when (action) {
                                 BottomControlAction.DECODER -> decoderButton()
 
@@ -284,21 +282,25 @@ internal enum class PlayerTopAction(
     @StringRes val labelRes: Int,
     @DrawableRes val iconRes: Int,
     val overlay: OverlayView,
+    val controlAction: BottomControlAction,
 ) {
     PLAYLIST(
         R.string.now_playing,
         R.drawable.ic_playlist,
         OverlayView.PLAYLIST,
+        BottomControlAction.QUEUE,
     ),
     AUDIO(
         R.string.audio_track,
         R.drawable.ic_audio_track,
         OverlayView.AUDIO_SELECTOR,
+        BottomControlAction.AUDIO,
     ),
     SUBTITLE(
         R.string.subtitle_track,
         R.drawable.ic_subtitle_track,
         OverlayView.SUBTITLE_SELECTOR,
+        BottomControlAction.SUBTITLE,
     ),
     ;
 
