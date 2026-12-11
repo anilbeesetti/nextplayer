@@ -45,6 +45,7 @@ class LandscapeControlsEditorTest {
                             player = rememberPreviewPlayer(),
                             visible = false,
                         ),
+                        showSystemBars = false,
                         onEdit = { preferences = it.applyTo(preferences) },
                         onDismiss = { showEditor = false },
                     )

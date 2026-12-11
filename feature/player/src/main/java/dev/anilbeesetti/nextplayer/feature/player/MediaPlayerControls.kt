@@ -265,7 +265,10 @@ internal fun MediaPlayerControls(
                     bottomControlActions = bottomControlActions,
                     utilityButton = controlButton,
                     onEditLandscapeControls = if (canEditLandscape) {
-                        { showOverlay(OverlayView.EDIT_LANDSCAPE_CONTROLS) }
+                        {
+                            player.pause()
+                            showOverlay(OverlayView.EDIT_LANDSCAPE_CONTROLS)
+                        }
                     } else {
                         null
                     },
@@ -363,6 +366,7 @@ internal fun MediaPlayerControls(
                     title = state.renamedVideoTitles[videoUri] ?: mediaTitle,
                     layout = bottomLayout,
                     progressState = progressState,
+                    showSystemBars = playerPreferences.showSystemBarsWithControls,
                     onEdit = { onAction(PlayerAction.EditBottomControls(it)) },
                     onDismiss = {
                         dismissOverlay()
