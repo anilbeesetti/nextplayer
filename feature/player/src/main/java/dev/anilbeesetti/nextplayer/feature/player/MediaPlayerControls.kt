@@ -32,6 +32,7 @@ import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
+import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.bottomControls
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -427,6 +428,11 @@ internal fun MediaPlayerControls(
                     showRemainingTimeAtEnd = playerPreferences.showRemainingTimeAtEnd,
                     seekbarLayout = playerPreferences.effectiveSeekbarLayout,
                     isPipSupported = isPipSupported,
+                    isTv = isTv,
+                    shortcutAlignment = when (playerPreferences.controlButtonsPosition) {
+                        ControlButtonsPosition.LEFT -> Alignment.Start
+                        ControlButtonsPosition.RIGHT -> Alignment.End
+                    },
                     onEdit = { onAction(PlayerAction.EditBottomControls(it)) },
                     onDismiss = ::dismissControlsEditor,
                 )

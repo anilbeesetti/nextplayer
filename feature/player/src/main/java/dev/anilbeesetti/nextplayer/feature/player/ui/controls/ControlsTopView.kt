@@ -236,10 +236,11 @@ internal fun PlayerShortcutRow(
     controlsAlignment: Alignment.Horizontal,
     actions: List<BottomControlAction>,
     actionButton: @Composable (BottomControlAction) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     if (actions.isEmpty()) return
     Row(
-        modifier = Modifier
+        modifier = modifier
             .padding(
                 playerControlsInsets.asPaddingValues().copy(
                     top = 0.dp,

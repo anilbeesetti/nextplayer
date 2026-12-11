@@ -130,6 +130,29 @@ class LandscapeControlsEditorTest {
             4,
             R.string.now_playing,
         ).assertDoesNotExist()
+        val zoomShortcut = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.video_zoom),
+        )
+        zoomShortcut.assertIsDisplayed().assertIsNotEnabled()
+        val playbackGroup = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.playback_controls_group),
+        )
+        playbackGroup.performClick()
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.move_playback_controls_center),
+        ).performClick()
+        zoomShortcut.assertDoesNotExist()
+        slot(
+            R.string.bottom_controls_after_playback,
+            1,
+            R.string.video_zoom,
+        ).assertIsDisplayed()
+        playbackGroup.performClick()
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.move_playback_controls_bottom),
+        ).performClick()
+        zoomShortcut.assertIsDisplayed().assertIsNotEnabled()
+
         val pipSlot = slot(
             R.string.bottom_controls_after_playback,
             2,

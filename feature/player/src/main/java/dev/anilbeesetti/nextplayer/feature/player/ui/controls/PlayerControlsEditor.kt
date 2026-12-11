@@ -83,7 +83,9 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlDropTarget
+import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlPainter
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
+import dev.anilbeesetti.nextplayer.core.ui.components.labelRes
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayPauseIconInset
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSkipButtonSize
@@ -99,6 +101,8 @@ internal fun PlayerControlsEditor(
     showRemainingTimeAtEnd: Boolean,
     seekbarLayout: SeekbarLayout = SeekbarLayout.TIME_ON_SIDES,
     isPipSupported: Boolean = true,
+    isTv: Boolean = false,
+    shortcutAlignment: Alignment.Horizontal = Alignment.Start,
     orientation: BottomControlsOrientation = BottomControlsOrientation.LANDSCAPE,
     onEdit: (BottomControlsEdit) -> Unit,
     onDismiss: () -> Unit,
@@ -133,6 +137,20 @@ internal fun PlayerControlsEditor(
         val baseLayout = if (resetDraft) defaultLayout else startingLayout
         val updated = edits.fold(baseLayout) { draft, edit -> edit.applyTo(draft) }
         movePlaybackControls?.applyTo(updated) ?: updated
+    }
+    val hasChapters = chaptersState.chapters.isNotEmpty()
+    val draftActions = remember(
+        draftLayout,
+        isPipSupported,
+        hasChapters,
+        isTv,
+    ) {
+        PlayerBottomControlActions(
+            layout = draftLayout,
+            isPipSupported = isPipSupported,
+            hasChapters = hasChapters,
+            isTv = isTv,
+        )
     }
     val playbackPosition = draftLayout.playbackControlsPosition
 
@@ -405,6 +423,22 @@ internal fun PlayerControlsEditor(
                             slot.index,
                         )
                     }
+                },
+            )
+
+            PlayerShortcutRow(
+                modifier = revealControls,
+                controlsAlignment = shortcutAlignment,
+                actions = draftActions.shortcutActions(
+                    draftActions.utilityPlacement(bottomWidth).overflow,
+                ),
+                actionButton = { action ->
+                    PlayerActionButton(
+                        icon = bottomControlPainter(action),
+                        label = action.labelRes,
+                        enabled = false,
+                        onClick = {},
+                    )
                 },
             )
 
