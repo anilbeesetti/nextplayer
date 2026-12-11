@@ -557,6 +557,11 @@ class LandscapeControlsEditorTest {
         val resetBounds = reset.assertHeightIsEqualTo(36.dp).getUnclippedBoundsInRoot()
         val applyBounds = apply.assertHeightIsEqualTo(36.dp).getUnclippedBoundsInRoot()
         assertEquals(
+            5.dp.value,
+            applyBounds.top.value,
+            1f,
+        )
+        assertEquals(
             resetBounds.top,
             applyBounds.top,
         )

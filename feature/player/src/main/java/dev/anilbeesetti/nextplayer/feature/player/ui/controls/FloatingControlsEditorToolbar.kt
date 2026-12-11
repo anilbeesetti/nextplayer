@@ -114,7 +114,11 @@ internal fun FloatingControlsEditorToolbar(
     val insets = playerControlsInsets.asPaddingValues()
 
     BoxWithConstraints(
-        modifier = modifier.padding(insets).padding(ToolbarMargin),
+        modifier = modifier.padding(insets).padding(
+            start = ToolbarMargin,
+            end = ToolbarMargin,
+            bottom = ToolbarMargin,
+        ),
         contentAlignment = AbsoluteAlignment.TopLeft,
     ) {
         val horizontalPadding = 6.dp
