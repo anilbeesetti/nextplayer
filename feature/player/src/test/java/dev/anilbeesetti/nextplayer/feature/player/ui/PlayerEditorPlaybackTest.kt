@@ -3,12 +3,15 @@ package dev.anilbeesetti.nextplayer.feature.player.ui
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
@@ -86,6 +89,17 @@ class PlayerEditorPlaybackTest {
                 1,
                 context.getString(R.string.select_decoders),
             )
+            composeRule.onNodeWithContentDescription(
+                context.getString(R.string.move_editor_toolbar),
+            ).performTouchInput {
+                swipe(
+                    start = center,
+                    end = center + Offset(
+                        0f,
+                        160f,
+                    ),
+                )
+            }
             composeRule.onNodeWithContentDescription(slot).performClick()
             composeRule.onNodeWithText(context.getString(R.string.remove)).performClick()
             val confirmation = composeRule.onNodeWithText(

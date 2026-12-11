@@ -451,7 +451,7 @@ internal fun PlayerControlsEditor(
             }
         }
 
-        Column(Modifier.fillMaxSize().padding(top = ControlsEditorToolbarTopSpace)) {
+        Column(Modifier.fillMaxSize()) {
             ControlsTopView(
                 modifier = revealControls.focusRequester(focusRequester),
                 title = stringResource(R.string.media_name),

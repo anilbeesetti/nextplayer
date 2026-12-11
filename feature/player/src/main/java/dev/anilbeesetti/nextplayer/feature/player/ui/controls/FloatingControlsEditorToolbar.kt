@@ -59,8 +59,6 @@ import kotlin.math.roundToInt
 private val ToolbarMargin = 8.dp
 private val ToolbarVerticalPadding = 5.dp
 private val ToolbarButtonHeight = 36.dp
-internal val ControlsEditorToolbarTopSpace =
-    ToolbarButtonHeight + (ToolbarVerticalPadding + ToolbarMargin) * 2
 
 @Composable
 internal fun FloatingControlsEditorToolbar(

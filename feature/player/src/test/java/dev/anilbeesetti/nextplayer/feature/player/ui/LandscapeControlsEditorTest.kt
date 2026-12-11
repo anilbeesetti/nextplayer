@@ -170,6 +170,17 @@ class LandscapeControlsEditorTest {
         )
         val remove = composeRule.onNodeWithText(composeRule.activity.getString(R.string.remove))
         backgroundSlot.assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.move_editor_toolbar),
+        ).performTouchInput {
+            swipe(
+                start = center,
+                end = center + Offset(
+                    0f,
+                    160f,
+                ),
+            )
+        }
         decoderSlot.performClick()
         remove.performClick()
         emptyTitleSlot.assertIsDisplayed()
@@ -200,6 +211,17 @@ class LandscapeControlsEditorTest {
             showEditor = true
         }
 
+        composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.move_editor_toolbar),
+        ).performTouchInput {
+            swipe(
+                start = center,
+                end = center + Offset(
+                    0f,
+                    160f,
+                ),
+            )
+        }
         decoderSlot.performClick()
         remove.performClick()
         pipSlot.performClick()
@@ -539,7 +561,8 @@ class LandscapeControlsEditorTest {
             applyBounds.top,
         )
         assertTrue(resetBounds.right <= applyBounds.left)
-        assertTrue(applyBounds.bottom < back.getUnclippedBoundsInRoot().top)
+        val titleRow = back.getUnclippedBoundsInRoot()
+        assertTrue(applyBounds.top < titleRow.bottom && titleRow.top < applyBounds.bottom)
         val handle = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.move_editor_toolbar),
         )
