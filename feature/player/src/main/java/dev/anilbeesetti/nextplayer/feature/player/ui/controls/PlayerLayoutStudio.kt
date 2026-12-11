@@ -54,6 +54,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -227,7 +228,61 @@ internal fun PlayerLayoutStudio(
     }
 
     val current = pages.getOrNull(pager.currentPage)
+    val landscape = orientation == BottomControlsOrientation.LANDSCAPE
     val colors = MaterialTheme.colorScheme
+    val layoutTitle: @Composable (Modifier) -> Unit = { titleModifier ->
+        Crossfade(
+            targetState = current?.displayName() ?: stringResource(R.string.new_player_layout),
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+            modifier = titleModifier,
+            label = "Layout name",
+        ) { title ->
+            Text(
+                text = title,
+                color = colors.primary,
+                style = MaterialTheme.typography.headlineMediumEmphasized,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+    val editLayoutButton: @Composable () -> Unit = {
+        FilledTonalButton(
+            modifier = Modifier.heightIn(min = 40.dp),
+            shapes = actionShapes,
+            enabled = activeScreen && !pager.isScrollInProgress && !sharedTransitionRunning,
+            onClick = {
+                if (current == null) {
+                    openNameDialog(null)
+                } else {
+                    val source = session.effectiveLayout(
+                        current,
+                        preferences,
+                    )
+                    if (PlayerLayoutPresets.find(current.id) == null) {
+                        session.edit(source)
+                    } else {
+                        openNameDialog(source)
+                    }
+                }
+            },
+        ) {
+            LayoutActionLabel(
+                icon = if (current == null) NextIcons.Add else NextIcons.CustomizeLayout,
+                text = stringResource(
+                    if (current ==
+                        null
+                    ) {
+                        R.string.create
+                    } else {
+                        R.string.customize_layout
+                    },
+                ),
+            )
+        }
+    }
     Box(
         Modifier.fillMaxSize().background(
             Brush.verticalGradient(
@@ -254,7 +309,12 @@ internal fun PlayerLayoutStudio(
         ) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = if (landscape) {
+                    Arrangement.spacedBy(12.dp)
+                } else {
+                    Arrangement.SpaceBetween
+                },
             ) {
                 FilledTonalButton(
                     onClick = requestExit,
@@ -265,6 +325,9 @@ internal fun PlayerLayoutStudio(
                         NextIcons.Close,
                         stringResource(R.string.exit),
                     )
+                }
+                if (landscape) {
+                    layoutTitle(Modifier.weight(1f))
                 }
                 Button(
                     shapes = actionShapes,
@@ -284,26 +347,15 @@ internal fun PlayerLayoutStudio(
                     )
                 }
             }
-            Crossfade(
-                targetState = current?.displayName() ?: stringResource(R.string.new_player_layout),
-                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-                modifier = Modifier.padding(horizontal = 16.dp),
-                label = "Layout name",
-            ) { title ->
-                Text(
-                    text = title,
-                    color = colors.primary,
-                    style = MaterialTheme.typography.headlineMediumEmphasized,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            if (!landscape) {
+                layoutTitle(Modifier.padding(horizontal = 16.dp))
             }
             BoxWithConstraints(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentAlignment = Alignment.Center,
             ) {
                 val cardWidth = minOf(
-                    maxWidth * 0.74f,
+                    maxWidth * if (landscape) 0.82f else 0.74f,
                     maxHeight * previewAspectRatio,
                 )
                 HorizontalPager(
@@ -367,83 +419,61 @@ internal fun PlayerLayoutStudio(
                             },
                         ),
                     ) {
-                        if (layout != null) {
-                            PlayerLayoutCardPreview(
-                                layout = session.effectiveLayout(
-                                    layout,
-                                    preferences,
-                                ),
-                                preferences = preferences,
-                                orientation = orientation,
-                                previewWidth = previewWindowWidth,
-                                title = if (isActive) {
-                                    previewTitle
-                                } else {
-                                    stringResource(
-                                        R.string.media_name,
-                                    )
-                                },
-                                videoDecoderMode = previewDecoderMode.takeIf { isActive },
-                                activeProgress = progressState.takeIf { isActive },
-                                activeChapters = chaptersState.takeIf { isActive },
-                                isPipSupported = isPipSupported,
-                                isTv = isTv,
-                            )
-                        } else {
-                            Box(contentAlignment = Alignment.Center) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = colors.tertiaryContainer,
-                                    contentColor = colors.onTertiaryContainer,
-                                ) {
-                                    Box(
-                                        Modifier.size(72.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(
-                                            imageVector = NextIcons.Add,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(32.dp),
+                        Box(
+                            Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (layout != null) {
+                                PlayerLayoutCardPreview(
+                                    layout = session.effectiveLayout(
+                                        layout,
+                                        preferences,
+                                    ),
+                                    preferences = preferences,
+                                    orientation = orientation,
+                                    previewWidth = previewWindowWidth,
+                                    title = if (isActive) {
+                                        previewTitle
+                                    } else {
+                                        stringResource(
+                                            R.string.media_name,
                                         )
+                                    },
+                                    videoDecoderMode = previewDecoderMode.takeIf { isActive },
+                                    activeProgress = progressState.takeIf { isActive },
+                                    activeChapters = chaptersState.takeIf { isActive },
+                                    isPipSupported = isPipSupported,
+                                    isTv = isTv,
+                                )
+                            } else if (!landscape || !isCurrent) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = colors.tertiaryContainer,
+                                        contentColor = colors.onTertiaryContainer,
+                                    ) {
+                                        Box(
+                                            Modifier.size(72.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(
+                                                imageVector = NextIcons.Add,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(32.dp),
+                                            )
+                                        }
                                     }
                                 }
+                            }
+                            if (landscape && isCurrent) {
+                                editLayoutButton()
                             }
                         }
                     }
                 }
             }
-            FilledTonalButton(
-                modifier = Modifier.heightIn(min = 40.dp),
-                shapes = actionShapes,
-                enabled = activeScreen && !pager.isScrollInProgress,
-                onClick = {
-                    if (current == null) {
-                        openNameDialog(null)
-                    } else {
-                        val source = session.effectiveLayout(
-                            current,
-                            preferences,
-                        )
-                        if (PlayerLayoutPresets.find(current.id) == null) {
-                            session.edit(source)
-                        } else {
-                            openNameDialog(source)
-                        }
-                    }
-                },
-            ) {
-                LayoutActionLabel(
-                    icon = if (current == null) NextIcons.Add else NextIcons.CustomizeLayout,
-                    text = stringResource(
-                        if (current ==
-                            null
-                        ) {
-                            R.string.create
-                        } else {
-                            R.string.customize_layout
-                        },
-                    ),
-                )
+            if (!landscape) {
+                editLayoutButton()
             }
         }
     }

@@ -47,6 +47,60 @@ class PlayerEditorPlaybackTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
+    @Config(qualifiers = "w915dp-h411dp-land")
+    fun landscapeCarouselPlacesTheTitleInTheTopRowAndCustomizeOverTheCard() {
+        val player = composeRule.runOnIdle { TestPlayer() }
+        try {
+            showPlayer(player)
+            val context = composeRule.activity
+            composeRule.onNodeWithContentDescription(
+                context.getString(R.string.more),
+            ).performClick()
+            composeRule.onNodeWithContentDescription(
+                context.getString(R.string.customize_layout),
+            ).performClick()
+
+            val title = composeRule.onNodeWithText("Test layout").fetchSemanticsNode().boundsInRoot
+            val exit = composeRule.onNodeWithText(context.getString(R.string.exit))
+                .fetchSemanticsNode().boundsInRoot
+            val apply = composeRule.onNodeWithText(context.getString(R.string.apply))
+                .fetchSemanticsNode().boundsInRoot
+            assertTrue(title.left >= exit.right && title.right <= apply.left)
+            assertEquals(
+                exit.center.y,
+                title.center.y,
+                2f,
+            )
+            assertEquals(
+                apply.center.y,
+                title.center.y,
+                2f,
+            )
+
+            val card = composeRule.onNodeWithContentDescription("Test layout")
+                .fetchSemanticsNode().boundsInRoot
+            val customize = composeRule.onNodeWithText(context.getString(R.string.customize_layout))
+            val action = customize.fetchSemanticsNode().boundsInRoot
+            val windowHeight = composeRule.onRoot().fetchSemanticsNode().boundsInRoot.height
+            assertTrue(card.height >= windowHeight * 0.7f)
+            assertEquals(
+                card.center.x,
+                action.center.x,
+                2f,
+            )
+            assertEquals(
+                card.center.y,
+                action.center.y,
+                2f,
+            )
+            customize.performClick()
+            composeRule.onNodeWithText(context.getString(R.string.media_name)).assertExists()
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
     fun layoutCarouselStartsAfterTheMoreOverlayFinishesClosing() {
         val player = composeRule.runOnIdle { TestPlayer() }
         try {
