@@ -356,7 +356,7 @@ internal fun MediaPlayerControls(
                 unassignedBottomActions = if (playerPreferences.controlsLayout ==
                     PlayerControlsLayout.BOTTOM
                 ) {
-                    bottomControlActions.title.drop(inlineActionCount + 1) +
+                    bottomControlActions.overflowTitleActions(inlineActionCount + 1) +
                         bottomControlActions.unassigned
                 } else {
                     null

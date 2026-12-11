@@ -114,8 +114,11 @@ internal fun PlayerControls(
                         videoDecoderMode = videoDecoderMode,
                         inlineActionCount = inlineActionCount,
                         controlsLayout = playerPreferences.controlsLayout,
-                        bottomTitleActions = bottomControlActions.title
-                            .take(inlineActionCount + 1).takeIf { useBottomControls },
+                        bottomTitleActions = bottomControlActions.inlineTitleActions(
+                            inlineActionCount + 1,
+                        ).takeIf {
+                            useBottomControls
+                        },
                         bottomActionButton = utilityButton,
                         onDecoderClick = { onShowOverlay(OverlayView.DECODER_SELECTOR) },
                         onAudioClick = { onShowOverlay(OverlayView.AUDIO_SELECTOR) },

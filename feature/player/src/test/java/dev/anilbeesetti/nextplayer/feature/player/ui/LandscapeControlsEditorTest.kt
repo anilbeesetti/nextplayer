@@ -99,10 +99,10 @@ class LandscapeControlsEditorTest {
                 composeRule.activity.getString(action),
             ),
         )
-        val lockSlot = slot(
-            R.string.bottom_controls_before_playback,
+        val decoderSlot = slot(
+            R.string.bottom_controls_title_actions,
             1,
-            R.string.controls_lock,
+            R.string.select_decoders,
         )
         slot(
             R.string.bottom_controls_shortcuts,
@@ -129,19 +129,17 @@ class LandscapeControlsEditorTest {
             2,
             R.string.pip_settings,
         )
-        val lock = composeRule.onNodeWithText(
-            composeRule.activity.getString(R.string.controls_lock),
-        )
         val chapters = composeRule.onNodeWithText(composeRule.activity.getString(R.string.chapters))
-        val emptyLockSlot = slot(
-            R.string.bottom_controls_before_playback,
+        val emptyTitleSlot = slot(
+            R.string.bottom_controls_title_actions,
             1,
             R.string.bottom_controls_empty_slot,
         )
+        val remove = composeRule.onNodeWithText(composeRule.activity.getString(R.string.remove))
         backgroundSlot.assertDoesNotExist()
-        lockSlot.performClick()
-        lock.performClick()
-        emptyLockSlot.assertIsDisplayed()
+        decoderSlot.performClick()
+        remove.performClick()
+        emptyTitleSlot.assertIsDisplayed()
         backgroundSlot.assertDoesNotExist()
 
         pipSlot.assertIsDisplayed().performClick()
@@ -155,8 +153,8 @@ class LandscapeControlsEditorTest {
             showEditor = true
         }
 
-        lockSlot.performClick()
-        lock.performClick()
+        decoderSlot.performClick()
+        remove.performClick()
         pipSlot.performClick()
         chapters.performClick()
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.apply)).performClick()
@@ -175,7 +173,7 @@ class LandscapeControlsEditorTest {
             )
             showEditor = true
         }
-        emptyLockSlot.assertIsDisplayed()
+        emptyTitleSlot.assertIsDisplayed()
         backgroundSlot.assertDoesNotExist()
     }
 
@@ -208,9 +206,9 @@ class LandscapeControlsEditorTest {
             }
         }
 
-        val emptyLockSlot = firstBottomLeftSlot(R.string.bottom_controls_empty_slot)
-        val lockSlot = firstBottomLeftSlot(R.string.controls_lock)
-        lockSlot.assertIsDisplayed().assertWidthIsEqualTo(40.dp)
+        val emptyUtilitySlot = secondBottomLeftSlot(R.string.bottom_controls_empty_slot)
+        val utilitySlot = secondBottomLeftSlot(R.string.background_play)
+        utilitySlot.assertIsDisplayed().assertWidthIsEqualTo(40.dp)
         val defaultSlot = titleSlot(R.string.now_playing)
         val assignedSlot = titleSlot(R.string.chapters)
         val chapters = composeRule.onNodeWithText(composeRule.activity.getString(R.string.chapters))
@@ -228,6 +226,7 @@ class LandscapeControlsEditorTest {
         composeRule.onNodeWithText("1X").assertIsDisplayed()
         for ((control, size) in listOf(
             R.string.more to 40.dp,
+            R.string.controls_lock to 40.dp,
             R.string.player_controls_previous to 48.dp,
             R.string.play_pause to 56.dp,
             R.string.player_controls_next to 48.dp,
@@ -276,9 +275,9 @@ class LandscapeControlsEditorTest {
 
         defaultSlot.performClick()
         chapters.performClick()
-        lockSlot.performClick()
+        utilitySlot.performClick()
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.remove)).performClick()
-        emptyLockSlot.assertIsDisplayed()
+        emptyUtilitySlot.assertIsDisplayed()
         apply.performClick()
         composeRule.runOnIdle {
             assertEquals(
@@ -292,7 +291,7 @@ class LandscapeControlsEditorTest {
             showEditor = true
         }
         assignedSlot.assertIsDisplayed()
-        emptyLockSlot.assertIsDisplayed()
+        emptyUtilitySlot.assertIsDisplayed()
 
         reset.performClick()
         defaultSlot.assertIsDisplayed()
@@ -350,7 +349,9 @@ class LandscapeControlsEditorTest {
         val back = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.navigate_up),
         )
-        val lock = firstBottomLeftSlot(R.string.controls_lock)
+        val lock = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.controls_lock),
+        )
         val backBounds = back.getUnclippedBoundsInRoot()
         val lockBounds = lock.getUnclippedBoundsInRoot()
 
@@ -525,11 +526,11 @@ class LandscapeControlsEditorTest {
         seekbar.assertIsNotEnabled()
     }
 
-    private fun firstBottomLeftSlot(actionLabel: Int) = composeRule.onNodeWithContentDescription(
+    private fun secondBottomLeftSlot(actionLabel: Int) = composeRule.onNodeWithContentDescription(
         composeRule.activity.getString(
             R.string.bottom_controls_slot,
             composeRule.activity.getString(R.string.bottom_controls_before_playback),
-            1,
+            2,
             composeRule.activity.getString(actionLabel),
         ),
     )

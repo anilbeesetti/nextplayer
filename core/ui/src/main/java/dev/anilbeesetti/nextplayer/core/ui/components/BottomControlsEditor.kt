@@ -174,19 +174,27 @@ private fun BottomControlsEditor(
             area,
             index,
         )
-        BottomControlSlotButton(
-            slot = slot,
-            action = layout.slots(area)[index],
-            orientation = orientation,
-            isSelected = selectedSlot == slot,
-            onClick = { select(slot) },
-            onDrop = {
-                assign(
-                    slot,
-                    it,
-                )
-            },
-        )
+        if (orientation.canEdit(slot)) {
+            BottomControlSlotButton(
+                slot = slot,
+                action = layout.slots(area)[index],
+                orientation = orientation,
+                isSelected = selectedSlot == slot,
+                onClick = { select(slot) },
+                onDrop = {
+                    assign(
+                        slot,
+                        it,
+                    )
+                },
+            )
+        } else {
+            Icon(
+                painter = bottomControlPainter(BottomControlAction.LOCK),
+                contentDescription = stringResource(R.string.controls_lock),
+                modifier = Modifier.size(40.dp).padding(8.dp),
+            )
+        }
     }
 
     val preview: @Composable () -> Unit = {
@@ -381,6 +389,7 @@ fun BottomControlSlotButton(
         rememberControlDragAction(
             it,
             orientation,
+            sourceSlot = slot,
         )
     }
     val colors = MaterialTheme.colorScheme
@@ -575,9 +584,37 @@ fun Modifier.bottomControlDropTarget(
     )
 }
 
+@Composable
+fun Modifier.removePlayerControlOnDrop(
+    orientation: BottomControlsOrientation,
+    onRemove: (BottomControlSlot, BottomControlAction) -> Boolean,
+): Modifier {
+    val latestOnRemove by rememberUpdatedState(onRemove)
+    val target = remember(orientation) {
+        object : DragAndDropTarget {
+            override fun onDrop(event: DragAndDropEvent): Boolean {
+                val drag = event.toAndroidDragEvent().localState as? DraggedControl ?: return false
+                val sourceSlot = drag.sourceSlot ?: return false
+                return drag.orientation == orientation && latestOnRemove(
+                    sourceSlot,
+                    drag.action,
+                )
+            }
+        }
+    }
+    return dragAndDropTarget(
+        shouldStartDragAndDrop = {
+            val drag = it.toAndroidDragEvent().localState as? DraggedControl
+            drag?.orientation == orientation && drag.sourceSlot != null
+        },
+        target = target,
+    )
+}
+
 private data class DraggedControl(
     val action: BottomControlAction,
     val orientation: BottomControlsOrientation,
+    val sourceSlot: BottomControlSlot?,
 )
 
 @Composable
@@ -592,6 +629,7 @@ fun BottomControlsPalette(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         for (action in BottomControlAction.entries) {
+            if (action == BottomControlAction.LOCK) continue
             ControlPickerChip(
                 action = action,
                 orientation = orientation,
@@ -689,6 +727,7 @@ private fun BottomControlGlyph(
 private fun rememberControlDragAction(
     action: BottomControlAction,
     orientation: BottomControlsOrientation,
+    sourceSlot: BottomControlSlot? = null,
 ): () -> Unit {
     val view = LocalView.current
     val shadowSize = with(LocalDensity.current) { 40.dp.roundToPx() }
@@ -697,6 +736,7 @@ private fun rememberControlDragAction(
         view,
         action,
         orientation,
+        sourceSlot,
         shadowSize,
         shadowColor,
     ) {
@@ -713,6 +753,7 @@ private fun rememberControlDragAction(
                 DraggedControl(
                     action,
                     orientation,
+                    sourceSlot,
                 ),
                 0,
             )

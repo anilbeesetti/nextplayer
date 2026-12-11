@@ -16,8 +16,13 @@ enum class BottomControlsArea(val slotCount: Int) {
 
 data class BottomControlSlot(val area: BottomControlsArea, val index: Int)
 
+private val LockSlot = BottomControlSlot(
+    BottomControlsArea.BEFORE_PLAYBACK,
+    0,
+)
+
 fun BottomControlsOrientation.canEdit(slot: BottomControlSlot): Boolean =
-    slot.index in 0 until slot.area.slotCount &&
+    slot.index in 0 until slot.area.slotCount && slot != LockSlot &&
         (this == BottomControlsOrientation.PORTRAIT || slot.area != BottomControlsArea.SHORTCUTS)
 
 @Serializable
@@ -200,7 +205,10 @@ fun PlayerPreferences.bottomControls(orientation: BottomControlsOrientation): Bo
     when (orientation) {
         BottomControlsOrientation.PORTRAIT -> portraitBottomControls
         BottomControlsOrientation.LANDSCAPE -> landscapeBottomControls
-    }.updateLegacyDefaults()
+    }.updateLegacyDefaults().assign(
+        LockSlot,
+        BottomControlAction.LOCK,
+    )
 
 fun PlayerPreferences.updateBottomControls(
     orientation: BottomControlsOrientation,
@@ -222,7 +230,7 @@ sealed interface BottomControlsEdit {
         val action: BottomControlAction?,
     ) : BottomControlsEdit {
         private val isAllowed: Boolean
-            get() = orientation.canEdit(slot)
+            get() = orientation.canEdit(slot) && action != BottomControlAction.LOCK
 
         fun applyTo(layout: BottomControlsLayout): BottomControlsLayout = if (isAllowed) {
             layout.assign(

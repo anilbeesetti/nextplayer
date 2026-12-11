@@ -42,6 +42,7 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -59,6 +60,8 @@ import dev.anilbeesetti.nextplayer.core.model.withPictureInPictureFallback
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlPaletteItem
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlSlotButton
+import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlDropTarget
+import dev.anilbeesetti.nextplayer.core.ui.components.removePlayerControlOnDrop
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
 
 @Composable
@@ -293,7 +296,20 @@ internal fun PlayerControlsEditor(
                     modifier = revealControls
                         .padding(horizontal = if (isPortrait) 16.dp else 32.dp)
                         .widthIn(max = 560.dp)
-                        .fillMaxWidth(),
+                        .fillMaxWidth()
+                        .removePlayerControlOnDrop(orientation) { slot, action ->
+                            if (slot in editableSlots &&
+                                draftLayout.slots(slot.area)[slot.index] == action
+                            ) {
+                                assign(
+                                    slot,
+                                    null,
+                                )
+                                true
+                            } else {
+                                false
+                            }
+                        },
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     shape = MaterialTheme.shapes.extraLarge,
                 ) {
@@ -404,10 +420,31 @@ internal fun PlayerControlsEditor(
                             } else {
                                 bottomAfter[index]
                             }
-                            slotButton(
+                            val slot = BottomControlSlot(
                                 area,
                                 slotIndex,
                             )
+                            if (orientation.canEdit(slot)) {
+                                slotButton(
+                                    area,
+                                    slotIndex,
+                                )
+                            } else {
+                                Box(
+                                    Modifier.bottomControlDropTarget(
+                                        orientation = orientation,
+                                        onDrop = null,
+                                        dropHaptics = true,
+                                    ),
+                                ) {
+                                    PlayerActionButton(
+                                        icon = painterResource(R.drawable.ic_lock_open),
+                                        label = R.string.controls_lock,
+                                        enabled = false,
+                                        onClick = {},
+                                    )
+                                }
+                            }
                         },
                     ) { transportModifier ->
                         ControlsMiddleView(
@@ -444,7 +481,9 @@ private fun ControlPalette(
             maxItemsInEachRow = columns,
         ) {
             for (action in BottomControlAction.entries) {
-                if (action == BottomControlAction.PIP && !isPipSupported) {
+                if (action == BottomControlAction.LOCK ||
+                    (action == BottomControlAction.PIP && !isPipSupported)
+                ) {
                     continue
                 }
                 val assignedSlot = layout.slotOf(

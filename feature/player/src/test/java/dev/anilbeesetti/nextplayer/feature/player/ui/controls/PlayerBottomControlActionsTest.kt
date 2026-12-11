@@ -10,6 +10,38 @@ import org.junit.Test
 
 class PlayerBottomControlActionsTest {
     @Test
+    fun emptyFirstTitleSlotDoesNotPromoteOverflowActions() {
+        val actions = PlayerBottomControlActions(
+            layout = BottomControlsLayout.Default.copy(
+                title = listOf(
+                    null,
+                    BottomControlAction.AUDIO,
+                    BottomControlAction.SUBTITLE,
+                ),
+            ),
+            isPipSupported = true,
+            hasChapters = true,
+            isTv = false,
+        )
+
+        assertEquals(
+            emptyList<BottomControlAction>(),
+            actions.inlineTitleActions(1),
+        )
+        assertEquals(
+            listOf(
+                BottomControlAction.AUDIO,
+                BottomControlAction.SUBTITLE,
+            ),
+            actions.overflowTitleActions(1),
+        )
+        assertEquals(
+            listOf(BottomControlAction.AUDIO),
+            actions.inlineTitleActions(2),
+        )
+    }
+
+    @Test
     fun stockLayoutPlacesQueueInTheTitleAndAdaptsBottomActionsToPictureInPictureSupport() {
         for (supportsPip in listOf(
             true,

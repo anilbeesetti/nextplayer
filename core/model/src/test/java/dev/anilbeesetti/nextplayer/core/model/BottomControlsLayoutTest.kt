@@ -89,7 +89,7 @@ class BottomControlsLayoutTest {
             }
         }.filter(orientation::canEdit)
         assertEquals(
-            8,
+            7,
             editableSlots.size,
         )
 
@@ -108,11 +108,11 @@ class BottomControlsLayoutTest {
             val refilled = BottomControlsEdit.Assign(
                 orientation,
                 slot,
-                BottomControlAction.LOCK,
+                BottomControlAction.QUEUE,
             ).applyTo(cleared)
             assertEquals(
                 slot,
-                refilled.bottomControls(orientation).slotOf(BottomControlAction.LOCK),
+                refilled.bottomControls(orientation).slotOf(BottomControlAction.QUEUE),
             )
         }
     }
@@ -179,7 +179,7 @@ class BottomControlsLayoutTest {
             preview.afterPlayback[1],
         )
         assertEquals(
-            BottomControlAction.SPEED,
+            BottomControlAction.LOCK,
             preview.beforePlayback[0],
         )
     }
@@ -248,7 +248,7 @@ class BottomControlsLayoutTest {
     }
 
     @Test
-    fun customizedLockPlacementSurvivesReadingEitherOrientation() {
+    fun movedLockReturnsToItsFixedPositionInEitherOrientation() {
         val original = BottomControlsLayout().assign(
             slot = BottomControlSlot(
                 BottomControlsArea.TITLE,
@@ -261,14 +261,29 @@ class BottomControlsLayoutTest {
             landscapeBottomControls = original,
         )
 
-        val landscape = prefs.bottomControls(BottomControlsOrientation.LANDSCAPE)
-        assertEquals(
-            original,
-            landscape,
+        val fixedSlot = BottomControlSlot(
+            BottomControlsArea.BEFORE_PLAYBACK,
+            0,
         )
-        assertEquals(
-            original,
-            prefs.bottomControls(BottomControlsOrientation.PORTRAIT),
-        )
+        for (orientation in BottomControlsOrientation.entries) {
+            val normalized = prefs.bottomControls(orientation)
+            assertEquals(
+                fixedSlot,
+                normalized.slotOf(BottomControlAction.LOCK),
+            )
+            assertEquals(
+                BottomControlAction.AUDIO,
+                normalized.title[1],
+            )
+            assertFalse(orientation.canEdit(fixedSlot))
+            assertEquals(
+                prefs,
+                BottomControlsEdit.Assign(
+                    orientation,
+                    fixedSlot,
+                    null,
+                ).applyTo(prefs),
+            )
+        }
     }
 }

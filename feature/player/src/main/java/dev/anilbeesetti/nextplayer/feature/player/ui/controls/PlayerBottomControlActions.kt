@@ -53,6 +53,12 @@ internal class PlayerBottomControlActions(
     val beforePlayback = beforePlaybackSlots.filterNotNull()
     val afterPlayback = afterPlaybackSlots.filterNotNull()
     val unassigned = available.filterNot { it in assigned }
+
+    fun inlineTitleActions(slotCount: Int): List<BottomControlAction> =
+        titleSlots.take(slotCount).filterNotNull()
+
+    fun overflowTitleActions(slotCount: Int): List<BottomControlAction> =
+        titleSlots.drop(slotCount).filterNotNull()
 }
 
 @OptIn(UnstableApi::class)
