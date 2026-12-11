@@ -77,6 +77,17 @@ internal class BottomControlsEditHistory(
         )
     }
 
+    fun resizeCenteredBottom(count: Int) {
+        val resize = BottomControlsEdit.ResizeCenteredBottom(
+            orientation,
+            count,
+        )
+        record(
+            resize.applyTo(layout),
+            batch.copy(resizeCenteredBottom = resize),
+        )
+    }
+
     fun reset() {
         record(
             defaultLayout,

@@ -54,6 +54,7 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -67,6 +68,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
@@ -76,6 +78,7 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
+import dev.anilbeesetti.nextplayer.core.model.MaximumCenteredBottomSlots
 import dev.anilbeesetti.nextplayer.core.model.MaximumShortcutSlots
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
@@ -234,12 +237,14 @@ internal fun PlayerControlsEditor(
         clearSelection()
     }
 
-    val slotButton: @Composable (BottomControlSlot, BottomControlAction?, Boolean, Int) -> Unit = {
-            slot,
-            assignedAction,
-            automatic,
-            displayIndex,
-        ->
+    @Composable
+    fun slotButton(
+        slot: BottomControlSlot,
+        assignedAction: BottomControlAction?,
+        automatic: Boolean,
+        displayIndex: Int,
+        size: Dp = BottomUtilityButtonWidth,
+    ) {
         val action = assignedAction.takeUnless {
             draftActions.timeAboveSeekbar && it == BottomControlAction.CHAPTERS
         }
@@ -273,11 +278,7 @@ internal fun PlayerControlsEditor(
                         automaticShortcut,
                     )
                 },
-                size = if (slot.area == BottomControlsArea.ABOVE_SEEKBAR) {
-                    AboveSeekbarControlSize
-                } else {
-                    BottomUtilityButtonWidth
-                },
+                size = size,
                 inset = 0.dp,
                 highlighted = true,
                 dropHaptics = true,
@@ -399,22 +400,39 @@ internal fun PlayerControlsEditor(
                 it,
             )
         }
-        val utilities = placeBottomUtilities(
+        val timeline = draftActions.timelineActions(
             width = bottomWidth,
-            playbackPosition = playbackPosition,
-            before = slots(BottomControlsArea.BEFORE_PLAYBACK),
-            after = slots(BottomControlsArea.AFTER_PLAYBACK),
-            bottomCenter = slots(BottomControlsArea.BOTTOM_CENTER),
-            isAssigned = { draftLayout.slots(it.area)[it.index] != null },
+            isPortrait = isPortrait,
+            fontScale = LocalDensity.current.fontScale,
         )
+        val centeredSlots = if (playbackPosition == PlaybackControlsPosition.CENTER) {
+            draftActions.centeredBottomEditorSlots(timeline.movedFromAbove)
+        } else {
+            emptyList()
+        }
+        val utilities = if (playbackPosition == PlaybackControlsPosition.CENTER) {
+            BottomUtilityPlacement(
+                before = centeredSlots,
+                after = emptyList(),
+            )
+        } else {
+            placeBottomUtilities(
+                width = bottomWidth,
+                playbackPosition = playbackPosition,
+                before = slots(BottomControlsArea.BEFORE_PLAYBACK),
+                after = slots(BottomControlsArea.AFTER_PLAYBACK),
+                bottomCenter = emptyList(),
+                isAssigned = { draftLayout.slots(it.area)[it.index] != null },
+            )
+        }
         val topSlots = slots(BottomControlsArea.TITLE).take(inlineTitleSlots)
         val seekbarSlots = if (draftActions.timeAboveSeekbar) {
-            slots(BottomControlsArea.ABOVE_SEEKBAR)
+            slots(BottomControlsArea.ABOVE_SEEKBAR) - timeline.movedFromAbove.toSet()
         } else {
             emptyList()
         }
         val shortcuts = draftActions.shortcutEditorSlots(
-            draftActions.utilityPlacement(bottomWidth).overflow,
+            timeline.below.overflow,
         )
         val automaticShortcuts = shortcuts.filter { it.isAutomatic }.associate {
             it.slot to
@@ -487,17 +505,6 @@ internal fun PlayerControlsEditor(
                 },
             )
 
-            val canAddShortcut = shortcuts.size < MaximumShortcutSlots
-            val addShortcutRequester = remember { BringIntoViewRequester() }
-            LaunchedEffect(
-                history.batch.resizeShortcuts,
-                canAddShortcut,
-            ) {
-                if (history.batch.resizeShortcuts != null && canAddShortcut) {
-                    withFrameNanos {}
-                    addShortcutRequester.bringIntoView()
-                }
-            }
             PlayerShortcutRowLayout(
                 shortcutAlignment,
                 revealControls,
@@ -521,24 +528,13 @@ internal fun PlayerControlsEditor(
                         }
                     }
                 }
-                if (canAddShortcut) {
-                    FilledTonalIconButton(
-                        modifier = Modifier.size(
-                            BottomUtilityButtonWidth,
-                        ).bringIntoViewRequester(addShortcutRequester),
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                        ),
-                        onClick = {
-                            history.resizeShortcuts(shortcuts.size + 1)
-                        },
-                    ) {
-                        Icon(
-                            NextIcons.Add,
-                            contentDescription = stringResource(R.string.add_shortcut_slot),
-                        )
-                    }
+                if (shortcuts.size < MaximumShortcutSlots) {
+                    AddControlSlotButton(
+                        label = R.string.add_shortcut_slot,
+                        scrollToButton = history.batch.resizeShortcuts != null,
+                        slotCount = shortcuts.size,
+                        onClick = { history.resizeShortcuts(shortcuts.size + 1) },
+                    )
                 }
             }
 
@@ -585,6 +581,7 @@ internal fun PlayerControlsEditor(
                             draftLayout.slots(slot.area)[slot.index],
                             false,
                             slot.index,
+                            size = AboveSeekbarControlSize,
                         )
                     }
                 },
@@ -645,6 +642,22 @@ internal fun PlayerControlsEditor(
                         transport = playbackGroup.takeIf {
                             playbackPosition != PlaybackControlsPosition.CENTER
                         },
+                        trailingContent = if (playbackPosition == PlaybackControlsPosition.CENTER &&
+                            centeredSlots.size < MaximumCenteredBottomSlots
+                        ) {
+                            {
+                                AddControlSlotButton(
+                                    label = R.string.add_bottom_control_slot,
+                                    scrollToButton = history.batch.resizeCenteredBottom != null,
+                                    slotCount = centeredSlots.size,
+                                    onClick = {
+                                        history.resizeCenteredBottom(centeredSlots.size + 1)
+                                    },
+                                )
+                            }
+                        } else {
+                            null
+                        },
                     )
                 },
             )
@@ -697,6 +710,38 @@ internal fun PlayerControlsEditor(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AddControlSlotButton(
+    label: Int,
+    scrollToButton: Boolean,
+    slotCount: Int,
+    onClick: () -> Unit,
+) {
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(
+        slotCount,
+        scrollToButton,
+    ) {
+        if (scrollToButton) {
+            withFrameNanos {}
+            requester.bringIntoView()
+        }
+    }
+    FilledTonalIconButton(
+        modifier = Modifier.size(BottomUtilityButtonWidth).bringIntoViewRequester(requester),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        ),
+        onClick = onClick,
+    ) {
+        Icon(
+            NextIcons.Add,
+            contentDescription = stringResource(label),
+        )
     }
 }
 

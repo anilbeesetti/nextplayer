@@ -30,6 +30,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
@@ -490,6 +491,72 @@ class LandscapeControlsEditorTest {
             empty,
         ).assertIsDisplayed()
         add.assertDoesNotExist()
+    }
+
+    @Test
+    fun centeredBottomSlotsGrowFromSixToFifteenAndSaveOnApply() {
+        val template = PlayerLayoutControls()
+        val original = template.copy(
+            landscapeBottomControls = template.landscapeBottomControls.copy(
+                playbackControlsPosition = PlaybackControlsPosition.CENTER,
+            ),
+        )
+        var preferences = original
+        composeRule.setContent {
+            NextPlayerTheme {
+                val player = rememberPreviewPlayer()
+                val progress = rememberVisiblePlaybackProgress(
+                    player,
+                    visible = false,
+                )
+                PlayerControlsEditor(
+                    layout = original.landscapeBottomControls,
+                    progressState = progress,
+                    chaptersState = rememberChaptersState(
+                        player,
+                        progress,
+                    ),
+                    showRemainingTime = false,
+                    showRemainingTimeAtEnd = false,
+                    onEdit = { preferences = it.applyTo(original) },
+                    onDismiss = {},
+                )
+            }
+        }
+        fun label(id: Int) = composeRule.activity.getString(id)
+        fun emptySlot(index: Int) = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(
+                R.string.bottom_controls_slot,
+                label(R.string.bottom_controls_bottom_center),
+                index,
+                label(R.string.bottom_controls_empty_slot),
+            ),
+        )
+        val add = composeRule.onNodeWithContentDescription(label(R.string.add_bottom_control_slot))
+        emptySlot(2).assertIsDisplayed()
+        emptySlot(3).assertDoesNotExist()
+        add.performClick()
+        emptySlot(3).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(label(R.string.undo)).performClick()
+        emptySlot(3).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(label(R.string.redo)).performClick()
+        emptySlot(3).assertIsDisplayed()
+        repeat(8) { add.performScrollTo().performClick() }
+        add.assertDoesNotExist()
+        emptySlot(11).assertIsDisplayed()
+        assertEquals(
+            original,
+            preferences,
+        )
+        composeRule.onNodeWithContentDescription(label(R.string.apply)).performClick()
+        assertEquals(
+            15,
+            preferences.landscapeBottomControls.centeredBottomSlotCount,
+        )
+        assertEquals(
+            original.portraitBottomControls,
+            preferences.portraitBottomControls,
+        )
     }
 
     @Test

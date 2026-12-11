@@ -12,7 +12,9 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.BottomControlSlot
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
+import dev.anilbeesetti.nextplayer.core.model.MaximumCenteredBottomSlots
 import dev.anilbeesetti.nextplayer.core.model.MaximumShortcutSlots
+import dev.anilbeesetti.nextplayer.core.model.MinimumCenteredBottomSlots
 import dev.anilbeesetti.nextplayer.core.model.MinimumShortcutSlots
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
@@ -61,12 +63,13 @@ internal data class ShortcutEditorSlot(
 internal data class PlayerTimelineActions(
     val above: List<BottomControlAction>,
     val below: BottomUtilityPlacement<BottomControlAction>,
+    val movedFromAbove: List<BottomControlSlot>,
 )
 
 internal class PlayerBottomControlActions(
     layout: BottomControlsLayout,
     isPipSupported: Boolean,
-    private val hasChapters: Boolean,
+    hasChapters: Boolean,
     isTv: Boolean,
     seekbarLayout: SeekbarLayout = SeekbarLayout.TIME_ON_SIDES,
 ) {
@@ -82,9 +85,10 @@ internal class PlayerBottomControlActions(
 
     private val assigned = mutableSetOf<BottomControlAction>()
     private val resolvedLayout = layout.withPictureInPictureFallback(isPipSupported)
+    private val storedByArea = BottomControlsArea.entries.associateWith(resolvedLayout::slots)
     val playbackControlsPosition = resolvedLayout.playbackControlsPosition
-    private val byArea = BottomControlsArea.entries.associateWith { area ->
-        resolvedLayout.slots(area).map { action ->
+    private val byArea = storedByArea.mapValues { (area, slots) ->
+        slots.map { action ->
             action?.takeIf {
                 (area != BottomControlsArea.ABOVE_SEEKBAR || timeAboveSeekbar) &&
                     it in available && assigned.add(it)
@@ -109,7 +113,7 @@ internal class PlayerBottomControlActions(
         // Leave space for the combined time pill and a readable chapter title.
         val minimumPillsWidth = 280.dp * fontScale.coerceAtLeast(1f)
         val aboveActionsWidth = (AboveSeekbarControlSize + 4.dp) * aboveSeekbar.size + 4.dp
-        val moved = if (isPortrait && hasChapters &&
+        val moved = if (isPortrait &&
             playbackControlsPosition == PlaybackControlsPosition.CENTER &&
             width < minimumPillsWidth + aboveActionsWidth
         ) {
@@ -125,8 +129,39 @@ internal class PlayerBottomControlActions(
                 width = width,
                 movedFromAbove = moved,
             ),
+            movedFromAbove = slotsIn(BottomControlsArea.ABOVE_SEEKBAR).filter {
+                byArea.getValue(it.area)[it.index] in moved
+            },
         )
     }
+
+    fun centeredBottomEditorSlots(
+        movedFromAbove: List<BottomControlSlot>,
+    ): List<BottomControlSlot> {
+        val bottomSlots = slotsIn(BottomControlsArea.BEFORE_PLAYBACK) + movedFromAbove +
+            slotsIn(BottomControlsArea.AFTER_PLAYBACK) + slotsIn(BottomControlsArea.BOTTOM_CENTER)
+        val (assigned, empty) = bottomSlots.partition {
+            byArea.getValue(it.area)[it.index] != null
+        }
+        val slotCount = maxOf(
+            assigned.size,
+            resolvedLayout.centeredBottomSlotCount,
+        ).coerceIn(
+            MinimumCenteredBottomSlots,
+            MaximumCenteredBottomSlots,
+        )
+        return assigned + empty.filter {
+            storedByArea.getValue(it.area)[it.index] == null
+        }.take(slotCount - assigned.size)
+    }
+
+    private fun slotsIn(area: BottomControlsArea): List<BottomControlSlot> =
+        byArea.getValue(area).indices.map {
+            BottomControlSlot(
+                area,
+                it,
+            )
+        }
 
     fun utilityPlacement(
         width: Dp,

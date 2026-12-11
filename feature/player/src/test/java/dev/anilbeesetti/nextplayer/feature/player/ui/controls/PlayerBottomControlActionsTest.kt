@@ -12,11 +12,43 @@ import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlayerBottomControlActionsTest {
     @Test
-    fun chapterPillMovesYouTubeSpeedAndRotationBelowTheSeekbarInNarrowPortrait() {
+    fun centeredEditorOmitsUnsupportedSlotsAndAddsAnEmptySlot() {
+        val preset = checkNotNull(PlayerLayoutPresets.find(PlayerLayoutPresets.YouTube)).controls
+        val layout = preset.portraitBottomControls
+        fun shownSlots(count: Int): List<BottomControlSlot> {
+            val actions = PlayerBottomControlActions(
+                layout = layout.copy(centeredBottomSlotCount = count),
+                isPipSupported = false,
+                hasChapters = false,
+                isTv = false,
+                seekbarLayout = preset.seekbarLayout,
+            )
+            return actions.centeredBottomEditorSlots(emptyList())
+        }
+        val original = shownSlots(6)
+        val grown = shownSlots(7)
+        assertEquals(
+            6,
+            original.size,
+        )
+        assertEquals(
+            original,
+            grown.dropLast(1),
+        )
+        assertFalse(layout.slotOf(BottomControlAction.PIP) in grown)
+        assertEquals(
+            null,
+            layout.slots(grown.last().area)[grown.last().index],
+        )
+    }
+
+    @Test
+    fun narrowPortraitMovesYouTubeSpeedAndRotationEvenWithoutChapters() {
         val preset = checkNotNull(PlayerLayoutPresets.find(PlayerLayoutPresets.YouTube)).controls
         fun actions(hasChapters: Boolean) = PlayerBottomControlActions(
             layout = preset.portraitBottomControls,
@@ -34,6 +66,10 @@ class PlayerBottomControlActionsTest {
                 288.dp,
                 isPortrait = true,
             ),
+            actions(hasChapters = false).timelineActions(
+                288.dp,
+                isPortrait = true,
+            ),
             actions(hasChapters = true).timelineActions(
                 380.dp,
                 isPortrait = true,
@@ -48,6 +84,12 @@ class PlayerBottomControlActionsTest {
                 speedAndRotation,
                 placement.below.before.filter { it in speedAndRotation },
             )
+            assertTrue(BottomControlAction.REPEAT in placement.below.before)
+            assertTrue(BottomControlAction.SHUFFLE in placement.below.before)
+            assertEquals(
+                emptyList<BottomControlAction>(),
+                placement.below.overflow,
+            )
         }
         for (placement in listOf(
             actions(hasChapters = true).timelineActions(
@@ -57,10 +99,6 @@ class PlayerBottomControlActionsTest {
             actions(hasChapters = true).timelineActions(
                 288.dp,
                 isPortrait = false,
-            ),
-            actions(hasChapters = false).timelineActions(
-                288.dp,
-                isPortrait = true,
             ),
         )) {
             assertEquals(

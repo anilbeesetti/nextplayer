@@ -7,13 +7,16 @@ enum class BottomControlsOrientation {
     LANDSCAPE,
 }
 
+const val MinimumCenteredBottomSlots = 6
+const val MaximumCenteredBottomSlots = 15
+
 @Serializable
 enum class BottomControlsArea(val slotCount: Int) {
     TITLE(4),
     SHORTCUTS(6),
     BEFORE_PLAYBACK(2),
     AFTER_PLAYBACK(2),
-    BOTTOM_CENTER(4),
+    BOTTOM_CENTER(MaximumCenteredBottomSlots),
     ABOVE_SEEKBAR(4),
 }
 
@@ -85,6 +88,7 @@ data class BottomControlsLayout(
     val bottomCenter: List<BottomControlAction?> = emptyList(),
     val shortcutSlotCount: Int = MinimumShortcutSlots,
     val aboveSeekbar: List<BottomControlAction?> = emptyList(),
+    val centeredBottomSlotCount: Int = MinimumCenteredBottomSlots,
 ) {
     companion object {
         val Default = BottomControlsLayout(
@@ -332,6 +336,7 @@ sealed interface BottomControlsEdit {
         val movePlaybackControls: MovePlaybackControls? = null,
         val resizeShortcuts: ResizeShortcuts? = null,
         val seekbarLayout: SeekbarLayout? = null,
+        val resizeCenteredBottom: ResizeCenteredBottom? = null,
     ) : BottomControlsEdit {
         override fun applyTo(preferences: PlayerLayoutControls): PlayerLayoutControls {
             val startingPreferences = reset?.applyTo(preferences) ?: preferences
@@ -347,7 +352,8 @@ sealed interface BottomControlsEdit {
             val updated = edits.fold(preparedPreferences) { current, edit -> edit.applyTo(current) }
             val moved = movePlaybackControls?.applyTo(updated) ?: updated
             val resized = resizeShortcuts?.applyTo(moved) ?: moved
-            return seekbarLayout?.let { resized.copy(seekbarLayout = it) } ?: resized
+            val result = resizeCenteredBottom?.applyTo(resized) ?: resized
+            return seekbarLayout?.let { result.copy(seekbarLayout = it) } ?: result
         }
     }
 
@@ -357,6 +363,24 @@ sealed interface BottomControlsEdit {
             shortcutSlotCount = slotCount.coerceIn(
                 MinimumShortcutSlots,
                 MaximumShortcutSlots,
+            ),
+        )
+
+        override fun applyTo(preferences: PlayerLayoutControls): PlayerLayoutControls =
+            preferences.updateBottomControls(
+                orientation,
+                ::applyTo,
+            )
+    }
+
+    data class ResizeCenteredBottom(
+        val orientation: BottomControlsOrientation,
+        val slotCount: Int,
+    ) : BottomControlsEdit {
+        fun applyTo(layout: BottomControlsLayout): BottomControlsLayout = layout.copy(
+            centeredBottomSlotCount = slotCount.coerceIn(
+                MinimumCenteredBottomSlots,
+                MaximumCenteredBottomSlots,
             ),
         )
 

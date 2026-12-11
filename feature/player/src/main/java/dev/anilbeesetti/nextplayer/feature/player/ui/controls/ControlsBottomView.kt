@@ -445,19 +445,22 @@ internal fun <T> placeBottomUtilities(
     bottomCenter: List<T>,
     isAssigned: (T) -> Boolean = { true },
 ): BottomUtilityPlacement<T> {
+    if (playbackPosition == PlaybackControlsPosition.CENTER) {
+        return BottomUtilityPlacement(
+            before = before + after + bottomCenter,
+            after = emptyList(),
+        )
+    }
     val slotWidth = BottomUtilityButtonWidth + UtilityButtonGap
     if (playbackPosition != PlaybackControlsPosition.BOTTOM) {
-        val isCentered = playbackPosition == PlaybackControlsPosition.CENTER
-        val reservedWidth = if (isCentered) 0.dp else BottomTransportWidth
-        val capacity = ((width - reservedWidth) / slotWidth).toInt().coerceAtLeast(0)
-        val (assigned, empty) = (before + after + bottomCenter.takeIf { isCentered }.orEmpty())
-            .partition(isAssigned)
+        val capacity = ((width - BottomTransportWidth) / slotWidth).toInt().coerceAtLeast(0)
+        val (assigned, empty) = (before + after).partition(isAssigned)
         val utilities = assigned + empty
         val shown = utilities.take(capacity)
         return BottomUtilityPlacement(
             before = if (playbackPosition == PlaybackControlsPosition.START) emptyList() else shown,
             after = if (playbackPosition == PlaybackControlsPosition.START) shown else emptyList(),
-            overflow = utilities.drop(capacity) + bottomCenter.takeUnless { isCentered }.orEmpty(),
+            overflow = utilities.drop(capacity) + bottomCenter,
         )
     }
 
@@ -476,7 +479,17 @@ internal fun <T> BottomTransportRow(
     slotContent: @Composable (T) -> Unit,
     transport: (@Composable (Modifier) -> Unit)?,
     modifier: Modifier = Modifier,
+    trailingContent: (@Composable () -> Unit)? = null,
 ) {
+    if (playbackPosition == PlaybackControlsPosition.CENTER) {
+        BottomUtilityRow(
+            utilities.before,
+            modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            slotContent,
+            trailingContent,
+        )
+        return
+    }
     val slotWidth = BottomUtilityButtonWidth + UtilityButtonGap
     val startInset = slotWidth * utilities.before.size
     val endInset = slotWidth * utilities.after.size
@@ -520,8 +533,9 @@ private fun <T> BottomUtilityRow(
     utilities: List<T>,
     modifier: Modifier,
     slotContent: @Composable (T) -> Unit,
+    trailingContent: (@Composable () -> Unit)? = null,
 ) {
-    if (utilities.isEmpty()) return
+    if (utilities.isEmpty() && trailingContent == null) return
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(UtilityButtonGap),
@@ -531,6 +545,7 @@ private fun <T> BottomUtilityRow(
             for (utility in utilities) {
                 key(utility) { slotContent(utility) }
             }
+            trailingContent?.invoke()
         }
     }
 }

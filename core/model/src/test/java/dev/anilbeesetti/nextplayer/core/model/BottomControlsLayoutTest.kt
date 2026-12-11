@@ -92,6 +92,48 @@ class BottomControlsLayoutTest {
     }
 
     @Test
+    fun centeredBottomCapacityAndAnExpandedSlotSurviveSerialization() {
+        val original = PlayerLayoutControls()
+        assertEquals(
+            MinimumCenteredBottomSlots,
+            original.portraitBottomControls.centeredBottomSlotCount,
+        )
+        val orientation = BottomControlsOrientation.PORTRAIT
+        val slot = BottomControlSlot(
+            BottomControlsArea.BOTTOM_CENTER,
+            10,
+        )
+        val edit = BottomControlsEdit.Batch(
+            edits = listOf(
+                BottomControlsEdit.Assign(
+                    orientation,
+                    slot,
+                    BottomControlAction.SPEED,
+                ),
+            ),
+            resizeCenteredBottom = BottomControlsEdit.ResizeCenteredBottom(
+                orientation,
+                16,
+            ),
+        )
+        val saved = Json.decodeFromString<PlayerLayoutControls>(
+            Json.encodeToString(edit.applyTo(original)),
+        )
+        assertEquals(
+            MaximumCenteredBottomSlots,
+            saved.portraitBottomControls.centeredBottomSlotCount,
+        )
+        assertEquals(
+            slot,
+            saved.portraitBottomControls.slotOf(BottomControlAction.SPEED),
+        )
+        assertEquals(
+            original.landscapeBottomControls,
+            saved.landscapeBottomControls,
+        )
+    }
+
+    @Test
     fun bottomCenterAssignmentsSurvivePositionChangesAndSerialization() {
         val orientation = BottomControlsOrientation.PORTRAIT
         val position = BottomControlsEdit.MovePlaybackControls(
@@ -241,7 +283,7 @@ class BottomControlsLayoutTest {
             }
         }.filter(orientation::canEdit)
         assertEquals(
-            21,
+            32,
             editableSlots.size,
         )
 
