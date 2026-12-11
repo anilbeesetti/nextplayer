@@ -104,6 +104,11 @@ class LandscapeControlsEditorTest {
             1,
             R.string.controls_lock,
         )
+        slot(
+            R.string.bottom_controls_shortcuts,
+            1,
+            R.string.chapters,
+        ).assertDoesNotExist()
         val backgroundSlot = slot(
             R.string.bottom_controls_before_playback,
             2,

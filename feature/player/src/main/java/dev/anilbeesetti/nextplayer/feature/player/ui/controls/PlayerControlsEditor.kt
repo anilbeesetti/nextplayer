@@ -76,7 +76,9 @@ internal fun PlayerControlsEditor(
     onDismiss: () -> Unit,
 ) {
     val isPortrait = orientation == BottomControlsOrientation.PORTRAIT
-    val editableSlots = remember(orientation) { ControlSlots.filter(orientation::canEdit) }
+    val editableSlots = remember(orientation) {
+        ControlSlots.filter { it.area != BottomControlsArea.SHORTCUTS && orientation.canEdit(it) }
+    }
     var selectedSlot by remember { mutableStateOf<BottomControlSlot?>(null) }
     var pendingAction by remember { mutableStateOf<BottomControlAction?>(null) }
     var edits by remember { mutableStateOf(emptyList<BottomControlsEdit.Assign>()) }
@@ -297,12 +299,6 @@ internal fun PlayerControlsEditor(
                             index,
                         )
                     }
-                    repeat(BottomControlsArea.SHORTCUTS.slotCount) {
-                        slotButton(
-                            BottomControlsArea.SHORTCUTS,
-                            it,
-                        )
-                    }
                     for (index in titleOrder.drop(inlineTitleSlots)) {
                         slotButton(
                             BottomControlsArea.TITLE,
@@ -349,6 +345,7 @@ internal fun PlayerControlsEditor(
                             ControlPalette(
                                 layout = draftLayout,
                                 orientation = orientation,
+                                editableSlots = editableSlots,
                                 pendingAction = pendingAction,
                                 isPipSupported = isPipSupported,
                                 onPick = ::pickControl,
@@ -464,6 +461,7 @@ internal fun PlayerControlsEditor(
 private fun ControlPalette(
     layout: BottomControlsLayout,
     orientation: BottomControlsOrientation,
+    editableSlots: List<BottomControlSlot>,
     pendingAction: BottomControlAction?,
     isPipSupported: Boolean,
     onPick: (BottomControlAction, BottomControlSlot?) -> Unit,
@@ -490,7 +488,7 @@ private fun ControlPalette(
                 }
                 val assignedSlot = layout.slotOf(
                     action,
-                )?.takeIf(orientation::canEdit)
+                )?.takeIf { it in editableSlots }
                 BottomControlPaletteItem(
                     action = action,
                     orientation = orientation,
