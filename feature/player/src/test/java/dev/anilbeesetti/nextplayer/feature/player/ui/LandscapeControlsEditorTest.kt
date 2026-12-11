@@ -821,6 +821,27 @@ class LandscapeControlsEditorTest {
 
         assertTrue(back.getUnclippedBoundsInRoot().left > backBounds.left)
         assertTrue(lock.getUnclippedBoundsInRoot().left > lockBounds.left)
+
+        composeRule.runOnIdle { includeSystemBarInsets = true }
+        val group = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.playback_controls_group),
+        )
+        group.performClick()
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.move_playback_controls_center),
+        ).performClick()
+        val expected = composeRule.onRoot().fetchSemanticsNode().boundsInRoot.center
+        val actual = group.fetchSemanticsNode().boundsInRoot.center
+        assertEquals(
+            expected.x,
+            actual.x,
+            1f,
+        )
+        assertEquals(
+            expected.y,
+            actual.y,
+            1f,
+        )
     }
 
     @Test

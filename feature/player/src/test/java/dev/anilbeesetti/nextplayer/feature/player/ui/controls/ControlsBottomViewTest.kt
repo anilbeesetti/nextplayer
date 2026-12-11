@@ -32,6 +32,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
@@ -592,10 +593,16 @@ class ControlsBottomViewTest {
                     val movedCenter = transportButton.fetchSemanticsNode().boundsInRoot.center
                     when (position) {
                         PlaybackControlsPosition.CENTER -> {
-                            assertTrue(movedCenter.y < originalCenter.y)
+                            val screenCenter = composeRule.onRoot()
+                                .fetchSemanticsNode().boundsInRoot.center
                             assertEquals(
-                                originalCenter.x,
+                                screenCenter.x,
                                 movedCenter.x,
+                                1f,
+                            )
+                            assertEquals(
+                                screenCenter.y,
+                                movedCenter.y,
                                 1f,
                             )
                         }

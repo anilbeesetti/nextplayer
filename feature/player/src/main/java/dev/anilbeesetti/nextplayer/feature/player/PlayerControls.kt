@@ -36,7 +36,6 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomPlayPauseSiz
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportRow
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportSpacing
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportWidth
-import dev.anilbeesetti.nextplayer.feature.player.ui.controls.CenteredPlaybackControls
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsBottomView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsTopView
@@ -174,14 +173,12 @@ internal fun PlayerControls(
         if (useBottomControls && !transportAtBottom && showBottomTransport &&
             controlsVisibilityState.controlsVisible && !controlsVisibilityState.controlsLocked
         ) {
-            CenteredPlaybackControls {
-                ControlsMiddleView(
-                    player = player,
-                    modifier = Modifier.width(BottomTransportWidth).then(middleControlsModifier),
-                    buttonSpacing = BottomTransportSpacing,
-                    playPauseSize = BottomPlayPauseSize,
-                )
-            }
+            ControlsMiddleView(
+                player = player,
+                modifier = Modifier.width(BottomTransportWidth).then(middleControlsModifier),
+                buttonSpacing = BottomTransportSpacing,
+                playPauseSize = BottomPlayPauseSize,
+            )
         }
         when {
             seekGestureState.seekAmount != null -> InfoView(

@@ -68,10 +68,7 @@ internal class PlaybackGroupDragState(private val haptics: HapticFeedback) {
         targets = mapOf(
             PlaybackControlsPosition.CENTER to
                 centeredRect(
-                    Offset(
-                        rowBounds.center.x,
-                        editorBounds.center.y,
-                    ),
+                    editorBounds.center,
                     groupBounds.width,
                     groupBounds.height,
                 ),

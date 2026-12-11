@@ -667,7 +667,12 @@ internal fun PlayerControlsEditor(
             )
         }
         if (playbackPosition == PlaybackControlsPosition.CENTER) {
-            CenteredPlaybackControls { playbackGroup(revealControls) }
+            Box(
+                Modifier.matchParentSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                playbackGroup(revealControls)
+            }
         }
         if (dragState.isDragging) {
             Box(

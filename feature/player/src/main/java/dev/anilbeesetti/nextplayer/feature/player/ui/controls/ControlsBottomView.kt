@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -412,18 +411,6 @@ internal val BottomUtilityButtonWidth = 40.dp
 private val UtilityButtonGap = 8.dp
 internal val BottomTransportWidth =
     PlaybackSkipButtonSize * 2 + BottomPlayPauseSize + BottomTransportSpacing * 2
-
-@Composable
-internal fun CenteredPlaybackControls(content: @Composable () -> Unit) {
-    Box(
-        modifier = Modifier.fillMaxSize()
-            .padding(playerControlsInsets.asPaddingValues())
-            .padding(horizontal = BottomControlsHorizontalPadding),
-        contentAlignment = Alignment.Center,
-    ) {
-        content()
-    }
-}
 
 @Composable
 internal fun bottomControlsAvailableWidth(width: Dp): Dp {
