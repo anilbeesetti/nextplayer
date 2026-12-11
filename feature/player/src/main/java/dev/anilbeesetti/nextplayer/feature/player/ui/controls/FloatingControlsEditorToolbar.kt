@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -63,7 +65,7 @@ private val ToolbarButtonHeight = 36.dp
 @Composable
 internal fun FloatingControlsEditorToolbar(
     modifier: Modifier,
-    position: Offset,
+    position: Offset?,
     onPositionChange: (Offset) -> Unit,
     canReset: Boolean,
     canUndo: Boolean,
@@ -110,7 +112,6 @@ internal fun FloatingControlsEditorToolbar(
         disabledContentColor = disabledInk,
     )
     val insets = playerControlsInsets.asPaddingValues()
-    val currentPosition by rememberUpdatedState(position)
 
     BoxWithConstraints(
         modifier = modifier.padding(insets).padding(ToolbarMargin),
@@ -132,12 +133,25 @@ internal fun FloatingControlsEditorToolbar(
         val xTravel = with(density) { (maxWidth - toolbarWidth).coerceAtLeast(0.dp).toPx() }
         val yTravel = with(density) { (maxHeight - toolbarHeight).coerceAtLeast(0.dp).toPx() }
 
+        // The drag area is inset, so undo its horizontal shift for the default position.
+        val centerAdjustment = with(density) {
+            (insets.calculateEndPadding(direction) - insets.calculateStartPadding(direction))
+                .toPx() / 2
+        }
+        val startX = xTravel / 2 + centerAdjustment
+        val startFraction = if (xTravel > 0f) startX / xTravel else 0.5f
+        val currentPosition by rememberUpdatedState(
+            position ?: Offset(
+                startFraction,
+                0f,
+            ),
+        )
         Surface(
             modifier = Modifier.absoluteOffset {
-                val x = if (isLtr) position.x else 1f - position.x
+                val x = position?.let { it.x * xTravel } ?: startX
                 IntOffset(
-                    (x * xTravel).roundToInt(),
-                    (position.y * yTravel).roundToInt(),
+                    (if (isLtr) x else xTravel - x).roundToInt(),
+                    ((position?.y ?: 0f) * yTravel).roundToInt(),
                 )
             }.width(toolbarWidth),
             shape = CircleShape,

@@ -898,6 +898,21 @@ class LandscapeControlsEditorTest {
         assertTrue(back.getUnclippedBoundsInRoot().left > backBounds.left)
         assertTrue(lock.getUnclippedBoundsInRoot().left > lockBounds.left)
 
+        val handle = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.move_editor_toolbar),
+        )
+        val apply = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.apply),
+        )
+        val toolbarLeft = handle.fetchSemanticsNode().boundsInRoot.left
+        val toolbarRight = apply.fetchSemanticsNode().boundsInRoot.right
+        val screenCenter = composeRule.onRoot().fetchSemanticsNode().boundsInRoot.center.x
+        assertEquals(
+            screenCenter,
+            (toolbarLeft + toolbarRight) / 2f,
+            1f,
+        )
+
         composeRule.runOnIdle { includeSystemBarInsets = true }
         val group = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.playback_controls_group),

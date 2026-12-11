@@ -146,14 +146,7 @@ internal fun PlayerControlsEditor(
         )
     }
     val draftLayout = history.layout
-    var toolbarPosition by remember {
-        mutableStateOf(
-            Offset(
-                0.5f,
-                0f,
-            ),
-        )
-    }
+    var toolbarPosition by remember { mutableStateOf<Offset?>(null) }
     fun clearSelection() {
         playbackMenuOpen = false
         menuSlot = null
