@@ -292,6 +292,7 @@ internal fun PlayerLayoutStudio(
             ) { title ->
                 Text(
                     text = title,
+                    color = colors.primary,
                     style = MaterialTheme.typography.headlineMediumEmphasized,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
