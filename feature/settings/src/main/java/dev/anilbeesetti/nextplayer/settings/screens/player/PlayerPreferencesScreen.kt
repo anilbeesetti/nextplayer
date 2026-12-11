@@ -103,10 +103,6 @@ private fun PlayerPreferencesScreenContent(
                     onClick = { onAction(PlayerPreferencesUiEvent.ToggleUseMaterialYouControls) },
                     isFirstItem = true,
                 )
-                SeekbarLayoutPreference(
-                    selectedLayout = state.preferences.effectiveSeekbarLayout,
-                    onSelect = { onAction(PlayerPreferencesUiEvent.UpdateSeekbarLayout(it)) },
-                )
                 PreferenceSlider(
                     title = stringResource(R.string.controller_timeout),
                     description = if (state.preferences.controllerAutoHideTimeout == 0) {

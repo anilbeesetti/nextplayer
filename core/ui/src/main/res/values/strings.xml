@@ -466,8 +466,6 @@
     <string name="player_controls_layout_description">Choose where the playback buttons appear</string>
     <string name="player_controls_layout_centered">Centered</string>
     <string name="player_controls_layout_bottom">Bottom controls</string>
-    <string name="player_seekbar_layout">Seekbar layout</string>
-    <string name="player_seekbar_layout_description">Choose where playback time appears around the seekbar</string>
     <string name="player_seekbar_time_above">Time above</string>
     <string name="player_seekbar_time_on_sides">Time on sides</string>
     <string name="media_name">Media name</string>
@@ -492,7 +490,6 @@
     <string name="discard_control_layout">Discard</string>
     <string name="keep_editing_control_layout">Keep editing</string>
     <string name="apply">Apply</string>
-    <string name="customize_bottom_controls">Customize bottom controls</string>
     <string name="customize_layout">Customize layout</string>
     <string name="bottom_controls_customization_description">Arrange shortcuts separately for portrait and landscape</string>
     <string name="bottom_controls_title_actions">Beside the title</string>

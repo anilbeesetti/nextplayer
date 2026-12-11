@@ -11,6 +11,10 @@ class PlayerPreferencesTest {
     @Test
     fun `seekbar layout defaults by controls layout until an override is saved`() {
         val centered = Json.decodeFromString<PlayerPreferences>("{}")
+        assertEquals(
+            PlayerLayoutPresets.YouTube,
+            centered.activePlayerLayout.id,
+        )
         val bottom = centered.copy(activePlayerLayoutId = PlayerLayoutPresets.Mx)
         assertEquals(
             SeekbarLayout.TIME_ABOVE,
