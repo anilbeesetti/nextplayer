@@ -17,6 +17,67 @@ import org.junit.Test
 
 class PlayerBottomControlActionsTest {
     @Test
+    fun replacingAndClearingAnAdaptiveSlotKeepsItsPositionInNarrowPortrait() {
+        val preset = checkNotNull(PlayerLayoutPresets.find(PlayerLayoutPresets.YouTube)).controls
+        val original = preset.portraitBottomControls
+        val speedSlot = checkNotNull(original.slotOf(BottomControlAction.SPEED))
+        fun resolve(layout: BottomControlsLayout) = PlayerBottomControlActions(
+            layout = layout,
+            isPipSupported = true,
+            hasChapters = false,
+            isTv = false,
+            seekbarLayout = preset.seekbarLayout,
+        )
+        val before = resolve(original)
+        val originalSlots = before.centeredBottomEditorSlots(
+            before.timelineActions(
+                350.dp,
+                isPortrait = true,
+            ).movedFromAbove,
+        )
+
+        val replaced = resolve(
+            original.assign(
+                speedSlot,
+                BottomControlAction.SUBTITLE,
+            ),
+        )
+        val narrow = replaced.timelineActions(
+            350.dp,
+            isPortrait = true,
+        )
+        assertTrue(BottomControlAction.SUBTITLE in narrow.below.before)
+        assertFalse(BottomControlAction.SUBTITLE in narrow.above)
+        assertEquals(
+            originalSlots,
+            replaced.centeredBottomEditorSlots(narrow.movedFromAbove),
+        )
+        assertTrue(
+            BottomControlAction.SUBTITLE in
+                replaced.timelineActions(
+                    480.dp,
+                    isPortrait = true,
+                ).above,
+        )
+
+        val cleared = resolve(
+            original.assign(
+                speedSlot,
+                null,
+            ),
+        )
+        val clearedTimeline = cleared.timelineActions(
+            350.dp,
+            isPortrait = true,
+        )
+        assertEquals(
+            originalSlots,
+            cleared.centeredBottomEditorSlots(clearedTimeline.movedFromAbove),
+        )
+        assertFalse(BottomControlAction.SPEED in clearedTimeline.below.before)
+    }
+
+    @Test
     fun centeredEditorKeepsAnEmptySlotBeforeAnAssignedSlot() {
         val emptySlot = BottomControlSlot(
             BottomControlsArea.BOTTOM_CENTER,

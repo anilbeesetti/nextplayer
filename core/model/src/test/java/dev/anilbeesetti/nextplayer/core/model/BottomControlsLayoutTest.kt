@@ -9,6 +9,40 @@ import org.junit.Test
 
 class BottomControlsLayoutTest {
     @Test
+    fun adaptiveSlotsKeepTheirPlacementAfterSwapMoveAndSerialization() {
+        val preset = checkNotNull(PlayerLayoutPresets.find(PlayerLayoutPresets.YouTube)).controls
+        val original = preset.portraitBottomControls
+        val speed = checkNotNull(original.slotOf(BottomControlAction.SPEED))
+        val rotate = checkNotNull(original.slotOf(BottomControlAction.ROTATION))
+        val audio = checkNotNull(original.slotOf(BottomControlAction.AUDIO))
+        val edited = original.assign(
+            speed,
+            BottomControlAction.AUDIO,
+        )
+            .assign(
+                BottomControlSlot(
+                    BottomControlsArea.BOTTOM_CENTER,
+                    3,
+                ),
+                BottomControlAction.ROTATION,
+            )
+        val saved = Json.decodeFromString<BottomControlsLayout>(Json.encodeToString(edited))
+
+        assertEquals(
+            BottomControlAction.SPEED,
+            saved.slots(audio.area)[audio.index],
+        )
+        assertEquals(
+            BottomControlAction.AUDIO,
+            saved.slots(speed.area)[speed.index],
+        )
+        assertNull(saved.slots(rotate.area)[rotate.index])
+        assertTrue(saved.isAdaptiveAboveSeekbarSlot(speed.index))
+        assertTrue(saved.isAdaptiveAboveSeekbarSlot(rotate.index))
+        assertFalse(saved.isAdaptiveAboveSeekbarSlot(2))
+    }
+
+    @Test
     fun aboveSeekbarSlotsDefaultToEmptyAndRoundTripWithAssignments() {
         val legacy = Json.decodeFromString<BottomControlsLayout>("{}")
         val area = BottomControlsArea.ABOVE_SEEKBAR

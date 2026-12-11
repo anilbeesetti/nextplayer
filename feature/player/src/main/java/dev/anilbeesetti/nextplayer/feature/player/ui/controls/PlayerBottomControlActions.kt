@@ -112,26 +112,28 @@ internal class PlayerBottomControlActions(
     ): PlayerTimelineActions {
         // Leave space for the combined time pill and a readable chapter title.
         val minimumPillsWidth = 280.dp * fontScale.coerceAtLeast(1f)
-        val aboveActionsWidth = (AboveSeekbarControlSize + 4.dp) * aboveSeekbar.size + 4.dp
-        val moved = if (isPortrait &&
+        val aboveSlots = slotsIn(BottomControlsArea.ABOVE_SEEKBAR)
+        val adaptiveSlots = aboveSlots.filter {
+            resolvedLayout.isAdaptiveAboveSeekbarSlot(it.index)
+        }
+        fun actionIn(slot: BottomControlSlot) = byArea.getValue(slot.area)[slot.index]
+        val aboveCount = aboveSlots.count { actionIn(it) != null || it in adaptiveSlots }
+        val aboveActionsWidth = (AboveSeekbarControlSize + 4.dp) * aboveCount + 4.dp
+        val moved = if (isPortrait && timeAboveSeekbar &&
             playbackControlsPosition == PlaybackControlsPosition.CENTER &&
             width < minimumPillsWidth + aboveActionsWidth
         ) {
-            aboveSeekbar.filter {
-                it == BottomControlAction.SPEED || it == BottomControlAction.ROTATION
-            }
+            adaptiveSlots
         } else {
             emptyList()
         }
         return PlayerTimelineActions(
-            above = aboveSeekbar.filterNot { it in moved },
+            above = aboveSlots.filterNot { it in moved }.mapNotNull(::actionIn),
             below = utilityPlacement(
                 width = width,
-                movedFromAbove = moved,
+                movedFromAbove = moved.mapNotNull(::actionIn),
             ),
-            movedFromAbove = slotsIn(BottomControlsArea.ABOVE_SEEKBAR).filter {
-                byArea.getValue(it.area)[it.index] in moved
-            },
+            movedFromAbove = moved,
         )
     }
 

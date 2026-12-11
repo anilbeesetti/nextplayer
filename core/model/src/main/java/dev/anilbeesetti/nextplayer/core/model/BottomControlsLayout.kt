@@ -89,6 +89,7 @@ data class BottomControlsLayout(
     val shortcutSlotCount: Int = MinimumShortcutSlots,
     val aboveSeekbar: List<BottomControlAction?> = emptyList(),
     val centeredBottomSlotCount: Int = MinimumCenteredBottomSlots,
+    val adaptiveAboveSeekbarSlots: Set<Int> = emptySet(),
 ) {
     companion object {
         val Default = BottomControlsLayout(
@@ -149,6 +150,12 @@ data class BottomControlsLayout(
         return null
     }
 
+    fun isAdaptiveAboveSeekbarSlot(index: Int): Boolean = index in adaptiveAboveSeekbarSlots ||
+        when (aboveSeekbar.getOrNull(index)) {
+            BottomControlAction.SPEED, BottomControlAction.ROTATION -> true
+            else -> false
+        }
+
     fun assign(
         slot: BottomControlSlot,
         action: BottomControlAction?,
@@ -167,6 +174,13 @@ data class BottomControlsLayout(
                 previous.takeIf { canSwap(existing) }
         }
         target[slot.index] = action
+        // Replacing or moving a control must preserve the source and destination slot placement.
+        val editedAdaptiveSlots = listOfNotNull(
+            slot,
+            existing,
+        ).filter {
+            it.area == BottomControlsArea.ABOVE_SEEKBAR && isAdaptiveAboveSeekbarSlot(it.index)
+        }.map { it.index }
         return copy(
             title = slotsByArea.getValue(BottomControlsArea.TITLE),
             shortcuts = slotsByArea.getValue(BottomControlsArea.SHORTCUTS),
@@ -180,6 +194,7 @@ data class BottomControlsLayout(
                 it ==
                     null
             },
+            adaptiveAboveSeekbarSlots = adaptiveAboveSeekbarSlots + editedAdaptiveSlots,
         )
     }
 }
