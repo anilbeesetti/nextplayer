@@ -163,6 +163,9 @@ internal fun MediaPlayerControls(
         playerPreferences.bottomControls(orientation)
     }
     val editingOrientation = overlayView?.controlsEditorOrientation
+    val visibleEditingOrientation = editingOrientation.takeIf {
+        editorOverlay != null && !isInPictureInPicture
+    }
     if (editingOrientation != null && editorOverlay == null) {
         LaunchedEffect(Unit) { dismissControlsEditor() }
     }
@@ -414,10 +417,10 @@ internal fun MediaPlayerControls(
                 onVideoContentScaleChanged =
                     videoZoomAndContentScaleState::onVideoContentScaleChanged,
             )
-            if (editorOverlay != null && editingOrientation != null) {
+            if (visibleEditingOrientation != null) {
                 PlayerControlsEditor(
-                    orientation = editingOrientation,
-                    layout = playerPreferences.bottomControls(editingOrientation),
+                    orientation = visibleEditingOrientation,
+                    layout = playerPreferences.bottomControls(visibleEditingOrientation),
                     progressState = progressState,
                     chaptersState = chaptersState,
                     showRemainingTime = playerPreferences.showRemainingTime,
@@ -431,7 +434,7 @@ internal fun MediaPlayerControls(
         }
     }
 
-    BackHandler {
+    BackHandler(enabled = visibleEditingOrientation == null) {
         when {
             overlayView == OverlayView.PLAYBACK_STATS -> showOverlay(OverlayView.MORE_OPTIONS)
 

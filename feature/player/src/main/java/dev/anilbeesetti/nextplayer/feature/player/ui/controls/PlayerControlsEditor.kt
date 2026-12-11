@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -20,10 +20,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,9 +66,11 @@ import dev.anilbeesetti.nextplayer.core.model.withPictureInPictureFallback
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlPaletteItem
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlSlotButton
+import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlDropTarget
+import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
 
@@ -88,6 +93,7 @@ internal fun PlayerControlsEditor(
     var moveSource by remember { mutableStateOf<BottomControlSlot?>(null) }
     var edits by remember { mutableStateOf(emptyList<BottomControlsEdit.Assign>()) }
     var resetDraft by remember { mutableStateOf(false) }
+    var showDiscardDialog by remember { mutableStateOf(false) }
     val defaultLayout = remember(isPipSupported) {
         BottomControlsLayout.Default.withPictureInPictureFallback(isPipSupported)
     }
@@ -105,6 +111,37 @@ internal fun PlayerControlsEditor(
     ) {
         val baseLayout = if (resetDraft) defaultLayout else startingLayout
         edits.fold(baseLayout) { draft, edit -> edit.applyTo(draft) }
+    }
+
+    val hasUnsavedChanges = draftLayout != startingLayout
+    val requestExit = {
+        if (hasUnsavedChanges) {
+            showDiscardDialog = true
+        } else {
+            onDismiss()
+        }
+    }
+    BackHandler(onBack = requestExit)
+
+    if (showDiscardDialog) {
+        NextDialog(
+            title = stringResource(R.string.discard_control_layout_title),
+            onDismissRequest = { showDiscardDialog = false },
+            content = { Text(stringResource(R.string.discard_control_layout_description)) },
+            dismissButton = {
+                FilledTonalButton(onClick = { showDiscardDialog = false }) {
+                    Text(stringResource(R.string.keep_editing_control_layout))
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = onDismiss,
+                    colors = destructiveButtonColors(),
+                ) {
+                    Text(stringResource(R.string.discard_control_layout))
+                }
+            },
+        )
     }
 
     fun assign(slot: BottomControlSlot, action: BottomControlAction?) {
@@ -318,7 +355,7 @@ internal fun PlayerControlsEditor(
                 titleColor = Color.White.copy(alpha = 0.38f),
                 videoDecoderMode = null,
                 inlineActionCount = 0,
-                onBackClick = onDismiss,
+                onBackClick = requestExit,
                 moreEnabled = false,
                 titleSlotContent = {
                     topSlots.forEach {
@@ -330,26 +367,10 @@ internal fun PlayerControlsEditor(
                 },
             )
 
-            Box(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (moveSource != null) {
-                    Text(
-                        text = stringResource(R.string.bottom_controls_move_hint),
-                        modifier = revealControls
-                            .padding(horizontal = 16.dp)
-                            .semantics { liveRegion = LiveRegionMode.Polite },
-                        color = Color.White,
-                        style = MaterialTheme.typography.bodyLarge,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-
             Row(
                 modifier = revealControls
                     .fillMaxWidth()
+                    .weight(1f)
                     .padding(
                         start =
                             padding.calculateStartPadding(direction) +
@@ -359,35 +380,60 @@ internal fun PlayerControlsEditor(
                                 direction,
                             ) + BottomControlsHorizontalPadding,
                     ),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(
-                    enabled = draftLayout != defaultLayout,
-                    onClick = {
-                        resetDraft = true
-                        edits = emptyList()
-                        moveSource = null
-                    },
-                ) { Text(stringResource(R.string.reset)) }
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.cancel))
-                }
-                Button(
-                    enabled = draftLayout != startingLayout,
-                    onClick = {
-                        onEdit(
-                            BottomControlsEdit.Batch(
-                                edits = edits,
-                                reset = BottomControlsEdit.Reset(orientation).takeIf { resetDraft },
-                                pictureInPictureFallbackOrientation =
-                                    orientation.takeUnless { isPipSupported },
-                            ),
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (moveSource != null) {
+                        Text(
+                            text = stringResource(R.string.bottom_controls_move_hint),
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            color = Color.White,
+                            style = MaterialTheme.typography.bodyLarge,
+                            textAlign = TextAlign.Center,
                         )
-                        onDismiss()
-                    },
-                ) { Text(stringResource(R.string.apply)) }
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilledTonalIconButton(
+                        enabled = draftLayout != defaultLayout,
+                        onClick = {
+                            resetDraft = true
+                            edits = emptyList()
+                            moveSource = null
+                        },
+                    ) {
+                        Icon(
+                            NextIcons.Reset,
+                            contentDescription = stringResource(R.string.reset),
+                        )
+                    }
+                    FilledIconButton(
+                        enabled = hasUnsavedChanges,
+                        onClick = {
+                            onEdit(
+                                BottomControlsEdit.Batch(
+                                    edits = edits,
+                                    reset = BottomControlsEdit.Reset(orientation).takeIf {
+                                        resetDraft
+                                    },
+                                    pictureInPictureFallbackOrientation = orientation.takeUnless {
+                                        isPipSupported
+                                    },
+                                ),
+                            )
+                            onDismiss()
+                        },
+                    ) {
+                        Icon(
+                            NextIcons.Check,
+                            contentDescription = stringResource(R.string.apply),
+                        )
+                    }
+                }
             }
 
             ControlsBottomView(

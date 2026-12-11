@@ -153,7 +153,12 @@ class LandscapeControlsEditorTest {
             1,
             R.string.chapters,
         ).assertIsDisplayed()
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.cancel)).performClick()
+        composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.navigate_up),
+        ).performClick()
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.discard_control_layout),
+        ).performClick()
         composeRule.runOnIdle {
             assertEquals(
                 original,
@@ -169,7 +174,9 @@ class LandscapeControlsEditorTest {
             composeRule.activity.getString(R.string.replace_control),
         ).performClick()
         chapters.performClick()
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.apply)).performClick()
+        composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.apply),
+        ).performClick()
         composeRule.runOnIdle {
             assertEquals(
                 BottomControlAction.CHAPTERS,
@@ -224,9 +231,18 @@ class LandscapeControlsEditorTest {
         val defaultSlot = titleSlot(R.string.now_playing)
         val assignedSlot = titleSlot(R.string.chapters)
         val chapters = composeRule.onNodeWithText(composeRule.activity.getString(R.string.chapters))
-        val apply = composeRule.onNodeWithText(composeRule.activity.getString(R.string.apply))
-        val cancel = composeRule.onNodeWithText(composeRule.activity.getString(R.string.cancel))
-        val reset = composeRule.onNodeWithText(composeRule.activity.getString(R.string.reset))
+        val apply = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.apply),
+        )
+        val discard = composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.discard_control_layout),
+        )
+        val keepEditing = composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.keep_editing_control_layout),
+        )
+        val reset = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.reset),
+        )
         val back = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.navigate_up),
         )
@@ -252,6 +268,14 @@ class LandscapeControlsEditorTest {
         ).assertIsDisplayed()
         reset.assertIsNotEnabled()
         apply.assertIsNotEnabled()
+        val resetBounds = reset.getUnclippedBoundsInRoot()
+        val applyBounds = apply.getUnclippedBoundsInRoot()
+        assertEquals(
+            resetBounds.left,
+            applyBounds.left,
+        )
+        assertTrue(resetBounds.bottom <= applyBounds.top)
+        assertTrue(applyBounds.left > defaultSlot.getUnclippedBoundsInRoot().left)
         defaultSlot.assertIsDisplayed()
         defaultSlot.performClick()
         composeRule.onNodeWithText(
@@ -289,8 +313,23 @@ class LandscapeControlsEditorTest {
             )
         }
 
-        cancel.performClick()
-        composeRule.runOnIdle { showEditor = true }
+        back.performClick()
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.discard_control_layout_title),
+        ).assertIsDisplayed()
+        keepEditing.performClick()
+        assignedSlot.assertIsDisplayed()
+        emptyUtilitySlot.assertIsDisplayed()
+        back.performClick()
+        discard.performClick()
+        composeRule.runOnIdle {
+            assertEquals(
+                original,
+                preferences,
+            )
+            assertTrue(!showEditor)
+            showEditor = true
+        }
         defaultSlot.assertIsDisplayed()
 
         defaultSlot.performClick()
@@ -299,6 +338,7 @@ class LandscapeControlsEditorTest {
         ).performClick()
         chapters.performClick()
         back.performClick()
+        discard.performClick()
         composeRule.runOnIdle {
             assertEquals(
                 original,
@@ -343,7 +383,8 @@ class LandscapeControlsEditorTest {
                 preferences.landscapeBottomControls.title[3],
             )
         }
-        cancel.performClick()
+        back.performClick()
+        discard.performClick()
         composeRule.runOnIdle { showEditor = true }
         assignedSlot.assertIsDisplayed()
 

@@ -474,6 +474,10 @@
     <string name="edit_portrait_controls">Edit portrait controls</string>
     <string name="replace_control">Replace</string>
     <string name="bottom_controls_move_hint">Tap another outlined slot to move this control.</string>
+    <string name="discard_control_layout_title">Discard changes?</string>
+    <string name="discard_control_layout_description">Your changes to the player controls layout will be lost.</string>
+    <string name="discard_control_layout">Discard</string>
+    <string name="keep_editing_control_layout">Keep editing</string>
     <string name="apply">Apply</string>
     <string name="customize_bottom_controls">Customize bottom controls</string>
     <string name="customize_layout">Customize layout</string>

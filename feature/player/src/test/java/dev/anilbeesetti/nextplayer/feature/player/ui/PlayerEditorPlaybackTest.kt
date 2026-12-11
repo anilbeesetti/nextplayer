@@ -4,6 +4,7 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -34,25 +35,10 @@ class PlayerEditorPlaybackTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun cancelRestoresThePlayRequestFromBeforeEditing() {
+    fun backingOutRestoresThePlayRequestFromBeforeEditing() {
         val player = composeRule.runOnIdle { TestPlayer() }
         try {
-            composeRule.setContent {
-                NextPlayerTheme {
-                    CompositionLocalProvider(LocalInspectionMode provides true) {
-                        MediaPlayerContent(
-                            player = player,
-                            state = PlayerUiState(
-                                playerPreferences = PlayerPreferences(
-                                    controlsLayout = PlayerControlsLayout.BOTTOM,
-                                    controllerAutoHideTimeout = 0,
-                                ),
-                            ),
-                            onAction = {},
-                        )
-                    }
-                }
-            }
+            showPlayer(player)
 
             val more = composeRule.onNodeWithContentDescription(
                 composeRule.activity.getString(R.string.more),
@@ -60,12 +46,14 @@ class PlayerEditorPlaybackTest {
             val customize = composeRule.onNodeWithContentDescription(
                 composeRule.activity.getString(R.string.customize_layout),
             )
-            val cancel = composeRule.onNodeWithText(composeRule.activity.getString(R.string.cancel))
+            val back = composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.navigate_up),
+            )
             composeRule.runOnIdle { assertTrue(player.playWhenReady) }
             more.performClick()
             customize.performClick()
             composeRule.runOnIdle { assertFalse(player.playWhenReady) }
-            cancel.performClick()
+            back.performClick()
             composeRule.runOnIdle {
                 assertTrue(player.playWhenReady)
                 player.pause()
@@ -73,10 +61,75 @@ class PlayerEditorPlaybackTest {
 
             more.performClick()
             customize.performClick()
-            cancel.performClick()
+            composeRule.runOnIdle { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
             composeRule.runOnIdle { assertFalse(player.playWhenReady) }
         } finally {
             composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
+    fun systemBackKeepsPlaybackPausedUntilDiscardIsConfirmed() {
+        val player = composeRule.runOnIdle { TestPlayer() }
+        try {
+            showPlayer(player)
+            composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.more),
+            ).performClick()
+            composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.customize_layout),
+            ).performClick()
+            val context = composeRule.activity
+            val slot = context.getString(
+                R.string.bottom_controls_slot,
+                context.getString(R.string.bottom_controls_title_actions),
+                1,
+                context.getString(R.string.select_decoders),
+            )
+            composeRule.onNodeWithContentDescription(slot).performClick()
+            composeRule.onNodeWithText(context.getString(R.string.remove)).performClick()
+            val confirmation = composeRule.onNodeWithText(
+                context.getString(R.string.discard_control_layout_title),
+            )
+
+            composeRule.runOnIdle { context.onBackPressedDispatcher.onBackPressed() }
+            confirmation.assertExists()
+            composeRule.runOnIdle { assertFalse(player.playWhenReady) }
+            composeRule.onNodeWithText(
+                context.getString(R.string.keep_editing_control_layout),
+            ).performClick()
+            confirmation.assertDoesNotExist()
+            composeRule.onNodeWithContentDescription(
+                context.getString(R.string.apply),
+            ).assertIsEnabled()
+
+            composeRule.runOnIdle { context.onBackPressedDispatcher.onBackPressed() }
+            composeRule.onNodeWithText(
+                context.getString(R.string.discard_control_layout),
+            ).performClick()
+            confirmation.assertDoesNotExist()
+            composeRule.runOnIdle { assertTrue(player.playWhenReady) }
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    private fun showPlayer(player: Player) {
+        composeRule.setContent {
+            NextPlayerTheme {
+                CompositionLocalProvider(LocalInspectionMode provides true) {
+                    MediaPlayerContent(
+                        player = player,
+                        state = PlayerUiState(
+                            playerPreferences = PlayerPreferences(
+                                controlsLayout = PlayerControlsLayout.BOTTOM,
+                                controllerAutoHideTimeout = 0,
+                            ),
+                        ),
+                        onAction = {},
+                    )
+                }
+            }
         }
     }
 
