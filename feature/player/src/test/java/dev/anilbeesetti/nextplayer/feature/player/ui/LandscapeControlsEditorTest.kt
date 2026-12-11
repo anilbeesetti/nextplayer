@@ -532,8 +532,8 @@ class LandscapeControlsEditorTest {
         ).assertIsDisplayed()
         reset.assertIsNotEnabled()
         apply.assertIsNotEnabled()
-        val resetBounds = reset.getUnclippedBoundsInRoot()
-        val applyBounds = apply.getUnclippedBoundsInRoot()
+        val resetBounds = reset.assertHeightIsEqualTo(36.dp).getUnclippedBoundsInRoot()
+        val applyBounds = apply.assertHeightIsEqualTo(36.dp).getUnclippedBoundsInRoot()
         assertEquals(
             resetBounds.top,
             applyBounds.top,
@@ -542,19 +542,27 @@ class LandscapeControlsEditorTest {
         val handle = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.move_editor_toolbar),
         )
+        val toolbarLeft = handle.getUnclippedBoundsInRoot().left
+        val screenBounds = composeRule.onRoot().getUnclippedBoundsInRoot()
+        val screenCenter = (screenBounds.left + screenBounds.right) / 2
+        assertEquals(
+            screenCenter.value,
+            ((toolbarLeft + applyBounds.right) / 2).value,
+            1f,
+        )
         val beforeDrag = handle.fetchSemanticsNode().boundsInRoot
         handle.performTouchInput {
             swipe(
                 start = center,
-                end = center - Offset(
-                    520f,
-                    60f,
+                end = center + Offset(
+                    -260f,
+                    110f,
                 ),
             )
         }
         val afterDrag = handle.fetchSemanticsNode().boundsInRoot
         assertTrue(afterDrag.left < beforeDrag.left)
-        assertTrue(afterDrag.top < beforeDrag.top)
+        assertTrue(afterDrag.top > beforeDrag.top)
         apply.assertIsNotEnabled()
         val group = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.playback_controls_group),

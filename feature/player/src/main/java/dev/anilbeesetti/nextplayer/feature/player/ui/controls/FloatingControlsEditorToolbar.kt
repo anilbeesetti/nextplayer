@@ -19,6 +19,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
@@ -38,6 +39,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -56,7 +59,8 @@ import kotlin.math.roundToInt
 @Composable
 internal fun FloatingControlsEditorToolbar(
     modifier: Modifier,
-    position: Offset,
+    position: Offset?,
+    canvasTop: Float,
     onPositionChange: (Offset) -> Unit,
     canReset: Boolean,
     canUndo: Boolean,
@@ -70,12 +74,43 @@ internal fun FloatingControlsEditorToolbar(
     val direction = LocalLayoutDirection.current
     val isLtr = direction == LayoutDirection.Ltr
     val density = LocalDensity.current
-    val currentPosition by rememberUpdatedState(position)
     val updatePosition by rememberUpdatedState(onPositionChange)
     var handleMenuOpen by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    val darkSurface = colors.surface.luminance() < 0.5f
+    val toolbarColor = if (darkSurface) colors.inverseSurface else colors.surfaceContainerHighest
+    val toolbarInk = if (darkSurface) colors.inverseOnSurface else colors.onSurface
+    val disabledContainer = lerp(
+        toolbarColor,
+        toolbarInk,
+        0.08f,
+    )
+    val disabledInk = lerp(
+        toolbarColor,
+        toolbarInk,
+        0.38f,
+    )
+    val historyButtonColors = IconButtonDefaults.filledTonalIconButtonColors(
+        containerColor = lerp(
+            toolbarColor,
+            toolbarInk,
+            0.12f,
+        ),
+        contentColor = toolbarInk,
+        disabledContainerColor = disabledContainer,
+        disabledContentColor = disabledInk,
+    )
+    val applyButtonColors = IconButtonDefaults.filledTonalIconButtonColors(
+        containerColor = if (darkSurface) colors.inversePrimary else colors.primary,
+        contentColor = toolbarColor,
+        disabledContainerColor = disabledContainer,
+        disabledContentColor = disabledInk,
+    )
+    val insets = playerControlsInsets.asPaddingValues()
+    val margin = 8.dp
 
     BoxWithConstraints(
-        modifier = modifier.padding(playerControlsInsets.asPaddingValues()).padding(8.dp),
+        modifier = modifier.padding(insets).padding(margin),
         contentAlignment = AbsoluteAlignment.TopLeft,
     ) {
         val horizontalPadding = 6.dp
@@ -87,20 +122,41 @@ internal fun FloatingControlsEditorToolbar(
                 48.dp,
             )
         val toolbarWidth = buttonSize * 5 + gap * 4 + horizontalPadding * 2
-        val toolbarHeight = buttonSize + verticalPadding * 2
+        val buttonHeight = minOf(
+            36.dp,
+            buttonSize,
+        )
+        val toolbarHeight = buttonHeight + verticalPadding * 2
         val xTravel = with(density) { (maxWidth - toolbarWidth).coerceAtLeast(0.dp).toPx() }
         val yTravel = with(density) { (maxHeight - toolbarHeight).coerceAtLeast(0.dp).toPx() }
 
+        // Start at the top of the canvas, clear of the title and shortcut slots.
+        val defaultTop = canvasTop - with(density) { insets.calculateTopPadding().toPx() }
+        val initialY = if (yTravel > 0f) {
+            (defaultTop / yTravel).coerceIn(
+                0f,
+                1f,
+            )
+        } else {
+            0f
+        }
+        val placement = position ?: Offset(
+            0.5f,
+            initialY,
+        )
+        val currentPosition by rememberUpdatedState(placement)
+
         Surface(
             modifier = Modifier.absoluteOffset {
-                val x = if (isLtr) position.x else 1f - position.x
+                val x = if (isLtr) placement.x else 1f - placement.x
                 IntOffset(
                     (x * xTravel).roundToInt(),
-                    (position.y * yTravel).roundToInt(),
+                    (placement.y * yTravel).roundToInt(),
                 )
             }.width(toolbarWidth),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            color = toolbarColor,
+            contentColor = toolbarInk,
             shadowElevation = 6.dp,
         ) {
             Row(
@@ -113,7 +169,10 @@ internal fun FloatingControlsEditorToolbar(
             ) {
                 Box {
                     IconButton(
-                        modifier = Modifier.size(buttonSize).pointerInput(
+                        modifier = Modifier.size(
+                            buttonSize,
+                            buttonHeight,
+                        ).pointerInput(
                             xTravel,
                             yTravel,
                             direction,
@@ -140,6 +199,7 @@ internal fun FloatingControlsEditorToolbar(
                             }
                         },
                         onClick = { handleMenuOpen = true },
+                        colors = IconButtonDefaults.iconButtonColors(contentColor = toolbarInk),
                     ) {
                         Icon(
                             NextIcons.DragHandle,
@@ -184,7 +244,9 @@ internal fun FloatingControlsEditorToolbar(
                 EditorToolbarButton(
                     icon = NextIcons.Reset,
                     label = stringResource(R.string.reset),
-                    size = buttonSize,
+                    width = buttonSize,
+                    height = buttonHeight,
+                    colors = historyButtonColors,
                     enabled = canReset,
                     shape = RoundedCornerShape(
                         topStart = 24.dp,
@@ -197,7 +259,9 @@ internal fun FloatingControlsEditorToolbar(
                 EditorToolbarButton(
                     icon = Icons.AutoMirrored.Rounded.Undo,
                     label = stringResource(R.string.undo),
-                    size = buttonSize,
+                    width = buttonSize,
+                    height = buttonHeight,
+                    colors = historyButtonColors,
                     enabled = canUndo,
                     shape = RoundedCornerShape(10.dp),
                     onClick = onUndo,
@@ -205,7 +269,9 @@ internal fun FloatingControlsEditorToolbar(
                 EditorToolbarButton(
                     icon = Icons.AutoMirrored.Rounded.Redo,
                     label = stringResource(R.string.redo),
-                    size = buttonSize,
+                    width = buttonSize,
+                    height = buttonHeight,
+                    colors = historyButtonColors,
                     enabled = canRedo,
                     shape = RoundedCornerShape(
                         topStart = 10.dp,
@@ -218,10 +284,11 @@ internal fun FloatingControlsEditorToolbar(
                 EditorToolbarButton(
                     icon = NextIcons.Check,
                     label = stringResource(R.string.apply),
-                    size = buttonSize,
+                    width = buttonSize,
+                    height = buttonHeight,
+                    colors = applyButtonColors,
                     enabled = canApply,
                     shape = CircleShape,
-                    primary = true,
                     onClick = onApply,
                 )
             }
@@ -243,35 +310,27 @@ private fun advance(position: Float, delta: Float, travel: Float): Float = if (t
 private fun EditorToolbarButton(
     icon: ImageVector,
     label: String,
-    size: Dp,
+    width: Dp,
+    height: Dp,
+    colors: IconButtonColors,
     enabled: Boolean,
     shape: Shape,
     onClick: () -> Unit,
-    primary: Boolean = false,
 ) {
-    val colors = MaterialTheme.colorScheme
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
         tooltip = { PlainTooltip { Text(label) } },
         state = rememberTooltipState(),
     ) {
         FilledTonalIconButton(
-            modifier = Modifier.size(size),
+            modifier = Modifier.size(
+                width,
+                height,
+            ),
             onClick = onClick,
             enabled = enabled,
             shape = shape,
-            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = if (primary) {
-                    colors.primaryContainer
-                } else {
-                    colors.secondaryContainer
-                },
-                contentColor = if (primary) {
-                    colors.onPrimaryContainer
-                } else {
-                    colors.onSecondaryContainer
-                },
-            ),
+            colors = colors,
         ) {
             Icon(
                 icon,
