@@ -568,13 +568,13 @@
     <string name="playback_stats_track_id">轨道 ID</string>
     <string name="playback_stats_forced_track">强制</string>
     <string name="playback_stats_unavailable">播放统计信息不可用</string>
-    <string name="playback_stats_hdr_transfer">HDR 传递</string>
+    <string name="playback_stats_hdr_transfer">HDR 传递函数</string>
     <string name="playback_stats_bit_depth">视频位深</string>
     <string name="playback_stats_bits">%1$d 位</string>
     <string name="playback_stats_dropped_frames">丢帧数</string>
     <string name="playback_stats_buffer">缓冲量</string>
     <string name="playback_stats_resolution">%1$d × %2$d</string>
-    <string name="playback_stats_fps">%1$.2f FPS</string>
+    <string name="playback_stats_fps">每秒 %1$.2f 帧</string>
     <string name="playback_stats_hz">%1$d 赫兹</string>
     <string name="playback_stats_seconds">%1$.1f 秒</string>
     <string name="remove_from_history">从历史移除</string>
