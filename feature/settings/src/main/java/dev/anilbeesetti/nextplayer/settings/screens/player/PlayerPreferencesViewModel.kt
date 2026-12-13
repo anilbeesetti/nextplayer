@@ -7,8 +7,12 @@ import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.Resume
+import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
 import dev.anilbeesetti.nextplayer.core.model.ScreenOrientation
+import dev.anilbeesetti.nextplayer.core.model.applyPlayerLayout
+import dev.anilbeesetti.nextplayer.core.model.savePlayerLayout
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,12 +35,36 @@ class PlayerPreferencesViewModel(
         ),
     )
     override val state: StateFlow<PlayerPreferencesUiState> = stateInternal.asStateFlow()
+    private var layoutSaveJob: Job? = null
 
     init {
         viewModelScope.launch {
             preferencesRepository.playerPreferences.collect { preferences ->
                 stateInternal.update { it.copy(preferences = preferences) }
             }
+        }
+    }
+
+    fun saveControlLayout(layout: SavedPlayerLayout) {
+        val previousSave = layoutSaveJob
+        layoutSaveJob = viewModelScope.launch {
+            previousSave?.join()
+            preferencesRepository.updatePlayerPreferences { it.savePlayerLayout(layout) }
+        }
+    }
+
+    fun applyControlLayout(layout: SavedPlayerLayout) {
+        viewModelScope.launch {
+            layoutSaveJob?.join()
+            preferencesRepository.updatePlayerPreferences { it.applyPlayerLayout(layout) }
+            output.navigateUp()
+        }
+    }
+
+    fun exitControlLayouts() {
+        viewModelScope.launch {
+            layoutSaveJob?.join()
+            output.navigateUp()
         }
     }
 

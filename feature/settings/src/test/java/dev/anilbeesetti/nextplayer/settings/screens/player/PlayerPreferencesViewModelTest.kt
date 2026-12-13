@@ -1,6 +1,8 @@
 package dev.anilbeesetti.nextplayer.settings.screens.player
 
 import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakePreferencesRepository
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
+import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -28,6 +30,67 @@ class PlayerPreferencesViewModelTest {
     @After
     fun tearDown() {
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun applyingControlLayoutSavesSelectionBeforeReturningToSettings() =
+        runTest(context = dispatcher) {
+            val layout = SavedPlayerLayout(
+                "test",
+                "Test layout",
+                PlayerLayoutPresets.emptyControls,
+            )
+            var returned = false
+            val viewModel = PlayerPreferencesViewModel(
+                preferencesRepository = repository,
+                output = PlayerPreferencesViewModel.Output(
+                    navigateUp = {
+                        assertEquals(
+                            layout,
+                            repository.playerPreferences.value.activePlayerLayout,
+                        )
+                        returned = true
+                    },
+                ),
+            )
+
+            viewModel.saveControlLayout(layout)
+            advanceUntilIdle()
+            assertEquals(
+                listOf(layout),
+                repository.playerPreferences.value.savedPlayerLayouts,
+            )
+            assertFalse(returned)
+
+            viewModel.applyControlLayout(layout)
+            advanceUntilIdle()
+            assertTrue(returned)
+        }
+
+    @Test
+    fun exitingControlLayoutsWaitsForPendingSaves() = runTest(context = dispatcher) {
+        val layout = SavedPlayerLayout(
+            "test",
+            "Test layout",
+            PlayerLayoutPresets.emptyControls,
+        )
+        var layoutsAtExit: List<SavedPlayerLayout>? = null
+        val viewModel = PlayerPreferencesViewModel(
+            preferencesRepository = repository,
+            output = PlayerPreferencesViewModel.Output(
+                navigateUp = {
+                    layoutsAtExit = repository.playerPreferences.value.savedPlayerLayouts
+                },
+            ),
+        )
+
+        viewModel.saveControlLayout(layout)
+        viewModel.exitControlLayouts()
+        advanceUntilIdle()
+        assertEquals(
+            listOf(layout),
+            layoutsAtExit,
+        )
     }
 
     @Test

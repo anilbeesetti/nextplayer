@@ -43,12 +43,16 @@ import dev.anilbeesetti.nextplayer.settings.extensions.name
 import dev.anilbeesetti.nextplayer.settings.screens.player.PlayerPreferencesUiEvent.UpdatePreferredControlButtonsPosition
 
 @Composable
-fun PlayerPreferencesScreen(viewModel: PlayerPreferencesViewModel) {
+fun PlayerPreferencesScreen(
+    viewModel: PlayerPreferencesViewModel,
+    onCustomizeControls: () -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     PlayerPreferencesScreenContent(
         state = state,
         onAction = viewModel::onAction,
+        onCustomizeControls = onCustomizeControls,
     )
 }
 
@@ -60,6 +64,7 @@ fun PlayerPreferencesScreen(viewModel: PlayerPreferencesViewModel) {
 private fun PlayerPreferencesScreenContent(
     state: PlayerPreferencesUiState,
     onAction: (PlayerPreferencesUiEvent) -> Unit,
+    onCustomizeControls: () -> Unit,
 ) {
     val listFocusRequester = rememberTvListFocusRequester()
     Scaffold(
@@ -102,6 +107,12 @@ private fun PlayerPreferencesScreenContent(
                     isChecked = state.preferences.useMaterialYouControls,
                     onClick = { onAction(PlayerPreferencesUiEvent.ToggleUseMaterialYouControls) },
                     isFirstItem = true,
+                )
+                ClickablePreferenceItem(
+                    title = stringResource(R.string.customize_controls),
+                    description = stringResource(R.string.customize_controls_description),
+                    icon = NextIcons.CustomizeLayout,
+                    onClick = onCustomizeControls,
                 )
                 PreferenceSlider(
                     title = stringResource(R.string.controller_timeout),
@@ -348,6 +359,7 @@ private fun PlayerPreferencesScreenPreview() {
         PlayerPreferencesScreenContent(
             state = PlayerPreferencesUiState(),
             onAction = {},
+            onCustomizeControls = {},
         )
     }
 }

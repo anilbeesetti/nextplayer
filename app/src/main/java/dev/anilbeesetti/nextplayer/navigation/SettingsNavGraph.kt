@@ -1,8 +1,11 @@
 package dev.anilbeesetti.nextplayer.navigation
 
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.CustomizeControlsScreen
 import dev.anilbeesetti.nextplayer.settings.Setting
 import dev.anilbeesetti.nextplayer.settings.navigation.aboutPreferencesEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.appearancePreferencesEntry
@@ -27,6 +30,13 @@ import dev.anilbeesetti.nextplayer.settings.navigation.playerPreferencesEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.settingsEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.subtitlePreferencesEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.thumbnailPreferencesEntry
+import dev.anilbeesetti.nextplayer.settings.screens.player.PlayerPreferencesViewModel
+import kotlinx.serialization.Serializable
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+
+@Serializable
+private data object CustomizeControlsRoute : NavKey
 
 fun EntryProviderScope<NavKey>.settingsNavGraph(backStack: NavBackStack<NavKey>) {
     settingsEntry(
@@ -60,7 +70,25 @@ fun EntryProviderScope<NavKey>.settingsNavGraph(backStack: NavBackStack<NavKey>)
     )
     playerPreferencesEntry(
         onNavigateUp = { backStack.removeLastIfNotRoot() },
+        onCustomizeControls = { backStack.add(CustomizeControlsRoute) },
     )
+    entry<CustomizeControlsRoute> {
+        val navigateUp: () -> Unit = {
+            if (backStack.lastOrNull() == CustomizeControlsRoute) {
+                backStack.removeLastIfNotRoot()
+            }
+        }
+        val viewModel = koinViewModel<PlayerPreferencesViewModel>(
+            parameters = { parametersOf(PlayerPreferencesViewModel.Output(navigateUp)) },
+        )
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        CustomizeControlsScreen(
+            preferences = state.preferences,
+            onSave = viewModel::saveControlLayout,
+            onApply = viewModel::applyControlLayout,
+            onNavigateUp = viewModel::exitControlLayouts,
+        )
+    }
     gesturePreferencesEntry(
         onNavigateUp = { backStack.removeLastIfNotRoot() },
     )

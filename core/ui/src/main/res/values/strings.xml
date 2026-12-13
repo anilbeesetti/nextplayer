@@ -491,6 +491,8 @@
     <string name="keep_editing_control_layout">Keep editing</string>
     <string name="apply">Apply</string>
     <string name="customize_layout">Customize layout</string>
+    <string name="customize_controls">Customize controls</string>
+    <string name="customize_controls_description">Choose or edit a player layout</string>
     <string name="bottom_controls_customization_description">Arrange shortcuts separately for portrait and landscape</string>
     <string name="bottom_controls_title_actions">Beside the title</string>
     <string name="add_shortcut_slot">Add shortcut slot</string>

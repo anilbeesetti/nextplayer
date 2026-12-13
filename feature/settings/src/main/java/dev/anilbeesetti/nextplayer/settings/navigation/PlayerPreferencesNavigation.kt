@@ -17,7 +17,10 @@ fun NavBackStack<NavKey>.navigateToPlayerPreferences() {
     add(element = PlayerPreferencesRoute)
 }
 
-fun EntryProviderScope<NavKey>.playerPreferencesEntry(onNavigateUp: () -> Unit) {
+fun EntryProviderScope<NavKey>.playerPreferencesEntry(
+    onNavigateUp: () -> Unit,
+    onCustomizeControls: () -> Unit,
+) {
     entry<PlayerPreferencesRoute> {
         val output = PlayerPreferencesViewModel.Output(
             navigateUp = onNavigateUp,
@@ -26,6 +29,9 @@ fun EntryProviderScope<NavKey>.playerPreferencesEntry(onNavigateUp: () -> Unit) 
             parameters = { parametersOf(output) },
         )
         SideEffect { viewModel.output = output }
-        PlayerPreferencesScreen(viewModel = viewModel)
+        PlayerPreferencesScreen(
+            viewModel = viewModel,
+            onCustomizeControls = onCustomizeControls,
+        )
     }
 }

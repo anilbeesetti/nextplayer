@@ -90,6 +90,15 @@ fun PlayerPreferences.selectPlayerLayout(id: String): PlayerPreferences {
     )
 }
 
+fun PlayerPreferences.applyPlayerLayout(layout: SavedPlayerLayout): PlayerPreferences {
+    val preferences = if (playerLayouts.none { it.id == layout.id }) {
+        savePlayerLayout(layout)
+    } else {
+        this
+    }
+    return preferences.selectPlayerLayout(layout.id)
+}
+
 fun PlayerPreferences.savePlayerLayout(layout: SavedPlayerLayout): PlayerPreferences {
     val name = layout.name.trim()
     if (layout.id.isBlank() || name.isBlank() || PlayerLayoutPresets.find(layout.id) != null) {

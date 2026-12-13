@@ -11,8 +11,8 @@ import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
+import dev.anilbeesetti.nextplayer.core.model.applyPlayerLayout
 import dev.anilbeesetti.nextplayer.core.model.savePlayerLayout
-import dev.anilbeesetti.nextplayer.core.model.selectPlayerLayout
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderServiceState
@@ -116,14 +116,8 @@ class PlayerViewModel(
             }
 
             is PlayerAction.ApplyPlayerLayout -> viewModelScope.launch {
-                preferencesRepository.updatePlayerPreferences { preferences ->
-                    val id = action.layout.id
-                    val updated = if (preferences.playerLayouts.none { it.id == id }) {
-                        preferences.savePlayerLayout(action.layout)
-                    } else {
-                        preferences
-                    }
-                    updated.selectPlayerLayout(id)
+                preferencesRepository.updatePlayerPreferences {
+                    it.applyPlayerLayout(action.layout)
                 }
             }
 
