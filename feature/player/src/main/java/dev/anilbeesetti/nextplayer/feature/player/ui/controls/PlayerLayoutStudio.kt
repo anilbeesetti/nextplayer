@@ -331,7 +331,6 @@ internal fun PlayerLayoutStudio(
 
     val current = pages.getOrNull(pager.currentPage)
     val isCurrentLayoutInUse = current?.id == session.activeId
-    val isBuiltIn = current?.let { PlayerLayoutPresets.find(it.id) } != null
     val landscape = orientation == BottomControlsOrientation.LANDSCAPE
     val colors = MaterialTheme.colorScheme
     val layoutTitle: @Composable (Modifier) -> Unit = { titleModifier ->
@@ -352,9 +351,13 @@ internal fun PlayerLayoutStudio(
             )
         }
     }
-    val editLayoutButton: @Composable () -> Unit = {
-        val enabled = activeScreen && !pager.isScrollInProgress && !sharedTransitionRunning
-        if (current == null) {
+    val editLayoutButton: @Composable (
+        SavedPlayerLayout?,
+        Boolean,
+    ) -> Unit = { layout, isSelected ->
+        val enabled = isSelected && activeScreen &&
+            !pager.isScrollInProgress && !sharedTransitionRunning
+        if (layout == null) {
             FilledTonalButton(
                 modifier = Modifier.heightIn(min = 40.dp),
                 shapes = actionShapes,
@@ -367,6 +370,7 @@ internal fun PlayerLayoutStudio(
                 )
             }
         } else {
+            val isBuiltIn = PlayerLayoutPresets.find(layout.id) != null
             SplitButtonLayout(
                 spacing = 4.dp,
                 leadingButton = {
@@ -382,11 +386,11 @@ internal fun PlayerLayoutStudio(
                         enabled = enabled,
                         onClick = {
                             if (isBuiltIn) {
-                                openNameDialog(current.id)
+                                openNameDialog(layout.id)
                             } else {
                                 session.edit(
                                     session.effectiveLayout(
-                                        current,
+                                        layout,
                                         preferences,
                                     ),
                                 )
@@ -397,7 +401,7 @@ internal fun PlayerLayoutStudio(
                 trailingButton = {
                     SplitButtonDefaults.TrailingButton(
                         enabled = enabled,
-                        onClick = { settingsLayoutId = current.id },
+                        onClick = { settingsLayoutId = layout.id },
                         colors = ButtonDefaults.filledTonalButtonColors(),
                         contentPadding = PaddingValues(horizontal = 14.dp),
                     ) {
@@ -578,7 +582,7 @@ internal fun PlayerLayoutStudio(
                                     isPipSupported = isPipSupported,
                                     isTv = isTv,
                                 )
-                            } else if (!landscape || !isCurrent) {
+                            } else if (!landscape) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Surface(
                                         shape = CircleShape,
@@ -598,15 +602,21 @@ internal fun PlayerLayoutStudio(
                                     }
                                 }
                             }
-                            if (landscape && isCurrent) {
-                                editLayoutButton()
+                            if (landscape) {
+                                editLayoutButton(
+                                    layout,
+                                    isCurrent,
+                                )
                             }
                         }
                     }
                 }
             }
             if (!landscape) {
-                editLayoutButton()
+                editLayoutButton(
+                    current,
+                    true,
+                )
             }
         }
     }

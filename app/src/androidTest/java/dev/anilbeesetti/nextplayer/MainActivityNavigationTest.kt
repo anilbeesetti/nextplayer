@@ -5,9 +5,11 @@ import android.content.res.Configuration
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -17,6 +19,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
@@ -108,7 +112,22 @@ class MainActivityNavigationTest {
         )
 
         pressBack()
-        composeRule.onNodeWithText(text = copyLayout).assertIsDisplayed()
+        composeRule.onAllNodesWithText(text = copyLayout).assertCountEquals(2)
+        composeRule.onNode(hasText(copyLayout) and isEnabled()).assertIsDisplayed()
+        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
+            .performTouchInput {
+                swipeLeft(
+                    startX = width * 0.8f,
+                    endX = width * 0.2f,
+                )
+            }
+        val mxStyle = activity.getString(R.string.player_layout_mx)
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText(text = mxStyle).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(text = mxStyle).assertIsDisplayed()
+        composeRule.onAllNodesWithText(text = copyLayout).assertCountEquals(2)
+        composeRule.onNode(hasText(copyLayout) and isEnabled()).assertIsDisplayed()
         composeRule.activityRule.scenario.onActivity {
             assertEquals(
                 ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
