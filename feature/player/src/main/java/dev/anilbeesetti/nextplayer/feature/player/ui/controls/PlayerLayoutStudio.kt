@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -333,6 +334,17 @@ internal fun PlayerLayoutStudio(
     val isCurrentLayoutInUse = current?.id == session.activeId
     val landscape = orientation == BottomControlsOrientation.LANDSCAPE
     val colors = MaterialTheme.colorScheme
+    val landscapeButtonElevation = if (landscape) {
+        ButtonDefaults.filledTonalButtonElevation(
+            defaultElevation = 4.dp,
+            pressedElevation = 2.dp,
+            focusedElevation = 4.dp,
+            hoveredElevation = 6.dp,
+            disabledElevation = 2.dp,
+        )
+    } else {
+        null
+    }
     val layoutTitle: @Composable (Modifier) -> Unit = { titleModifier ->
         Crossfade(
             targetState = current?.displayName() ?: stringResource(R.string.new_player_layout),
@@ -362,6 +374,7 @@ internal fun PlayerLayoutStudio(
                 modifier = Modifier.heightIn(min = 40.dp),
                 shapes = actionShapes,
                 enabled = enabled,
+                elevation = landscapeButtonElevation ?: ButtonDefaults.filledTonalButtonElevation(),
                 onClick = { openNameDialog(null) },
             ) {
                 LayoutActionLabel(
@@ -384,6 +397,8 @@ internal fun PlayerLayoutStudio(
                             },
                         ),
                         enabled = enabled,
+                        elevation =
+                            landscapeButtonElevation ?: ButtonDefaults.filledTonalButtonElevation(),
                         onClick = {
                             if (isBuiltIn) {
                                 openNameDialog(layout.id)
@@ -401,6 +416,7 @@ internal fun PlayerLayoutStudio(
                 trailingButton = {
                     SplitButtonDefaults.TrailingButton(
                         enabled = enabled,
+                        elevation = landscapeButtonElevation ?: ButtonDefaults.buttonElevation(),
                         onClick = { settingsLayoutId = layout.id },
                         colors = ButtonDefaults.filledTonalButtonColors(),
                         contentPadding = PaddingValues(horizontal = 14.dp),
@@ -603,10 +619,21 @@ internal fun PlayerLayoutStudio(
                                 }
                             }
                             if (landscape) {
-                                editLayoutButton(
-                                    layout,
-                                    isCurrent,
-                                )
+                                BoxWithConstraints(
+                                    modifier = Modifier.matchParentSize(),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    val offset = minOf(
+                                        40.dp,
+                                        (maxHeight - 48.dp).coerceAtLeast(0.dp) / 2,
+                                    )
+                                    Box(Modifier.offset(y = offset)) {
+                                        editLayoutButton(
+                                            layout,
+                                            isCurrent,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

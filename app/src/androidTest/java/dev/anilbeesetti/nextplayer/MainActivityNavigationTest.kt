@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
@@ -113,7 +114,15 @@ class MainActivityNavigationTest {
 
         pressBack()
         composeRule.onAllNodesWithText(text = copyLayout).assertCountEquals(2)
-        composeRule.onNode(hasText(copyLayout) and isEnabled()).assertIsDisplayed()
+        val selectedAction = composeRule.onNode(hasText(copyLayout) and isEnabled())
+        val youTubeStyle = activity.getString(R.string.player_layout_youtube)
+        val preview = composeRule.onNodeWithContentDescription(label = youTubeStyle)
+            .fetchSemanticsNode().boundsInRoot
+        assertEquals(
+            with(composeRule.density) { 40.dp.toPx() },
+            selectedAction.fetchSemanticsNode().boundsInRoot.center.y - preview.center.y,
+            2f,
+        )
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
             .performTouchInput {
                 swipeLeft(
