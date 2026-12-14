@@ -22,8 +22,13 @@ internal fun rememberPreviewPlayer(): Player = remember {
                         Player.COMMAND_GET_CURRENT_MEDIA_ITEM,
                         Player.COMMAND_GET_METADATA,
                         Player.COMMAND_PLAY_PAUSE,
+                        Player.COMMAND_SEEK_TO_NEXT,
                         Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+                        Player.COMMAND_SEEK_TO_PREVIOUS,
                         Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
+                        Player.COMMAND_SET_REPEAT_MODE,
+                        Player.COMMAND_SET_SHUFFLE_MODE,
+                        Player.COMMAND_SET_SPEED_AND_PITCH,
                     )
                     .build(),
             )

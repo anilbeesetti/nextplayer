@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.feature.player.ui
 
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +37,12 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.MediaPlayerContent
 import dev.anilbeesetti.nextplayer.feature.player.PlayerAction
 import dev.anilbeesetti.nextplayer.feature.player.PlayerUiState
+import dev.anilbeesetti.nextplayer.feature.player.buttons.LoopButton
+import dev.anilbeesetti.nextplayer.feature.player.buttons.NextButton
+import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
+import dev.anilbeesetti.nextplayer.feature.player.buttons.PreviousButton
+import dev.anilbeesetti.nextplayer.feature.player.buttons.ShuffleButton
+import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -50,6 +57,36 @@ import org.robolectric.annotation.Config
 class PlayerEditorPlaybackTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun previewPlayerEnablesPlaybackControls() {
+        composeRule.setContent {
+            NextPlayerTheme {
+                val player = rememberPreviewPlayer()
+                Column {
+                    PreviousButton(player = player)
+                    NextButton(player = player)
+                    PlaybackSpeedButton(
+                        player = player,
+                        onClick = {},
+                    )
+                    LoopButton(player = player)
+                    ShuffleButton(player = player)
+                }
+            }
+        }
+
+        val context = composeRule.activity
+        listOf(
+            R.string.player_controls_previous,
+            R.string.player_controls_next,
+            R.string.select_playback_speed,
+            R.string.loop_mode_off,
+            R.string.shuffle_off,
+        ).forEach { label ->
+            composeRule.onNodeWithContentDescription(context.getString(label)).assertIsEnabled()
+        }
+    }
 
     @Test
     @Config(qualifiers = "w915dp-h411dp-land")
