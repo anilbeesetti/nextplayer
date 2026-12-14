@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonElevation
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -116,8 +117,11 @@ fun TertiaryLeadingActionButton(
     shape: Shape? = null,
     enabled: Boolean = true,
     elevation: ButtonElevation? = ButtonDefaults.filledTonalButtonElevation(),
+    colors: ButtonColors = ButtonDefaults.filledTonalButtonColors(
+        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+    ),
 ) {
-    val colors = MaterialTheme.colorScheme
     val shapes = if (shape == null) {
         SplitButtonDefaults.leadingButtonShapesFor(SplitButtonDefaults.SmallContainerHeight)
     } else {
@@ -133,10 +137,7 @@ fun TertiaryLeadingActionButton(
         modifier = modifier.tvFocusRing(shape = shapes.shape),
         shapes = shapes,
         elevation = elevation,
-        colors = ButtonDefaults.filledTonalButtonColors(
-            containerColor = colors.tertiaryContainer,
-            contentColor = colors.onTertiaryContainer,
-        ),
+        colors = colors,
         contentPadding = PaddingValues(horizontal = 14.dp),
     ) {
         Icon(

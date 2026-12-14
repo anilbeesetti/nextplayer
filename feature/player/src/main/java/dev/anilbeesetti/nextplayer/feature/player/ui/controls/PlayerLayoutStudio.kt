@@ -334,6 +334,16 @@ internal fun PlayerLayoutStudio(
     val isCurrentLayoutInUse = current?.id == session.activeId
     val landscape = orientation == BottomControlsOrientation.LANDSCAPE
     val colors = MaterialTheme.colorScheme
+    val tonalActionColors = ButtonDefaults.filledTonalButtonColors(
+        disabledContainerColor = if (landscape) colors.secondaryContainer else Color.Unspecified,
+        disabledContentColor = if (landscape) colors.onSecondaryContainer else Color.Unspecified,
+    )
+    val leadingActionColors = ButtonDefaults.filledTonalButtonColors(
+        containerColor = colors.tertiaryContainer,
+        contentColor = colors.onTertiaryContainer,
+        disabledContainerColor = if (landscape) colors.tertiaryContainer else Color.Unspecified,
+        disabledContentColor = if (landscape) colors.onTertiaryContainer else Color.Unspecified,
+    )
     val landscapeButtonElevation = if (landscape) {
         ButtonDefaults.filledTonalButtonElevation(
             defaultElevation = 4.dp,
@@ -374,6 +384,7 @@ internal fun PlayerLayoutStudio(
                 modifier = Modifier.heightIn(min = 40.dp),
                 shapes = actionShapes,
                 enabled = enabled,
+                colors = tonalActionColors,
                 elevation = landscapeButtonElevation ?: ButtonDefaults.filledTonalButtonElevation(),
                 onClick = { openNameDialog(null) },
             ) {
@@ -397,6 +408,7 @@ internal fun PlayerLayoutStudio(
                             },
                         ),
                         enabled = enabled,
+                        colors = leadingActionColors,
                         elevation =
                             landscapeButtonElevation ?: ButtonDefaults.filledTonalButtonElevation(),
                         onClick = {
@@ -418,7 +430,7 @@ internal fun PlayerLayoutStudio(
                         enabled = enabled,
                         elevation = landscapeButtonElevation ?: ButtonDefaults.buttonElevation(),
                         onClick = { settingsLayoutId = layout.id },
-                        colors = ButtonDefaults.filledTonalButtonColors(),
+                        colors = tonalActionColors,
                         contentPadding = PaddingValues(horizontal = 14.dp),
                     ) {
                         Icon(
@@ -526,6 +538,7 @@ internal fun PlayerLayoutStudio(
                     val pageOffset = abs(
                         pager.currentPage - index + pager.currentPageOffsetFraction,
                     ).coerceAtMost(1f)
+                    val previewAlpha = 1f - 0.35f * pageOffset
                     val radius = 20.dp - 4.dp * pageOffset
                     val cardShape = RoundedCornerShape(radius)
                     val previewShape = RoundedCornerShape(radius - PreviewBorderWidth)
@@ -547,11 +560,17 @@ internal fun PlayerLayoutStudio(
                             .graphicsLayer {
                                 scaleX = 1f - 0.14f * pageOffset
                                 scaleY = scaleX
-                                alpha = 1f - 0.35f * pageOffset
+                                if (!landscape) alpha = previewAlpha
                             }
                             .clip(cardShape)
                             .drawPreviewBorder(
-                                color = borderColor,
+                                color = if (landscape) {
+                                    borderColor.copy(
+                                        alpha = previewAlpha,
+                                    )
+                                } else {
+                                    borderColor
+                                },
                                 radius = radius,
                                 width = PreviewBorderWidth -
                                     (PreviewBorderWidth - OffCenterPreviewBorderWidth) * pageOffset,
@@ -572,48 +591,54 @@ internal fun PlayerLayoutStudio(
                             Modifier.padding(PreviewBorderWidth)
                                 .fillMaxWidth()
                                 .aspectRatio(previewAspectRatio)
-                                .clip(previewShape)
-                                .background(colors.surfaceContainerHigh),
+                                .clip(previewShape),
                             contentAlignment = Alignment.Center,
                         ) {
-                            if (layout != null) {
-                                PlayerLayoutCardPreview(
-                                    layout = session.effectiveLayout(
-                                        layout,
-                                        preferences,
-                                    ),
-                                    preferences = preferences,
-                                    orientation = orientation,
-                                    previewWidth = previewWindowWidth,
-                                    title = if (isActive) {
-                                        previewTitle
-                                    } else {
-                                        stringResource(
-                                            R.string.media_name,
-                                        )
-                                    },
-                                    videoDecoderMode = previewDecoderMode.takeIf { isActive },
-                                    activeProgress = progressState.takeIf { isActive },
-                                    activeChapters = chaptersState.takeIf { isActive },
-                                    isPipSupported = isPipSupported,
-                                    isTv = isTv,
-                                )
-                            } else if (!landscape) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = colors.tertiaryContainer,
-                                        contentColor = colors.onTertiaryContainer,
-                                    ) {
-                                        Box(
-                                            Modifier.size(72.dp),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Icon(
-                                                imageVector = NextIcons.Add,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(32.dp),
+                            Box(
+                                Modifier.matchParentSize()
+                                    .graphicsLayer { if (landscape) alpha = previewAlpha }
+                                    .background(colors.surfaceContainerHigh),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (layout != null) {
+                                    PlayerLayoutCardPreview(
+                                        layout = session.effectiveLayout(
+                                            layout,
+                                            preferences,
+                                        ),
+                                        preferences = preferences,
+                                        orientation = orientation,
+                                        previewWidth = previewWindowWidth,
+                                        title = if (isActive) {
+                                            previewTitle
+                                        } else {
+                                            stringResource(
+                                                R.string.media_name,
                                             )
+                                        },
+                                        videoDecoderMode = previewDecoderMode.takeIf { isActive },
+                                        activeProgress = progressState.takeIf { isActive },
+                                        activeChapters = chaptersState.takeIf { isActive },
+                                        isPipSupported = isPipSupported,
+                                        isTv = isTv,
+                                    )
+                                } else if (!landscape) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = colors.tertiaryContainer,
+                                            contentColor = colors.onTertiaryContainer,
+                                        ) {
+                                            Box(
+                                                Modifier.size(72.dp),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Icon(
+                                                    imageVector = NextIcons.Add,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(32.dp),
+                                                )
+                                            }
                                         }
                                     }
                                 }
