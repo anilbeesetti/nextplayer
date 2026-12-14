@@ -652,7 +652,7 @@ internal fun PlayerLayoutStudio(
                                         40.dp,
                                         (maxHeight - 48.dp).coerceAtLeast(0.dp) / 2,
                                     )
-                                    Box(Modifier.offset(y = offset)) {
+                                    Box(Modifier.offset(y = -offset)) {
                                         editLayoutButton(
                                             layout,
                                             isCurrent,

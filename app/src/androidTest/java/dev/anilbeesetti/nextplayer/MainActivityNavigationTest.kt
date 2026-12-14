@@ -121,7 +121,7 @@ class MainActivityNavigationTest {
             .fetchSemanticsNode().boundsInRoot
         assertEquals(
             with(composeRule.density) { 40.dp.toPx() },
-            selectedAction.fetchSemanticsNode().boundsInRoot.center.y - preview.center.y,
+            preview.center.y - selectedAction.fetchSemanticsNode().boundsInRoot.center.y,
             2f,
         )
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
