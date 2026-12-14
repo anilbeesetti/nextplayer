@@ -830,6 +830,7 @@
     <string name="copy_player_layout_action">Copy layout</string>
     <string name="copy_and_customize_player_layout">Copy and customize</string>
     <string name="copy_player_layout_description">Built-in layouts are read-only. Give your copy a name to customize it.</string>
+    <string name="copy_player_layout_settings_hint">Make a copy to change this layout’s settings.</string>
     <string name="player_layout_in_use">In use</string>
     <string name="player_layout_name">Layout name</string>
     <string name="player_layout_youtube">YouTube style</string>

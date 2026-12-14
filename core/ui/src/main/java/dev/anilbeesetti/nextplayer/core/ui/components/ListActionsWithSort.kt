@@ -113,6 +113,7 @@ fun TertiaryLeadingActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     shape: Shape? = null,
+    enabled: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
     val shapes = if (shape == null) {
@@ -126,6 +127,7 @@ fun TertiaryLeadingActionButton(
     }
     SplitButtonDefaults.TonalLeadingButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier.tvFocusRing(shape = shapes.shape),
         shapes = shapes,
         colors = ButtonDefaults.filledTonalButtonColors(

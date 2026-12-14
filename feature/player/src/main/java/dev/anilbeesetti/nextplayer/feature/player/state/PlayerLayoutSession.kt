@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
@@ -58,11 +59,26 @@ internal class PlayerLayoutSession(preferences: PlayerPreferences) {
     fun save(edit: BottomControlsEdit): SavedPlayerLayout? {
         val original = editing ?: return null
         val layout = original.copy(controls = edit.applyTo(original.controls))
-        val index = layouts.indexOfFirst { it.id == original.id }
-        if (index < 0) layouts.add(layout) else layouts[index] = layout
+        store(layout)
         savedId = layout.id
         closeEditor()
         return layout
+    }
+
+    fun saveOptions(layout: SavedPlayerLayout, options: PlayerLayoutOptions): SavedPlayerLayout? {
+        if (PlayerLayoutPresets.find(layout.id) != null ||
+            options == (layout.controls.options ?: defaultOptions)
+        ) {
+            return null
+        }
+        val updated = layout.copy(controls = layout.controls.copy(options = options))
+        store(updated)
+        return updated
+    }
+
+    private fun store(layout: SavedPlayerLayout) {
+        val index = layouts.indexOfFirst { it.id == layout.id }
+        if (index < 0) layouts.add(layout) else layouts[index] = layout
     }
 
     fun takeSavedPage(): Int? = savedId?.let { id ->

@@ -36,6 +36,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SplitButtonDefaults
+import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -77,6 +80,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
@@ -86,6 +90,7 @@ import dev.anilbeesetti.nextplayer.core.model.layoutOptions
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
+import dev.anilbeesetti.nextplayer.core.ui.components.TertiaryLeadingActionButton
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
@@ -109,6 +114,22 @@ import kotlinx.coroutines.launch
 private val PreviewNavigationBarHeight = 24.dp
 private val PreviewBorderWidth = 4.dp
 private val OffCenterPreviewBorderWidth = 2.dp
+private val LayoutOptionsSaver = listSaver<PlayerLayoutOptions, Boolean>(
+    save = {
+        listOf(
+            it.useMaterialYouControls,
+            it.avoidControlsDisplayCutout,
+            it.showSystemBarsWithControls,
+        )
+    },
+    restore = {
+        PlayerLayoutOptions(
+            useMaterialYouControls = it[0],
+            avoidControlsDisplayCutout = it[1],
+            showSystemBarsWithControls = it[2],
+        )
+    },
+)
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -139,6 +160,7 @@ internal fun PlayerLayoutStudio(
     )
     var nameRequest by rememberSaveable { mutableStateOf(false) }
     var copySourceId by rememberSaveable { mutableStateOf<String?>(null) }
+    var settingsLayoutId by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val actionShapes = ButtonDefaults.shapes()
     val editing = session.editing
@@ -186,6 +208,40 @@ internal fun PlayerLayoutStudio(
     fun openNameDialog(sourceId: String?) {
         copySourceId = sourceId
         nameRequest = true
+    }
+
+    pages.firstOrNull { it.id == settingsLayoutId }?.let { layout ->
+        val settingsLayout = session.effectiveLayout(
+            layout,
+            preferences,
+        )
+        var options by rememberSaveable(
+            layout.id,
+            stateSaver = LayoutOptionsSaver,
+        ) {
+            mutableStateOf(preferences.layoutOptions(settingsLayout.controls))
+        }
+        val builtIn = PlayerLayoutPresets.find(layout.id) != null
+        LayoutSettingsDialog(
+            options = options,
+            onOptionsChange = if (builtIn) null else { updated -> options = updated },
+            onDismiss = { settingsLayoutId = null },
+            onConfirm = {
+                session.saveOptions(
+                    settingsLayout,
+                    options,
+                )?.let(onSave)
+                settingsLayoutId = null
+            },
+            onCopy = if (builtIn) {
+                {
+                    settingsLayoutId = null
+                    openNameDialog(layout.id)
+                }
+            } else {
+                null
+            },
+        )
     }
 
     if (nameRequest) {
@@ -280,36 +336,61 @@ internal fun PlayerLayoutStudio(
         }
     }
     val editLayoutButton: @Composable () -> Unit = {
-        FilledTonalButton(
-            modifier = Modifier.heightIn(min = 40.dp),
-            shapes = actionShapes,
-            enabled = activeScreen && !pager.isScrollInProgress && !sharedTransitionRunning,
-            onClick = {
-                if (current == null || isBuiltIn) {
-                    openNameDialog(current?.id)
-                } else {
-                    session.edit(
-                        session.effectiveLayout(
-                            current,
-                            preferences,
+        val enabled = activeScreen && !pager.isScrollInProgress && !sharedTransitionRunning
+        if (current == null) {
+            FilledTonalButton(
+                modifier = Modifier.heightIn(min = 40.dp),
+                shapes = actionShapes,
+                enabled = enabled,
+                onClick = { openNameDialog(null) },
+            ) {
+                LayoutActionLabel(
+                    NextIcons.Add,
+                    stringResource(R.string.create),
+                )
+            }
+        } else {
+            SplitButtonLayout(
+                spacing = 4.dp,
+                leadingButton = {
+                    TertiaryLeadingActionButton(
+                        icon = if (isBuiltIn) NextIcons.Copy else NextIcons.CustomizeLayout,
+                        label = stringResource(
+                            if (isBuiltIn) {
+                                R.string.copy_player_layout_action
+                            } else {
+                                R.string.customize_layout
+                            },
                         ),
+                        enabled = enabled,
+                        onClick = {
+                            if (isBuiltIn) {
+                                openNameDialog(current.id)
+                            } else {
+                                session.edit(
+                                    session.effectiveLayout(
+                                        current,
+                                        preferences,
+                                    ),
+                                )
+                            }
+                        },
                     )
-                }
-            },
-        ) {
-            LayoutActionLabel(
-                icon = when {
-                    current == null -> NextIcons.Add
-                    isBuiltIn -> NextIcons.Copy
-                    else -> NextIcons.CustomizeLayout
                 },
-                text = stringResource(
-                    when {
-                        current == null -> R.string.create
-                        isBuiltIn -> R.string.copy_player_layout_action
-                        else -> R.string.customize_layout
-                    },
-                ),
+                trailingButton = {
+                    SplitButtonDefaults.TrailingButton(
+                        enabled = enabled,
+                        onClick = { settingsLayoutId = current.id },
+                        colors = ButtonDefaults.filledTonalButtonColors(),
+                        contentPadding = PaddingValues(horizontal = 14.dp),
+                    ) {
+                        Icon(
+                            imageVector = NextIcons.Settings,
+                            contentDescription = stringResource(R.string.layout_settings),
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                },
             )
         }
     }

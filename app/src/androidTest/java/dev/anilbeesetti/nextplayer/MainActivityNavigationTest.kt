@@ -6,8 +6,10 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -58,7 +60,13 @@ class MainActivityNavigationTest {
         composeRule.onNodeWithContentDescription(label = settings).performClick()
         composeRule.onNodeWithText(text = player).performClick()
         composeRule.onNodeWithText(text = customizeControls).performClick()
-        composeRule.onNodeWithText(text = copyLayout).performClick()
+        composeRule.onNodeWithContentDescription(
+            label = activity.getString(R.string.layout_settings),
+        ).performClick()
+        composeRule.onNodeWithText(
+            text = activity.getString(R.string.copy_player_layout_settings_hint),
+        ).assertIsDisplayed()
+        composeRule.onNode(hasText(copyLayout) and hasAnyAncestor(isDialog())).performClick()
         composeRule.onNode(hasText(layoutName) and hasSetTextAction())
             .performTextReplacement("Rotation test copy")
 
