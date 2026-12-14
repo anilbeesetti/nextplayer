@@ -42,6 +42,7 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutControls
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
@@ -52,7 +53,6 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomPlayPauseSiz
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportSpacing
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsBottomView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
-import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalAvoidControlsDisplayCutout
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalIncludeSystemBarInsets
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerControlsEditor
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
@@ -69,6 +69,63 @@ import org.robolectric.annotation.Config
 class LandscapeControlsEditorTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun layoutSettingsAreUndoableAndSaveOnlyOnApply() {
+        val original = PlayerLayoutControls()
+        var saved = original
+        composeRule.setContent {
+            NextPlayerTheme {
+                val player = rememberPreviewPlayer()
+                val progress = rememberVisiblePlaybackProgress(
+                    player,
+                    visible = false,
+                )
+                PlayerControlsEditor(
+                    layout = original.landscapeBottomControls,
+                    progressState = progress,
+                    chaptersState = rememberChaptersState(
+                        player,
+                        progress,
+                    ),
+                    showRemainingTime = false,
+                    showRemainingTimeAtEnd = false,
+                    onEdit = { saved = it.applyTo(original) },
+                    onDismiss = {},
+                )
+            }
+        }
+        fun action(id: Int) =
+            composeRule.onNodeWithContentDescription(composeRule.activity.getString(id))
+        fun row(id: Int) = composeRule.onNodeWithText(composeRule.activity.getString(id))
+        val seekbar = composeRule.onNode(
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
+        )
+        seekbar.assertHeightIsEqualTo(16.dp)
+        action(R.string.layout_settings).performClick()
+        row(R.string.material_you_controls).performClick()
+        row(R.string.avoid_controls_display_cutout).performClick()
+        row(R.string.show_system_bars_with_controls).performClick()
+        row(R.string.done).performClick()
+        seekbar.assertHeightIsEqualTo(20.dp)
+        repeat(3) { action(R.string.undo).performClick() }
+        seekbar.assertHeightIsEqualTo(16.dp)
+        action(R.string.apply).assertIsNotEnabled()
+        repeat(3) { action(R.string.redo).performClick() }
+        assertEquals(
+            original,
+            saved,
+        )
+        action(R.string.apply).performClick()
+        assertEquals(
+            PlayerLayoutOptions(
+                useMaterialYouControls = true,
+                avoidControlsDisplayCutout = false,
+                showSystemBarsWithControls = false,
+            ),
+            saved.options,
+        )
+    }
 
     @Test
     fun timeSlotsOfferTheOtherPlacementAndSaveOnlyOnApply() {
@@ -130,13 +187,10 @@ class LandscapeControlsEditorTest {
         duration.performClick()
         option(R.string.player_seekbar_time_above).performClick()
 
-        action(R.string.reset).performClick()
-        position.assertIsDisplayed()
         action(R.string.undo).performClick()
-        combined.assertIsDisplayed()
-        action(R.string.redo).performClick()
         duration.assertIsDisplayed()
-        action(R.string.undo).performClick()
+        action(R.string.redo).performClick()
+        combined.assertIsDisplayed()
         composeRule.runOnIdle {
             assertEquals(
                 original,
@@ -423,23 +477,12 @@ class LandscapeControlsEditorTest {
         add.performClick()
         val undo = composeRule.onNodeWithContentDescription(label(R.string.undo))
         val redo = composeRule.onNodeWithContentDescription(label(R.string.redo))
-        val reset = composeRule.onNodeWithContentDescription(label(R.string.reset))
         undo.performClick()
         shortcut(
             7,
             empty,
         ).assertDoesNotExist()
         redo.performClick()
-        shortcut(
-            7,
-            empty,
-        ).assertIsDisplayed()
-        reset.performClick()
-        shortcut(
-            6,
-            empty,
-        ).assertDoesNotExist()
-        undo.performClick()
         shortcut(
             7,
             empty,
@@ -716,8 +759,8 @@ class LandscapeControlsEditorTest {
         val keepEditing = composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.keep_editing_control_layout),
         )
-        val reset = composeRule.onNodeWithContentDescription(
-            composeRule.activity.getString(R.string.reset),
+        val settings = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.layout_settings),
         )
         val back = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.navigate_up),
@@ -739,9 +782,9 @@ class LandscapeControlsEditorTest {
         composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.media_name),
         ).assertIsDisplayed()
-        reset.assertIsNotEnabled()
+        settings.assertIsEnabled()
         apply.assertIsNotEnabled()
-        val resetBounds = reset.assertHeightIsEqualTo(36.dp).getUnclippedBoundsInRoot()
+        val settingsBounds = settings.assertHeightIsEqualTo(36.dp).getUnclippedBoundsInRoot()
         val applyBounds = apply.assertHeightIsEqualTo(36.dp).getUnclippedBoundsInRoot()
         assertEquals(
             5.dp.value,
@@ -749,10 +792,10 @@ class LandscapeControlsEditorTest {
             1f,
         )
         assertEquals(
-            resetBounds.top,
+            settingsBounds.top,
             applyBounds.top,
         )
-        assertTrue(resetBounds.right <= applyBounds.left)
+        assertTrue(settingsBounds.right <= applyBounds.left)
         val titleRow = back.getUnclippedBoundsInRoot()
         assertTrue(applyBounds.top < titleRow.bottom && titleRow.top < applyBounds.bottom)
         val handle = composeRule.onNodeWithContentDescription(
@@ -941,28 +984,6 @@ class LandscapeControlsEditorTest {
         }
         assignedSlot.assertIsDisplayed()
         emptyUtilitySlot.assertIsDisplayed()
-
-        reset.performClick()
-        defaultSlot.assertIsDisplayed()
-        composeRule.runOnIdle {
-            assertEquals(
-                BottomControlAction.CHAPTERS,
-                preferences.landscapeBottomControls.title[3],
-            )
-        }
-        back.performClick()
-        discard.performClick()
-        composeRule.runOnIdle { showEditor = true }
-        assignedSlot.assertIsDisplayed()
-
-        reset.performClick()
-        apply.performClick()
-        composeRule.runOnIdle {
-            assertEquals(
-                original,
-                preferences,
-            )
-        }
     }
 
     @Test
@@ -973,7 +994,6 @@ class LandscapeControlsEditorTest {
             NextPlayerTheme {
                 CompositionLocalProvider(
                     LocalIncludeSystemBarInsets provides includeSystemBarInsets,
-                    LocalAvoidControlsDisplayCutout provides avoidControlsCutout,
                 ) {
                     val player = rememberPreviewPlayer()
                     val progress = rememberVisiblePlaybackProgress(
@@ -982,6 +1002,9 @@ class LandscapeControlsEditorTest {
                     )
                     PlayerControlsEditor(
                         layout = PlayerLayoutControls().landscapeBottomControls,
+                        options = PlayerLayoutOptions(
+                            avoidControlsDisplayCutout = avoidControlsCutout,
+                        ),
                         progressState = progress,
                         chaptersState = rememberChaptersState(
                             player,
@@ -1149,6 +1172,7 @@ class LandscapeControlsEditorTest {
                             chaptersState = chapters,
                             showRemainingTime = true,
                             showRemainingTimeAtEnd = false,
+                            options = PlayerLayoutOptions(useMaterialYouControls = true),
                             onEdit = {},
                             onDismiss = {},
                         )

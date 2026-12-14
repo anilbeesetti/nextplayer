@@ -49,6 +49,7 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
 import dev.anilbeesetti.nextplayer.core.model.bottomControls
+import dev.anilbeesetti.nextplayer.core.model.layoutOptions
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.currentBottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.ui.components.requestFocusUntilLanded
@@ -109,6 +110,9 @@ internal fun MediaPlayerControls(
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
 ) {
     val playerPreferences = state.playerPreferences
+    val layoutOptions = playerPreferences.layoutOptions(
+        playerPreferences.activePlayerLayout.controls,
+    )
     val mediaPresentationState = rememberMediaPresentationState(player = player)
     val progressState = rememberVisiblePlaybackProgress(
         player = player,
@@ -243,9 +247,9 @@ internal fun MediaPlayerControls(
 
     CompositionLocalProvider(
         LocalControlsVisibilityState provides controlsVisibilityState,
-        LocalUseMaterialYouControls provides playerPreferences.useMaterialYouControls,
-        LocalIncludeSystemBarInsets provides playerPreferences.showSystemBarsWithControls,
-        LocalAvoidControlsDisplayCutout provides playerPreferences.avoidControlsDisplayCutout,
+        LocalUseMaterialYouControls provides layoutOptions.useMaterialYouControls,
+        LocalIncludeSystemBarInsets provides layoutOptions.showSystemBarsWithControls,
+        LocalAvoidControlsDisplayCutout provides layoutOptions.avoidControlsDisplayCutout,
         LocalAvoidOverlayDisplayCutout provides playerPreferences.avoidOverlayDisplayCutout,
     ) {
         BoxWithConstraints(

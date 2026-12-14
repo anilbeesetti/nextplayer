@@ -68,12 +68,14 @@ import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.model.bottomControls
+import dev.anilbeesetti.nextplayer.core.model.layoutOptions
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
+import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import dev.anilbeesetti.nextplayer.feature.player.PlayerControls
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
@@ -121,8 +123,6 @@ internal fun PlayerLayoutStudio(
     val actionShapes = ButtonDefaults.shapes()
     val editing = session.editing
     if (editing != null) {
-        val defaults = PlayerLayoutPresets.find(editing.basePresetId)?.controls
-            ?: PlayerLayoutPresets.emptyControls
         PlayerControlsEditor(
             layout = editing.controls.bottomControls(orientation),
             orientation = orientation,
@@ -131,8 +131,7 @@ internal fun PlayerLayoutStudio(
             showRemainingTime = preferences.showRemainingTime,
             showRemainingTimeAtEnd = preferences.showRemainingTimeAtEnd,
             seekbarLayout = editing.controls.seekbarLayout,
-            resetLayout = defaults.bottomControls(orientation),
-            resetSeekbarLayout = defaults.seekbarLayout,
+            options = preferences.layoutOptions(editing.controls),
             allowUnchangedApply = session.canSaveUneditedLayout(),
             isPipSupported = isPipSupported,
             isTv = isTv,
@@ -513,6 +512,7 @@ private fun PlayerLayoutCardPreview(
         enablePanGesture = false,
     )
     val hasChapters = chapters.chapters.isNotEmpty()
+    val layoutOptions = preferences.layoutOptions(layout.controls)
     val controls = remember(
         layout,
         orientation,
@@ -542,9 +542,10 @@ private fun PlayerLayoutCardPreview(
             content = {
                 CompositionLocalProvider(
                     LocalControlsVisibilityState provides visibility,
+                    LocalUseMaterialYouControls provides layoutOptions.useMaterialYouControls,
                     LocalIncludeSystemBarInsets provides false,
                     LocalAvoidControlsDisplayCutout provides
-                        (activeProgress != null && preferences.avoidControlsDisplayCutout),
+                        layoutOptions.avoidControlsDisplayCutout,
                 ) {
                     PlayerControls(
                         player = player,

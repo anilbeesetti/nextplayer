@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -34,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -81,6 +83,7 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.MaximumCenteredBottomSlots
 import dev.anilbeesetti.nextplayer.core.model.MaximumShortcutSlots
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import dev.anilbeesetti.nextplayer.core.model.canEdit
 import dev.anilbeesetti.nextplayer.core.model.withPictureInPictureFallback
@@ -93,11 +96,13 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialogDefaults
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
+import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSwitch
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlDropTarget
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlPainter
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.labelRes
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayPauseIconInset
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSkipButtonSize
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSkipIconSize
@@ -116,8 +121,7 @@ internal fun PlayerControlsEditor(
     isTv: Boolean = false,
     shortcutAlignment: Alignment.Horizontal = Alignment.Start,
     orientation: BottomControlsOrientation = BottomControlsOrientation.LANDSCAPE,
-    resetLayout: BottomControlsLayout = BottomControlsLayout.Default,
-    resetSeekbarLayout: SeekbarLayout = SeekbarLayout.TIME_ON_SIDES,
+    options: PlayerLayoutOptions = PlayerLayoutOptions(),
     allowUnchangedApply: Boolean = false,
     onEdit: (BottomControlsEdit) -> Unit,
     onDismiss: () -> Unit,
@@ -131,6 +135,7 @@ internal fun PlayerControlsEditor(
         mutableStateOf<Pair<BottomControlSlot, BottomControlAction>?>(null)
     }
     var showDiscardDialog by remember { mutableStateOf(false) }
+    var showLayoutSettings by remember { mutableStateOf(false) }
     val startingLayout = remember(
         layout,
         isPipSupported,
@@ -139,19 +144,17 @@ internal fun PlayerControlsEditor(
     }
     val history = remember(
         startingLayout,
-        resetLayout,
         orientation,
         isPipSupported,
         seekbarLayout,
-        resetSeekbarLayout,
+        options,
     ) {
         BottomControlsEditHistory(
             startingLayout,
-            resetLayout,
             orientation,
             isPipSupported,
             seekbarLayout,
-            resetSeekbarLayout,
+            options,
         )
     }
     val draftLayout = history.layout
@@ -200,6 +203,14 @@ internal fun PlayerControlsEditor(
         }
     }
     BackHandler(onBack = requestExit)
+
+    if (showLayoutSettings) {
+        LayoutSettingsDialog(
+            options = history.options,
+            onOptionsChange = history::setOptions,
+            onDismiss = { showLayoutSettings = false },
+        )
+    }
 
     if (showDiscardDialog) {
         NextDialog(
@@ -367,17 +378,7 @@ internal fun PlayerControlsEditor(
             1f,
         )
     }
-    BoxWithConstraints(
-        modifier = Modifier.fillMaxSize()
-            .onGloballyPositioned { dragState.editorBounds = it.boundsInRoot() }
-            .semantics { paneTitle = editorTitle }
-            .drawBehind {
-                drawRect(
-                    Color.Black,
-                    alpha = (reveal.value * 2f).coerceAtMost(1f),
-                )
-            },
-    ) {
+    val content: @Composable BoxWithConstraintsScope.() -> Unit = {
         // Blank space in the editor must intercept taps while the playback controls fade out.
         Box(
             Modifier.matchParentSize().pointerInput(Unit) {
@@ -675,13 +676,12 @@ internal fun PlayerControlsEditor(
                 modifier = Modifier.matchParentSize().then(revealControls),
                 position = toolbarPosition,
                 onPositionChange = { toolbarPosition = it },
-                canReset = history.canReset,
                 canUndo = history.canUndo,
                 canRedo = history.canRedo,
                 canApply = hasUnsavedChanges || allowUnchangedApply,
-                onReset = {
+                onSettings = {
                     clearSelection()
-                    history.reset()
+                    showLayoutSettings = true
                 },
                 onUndo = {
                     clearSelection()
@@ -711,6 +711,78 @@ internal fun PlayerControlsEditor(
             }
         }
     }
+    CompositionLocalProvider(
+        LocalUseMaterialYouControls provides history.options.useMaterialYouControls,
+        LocalAvoidControlsDisplayCutout provides history.options.avoidControlsDisplayCutout,
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize()
+                .onGloballyPositioned { dragState.editorBounds = it.boundsInRoot() }
+                .semantics { paneTitle = editorTitle }
+                .drawBehind {
+                    drawRect(
+                        Color.Black,
+                        alpha = (reveal.value * 2f).coerceAtMost(1f),
+                    )
+                },
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun LayoutSettingsDialog(
+    options: PlayerLayoutOptions,
+    onOptionsChange: (PlayerLayoutOptions) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NextDialog(
+        title = stringResource(R.string.layout_settings),
+        onDismissRequest = onDismiss,
+        content = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                PreferenceSwitch(
+                    title = stringResource(R.string.material_you_controls),
+                    icon = NextIcons.Appearance,
+                    isChecked = options.useMaterialYouControls,
+                    onClick = {
+                        onOptionsChange(
+                            options.copy(useMaterialYouControls = !options.useMaterialYouControls),
+                        )
+                    },
+                    isFirstItem = true,
+                )
+                PreferenceSwitch(
+                    title = stringResource(R.string.avoid_controls_display_cutout),
+                    icon = NextIcons.Rotation,
+                    isChecked = options.avoidControlsDisplayCutout,
+                    onClick = {
+                        onOptionsChange(
+                            options.copy(
+                                avoidControlsDisplayCutout = !options.avoidControlsDisplayCutout,
+                            ),
+                        )
+                    },
+                )
+                PreferenceSwitch(
+                    title = stringResource(R.string.show_system_bars_with_controls),
+                    icon = NextIcons.NavigationBar,
+                    isChecked = options.showSystemBarsWithControls,
+                    onClick = {
+                        onOptionsChange(
+                            options.copy(
+                                showSystemBarsWithControls = !options.showSystemBarsWithControls,
+                            ),
+                        )
+                    },
+                    isLastItem = true,
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDismiss) { Text(stringResource(R.string.done)) }
+        },
+    )
 }
 
 @Composable

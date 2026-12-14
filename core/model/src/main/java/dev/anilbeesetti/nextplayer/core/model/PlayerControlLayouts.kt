@@ -3,13 +3,31 @@ package dev.anilbeesetti.nextplayer.core.model
 import kotlinx.serialization.Serializable
 
 @Serializable
+data class PlayerLayoutOptions(
+    val useMaterialYouControls: Boolean = false,
+    val avoidControlsDisplayCutout: Boolean = true,
+    val showSystemBarsWithControls: Boolean = true,
+)
+
+@Serializable
 data class PlayerLayoutControls(
     val portraitBottomControls: BottomControlsLayout = BottomControlsLayout.Default,
     val landscapeBottomControls: BottomControlsLayout = BottomControlsLayout.Default,
     val seekbarLayout: SeekbarLayout = SeekbarLayout.TIME_ON_SIDES,
+    val options: PlayerLayoutOptions? = null,
 ) {
     val effectiveSeekbarLayout: SeekbarLayout get() = seekbarLayout
 }
+
+val PlayerPreferences.defaultLayoutOptions: PlayerLayoutOptions
+    get() = PlayerLayoutOptions(
+        useMaterialYouControls = useMaterialYouControls,
+        avoidControlsDisplayCutout = avoidControlsDisplayCutout,
+        showSystemBarsWithControls = showSystemBarsWithControls,
+    )
+
+fun PlayerPreferences.layoutOptions(layout: PlayerLayoutControls): PlayerLayoutOptions =
+    layout.options ?: defaultLayoutOptions
 
 @Serializable
 data class SavedPlayerLayout(

@@ -117,6 +117,38 @@ class PlayerPreferencesTest {
     }
 
     @Test
+    fun `saved layouts use independent control options after serialization`() {
+        val options = PlayerLayoutOptions(
+            useMaterialYouControls = true,
+            avoidControlsDisplayCutout = false,
+            showSystemBarsWithControls = false,
+        )
+        val custom = SavedPlayerLayout(
+            "custom",
+            "Custom",
+            PlayerLayoutControls(options = options),
+        )
+        val legacy = SavedPlayerLayout(
+            "legacy",
+            "Legacy",
+            PlayerLayoutControls(),
+        )
+        val preferences = PlayerPreferences(useMaterialYouControls = true)
+            .savePlayerLayout(legacy)
+            .applyPlayerLayout(custom)
+        val restored = Json.decodeFromString<PlayerPreferences>(Json.encodeToString(preferences))
+        assertEquals(
+            options,
+            restored.layoutOptions(restored.activePlayerLayout.controls),
+        )
+        val selectedLegacy = restored.selectPlayerLayout(legacy.id)
+        assertEquals(
+            PlayerLayoutOptions(useMaterialYouControls = true),
+            selectedLegacy.layoutOptions(selectedLegacy.activePlayerLayout.controls),
+        )
+    }
+
+    @Test
     fun `existing preferences keep tunneled playback disabled`() {
         val preferences = Json.decodeFromString<PlayerPreferences>(
             string = """{"autoplay":false,"preferredAudioLanguage":"en"}""",

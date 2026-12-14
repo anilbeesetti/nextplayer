@@ -100,19 +100,12 @@ private fun PlayerPreferencesScreenContent(
             Column(
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
-                PreferenceSwitch(
-                    title = stringResource(id = R.string.material_you_controls),
-                    description = stringResource(id = R.string.material_you_controls_description),
-                    icon = NextIcons.Appearance,
-                    isChecked = state.preferences.useMaterialYouControls,
-                    onClick = { onAction(PlayerPreferencesUiEvent.ToggleUseMaterialYouControls) },
-                    isFirstItem = true,
-                )
                 ClickablePreferenceItem(
                     title = stringResource(R.string.customize_controls),
                     description = stringResource(R.string.customize_controls_description),
                     icon = NextIcons.CustomizeLayout,
                     onClick = onCustomizeControls,
+                    isFirstItem = true,
                 )
                 PreferenceSlider(
                     title = stringResource(R.string.controller_timeout),
@@ -152,28 +145,6 @@ private fun PlayerPreferencesScreenContent(
                                 ),
                             )
                         }
-                    },
-                )
-                PreferenceSwitch(
-                    title = stringResource(R.string.show_system_bars_with_controls),
-                    description = stringResource(
-                        R.string.show_system_bars_with_controls_description,
-                    ),
-                    icon = NextIcons.NavigationBar,
-                    isChecked = state.preferences.showSystemBarsWithControls,
-                    onClick = {
-                        onAction(PlayerPreferencesUiEvent.ToggleShowSystemBarsWithControls)
-                    },
-                )
-                PreferenceSwitch(
-                    title = stringResource(R.string.avoid_controls_display_cutout),
-                    description = stringResource(
-                        R.string.avoid_controls_display_cutout_description,
-                    ),
-                    icon = NextIcons.Rotation,
-                    isChecked = state.preferences.avoidControlsDisplayCutout,
-                    onClick = {
-                        onAction(PlayerPreferencesUiEvent.ToggleAvoidControlsDisplayCutout)
                     },
                 )
                 PreferenceSwitch(

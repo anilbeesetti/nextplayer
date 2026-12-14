@@ -138,38 +138,6 @@ class PlayerPreferencesViewModelTest {
     }
 
     @Test
-    fun systemBarsWithControlsDefaultToVisibleAndCanBeDisabled() = runTest(context = dispatcher) {
-        val viewModel = PlayerPreferencesViewModel(
-            preferencesRepository = repository,
-            PlayerPreferencesViewModel.Output(navigateUp = {}),
-        )
-        assertTrue(viewModel.state.value.preferences.showSystemBarsWithControls)
-
-        viewModel.onAction(PlayerPreferencesUiEvent.ToggleShowSystemBarsWithControls)
-        advanceUntilIdle()
-
-        assertFalse(repository.playerPreferences.value.showSystemBarsWithControls)
-        assertFalse(viewModel.state.value.preferences.showSystemBarsWithControls)
-    }
-
-    @Test
-    fun toggleControlsCutoutAvoidanceSavesIndependentlyOfOverlayAvoidance() =
-        runTest(context = dispatcher) {
-            val viewModel = PlayerPreferencesViewModel(
-                preferencesRepository = repository,
-                PlayerPreferencesViewModel.Output(navigateUp = {}),
-            )
-            assertTrue(viewModel.state.value.preferences.avoidControlsDisplayCutout)
-
-            viewModel.onAction(PlayerPreferencesUiEvent.ToggleAvoidControlsDisplayCutout)
-            advanceUntilIdle()
-
-            assertFalse(repository.playerPreferences.value.avoidControlsDisplayCutout)
-            assertFalse(viewModel.state.value.preferences.avoidControlsDisplayCutout)
-            assertFalse(repository.playerPreferences.value.avoidOverlayDisplayCutout)
-        }
-
-    @Test
     fun toggleOverlayCutoutAvoidanceUpdatesTheSavedPreference() = runTest(context = dispatcher) {
         val viewModel = PlayerPreferencesViewModel(
             preferencesRepository = repository,

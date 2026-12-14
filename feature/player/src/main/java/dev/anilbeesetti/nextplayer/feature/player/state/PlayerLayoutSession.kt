@@ -8,10 +8,12 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
+import dev.anilbeesetti.nextplayer.core.model.defaultLayoutOptions
 import java.util.UUID
 
 internal class PlayerLayoutSession(preferences: PlayerPreferences) {
     private val originals = preferences.playerLayouts
+    private val defaultOptions = preferences.defaultLayoutOptions
     val activeId = preferences.activePlayerLayout.id
     private val layouts = mutableStateListOf<SavedPlayerLayout>().apply { addAll(originals) }
     val pages: List<SavedPlayerLayout> get() = layouts.toList()
@@ -32,16 +34,20 @@ internal class PlayerLayoutSession(preferences: PlayerPreferences) {
         }
 
     fun edit(layout: SavedPlayerLayout) {
-        editing = layout
+        editing = layout.copy(
+            controls = layout.controls.copy(options = layout.controls.options ?: defaultOptions),
+        )
     }
 
     fun create(name: String, source: SavedPlayerLayout?) {
         if (name.isBlank()) return
-        editing = SavedPlayerLayout(
-            id = UUID.randomUUID().toString(),
-            name = name.trim(),
-            controls = source?.controls ?: PlayerLayoutPresets.emptyControls,
-            basePresetId = source?.id,
+        edit(
+            SavedPlayerLayout(
+                id = UUID.randomUUID().toString(),
+                name = name.trim(),
+                controls = source?.controls ?: PlayerLayoutPresets.emptyControls,
+                basePresetId = source?.id,
+            ),
         )
     }
 

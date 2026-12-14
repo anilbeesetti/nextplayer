@@ -67,11 +67,10 @@ internal fun FloatingControlsEditorToolbar(
     modifier: Modifier,
     position: Offset?,
     onPositionChange: (Offset) -> Unit,
-    canReset: Boolean,
     canUndo: Boolean,
     canRedo: Boolean,
     canApply: Boolean,
-    onReset: () -> Unit,
+    onSettings: () -> Unit,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
     onApply: () -> Unit,
@@ -246,19 +245,19 @@ internal fun FloatingControlsEditorToolbar(
                 }
 
                 EditorToolbarButton(
-                    icon = NextIcons.Reset,
-                    label = stringResource(R.string.reset),
+                    icon = NextIcons.Settings,
+                    label = stringResource(R.string.layout_settings),
                     width = buttonSize,
                     height = buttonHeight,
                     colors = historyButtonColors,
-                    enabled = canReset,
+                    enabled = true,
                     shape = RoundedCornerShape(
                         topStart = 24.dp,
                         bottomStart = 24.dp,
                         topEnd = 10.dp,
                         bottomEnd = 10.dp,
                     ),
-                    onClick = onReset,
+                    onClick = onSettings,
                 )
                 EditorToolbarButton(
                     icon = Icons.AutoMirrored.Rounded.Undo,

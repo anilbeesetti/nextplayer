@@ -352,6 +352,7 @@ sealed interface BottomControlsEdit {
         val resizeShortcuts: ResizeShortcuts? = null,
         val seekbarLayout: SeekbarLayout? = null,
         val resizeCenteredBottom: ResizeCenteredBottom? = null,
+        val options: PlayerLayoutOptions? = null,
     ) : BottomControlsEdit {
         override fun applyTo(preferences: PlayerLayoutControls): PlayerLayoutControls {
             val startingPreferences = reset?.applyTo(preferences) ?: preferences
@@ -368,7 +369,10 @@ sealed interface BottomControlsEdit {
             val moved = movePlaybackControls?.applyTo(updated) ?: updated
             val resized = resizeShortcuts?.applyTo(moved) ?: moved
             val result = resizeCenteredBottom?.applyTo(resized) ?: resized
-            return seekbarLayout?.let { result.copy(seekbarLayout = it) } ?: result
+            return result.copy(
+                seekbarLayout = seekbarLayout ?: result.seekbarLayout,
+                options = options ?: result.options,
+            )
         }
     }
 

@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import dev.anilbeesetti.nextplayer.core.model.layoutOptions
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.model.playbackDynamicRangeLabel
@@ -87,6 +88,9 @@ internal fun MediaPlayerContent(
     isPlaybackRequestPending: Boolean = false,
 ) {
     val playerPreferences = state.playerPreferences
+    val layoutOptions = playerPreferences.layoutOptions(
+        playerPreferences.activePlayerLayout.controls,
+    )
     val isPreview = LocalInspectionMode.current
     // Layout previews have neither a PlayerActivity nor a live video/audio session.
     val volumeState = if (!isPreview) {
@@ -133,7 +137,7 @@ internal fun MediaPlayerContent(
         player = player,
         hideAfter = playerPreferences.controllerAutoHideTimeout.seconds,
         initiallyVisible = overlayView == null,
-        showSystemBarsWithControls = playerPreferences.showSystemBarsWithControls,
+        showSystemBarsWithControls = layoutOptions.showSystemBarsWithControls,
         keepSystemBarsVisible = overlayView?.isControlsEditor == true,
     )
     val tapGestureState = rememberTapGestureState(
@@ -245,7 +249,7 @@ internal fun MediaPlayerContent(
                     textSize = playerPreferences.subtitleTextSize,
                     textBold = playerPreferences.subtitleTextBold,
                     applyEmbeddedStyles = playerPreferences.applyEmbeddedStyles,
-                    useMaterialYouControls = playerPreferences.useMaterialYouControls,
+                    useMaterialYouControls = layoutOptions.useMaterialYouControls,
                     controlsVisible = controlsVisibilityState.controlsVisible &&
                         !controlsVisibilityState.controlsLocked,
                 ),
@@ -329,7 +333,7 @@ internal fun MediaPlayerContent(
                 volumePercentage = volumeState.volumePercentage,
                 maxVolumePercentage = volumeState.maxVolumePercentage,
                 brightnessPercentage = brightnessState.brightnessPercentage,
-                useMaterialYouControls = playerPreferences.useMaterialYouControls,
+                useMaterialYouControls = layoutOptions.useMaterialYouControls,
             )
         }
     }

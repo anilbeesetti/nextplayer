@@ -108,21 +108,6 @@ class PlayerPreferencesViewModel(
                     action.value,
                 )
 
-            is PlayerPreferencesUiEvent.ToggleUseMaterialYouControls ->
-                toggleUseMaterialYouControls()
-
-            PlayerPreferencesUiEvent.ToggleShowSystemBarsWithControls -> viewModelScope.launch {
-                preferencesRepository.updatePlayerPreferences {
-                    it.copy(showSystemBarsWithControls = !it.showSystemBarsWithControls)
-                }
-            }
-
-            PlayerPreferencesUiEvent.ToggleAvoidControlsDisplayCutout -> viewModelScope.launch {
-                preferencesRepository.updatePlayerPreferences {
-                    it.copy(avoidControlsDisplayCutout = !it.avoidControlsDisplayCutout)
-                }
-            }
-
             PlayerPreferencesUiEvent.ToggleAvoidOverlayDisplayCutout -> {
                 viewModelScope.launch {
                     preferencesRepository.updatePlayerPreferences {
@@ -222,14 +207,6 @@ class PlayerPreferencesViewModel(
             }
         }
     }
-
-    private fun toggleUseMaterialYouControls() {
-        viewModelScope.launch {
-            preferencesRepository.updatePlayerPreferences {
-                it.copy(useMaterialYouControls = !it.useMaterialYouControls)
-            }
-        }
-    }
 }
 
 @Stable
@@ -261,8 +238,5 @@ sealed interface PlayerPreferencesUiEvent {
         PlayerPreferencesUiEvent
     data class UpdateDefaultPlaybackSpeed(val value: Float) : PlayerPreferencesUiEvent
     data class UpdateControlAutoHideTimeout(val value: Int) : PlayerPreferencesUiEvent
-    data object ToggleUseMaterialYouControls : PlayerPreferencesUiEvent
-    data object ToggleShowSystemBarsWithControls : PlayerPreferencesUiEvent
-    data object ToggleAvoidControlsDisplayCutout : PlayerPreferencesUiEvent
     data object ToggleAvoidOverlayDisplayCutout : PlayerPreferencesUiEvent
 }
