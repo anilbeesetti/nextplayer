@@ -166,7 +166,7 @@ internal fun FloatingControlsEditorToolbar(
                 anchors = anchors,
                 centeredLeft = xTravel / 2 + if (isLtr) centerAdjustment else -centerAdjustment,
                 gap = ToolbarMargin.toPx(),
-                shortcutGap = (if (isPortrait) 40.dp else ToolbarMargin).toPx(),
+                shortcutGap = (if (isPortrait) 16.dp else ToolbarMargin).toPx(),
                 isPortrait = isPortrait,
                 isLtr = isLtr,
             )

@@ -761,7 +761,12 @@ class LandscapeControlsEditorTest {
         val playback = control(R.string.playback_controls_group)
         val screen = composeRule.onRoot().getUnclippedBoundsInRoot()
 
-        assertTrue(handle.top > shortcut.bottom)
+        // The handle sits 5 dp inside the pill.
+        assertEquals(
+            16f,
+            (handle.top - 5.dp - shortcut.bottom).value,
+            1f,
+        )
         assertTrue(apply.bottom < playback.top)
         assertEquals(
             ((screen.left + screen.right) / 2).value,
