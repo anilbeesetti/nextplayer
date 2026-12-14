@@ -31,6 +31,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -97,6 +98,8 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextDialogDefaults
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSwitch
+import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSectionTitle
+import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlDropTarget
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlPainter
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
@@ -205,7 +208,7 @@ internal fun PlayerControlsEditor(
     BackHandler(onBack = requestExit)
 
     if (showLayoutSettings) {
-        LayoutSettingsDialog(
+        LayoutSettingsSheet(
             options = history.options,
             onOptionsChange = history::setOptions,
             onDismiss = { showLayoutSettings = false },
@@ -731,59 +734,75 @@ internal fun PlayerControlsEditor(
 }
 
 @Composable
-internal fun LayoutSettingsDialog(
+internal fun LayoutSettingsSheet(
     options: PlayerLayoutOptions,
     onOptionsChange: (PlayerLayoutOptions) -> Unit,
     onDismiss: () -> Unit,
-    onConfirm: () -> Unit = onDismiss,
+    onConfirm: () -> Unit = {},
 ) {
-    NextDialog(
-        title = stringResource(R.string.layout_settings),
-        onDismissRequest = onDismiss,
-        content = {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                PreferenceSwitch(
-                    title = stringResource(R.string.material_you_controls),
-                    icon = NextIcons.Appearance,
-                    isChecked = options.useMaterialYouControls,
-                    onClick = {
-                        onOptionsChange(
-                            options.copy(useMaterialYouControls = !options.useMaterialYouControls),
-                        )
-                    },
-                    isFirstItem = true,
-                )
-                PreferenceSwitch(
-                    title = stringResource(R.string.avoid_controls_display_cutout),
-                    icon = NextIcons.Rotation,
-                    isChecked = options.avoidControlsDisplayCutout,
-                    onClick = {
-                        onOptionsChange(
-                            options.copy(
-                                avoidControlsDisplayCutout = !options.avoidControlsDisplayCutout,
-                            ),
-                        )
-                    },
-                )
-                PreferenceSwitch(
-                    title = stringResource(R.string.show_system_bars_with_controls),
-                    icon = NextIcons.NavigationBar,
-                    isChecked = options.showSystemBarsWithControls,
-                    onClick = {
-                        onOptionsChange(
-                            options.copy(
-                                showSystemBarsWithControls = !options.showSystemBarsWithControls,
-                            ),
-                        )
-                    },
-                    isLastItem = true,
-                )
-            }
+    var confirmed by remember { mutableStateOf(false) }
+    QuickSettingsSheet(
+        onDismiss = {
+            if (confirmed) onConfirm()
+            onDismiss()
         },
-        confirmButton = {
-            Button(onClick = onConfirm) { Text(stringResource(R.string.done)) }
-        },
-    )
+        horizontalPadding = 16.dp,
+    ) { closeSheet ->
+        QuickSettingsSectionTitle(
+            text = stringResource(R.string.layout_settings),
+            topPadding = 0.dp,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            PreferenceSwitch(
+                title = stringResource(R.string.material_you_controls),
+                icon = NextIcons.Appearance,
+                isChecked = options.useMaterialYouControls,
+                onClick = {
+                    onOptionsChange(
+                        options.copy(useMaterialYouControls = !options.useMaterialYouControls),
+                    )
+                },
+                isFirstItem = true,
+            )
+            PreferenceSwitch(
+                title = stringResource(R.string.avoid_controls_display_cutout),
+                icon = NextIcons.Rotation,
+                isChecked = options.avoidControlsDisplayCutout,
+                onClick = {
+                    onOptionsChange(
+                        options.copy(
+                            avoidControlsDisplayCutout = !options.avoidControlsDisplayCutout,
+                        ),
+                    )
+                },
+            )
+            PreferenceSwitch(
+                title = stringResource(R.string.show_system_bars_with_controls),
+                icon = NextIcons.NavigationBar,
+                isChecked = options.showSystemBarsWithControls,
+                onClick = {
+                    onOptionsChange(
+                        options.copy(
+                            showSystemBarsWithControls = !options.showSystemBarsWithControls,
+                        ),
+                    )
+                },
+                isLastItem = true,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            Button(
+                enabled = !confirmed,
+                onClick = {
+                    confirmed = true
+                    closeSheet()
+                },
+            ) { Text(stringResource(R.string.done)) }
+        }
+    }
 }
 
 @Composable

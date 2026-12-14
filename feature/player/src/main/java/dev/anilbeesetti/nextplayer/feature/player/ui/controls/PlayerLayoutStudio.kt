@@ -221,7 +221,7 @@ internal fun PlayerLayoutStudio(
         ) {
             mutableStateOf(preferences.layoutOptions(settingsLayout.controls))
         }
-        LayoutSettingsDialog(
+        LayoutSettingsSheet(
             options = options,
             onOptionsChange = { options = it },
             onDismiss = { settingsLayoutId = null },
@@ -230,7 +230,6 @@ internal fun PlayerLayoutStudio(
                     settingsLayout,
                     options,
                 )?.let(onSave)
-                settingsLayoutId = null
             },
         )
     }
