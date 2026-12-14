@@ -2,7 +2,6 @@ package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -54,6 +53,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -100,7 +100,7 @@ import kotlin.time.Duration
 import kotlinx.coroutines.launch
 
 private val PreviewNavigationBarHeight = 24.dp
-private val SelectedPreviewBorderWidth = 4.dp
+private val PreviewBorderWidth = 4.dp
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -335,7 +335,7 @@ internal fun PlayerLayoutStudio(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentAlignment = Alignment.Center,
             ) {
-                val frameThickness = SelectedPreviewBorderWidth * 2
+                val frameThickness = PreviewBorderWidth * 2
                 val maxPreviewHeight = (maxHeight - frameThickness).coerceAtLeast(0.dp)
                 val cardWidth = minOf(
                     maxWidth * if (landscape) 0.82f else 0.74f,
@@ -354,15 +354,12 @@ internal fun PlayerLayoutStudio(
                     val layout = pages.getOrNull(index)
                     val label = layout?.displayName() ?: stringResource(R.string.new_player_layout)
                     val isCurrent = index == pager.currentPage
-                    val borderWidth = if (isCurrent) SelectedPreviewBorderWidth else 2.dp
-                    val radius by animateDpAsState(
-                        targetValue = if (isCurrent) 20.dp else 16.dp,
-                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-                        label = "Preview corners",
-                    )
+                    val pageOffset = abs(
+                        pager.currentPage - index + pager.currentPageOffsetFraction,
+                    ).coerceAtMost(1f)
+                    val radius = 20.dp - 4.dp * pageOffset
                     val cardShape = RoundedCornerShape(radius)
-                    val previewRadius = (radius - borderWidth).coerceAtLeast(0.dp)
-                    val previewShape = RoundedCornerShape(previewRadius)
+                    val previewShape = RoundedCornerShape(radius - PreviewBorderWidth)
                     val isActive = layout?.id == session.activeId
                     val sharedBounds = if (isActive && index == pager.settledPage) {
                         previewSharedBounds(cardShape)
@@ -374,16 +371,9 @@ internal fun PlayerLayoutStudio(
                             .fillMaxWidth()
                             .then(sharedBounds)
                             .graphicsLayer {
-                                val offset = abs(
-                                    pager.currentPage - index + pager.currentPageOffsetFraction,
-                                )
-                                    .coerceIn(
-                                        0f,
-                                        1f,
-                                    )
-                                scaleX = 1f - 0.14f * offset
+                                scaleX = 1f - 0.14f * pageOffset
                                 scaleY = scaleX
-                                alpha = 1f - 0.35f * offset
+                                alpha = 1f - 0.35f * pageOffset
                             }
                             .clip(cardShape)
                             .clickable(enabled = activeScreen && !sharedTransitionRunning) {
@@ -395,11 +385,15 @@ internal fun PlayerLayoutStudio(
                             }
                             .semantics { contentDescription = label },
                         shape = cardShape,
-                        color = if (isCurrent) colors.primary else colors.outlineVariant,
+                        color = lerp(
+                            colors.primary,
+                            colors.outlineVariant,
+                            pageOffset,
+                        ),
                         contentColor = colors.onSurface,
                     ) {
                         Box(
-                            Modifier.padding(borderWidth)
+                            Modifier.padding(PreviewBorderWidth)
                                 .fillMaxWidth()
                                 .aspectRatio(previewAspectRatio)
                                 .clip(previewShape)
