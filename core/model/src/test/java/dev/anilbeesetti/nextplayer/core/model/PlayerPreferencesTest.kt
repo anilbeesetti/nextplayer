@@ -102,12 +102,12 @@ class PlayerPreferencesTest {
     }
 
     @Test
-    fun `cutout avoidance is opt-in and survives serialization`() {
+    fun `controls avoid cutouts by default and overrides survive serialization`() {
         val existingPreferences = Json.decodeFromString<PlayerPreferences>("{}")
-        assertFalse(existingPreferences.avoidControlsDisplayCutout)
+        assertTrue(existingPreferences.avoidControlsDisplayCutout)
         assertFalse(existingPreferences.avoidOverlayDisplayCutout)
         val preferences = PlayerPreferences(
-            avoidControlsDisplayCutout = true,
+            avoidControlsDisplayCutout = false,
             avoidOverlayDisplayCutout = true,
         )
         assertEquals(

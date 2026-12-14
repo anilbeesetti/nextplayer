@@ -159,13 +159,13 @@ class PlayerPreferencesViewModelTest {
                 preferencesRepository = repository,
                 PlayerPreferencesViewModel.Output(navigateUp = {}),
             )
-            assertFalse(viewModel.state.value.preferences.avoidControlsDisplayCutout)
+            assertTrue(viewModel.state.value.preferences.avoidControlsDisplayCutout)
 
             viewModel.onAction(PlayerPreferencesUiEvent.ToggleAvoidControlsDisplayCutout)
             advanceUntilIdle()
 
-            assertTrue(repository.playerPreferences.value.avoidControlsDisplayCutout)
-            assertTrue(viewModel.state.value.preferences.avoidControlsDisplayCutout)
+            assertFalse(repository.playerPreferences.value.avoidControlsDisplayCutout)
+            assertFalse(viewModel.state.value.preferences.avoidControlsDisplayCutout)
             assertFalse(repository.playerPreferences.value.avoidOverlayDisplayCutout)
         }
 

@@ -50,7 +50,7 @@ data class PlayerPreferences(
     val savedPlayerLayouts: List<SavedPlayerLayout> = emptyList(),
     val seekbarLayout: SeekbarLayout? = null,
     val showSystemBarsWithControls: Boolean = true,
-    val avoidControlsDisplayCutout: Boolean = false,
+    val avoidControlsDisplayCutout: Boolean = true,
     val avoidOverlayDisplayCutout: Boolean = false,
     val showRemainingTime: Boolean = false,
     val showRemainingTimeAtEnd: Boolean = false,
