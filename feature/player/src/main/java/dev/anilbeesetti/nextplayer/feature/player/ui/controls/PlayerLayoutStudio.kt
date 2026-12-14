@@ -542,8 +542,7 @@ private fun PlayerLayoutCardPreview(
             content = {
                 CompositionLocalProvider(
                     LocalControlsVisibilityState provides visibility,
-                    LocalIncludeSystemBarInsets provides
-                        (activeProgress != null && preferences.showSystemBarsWithControls),
+                    LocalIncludeSystemBarInsets provides false,
                     LocalAvoidControlsDisplayCutout provides
                         (activeProgress != null && preferences.avoidControlsDisplayCutout),
                 ) {
