@@ -674,9 +674,10 @@ private fun PlayerLayoutCardPreview(
     @OptIn(ExperimentalLayoutApi::class)
     val statusBarInsets = WindowInsets.statusBarsIgnoringVisibility
     val statusBarHeight = with(density) { statusBarInsets.getTop(this).toDp() }
-    val previewSystemBarInsets = WindowInsets(
-        top = statusBarHeight,
-        bottom = PreviewNavigationBarHeight,
+    // The preview draws its own system bars and has no physical display cutout.
+    val previewInsets = WindowInsets(
+        top = if (layoutOptions.showSystemBarsWithControls) statusBarHeight else 0.dp,
+        bottom = if (layoutOptions.showSystemBarsWithControls) PreviewNavigationBarHeight else 0.dp,
     )
     val controls = remember(
         layout,
@@ -708,10 +709,7 @@ private fun PlayerLayoutCardPreview(
                 CompositionLocalProvider(
                     LocalControlsVisibilityState provides visibility,
                     LocalUseMaterialYouControls provides layoutOptions.useMaterialYouControls,
-                    LocalIncludeSystemBarInsets provides layoutOptions.showSystemBarsWithControls,
-                    LocalPlayerSystemBarInsets provides previewSystemBarInsets,
-                    LocalAvoidControlsDisplayCutout provides
-                        layoutOptions.avoidControlsDisplayCutout,
+                    LocalPlayerControlsInsetsOverride provides previewInsets,
                 ) {
                     Box(Modifier.fillMaxSize()) {
                         PlayerControls(

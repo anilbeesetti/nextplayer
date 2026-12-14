@@ -4,9 +4,12 @@ import android.graphics.Rect
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -53,8 +56,11 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomPlayPauseSiz
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportSpacing
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsBottomView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalAvoidControlsDisplayCutout
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalIncludeSystemBarInsets
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalPlayerControlsInsetsOverride
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerControlsEditor
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.playerControlsInsets
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -984,6 +990,72 @@ class LandscapeControlsEditorTest {
         }
         assignedSlot.assertIsDisplayed()
         emptyUtilitySlot.assertIsDisplayed()
+    }
+
+    @Test
+    fun previewInsetsReplaceTheHostDisplayCutout() {
+        var previewInsets by mutableStateOf<WindowInsets?>(null)
+        var topPadding = 0.dp
+        composeRule.setContent {
+            CompositionLocalProvider(
+                LocalAvoidControlsDisplayCutout provides true,
+                LocalPlayerControlsInsetsOverride provides previewInsets,
+            ) {
+                val top = playerControlsInsets.asPaddingValues().calculateTopPadding()
+                SideEffect { topPadding = top }
+            }
+        }
+        val insets = WindowInsetsCompat.Builder()
+            .setDisplayCutout(
+                DisplayCutoutCompat(
+                    Rect(
+                        0,
+                        60,
+                        0,
+                        0,
+                    ),
+                    emptyList(),
+                ),
+            )
+            .setInsets(
+                WindowInsetsCompat.Type.displayCutout(),
+                Insets.of(
+                    0,
+                    60,
+                    0,
+                    0,
+                ),
+            )
+            .build()
+        composeRule.runOnIdle {
+            val rootView = composeRule.activity.findViewById<View>(android.R.id.content)
+            ViewCompat.dispatchApplyWindowInsets(
+                rootView,
+                insets,
+            )
+        }
+        composeRule.runOnIdle {
+            assertTrue(topPadding > 0.dp)
+            previewInsets = WindowInsets(
+                0,
+                0,
+                0,
+                0,
+            )
+        }
+        composeRule.runOnIdle {
+            assertEquals(
+                0.dp,
+                topPadding,
+            )
+            previewInsets = WindowInsets(top = 24.dp)
+        }
+        composeRule.runOnIdle {
+            assertEquals(
+                24.dp,
+                topPadding,
+            )
+        }
     }
 
     @Test
