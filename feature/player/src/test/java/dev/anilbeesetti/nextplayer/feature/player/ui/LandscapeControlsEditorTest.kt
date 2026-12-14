@@ -644,6 +644,10 @@ class LandscapeControlsEditorTest {
         )
         val root = composeRule.onRoot()
         val originalCenter = group.fetchSemanticsNode().boundsInRoot.center
+        val toolbar = composeRule.onNodeWithContentDescription(label(R.string.move_editor_toolbar))
+        val originalHandle = toolbar.fetchSemanticsNode()
+        val toolbarId = originalHandle.id
+        val toolbarLeft = originalHandle.boundsInRoot.left
         val positions = listOf(
             R.string.playback_drop_center,
             R.string.playback_drop_bottom_start,
@@ -665,6 +669,7 @@ class LandscapeControlsEditorTest {
         }
 
         startDrag()
+        toolbar.assertDoesNotExist()
         for (position in positions) {
             composeRule.onNodeWithText(label(position)).assertIsDisplayed()
         }
@@ -692,6 +697,16 @@ class LandscapeControlsEditorTest {
                 up()
             }
             composeRule.onNodeWithText(label(position)).assertDoesNotExist()
+            val restoredHandle = toolbar.fetchSemanticsNode()
+            assertEquals(
+                toolbarId,
+                restoredHandle.id,
+            )
+            assertEquals(
+                toolbarLeft,
+                restoredHandle.boundsInRoot.left,
+                1f,
+            )
             val movedCenter = group.fetchSemanticsNode().boundsInRoot.center
             when (position) {
                 R.string.playback_drop_center -> assertTrue(movedCenter.y < originalCenter.y)

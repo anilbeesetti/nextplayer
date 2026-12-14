@@ -695,38 +695,37 @@ internal fun PlayerControlsEditor(
                 playbackGroup(revealControls)
             }
         }
-        if (!dragState.isDragging) {
-            FloatingControlsEditorToolbar(
-                modifier = Modifier.matchParentSize().then(revealControls),
-                position = toolbarPosition,
-                isPortrait = isPortrait,
-                anchors = if (playbackPosition == PlaybackControlsPosition.CENTER) {
-                    toolbarAnchors
-                } else {
-                    toolbarAnchors.copy(centeredPlayback = null)
-                },
-                onPositionChange = { toolbarPosition = it },
-                canUndo = history.canUndo,
-                canRedo = history.canRedo,
-                canApply = hasUnsavedChanges || allowUnchangedApply,
-                onSettings = {
-                    clearSelection()
-                    showLayoutSettings = true
-                },
-                onUndo = {
-                    clearSelection()
-                    history.undo()
-                },
-                onRedo = {
-                    clearSelection()
-                    history.redo()
-                },
-                onApply = {
-                    onEdit(history.batch)
-                    onDismiss()
-                },
-            )
-        }
+        FloatingControlsEditorToolbar(
+            modifier = Modifier.matchParentSize().then(revealControls),
+            position = toolbarPosition,
+            isPortrait = isPortrait,
+            visible = !dragState.isDragging,
+            anchors = if (playbackPosition == PlaybackControlsPosition.CENTER) {
+                toolbarAnchors
+            } else {
+                toolbarAnchors.copy(centeredPlayback = null)
+            },
+            onPositionChange = { toolbarPosition = it },
+            canUndo = history.canUndo,
+            canRedo = history.canRedo,
+            canApply = hasUnsavedChanges || allowUnchangedApply,
+            onSettings = {
+                clearSelection()
+                showLayoutSettings = true
+            },
+            onUndo = {
+                clearSelection()
+                history.undo()
+            },
+            onRedo = {
+                clearSelection()
+                history.redo()
+            },
+            onApply = {
+                onEdit(history.batch)
+                onDismiss()
+            },
+        )
         if (dragState.isDragging) {
             Box(
                 Modifier.matchParentSize(),

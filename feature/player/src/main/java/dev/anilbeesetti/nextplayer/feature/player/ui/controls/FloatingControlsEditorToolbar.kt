@@ -1,5 +1,8 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +46,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -52,6 +56,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
@@ -80,6 +86,7 @@ internal fun FloatingControlsEditorToolbar(
     position: Offset?,
     isPortrait: Boolean,
     anchors: EditorToolbarAnchors,
+    visible: Boolean,
     onPositionChange: (Offset) -> Unit,
     canUndo: Boolean,
     canRedo: Boolean,
@@ -95,6 +102,11 @@ internal fun FloatingControlsEditorToolbar(
     val updatePosition by rememberUpdatedState(onPositionChange)
     var handleMenuOpen by remember { mutableStateOf(false) }
     var viewport by remember { mutableStateOf(Rect.Zero) }
+    val opacity by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = if (visible) tween(durationMillis = 150) else snap(),
+        label = "Editor toolbar opacity",
+    )
     val colors = MaterialTheme.colorScheme
     val darkSurface = colors.surface.luminance() < 0.5f
     val toolbarColor = if (darkSurface) colors.inverseSurface else colors.surfaceContainerHighest
@@ -187,7 +199,17 @@ internal fun FloatingControlsEditorToolbar(
                     (if (isLtr) x else xTravel - x).roundToInt(),
                     (currentPosition.y * yTravel).roundToInt(),
                 )
-            }.width(toolbarWidth),
+            }.width(toolbarWidth)
+                .graphicsLayer { alpha = if (visible) opacity else 0f }
+                .then(
+                    if (visible) {
+                        Modifier
+                    } else {
+                        Modifier.clearAndSetSemantics {
+                            hideFromAccessibility()
+                        }
+                    },
+                ),
             shape = CircleShape,
             color = toolbarColor,
             contentColor = toolbarInk,
@@ -210,7 +232,9 @@ internal fun FloatingControlsEditorToolbar(
                             xTravel,
                             yTravel,
                             direction,
+                            visible,
                         ) {
+                            if (!visible) return@pointerInput
                             var draggedPosition = Offset.Zero
                             detectDragGestures(
                                 onDragStart = { draggedPosition = currentPosition },
@@ -233,6 +257,7 @@ internal fun FloatingControlsEditorToolbar(
                             }
                         },
                         onClick = { handleMenuOpen = true },
+                        enabled = visible,
                         colors = IconButtonDefaults.iconButtonColors(contentColor = toolbarInk),
                     ) {
                         Icon(
@@ -241,7 +266,7 @@ internal fun FloatingControlsEditorToolbar(
                         )
                     }
                     NextOverflowMenu(
-                        expanded = handleMenuOpen,
+                        expanded = visible && handleMenuOpen,
                         onDismissRequest = { handleMenuOpen = false },
                         visibleAnchorGap = 4.dp,
                         shape = MaterialTheme.shapes.medium,
@@ -281,7 +306,7 @@ internal fun FloatingControlsEditorToolbar(
                     width = buttonSize,
                     height = buttonHeight,
                     colors = historyButtonColors,
-                    enabled = true,
+                    enabled = visible,
                     shape = RoundedCornerShape(
                         topStart = 24.dp,
                         bottomStart = 24.dp,
@@ -296,7 +321,7 @@ internal fun FloatingControlsEditorToolbar(
                     width = buttonSize,
                     height = buttonHeight,
                     colors = historyButtonColors,
-                    enabled = canUndo,
+                    enabled = visible && canUndo,
                     shape = RoundedCornerShape(10.dp),
                     onClick = onUndo,
                 )
@@ -306,7 +331,7 @@ internal fun FloatingControlsEditorToolbar(
                     width = buttonSize,
                     height = buttonHeight,
                     colors = historyButtonColors,
-                    enabled = canRedo,
+                    enabled = visible && canRedo,
                     shape = RoundedCornerShape(
                         topStart = 10.dp,
                         bottomStart = 10.dp,
@@ -321,7 +346,7 @@ internal fun FloatingControlsEditorToolbar(
                     width = buttonSize,
                     height = buttonHeight,
                     colors = applyButtonColors,
-                    enabled = canApply,
+                    enabled = visible && canApply,
                     shape = CircleShape,
                     onClick = onApply,
                 )
