@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -56,6 +58,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -97,11 +100,7 @@ import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlinx.coroutines.launch
 
-private val PreviewSystemBarHeight = 24.dp
-private val PreviewSystemBarInsets = WindowInsets(
-    top = PreviewSystemBarHeight,
-    bottom = PreviewSystemBarHeight,
-)
+private val PreviewNavigationBarHeight = 24.dp
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -525,6 +524,15 @@ private fun PlayerLayoutCardPreview(
     )
     val hasChapters = chapters.chapters.isNotEmpty()
     val layoutOptions = preferences.layoutOptions(layout.controls)
+    val density = LocalDensity.current
+
+    @OptIn(ExperimentalLayoutApi::class)
+    val statusBarInsets = WindowInsets.statusBarsIgnoringVisibility
+    val statusBarHeight = with(density) { statusBarInsets.getTop(this).toDp() }
+    val previewSystemBarInsets = WindowInsets(
+        top = statusBarHeight,
+        bottom = PreviewNavigationBarHeight,
+    )
     val controls = remember(
         layout,
         orientation,
@@ -556,7 +564,7 @@ private fun PlayerLayoutCardPreview(
                     LocalControlsVisibilityState provides visibility,
                     LocalUseMaterialYouControls provides layoutOptions.useMaterialYouControls,
                     LocalIncludeSystemBarInsets provides layoutOptions.showSystemBarsWithControls,
-                    LocalPlayerSystemBarInsets provides PreviewSystemBarInsets,
+                    LocalPlayerSystemBarInsets provides previewSystemBarInsets,
                     LocalAvoidControlsDisplayCutout provides
                         layoutOptions.avoidControlsDisplayCutout,
                 ) {
@@ -590,7 +598,10 @@ private fun PlayerLayoutCardPreview(
                             ),
                         )
                         if (layoutOptions.showSystemBarsWithControls) {
-                            PreviewStatusBar(Modifier.align(Alignment.TopCenter))
+                            PreviewStatusBar(
+                                height = statusBarHeight,
+                                modifier = Modifier.align(Alignment.TopCenter),
+                            )
                             PreviewNavigationBar(Modifier.align(Alignment.BottomCenter))
                         }
                     }
@@ -643,10 +654,10 @@ private fun PlayerLayoutCardPreview(
 }
 
 @Composable
-private fun PreviewStatusBar(modifier: Modifier = Modifier) {
+private fun PreviewStatusBar(height: Dp, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier.fillMaxWidth()
-            .height(PreviewSystemBarHeight)
+            .height(height)
             .background(Color.Black.copy(alpha = 0.55f))
             .padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -680,7 +691,7 @@ private fun PreviewStatusBar(modifier: Modifier = Modifier) {
 @Composable
 private fun PreviewNavigationBar(modifier: Modifier = Modifier) {
     Box(
-        modifier = modifier.fillMaxWidth().height(PreviewSystemBarHeight),
+        modifier = modifier.fillMaxWidth().height(PreviewNavigationBarHeight),
         contentAlignment = Alignment.Center,
     ) {
         Box(
