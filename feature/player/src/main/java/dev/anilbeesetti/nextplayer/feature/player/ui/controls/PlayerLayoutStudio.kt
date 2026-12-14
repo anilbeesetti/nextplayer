@@ -351,6 +351,7 @@ internal fun PlayerLayoutStudio(
                     val layout = pages.getOrNull(index)
                     val label = layout?.displayName() ?: stringResource(R.string.new_player_layout)
                     val isCurrent = index == pager.currentPage
+                    val borderWidth = if (isCurrent) 4.dp else 2.dp
                     val radius by animateDpAsState(
                         targetValue = if (isCurrent) 20.dp else 16.dp,
                         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
@@ -392,7 +393,7 @@ internal fun PlayerLayoutStudio(
                         shape = cardShape,
                         color = if (layout == null) colors.surfaceContainerHigh else colors.surface,
                         border = BorderStroke(
-                            width = if (isCurrent) 4.dp else 2.dp,
+                            width = borderWidth,
                             color = if (isCurrent) {
                                 MaterialTheme.colorScheme.primary
                             } else {
@@ -413,6 +414,11 @@ internal fun PlayerLayoutStudio(
                                     preferences = preferences,
                                     orientation = orientation,
                                     previewWidth = previewWindowWidth,
+                                    statusBarBorderInset = if (cardWidth > 0.dp) {
+                                        borderWidth * (previewWindowWidth / cardWidth)
+                                    } else {
+                                        0.dp
+                                    },
                                     title = if (isActive) {
                                         previewTitle
                                     } else {
@@ -487,6 +493,7 @@ private fun PlayerLayoutCardPreview(
     preferences: PlayerPreferences,
     orientation: BottomControlsOrientation,
     previewWidth: Dp,
+    statusBarBorderInset: Dp,
     title: String,
     videoDecoderMode: DecoderMode?,
     activeProgress: ProgressStateWithTickInterval?,
@@ -600,6 +607,7 @@ private fun PlayerLayoutCardPreview(
                         if (layoutOptions.showSystemBarsWithControls) {
                             PreviewStatusBar(
                                 height = statusBarHeight,
+                                topInset = statusBarBorderInset.coerceAtMost(statusBarHeight),
                                 modifier = Modifier.align(Alignment.TopCenter),
                             )
                             PreviewNavigationBar(Modifier.align(Alignment.BottomCenter))
@@ -654,12 +662,16 @@ private fun PlayerLayoutCardPreview(
 }
 
 @Composable
-private fun PreviewStatusBar(height: Dp, modifier: Modifier = Modifier) {
+private fun PreviewStatusBar(height: Dp, topInset: Dp, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier.fillMaxWidth()
             .height(height)
             .background(Color.Black.copy(alpha = 0.55f))
-            .padding(horizontal = 20.dp),
+            .padding(
+                start = 20.dp,
+                end = 20.dp,
+                top = topInset,
+            ),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
