@@ -622,7 +622,7 @@ internal fun PlayerLayoutStudio(
                                         isPipSupported = isPipSupported,
                                         isTv = isTv,
                                     )
-                                } else if (!landscape) {
+                                } else {
                                     Box(contentAlignment = Alignment.Center) {
                                         Surface(
                                             shape = CircleShape,
@@ -643,7 +643,7 @@ internal fun PlayerLayoutStudio(
                                     }
                                 }
                             }
-                            if (landscape) {
+                            if (landscape && layout != null) {
                                 BoxWithConstraints(
                                     modifier = Modifier.matchParentSize(),
                                     contentAlignment = Alignment.Center,

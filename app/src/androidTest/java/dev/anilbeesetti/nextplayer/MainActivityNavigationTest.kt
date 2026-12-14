@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
@@ -137,6 +138,19 @@ class MainActivityNavigationTest {
         composeRule.onNodeWithText(text = mxStyle).assertIsDisplayed()
         composeRule.onAllNodesWithText(text = copyLayout).assertCountEquals(2)
         composeRule.onNode(hasText(copyLayout) and isEnabled()).assertIsDisplayed()
+        val layoutCount = GlobalContext.get().get<PreferencesRepository>()
+            .playerPreferences.value.playerLayouts.size
+        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
+            .performScrollToIndex(layoutCount)
+        val newLayout = activity.getString(R.string.new_player_layout)
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText(text = newLayout).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText(text = newLayout).assertIsDisplayed()
+        composeRule.onNodeWithText(text = activity.getString(R.string.create)).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(label = newLayout).performClick()
+        composeRule.onNode(hasText(layoutName) and hasSetTextAction()).assertIsDisplayed()
+        pressBack()
         composeRule.activityRule.scenario.onActivity {
             assertEquals(
                 ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
