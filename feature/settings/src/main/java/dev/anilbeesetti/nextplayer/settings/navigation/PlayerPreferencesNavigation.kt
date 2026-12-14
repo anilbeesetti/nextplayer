@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.settings.navigation
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
@@ -22,16 +23,19 @@ fun EntryProviderScope<NavKey>.playerPreferencesEntry(
     onCustomizeControls: () -> Unit,
 ) {
     entry<PlayerPreferencesRoute> {
-        val output = PlayerPreferencesViewModel.Output(
-            navigateUp = onNavigateUp,
-        )
-        val viewModel = koinViewModel<PlayerPreferencesViewModel>(
-            parameters = { parametersOf(output) },
-        )
-        SideEffect { viewModel.output = output }
         PlayerPreferencesScreen(
-            viewModel = viewModel,
+            viewModel = rememberPlayerPreferencesViewModel(onNavigateUp),
             onCustomizeControls = onCustomizeControls,
         )
     }
+}
+
+@Composable
+fun rememberPlayerPreferencesViewModel(onNavigateUp: () -> Unit): PlayerPreferencesViewModel {
+    val output = PlayerPreferencesViewModel.Output(navigateUp = onNavigateUp)
+    val viewModel = koinViewModel<PlayerPreferencesViewModel>(
+        parameters = { parametersOf(output) },
+    )
+    SideEffect { viewModel.output = output }
+    return viewModel
 }

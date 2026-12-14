@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
@@ -155,6 +156,70 @@ class MainActivityNavigationTest {
                 ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
                 it.requestedOrientation,
             )
+        }
+    }
+
+    @Test
+    fun layoutCarouselExitAndApplyReturnToSettingsAfterRotation() {
+        val repository = GlobalContext.get().get<PreferencesRepository>()
+        val original = repository.playerPreferences.value
+        val activity = composeRule.activity
+        val customizeControls = composeRule.onNodeWithText(
+            text = activity.getString(R.string.customize_controls),
+        )
+        val exitLabel = activity.getString(R.string.exit)
+        val exit = composeRule.onNodeWithText(text = exitLabel)
+
+        try {
+            runBlocking {
+                repository.updatePlayerPreferences {
+                    it.copy(activePlayerLayoutId = PlayerLayoutPresets.YouTube)
+                }
+            }
+            composeRule.onNodeWithContentDescription(label = activity.getString(R.string.settings))
+                .performClick()
+            composeRule.onNodeWithText(text = activity.getString(R.string.player_name))
+                .performClick()
+            customizeControls.performClick()
+            exit.assertIsDisplayed()
+            composeRule.activityRule.scenario.onActivity {
+                it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            }
+            composeRule.waitUntil(timeoutMillis = 10_000) {
+                composeRule.activity.resources.configuration.orientation ==
+                    Configuration.ORIENTATION_LANDSCAPE
+            }
+            exit.performTouchInput { click() }
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.onAllNodesWithText(text = exitLabel).fetchSemanticsNodes().isEmpty()
+            }
+            customizeControls.assertIsDisplayed()
+
+            customizeControls.performClick()
+            exit.assertIsDisplayed()
+            composeRule.activityRule.scenario.onActivity {
+                it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            }
+            composeRule.waitUntil(timeoutMillis = 10_000) {
+                composeRule.activity.resources.configuration.orientation ==
+                    Configuration.ORIENTATION_PORTRAIT
+            }
+            val mxIndex = repository.playerPreferences.value.playerLayouts.indexOfFirst {
+                it.id == PlayerLayoutPresets.Mx
+            }
+            composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
+                .performScrollToIndex(mxIndex)
+            composeRule.onNode(hasText(activity.getString(R.string.apply)) and isEnabled())
+                .performTouchInput { click() }
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                repository.playerPreferences.value.activePlayerLayoutId == PlayerLayoutPresets.Mx
+            }
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.onAllNodesWithText(text = exitLabel).fetchSemanticsNodes().isEmpty()
+            }
+            customizeControls.assertIsDisplayed()
+        } finally {
+            runBlocking { repository.updatePlayerPreferences { original } }
         }
     }
 

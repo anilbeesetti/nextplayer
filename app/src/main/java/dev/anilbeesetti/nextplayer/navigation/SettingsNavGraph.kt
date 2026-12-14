@@ -27,13 +27,11 @@ import dev.anilbeesetti.nextplayer.settings.navigation.navigateToPlayerPreferenc
 import dev.anilbeesetti.nextplayer.settings.navigation.navigateToSubtitlePreferences
 import dev.anilbeesetti.nextplayer.settings.navigation.navigateToThumbnailPreferencesScreen
 import dev.anilbeesetti.nextplayer.settings.navigation.playerPreferencesEntry
+import dev.anilbeesetti.nextplayer.settings.navigation.rememberPlayerPreferencesViewModel
 import dev.anilbeesetti.nextplayer.settings.navigation.settingsEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.subtitlePreferencesEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.thumbnailPreferencesEntry
-import dev.anilbeesetti.nextplayer.settings.screens.player.PlayerPreferencesViewModel
 import kotlinx.serialization.Serializable
-import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Serializable
 private data object CustomizeControlsRoute : NavKey
@@ -78,9 +76,7 @@ fun EntryProviderScope<NavKey>.settingsNavGraph(backStack: NavBackStack<NavKey>)
                 backStack.removeLastIfNotRoot()
             }
         }
-        val viewModel = koinViewModel<PlayerPreferencesViewModel>(
-            parameters = { parametersOf(PlayerPreferencesViewModel.Output(navigateUp)) },
-        )
+        val viewModel = rememberPlayerPreferencesViewModel(onNavigateUp = navigateUp)
         val state by viewModel.state.collectAsStateWithLifecycle()
         CustomizeControlsScreen(
             preferences = state.preferences,
