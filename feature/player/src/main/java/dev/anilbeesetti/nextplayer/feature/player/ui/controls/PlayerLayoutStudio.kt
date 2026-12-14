@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -25,6 +27,10 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BatteryFull
+import androidx.compose.material.icons.filled.SignalCellularAlt
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -90,6 +96,12 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlinx.coroutines.launch
+
+private val PreviewSystemBarHeight = 24.dp
+private val PreviewSystemBarInsets = WindowInsets(
+    top = PreviewSystemBarHeight,
+    bottom = PreviewSystemBarHeight,
+)
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -543,38 +555,45 @@ private fun PlayerLayoutCardPreview(
                 CompositionLocalProvider(
                     LocalControlsVisibilityState provides visibility,
                     LocalUseMaterialYouControls provides layoutOptions.useMaterialYouControls,
-                    LocalIncludeSystemBarInsets provides false,
+                    LocalIncludeSystemBarInsets provides layoutOptions.showSystemBarsWithControls,
+                    LocalPlayerSystemBarInsets provides PreviewSystemBarInsets,
                     LocalAvoidControlsDisplayCutout provides
                         layoutOptions.avoidControlsDisplayCutout,
                 ) {
-                    PlayerControls(
-                        player = player,
-                        title = title,
-                        playerPreferences = preferences.copy(
-                            seekbarLayout = layout.controls.seekbarLayout,
-                        ),
-                        videoDecoderMode = videoDecoderMode,
-                        inlineActionCount = inlineTopActionCount(previewWidth),
-                        controlsVisibilityState = visibility,
-                        seekGestureState = seek,
-                        videoZoomAndContentScaleState = zoom,
-                        progressState = progress,
-                        chaptersState = chapters,
-                        showPlayPause = true,
-                        onShowOverlay = {},
-                        onBackClick = {},
-                        onToggleTimeDisplay = {},
-                        bottomControlActions = controls,
-                        controlButton = playerControlButtons(
+                    Box(Modifier.fillMaxSize()) {
+                        PlayerControls(
                             player = player,
+                            title = title,
+                            playerPreferences = preferences.copy(
+                                seekbarLayout = layout.controls.seekbarLayout,
+                            ),
                             videoDecoderMode = videoDecoderMode,
+                            inlineActionCount = inlineTopActionCount(previewWidth),
                             controlsVisibilityState = visibility,
+                            seekGestureState = seek,
                             videoZoomAndContentScaleState = zoom,
-                            onPictureInPictureClick = {},
-                            onPlayInBackgroundClick = {},
+                            progressState = progress,
+                            chaptersState = chapters,
+                            showPlayPause = true,
                             onShowOverlay = {},
-                        ),
-                    )
+                            onBackClick = {},
+                            onToggleTimeDisplay = {},
+                            bottomControlActions = controls,
+                            controlButton = playerControlButtons(
+                                player = player,
+                                videoDecoderMode = videoDecoderMode,
+                                controlsVisibilityState = visibility,
+                                videoZoomAndContentScaleState = zoom,
+                                onPictureInPictureClick = {},
+                                onPlayInBackgroundClick = {},
+                                onShowOverlay = {},
+                            ),
+                        )
+                        if (layoutOptions.showSystemBarsWithControls) {
+                            PreviewStatusBar(Modifier.align(Alignment.TopCenter))
+                            PreviewNavigationBar(Modifier.align(Alignment.BottomCenter))
+                        }
+                    }
                 }
             },
         ) { measurables, constraints ->
@@ -619,6 +638,59 @@ private fun PlayerLayoutCardPreview(
                     while (true) awaitPointerEvent()
                 }
             },
+        )
+    }
+}
+
+@Composable
+private fun PreviewStatusBar(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.fillMaxWidth()
+            .height(PreviewSystemBarHeight)
+            .background(Color.Black.copy(alpha = 0.55f))
+            .padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "9:41",
+            color = Color.White,
+            style = MaterialTheme.typography.labelMedium,
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            for (icon in listOf(
+                Icons.Filled.SignalCellularAlt,
+                Icons.Filled.Wifi,
+                Icons.Filled.BatteryFull,
+            )) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewNavigationBar(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.fillMaxWidth().height(PreviewSystemBarHeight),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(
+                width = 108.dp,
+                height = 3.dp,
+            ).background(
+                Color.White,
+                CircleShape,
+            ),
         )
     }
 }

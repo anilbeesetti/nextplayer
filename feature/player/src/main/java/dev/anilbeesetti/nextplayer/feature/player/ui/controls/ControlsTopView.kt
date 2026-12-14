@@ -310,6 +310,7 @@ internal enum class PlayerTopAction(
 }
 
 internal val LocalIncludeSystemBarInsets = compositionLocalOf { false }
+internal val LocalPlayerSystemBarInsets = compositionLocalOf<WindowInsets?> { null }
 internal val LocalAvoidControlsDisplayCutout = compositionLocalOf { false }
 
 private val EmptyPlayerControlsInsets = WindowInsets(
@@ -322,7 +323,7 @@ private val EmptyPlayerControlsInsets = WindowInsets(
 internal val playerControlsInsets: WindowInsets
     @Composable get() {
         val barInsets = if (LocalIncludeSystemBarInsets.current) {
-            WindowInsets.systemBars
+            LocalPlayerSystemBarInsets.current ?: WindowInsets.systemBars
         } else {
             EmptyPlayerControlsInsets
         }
