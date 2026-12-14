@@ -357,7 +357,7 @@ private fun <T> QuickSettingsChoiceList(
 }
 
 @Composable
-fun QuickSettingsSectionTitle(text: String, topPadding: Dp = 24.dp) {
+fun QuickSettingsSectionTitle(text: String, topPadding: Dp = 24.dp, bottomPadding: Dp = 8.dp) {
     Text(
         text = text,
         style = MaterialTheme.typography.headlineMedium,
@@ -365,7 +365,7 @@ fun QuickSettingsSectionTitle(text: String, topPadding: Dp = 24.dp) {
         modifier = Modifier
             .padding(
                 top = topPadding,
-                bottom = 8.dp,
+                bottom = bottomPadding,
             )
             .semantics { heading() },
     )

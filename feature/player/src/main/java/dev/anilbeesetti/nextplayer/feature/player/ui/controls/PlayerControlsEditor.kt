@@ -746,6 +746,7 @@ internal fun LayoutSettingsSheet(
         QuickSettingsSectionTitle(
             text = stringResource(R.string.layout_settings),
             topPadding = 0.dp,
+            bottomPadding = 16.dp,
         )
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
             PreferenceSwitch(
