@@ -733,26 +733,21 @@ internal fun PlayerControlsEditor(
 @Composable
 internal fun LayoutSettingsDialog(
     options: PlayerLayoutOptions,
-    onOptionsChange: ((PlayerLayoutOptions) -> Unit)?,
+    onOptionsChange: (PlayerLayoutOptions) -> Unit,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit = onDismiss,
-    onCopy: (() -> Unit)? = null,
 ) {
     NextDialog(
         title = stringResource(R.string.layout_settings),
         onDismissRequest = onDismiss,
         content = {
-            if (onCopy != null) {
-                Text(stringResource(R.string.copy_player_layout_settings_hint))
-            }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 PreferenceSwitch(
                     title = stringResource(R.string.material_you_controls),
                     icon = NextIcons.Appearance,
-                    enabled = onOptionsChange != null,
                     isChecked = options.useMaterialYouControls,
                     onClick = {
-                        onOptionsChange?.invoke(
+                        onOptionsChange(
                             options.copy(useMaterialYouControls = !options.useMaterialYouControls),
                         )
                     },
@@ -761,10 +756,9 @@ internal fun LayoutSettingsDialog(
                 PreferenceSwitch(
                     title = stringResource(R.string.avoid_controls_display_cutout),
                     icon = NextIcons.Rotation,
-                    enabled = onOptionsChange != null,
                     isChecked = options.avoidControlsDisplayCutout,
                     onClick = {
-                        onOptionsChange?.invoke(
+                        onOptionsChange(
                             options.copy(
                                 avoidControlsDisplayCutout = !options.avoidControlsDisplayCutout,
                             ),
@@ -774,10 +768,9 @@ internal fun LayoutSettingsDialog(
                 PreferenceSwitch(
                     title = stringResource(R.string.show_system_bars_with_controls),
                     icon = NextIcons.NavigationBar,
-                    enabled = onOptionsChange != null,
                     isChecked = options.showSystemBarsWithControls,
                     onClick = {
-                        onOptionsChange?.invoke(
+                        onOptionsChange(
                             options.copy(
                                 showSystemBarsWithControls = !options.showSystemBarsWithControls,
                             ),
@@ -788,13 +781,7 @@ internal fun LayoutSettingsDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onCopy ?: onConfirm) {
-                Text(
-                    stringResource(
-                        if (onCopy == null) R.string.done else R.string.copy_player_layout_action,
-                    ),
-                )
-            }
+            Button(onClick = onConfirm) { Text(stringResource(R.string.done)) }
         },
     )
 }

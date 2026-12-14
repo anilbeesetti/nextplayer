@@ -3,6 +3,8 @@ package dev.anilbeesetti.nextplayer.settings.backup
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
 import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
 import dev.anilbeesetti.nextplayer.core.model.migratePlayerLayouts
@@ -125,7 +127,9 @@ internal class SettingsBackupCodec(private val subtitleEncodings: Set<String>) {
         val migrated = migratePlayerLayouts(fields)
         val updated = merge(
             current,
-            JsonObject(migrated - "activePlayerLayoutId" - "savedPlayerLayouts"),
+            JsonObject(
+                migrated - "activePlayerLayoutId" - "savedPlayerLayouts" - "builtInLayoutOptions",
+            ),
         )
         val layouts = (migrated["savedPlayerLayouts"] as? JsonArray)?.mapNotNull { entry ->
             try {
@@ -137,7 +141,24 @@ internal class SettingsBackupCodec(private val subtitleEncodings: Set<String>) {
                 null
             }
         }
-        val withLayouts = updated.copy(savedPlayerLayouts = layouts ?: updated.savedPlayerLayouts)
+        val builtInOptions = (migrated["builtInLayoutOptions"] as? JsonObject)?.let { options ->
+            PlayerLayoutPresets.builtIns.mapNotNull { preset ->
+                val entry = options[preset.id] ?: return@mapNotNull null
+                val decoded = try {
+                    json.decodeFromJsonElement(
+                        PlayerLayoutOptions.serializer(),
+                        entry,
+                    )
+                } catch (_: SerializationException) {
+                    updated.builtInLayoutOptions[preset.id]
+                }
+                decoded?.let { preset.id to it }
+            }.toMap()
+        }
+        val withLayouts = updated.copy(
+            savedPlayerLayouts = layouts ?: updated.savedPlayerLayouts,
+            builtInLayoutOptions = builtInOptions ?: updated.builtInLayoutOptions,
+        )
         val requestedId = (migrated["activePlayerLayoutId"] as? JsonPrimitive)?.takeIf {
             it.isString
         }?.content

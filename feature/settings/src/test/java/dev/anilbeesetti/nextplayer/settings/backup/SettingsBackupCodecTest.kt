@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.settings.backup
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
 import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
@@ -34,6 +35,10 @@ class SettingsBackupCodecTest {
     private val player = PlayerPreferences(
         autoplay = false,
         defaultPlaybackSpeed = 1.5f,
+        builtInLayoutOptions = mapOf(
+            PlayerLayoutPresets.YouTube to PlayerLayoutOptions(useMaterialYouControls = true),
+            PlayerLayoutPresets.Mx to PlayerLayoutOptions(showSystemBarsWithControls = false),
+        ),
     )
 
     @Test

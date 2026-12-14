@@ -66,11 +66,7 @@ internal class PlayerLayoutSession(preferences: PlayerPreferences) {
     }
 
     fun saveOptions(layout: SavedPlayerLayout, options: PlayerLayoutOptions): SavedPlayerLayout? {
-        if (PlayerLayoutPresets.find(layout.id) != null ||
-            options == (layout.controls.options ?: defaultOptions)
-        ) {
-            return null
-        }
+        if (options == (layout.controls.options ?: defaultOptions)) return null
         val updated = layout.copy(controls = layout.controls.copy(options = options))
         store(updated)
         return updated

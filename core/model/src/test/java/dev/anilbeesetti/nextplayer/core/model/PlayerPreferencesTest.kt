@@ -149,6 +149,38 @@ class PlayerPreferencesTest {
     }
 
     @Test
+    fun `built-in settings survive serialization without changing the preset or other layouts`() {
+        val original = PlayerPreferences(
+            activePlayerLayoutId = "missing",
+            seekbarLayout = SeekbarLayout.TIME_ON_SIDES,
+        )
+        val preset = original.activePlayerLayout
+        val options = PlayerLayoutOptions(showSystemBarsWithControls = false)
+        val updated = original.savePlayerLayout(
+            preset.copy(
+                name = "Changed name",
+                controls = PlayerLayoutPresets.emptyControls.copy(options = options),
+            ),
+        )
+        val restored = Json.decodeFromString<PlayerPreferences>(Json.encodeToString(updated))
+        val changedPreset = preset.copy(controls = preset.controls.copy(options = options))
+
+        assertEquals(
+            changedPreset,
+            restored.activePlayerLayout,
+        )
+        assertEquals(
+            SeekbarLayout.TIME_ON_SIDES,
+            restored.effectiveSeekbarLayout,
+        )
+        assertEquals(
+            original.selectPlayerLayout(PlayerLayoutPresets.Mx).activePlayerLayout,
+            restored.selectPlayerLayout(PlayerLayoutPresets.Mx).activePlayerLayout,
+        )
+        assertTrue(restored.savedPlayerLayouts.isEmpty())
+    }
+
+    @Test
     fun `existing preferences keep tunneled playback disabled`() {
         val preferences = Json.decodeFromString<PlayerPreferences>(
             string = """{"autoplay":false,"preferredAudioLanguage":"en"}""",

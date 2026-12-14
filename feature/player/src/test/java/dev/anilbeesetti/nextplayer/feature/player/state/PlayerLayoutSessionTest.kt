@@ -7,7 +7,6 @@ import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PlayerLayoutSessionTest {
@@ -51,19 +50,22 @@ class PlayerLayoutSessionTest {
     }
 
     @Test
-    fun builtInOptionsCannotBeSaved() {
+    fun builtInOptionsUpdateThePreviewWithoutCreatingACopy() {
         val preferences = PlayerPreferences()
         val session = PlayerLayoutSession(preferences)
         val layout = preferences.activePlayerLayout
 
-        assertNull(
-            session.saveOptions(
-                layout,
-                PlayerLayoutOptions(useMaterialYouControls = true),
-            ),
+        val options = PlayerLayoutOptions(useMaterialYouControls = true)
+        val saved = session.saveOptions(
+            layout,
+            options,
         )
         assertEquals(
-            layout,
+            layout.copy(controls = layout.controls.copy(options = options)),
+            saved,
+        )
+        assertEquals(
+            saved,
             session.pages.single { it.id == layout.id },
         )
     }

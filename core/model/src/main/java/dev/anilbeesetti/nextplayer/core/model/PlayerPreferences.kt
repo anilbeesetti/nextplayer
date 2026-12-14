@@ -48,6 +48,7 @@ data class PlayerPreferences(
     @EncodeDefault
     val activePlayerLayoutId: String = PlayerLayoutPresets.YouTube,
     val savedPlayerLayouts: List<SavedPlayerLayout> = emptyList(),
+    val builtInLayoutOptions: Map<String, PlayerLayoutOptions> = emptyMap(),
     val seekbarLayout: SeekbarLayout? = null,
     val showSystemBarsWithControls: Boolean = true,
     val avoidControlsDisplayCutout: Boolean = true,
@@ -75,13 +76,21 @@ data class PlayerPreferences(
     val subtitleOffsetY: Float = 0f,
 ) {
     val playerLayouts: List<SavedPlayerLayout>
-        get() = PlayerLayoutPresets.builtIns + savedPlayerLayouts.filter {
+        get() = PlayerLayoutPresets.builtIns.map { preset ->
+            val options = builtInLayoutOptions[preset.id]
+            if (options == null) {
+                preset
+            } else {
+                preset.copy(controls = preset.controls.copy(options = options))
+            }
+        } + savedPlayerLayouts.filter {
             PlayerLayoutPresets.find(it.id) == null && it.id.isNotBlank() && it.name.isNotBlank()
         }.distinctBy { it.id }
 
     val activePlayerLayout: SavedPlayerLayout
-        get() = playerLayouts.firstOrNull { it.id == activePlayerLayoutId }
-            ?: PlayerLayoutPresets.builtIns.first()
+        get() = playerLayouts.let { layouts ->
+            layouts.firstOrNull { it.id == activePlayerLayoutId } ?: layouts.first()
+        }
 
     val effectiveSeekbarLayout: SeekbarLayout
         get() = seekbarLayout ?: activePlayerLayout.controls.seekbarLayout

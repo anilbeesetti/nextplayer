@@ -118,8 +118,12 @@ fun PlayerPreferences.applyPlayerLayout(layout: SavedPlayerLayout): PlayerPrefer
 }
 
 fun PlayerPreferences.savePlayerLayout(layout: SavedPlayerLayout): PlayerPreferences {
+    if (PlayerLayoutPresets.find(layout.id) != null) {
+        val options = layout.controls.options ?: return this
+        return copy(builtInLayoutOptions = builtInLayoutOptions + (layout.id to options))
+    }
     val name = layout.name.trim()
-    if (layout.id.isBlank() || name.isBlank() || PlayerLayoutPresets.find(layout.id) != null) {
+    if (layout.id.isBlank() || name.isBlank()) {
         return this
     }
     val updated = layout.copy(name = name)

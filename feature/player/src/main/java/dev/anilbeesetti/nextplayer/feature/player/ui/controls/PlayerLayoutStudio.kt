@@ -221,10 +221,9 @@ internal fun PlayerLayoutStudio(
         ) {
             mutableStateOf(preferences.layoutOptions(settingsLayout.controls))
         }
-        val builtIn = PlayerLayoutPresets.find(layout.id) != null
         LayoutSettingsDialog(
             options = options,
-            onOptionsChange = if (builtIn) null else { updated -> options = updated },
+            onOptionsChange = { options = it },
             onDismiss = { settingsLayoutId = null },
             onConfirm = {
                 session.saveOptions(
@@ -232,14 +231,6 @@ internal fun PlayerLayoutStudio(
                     options,
                 )?.let(onSave)
                 settingsLayoutId = null
-            },
-            onCopy = if (builtIn) {
-                {
-                    settingsLayoutId = null
-                    openNameDialog(layout.id)
-                }
-            } else {
-                null
             },
         )
     }
