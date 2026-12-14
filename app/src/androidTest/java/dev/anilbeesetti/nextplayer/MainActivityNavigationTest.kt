@@ -64,7 +64,8 @@ class MainActivityNavigationTest {
         composeRule.onNodeWithText(
             text = activity.getString(R.string.material_you_controls),
         ).assertIsDisplayed()
-        composeRule.onNodeWithText(text = activity.getString(R.string.done)).performClick()
+        composeRule.onNodeWithText(text = activity.getString(R.string.done)).assertDoesNotExist()
+        pressBack()
         composeRule.onNodeWithText(text = copyLayout).performClick()
         composeRule.onNode(hasText(layoutName) and hasSetTextAction())
             .performTextReplacement("Rotation test copy")

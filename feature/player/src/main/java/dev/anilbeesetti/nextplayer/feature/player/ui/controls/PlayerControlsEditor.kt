@@ -738,16 +738,11 @@ internal fun LayoutSettingsSheet(
     options: PlayerLayoutOptions,
     onOptionsChange: (PlayerLayoutOptions) -> Unit,
     onDismiss: () -> Unit,
-    onConfirm: () -> Unit = {},
 ) {
-    var confirmed by remember { mutableStateOf(false) }
     QuickSettingsSheet(
-        onDismiss = {
-            if (confirmed) onConfirm()
-            onDismiss()
-        },
+        onDismiss = onDismiss,
         horizontalPadding = 16.dp,
-    ) { closeSheet ->
+    ) {
         QuickSettingsSectionTitle(
             text = stringResource(R.string.layout_settings),
             topPadding = 0.dp,
@@ -789,18 +784,6 @@ internal fun LayoutSettingsSheet(
                 },
                 isLastItem = true,
             )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-            horizontalArrangement = Arrangement.End,
-        ) {
-            Button(
-                enabled = !confirmed,
-                onClick = {
-                    confirmed = true
-                    closeSheet()
-                },
-            ) { Text(stringResource(R.string.done)) }
         }
     }
 }

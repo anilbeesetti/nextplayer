@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
@@ -34,6 +35,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
@@ -112,7 +114,9 @@ class LandscapeControlsEditorTest {
         row(R.string.material_you_controls).performClick()
         row(R.string.avoid_controls_display_cutout).performClick()
         row(R.string.show_system_bars_with_controls).performClick()
-        row(R.string.done).performClick()
+        row(R.string.done).assertDoesNotExist()
+        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
+            .performSemanticsAction(SemanticsActions.Dismiss)
         seekbar.assertHeightIsEqualTo(20.dp)
         repeat(3) { action(R.string.undo).performClick() }
         seekbar.assertHeightIsEqualTo(16.dp)

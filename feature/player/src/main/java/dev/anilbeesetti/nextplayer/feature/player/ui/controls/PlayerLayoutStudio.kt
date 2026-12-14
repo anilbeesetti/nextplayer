@@ -47,7 +47,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -80,7 +79,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
-import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
@@ -114,22 +112,6 @@ import kotlinx.coroutines.launch
 private val PreviewNavigationBarHeight = 24.dp
 private val PreviewBorderWidth = 4.dp
 private val OffCenterPreviewBorderWidth = 2.dp
-private val LayoutOptionsSaver = listSaver<PlayerLayoutOptions, Boolean>(
-    save = {
-        listOf(
-            it.useMaterialYouControls,
-            it.avoidControlsDisplayCutout,
-            it.showSystemBarsWithControls,
-        )
-    },
-    restore = {
-        PlayerLayoutOptions(
-            useMaterialYouControls = it[0],
-            avoidControlsDisplayCutout = it[1],
-            showSystemBarsWithControls = it[2],
-        )
-    },
-)
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -215,22 +197,15 @@ internal fun PlayerLayoutStudio(
             layout,
             preferences,
         )
-        var options by rememberSaveable(
-            layout.id,
-            stateSaver = LayoutOptionsSaver,
-        ) {
-            mutableStateOf(preferences.layoutOptions(settingsLayout.controls))
-        }
         LayoutSettingsSheet(
-            options = options,
-            onOptionsChange = { options = it },
-            onDismiss = { settingsLayoutId = null },
-            onConfirm = {
+            options = preferences.layoutOptions(settingsLayout.controls),
+            onOptionsChange = { options ->
                 session.saveOptions(
                     settingsLayout,
                     options,
                 )?.let(onSave)
             },
+            onDismiss = { settingsLayoutId = null },
         )
     }
 
