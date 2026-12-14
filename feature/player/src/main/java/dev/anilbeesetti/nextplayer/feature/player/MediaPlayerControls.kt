@@ -119,7 +119,7 @@ internal fun MediaPlayerControls(
         visible =
             (controlsVisibilityState.controlsVisible && !controlsVisibilityState.controlsLocked) ||
                 overlayView == OverlayView.CHAPTERS ||
-                overlayView?.isControlsEditor == true,
+                overlayView == OverlayView.LAYOUT_STUDIO,
     )
     val chaptersState = rememberChaptersState(
         player = player,
@@ -173,13 +173,7 @@ internal fun MediaPlayerControls(
     var sharedLayoutId by remember { mutableStateOf(playerPreferences.activePlayerLayout.id) }
     val editControls = {
         sharedLayoutId = playerPreferences.activePlayerLayout.id
-        onOverlayViewChange(
-            if (isLandscape) {
-                OverlayView.EDIT_LANDSCAPE_CONTROLS
-            } else {
-                OverlayView.EDIT_PORTRAIT_CONTROLS
-            },
-        )
+        onOverlayViewChange(OverlayView.LAYOUT_STUDIO)
         controlsVisibilityState.showControls(duration = Duration.INFINITE)
     }
     val bottomLayout = remember(
@@ -188,12 +182,10 @@ internal fun MediaPlayerControls(
     ) {
         playerPreferences.activePlayerLayout.controls.bottomControls(orientation)
     }
-    val editingOrientation = overlayView?.controlsEditorOrientation
-    val waitingForMoreToClose = editingOrientation != null &&
+    val layoutStudioOpen = overlayView == OverlayView.LAYOUT_STUDIO
+    val waitingForMoreToClose = layoutStudioOpen &&
         (!moreVisibility.isIdle || moreVisibility.currentState)
-    val visibleEditingOrientation = editingOrientation.takeUnless {
-        isInPictureInPicture || waitingForMoreToClose
-    }
+    val layoutStudioVisible = layoutStudioOpen && !isInPictureInPicture && !waitingForMoreToClose
     val hasChapters = chaptersState.chapters.isNotEmpty()
     val bottomControlActions = remember(
         bottomLayout,
@@ -340,7 +332,7 @@ internal fun MediaPlayerControls(
             val previewAspectRatio = if (maxHeight > 0.dp) maxWidth / maxHeight else 1f
             SharedTransitionLayout(Modifier.fillMaxSize()) {
                 AnimatedContent(
-                    targetState = visibleEditingOrientation,
+                    targetState = layoutStudioVisible,
                     modifier = Modifier.fillMaxSize(),
                     transitionSpec = {
                         fadeIn(
@@ -357,8 +349,8 @@ internal fun MediaPlayerControls(
                             )
                     },
                     label = "Player layout navigation",
-                ) { editorOrientation ->
-                    if (editorOrientation == null) {
+                ) { showLayoutStudio ->
+                    if (!showLayoutStudio) {
                         if (controlsVisibilityState.controlsVisible &&
                             controlsVisibilityState.controlsLocked
                         ) {
@@ -381,7 +373,7 @@ internal fun MediaPlayerControls(
                                             this,
                                         ),
                                     )
-                                    .thenIf(overlayView?.isControlsEditor == true) {
+                                    .thenIf(layoutStudioOpen) {
                                         clearAndSetSemantics { hideFromAccessibility() }
                                     },
                                 player = player,
@@ -434,7 +426,7 @@ internal fun MediaPlayerControls(
                         }
                     } else {
                         PlayerLayoutStudio(
-                            orientation = editorOrientation,
+                            orientation = orientation,
                             previewAspectRatio = previewAspectRatio,
                             previewWindowWidth = maxWidth,
                             previewTitle = state.renamedVideoTitles[videoUri] ?: mediaTitle,
@@ -447,7 +439,7 @@ internal fun MediaPlayerControls(
                                 )
                             },
                             sharedTransitionRunning = isTransitionActive,
-                            activeScreen = visibleEditingOrientation == editorOrientation,
+                            activeScreen = layoutStudioVisible,
                             preferences = playerPreferences,
                             progressState = progressState,
                             chaptersState = chaptersState,
@@ -459,6 +451,7 @@ internal fun MediaPlayerControls(
                                 dismissControlsEditor()
                             },
                             onDismiss = ::dismissControlsEditor,
+                            overridePlaybackOrientation = true,
                         )
                     }
                 }
@@ -513,11 +506,11 @@ internal fun MediaPlayerControls(
         }
     }
 
-    BackHandler(enabled = visibleEditingOrientation == null) {
+    BackHandler(enabled = !layoutStudioVisible) {
         when {
             overlayView == OverlayView.PLAYBACK_STATS -> showOverlay(OverlayView.MORE_OPTIONS)
 
-            overlayView?.isControlsEditor == true -> dismissControlsEditor()
+            layoutStudioOpen -> dismissControlsEditor()
 
             overlayView != null -> dismissOverlay()
 

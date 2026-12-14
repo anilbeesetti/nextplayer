@@ -138,7 +138,7 @@ internal fun MediaPlayerContent(
         hideAfter = playerPreferences.controllerAutoHideTimeout.seconds,
         initiallyVisible = overlayView == null,
         showSystemBarsWithControls = layoutOptions.showSystemBarsWithControls,
-        keepSystemBarsVisible = overlayView?.isControlsEditor == true,
+        keepSystemBarsVisible = overlayView == OverlayView.LAYOUT_STUDIO,
     )
     val tapGestureState = rememberTapGestureState(
         player = player,
@@ -180,12 +180,11 @@ internal fun MediaPlayerContent(
     } else {
         null
     }
-    if (!isPreview) {
+    if (!isPreview && overlayView != OverlayView.LAYOUT_STUDIO) {
         PlayerOrientationEffect(
             player = player,
             screenOrientation = playerPreferences.playerScreenOrientation,
             orientationOverride = api?.orientation,
-            editorOrientation = overlayView?.controlsEditorOrientation,
         )
     }
     val errorState = rememberErrorState(player = player)
@@ -255,7 +254,7 @@ internal fun MediaPlayerContent(
                 ),
             )
             if (volumeAndBrightnessGestureState != null &&
-                overlayView?.isControlsEditor != true
+                overlayView != OverlayView.LAYOUT_STUDIO
             ) {
                 PlayerGestures(
                     controlsVisibilityState = controlsVisibilityState,
@@ -276,18 +275,18 @@ internal fun MediaPlayerContent(
             mediaTitle = metadataState.title.orEmpty(),
             overlayView = overlayView,
             onOverlayViewChange = { overlay ->
-                val wasEditing = overlayView?.isControlsEditor == true
-                val isEditing = overlay?.isControlsEditor == true
+                val wasInLayoutStudio = overlayView == OverlayView.LAYOUT_STUDIO
+                val isInLayoutStudio = overlay == OverlayView.LAYOUT_STUDIO
                 val mediaId = player.currentMediaItem?.mediaId
                 overlayView = overlay
                 chaptersMediaId = mediaId.takeIf { overlay == OverlayView.CHAPTERS }
                 when {
-                    isEditing && !wasEditing -> {
+                    isInLayoutStudio && !wasInLayoutStudio -> {
                         editorResumeMediaId = mediaId.takeIf { player.playWhenReady }
                         player.pause()
                     }
 
-                    wasEditing && !isEditing -> {
+                    wasInLayoutStudio && !isInLayoutStudio -> {
                         val shouldResume =
                             editorResumeMediaId != null && editorResumeMediaId == mediaId
                         editorResumeMediaId = null

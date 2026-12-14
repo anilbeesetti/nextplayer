@@ -14,6 +14,7 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.ScreenOrientation
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.state.LayoutStudioOrientationEffect
 import dev.anilbeesetti.nextplayer.feature.player.state.PlayerOrientationEffect
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -81,20 +82,34 @@ class RotateButtonTest {
     }
 
     @Test
-    fun editorOrientationOverridesVideoSizeUntilTheEditorCloses() {
+    fun layoutStudioRotatesFreelyAndRestoresPlaybackOrientationAfterEditing() {
         val player = composeRule.runOnIdle { TestPlayer() }
+        val studioOpen = mutableStateOf(false)
         val editor = mutableStateOf<BottomControlsOrientation?>(null)
         try {
             composeRule.setContent {
-                PlayerOrientationEffect(
-                    player,
-                    ScreenOrientation.VIDEO_ORIENTATION,
-                    editorOrientation = editor.value,
-                )
+                if (studioOpen.value) {
+                    LayoutStudioOrientationEffect(
+                        editorOrientation = editor.value,
+                        overridePlaybackOrientation = true,
+                    )
+                } else {
+                    PlayerOrientationEffect(
+                        player,
+                        ScreenOrientation.VIDEO_ORIENTATION,
+                    )
+                }
             }
             composeRule.runOnIdle {
                 composeRule.activity.requestedOrientation =
                     ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
+                studioOpen.value = true
+            }
+            composeRule.runOnIdle {
+                assertEquals(
+                    ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,
+                    composeRule.activity.requestedOrientation,
+                )
                 editor.value = BottomControlsOrientation.PORTRAIT
             }
             composeRule.runOnIdle {
@@ -114,7 +129,7 @@ class RotateButtonTest {
             }
             composeRule.runOnIdle {
                 assertEquals(
-                    ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE,
+                    ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,
                     composeRule.activity.requestedOrientation,
                 )
                 editor.value = BottomControlsOrientation.LANDSCAPE
@@ -135,6 +150,13 @@ class RotateButtonTest {
                 editor.value = null
             }
             composeRule.runOnIdle {
+                studioOpen.value = false
+            }
+            composeRule.runOnIdle {
+                assertEquals(
+                    ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE,
+                    composeRule.activity.requestedOrientation,
+                )
                 player.updateVideoSize(
                     VideoSize(
                         720,

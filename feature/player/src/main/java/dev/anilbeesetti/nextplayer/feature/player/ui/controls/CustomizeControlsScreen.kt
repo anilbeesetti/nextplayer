@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -18,7 +17,6 @@ import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.currentBottomControlsOrientation
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
-import dev.anilbeesetti.nextplayer.feature.player.state.PlayerOrientationEffect
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVisiblePlaybackProgress
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
@@ -41,13 +39,7 @@ fun CustomizeControlsScreen(
         player,
         progress,
     )
-    val currentOrientation = currentBottomControlsOrientation()
-    val orientation = remember { currentOrientation }
-    PlayerOrientationEffect(
-        player = player,
-        screenOrientation = preferences.playerScreenOrientation,
-        editorOrientation = orientation,
-    )
+    val orientation = currentBottomControlsOrientation()
     CompositionLocalProvider(
         LocalUseMaterialYouControls provides preferences.useMaterialYouControls,
         LocalIncludeSystemBarInsets provides true,

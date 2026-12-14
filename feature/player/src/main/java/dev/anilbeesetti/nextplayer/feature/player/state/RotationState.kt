@@ -7,6 +7,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.media3.common.Player
@@ -39,26 +40,8 @@ fun PlayerOrientationEffect(
     player: Player,
     screenOrientation: ScreenOrientation,
     orientationOverride: Int? = null,
-    editorOrientation: BottomControlsOrientation? = null,
 ) {
     val activity = LocalActivity.current ?: return
-    if (editorOrientation != null) {
-        DisposableEffect(
-            activity,
-            editorOrientation,
-        ) {
-            val previousOrientation = activity.requestedOrientation
-            val lockedOrientation = if (editorOrientation == BottomControlsOrientation.PORTRAIT) {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-            } else {
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-            }
-            activity.requestedOrientation = lockedOrientation
-            onDispose { activity.requestedOrientation = previousOrientation }
-        }
-        return
-    }
-
     LaunchedEffect(
         activity,
         player,
@@ -101,6 +84,33 @@ fun PlayerOrientationEffect(
             ) {
                 activity.requestedOrientation = activity.videoBasedOrientation(player)
             }
+        }
+    }
+}
+
+@Composable
+internal fun LayoutStudioOrientationEffect(
+    editorOrientation: BottomControlsOrientation?,
+    overridePlaybackOrientation: Boolean,
+) {
+    val activity = LocalActivity.current ?: return
+    val requestedOrientation = when (editorOrientation) {
+        BottomControlsOrientation.PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+
+        BottomControlsOrientation.LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+
+        null -> {
+            if (!overridePlaybackOrientation) return
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
+    DisposableEffect(activity) {
+        val previousOrientation = activity.requestedOrientation
+        onDispose { activity.requestedOrientation = previousOrientation }
+    }
+    SideEffect {
+        if (activity.requestedOrientation != requestedOrientation) {
+            activity.requestedOrientation = requestedOrientation
         }
     }
 }

@@ -45,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -93,6 +94,7 @@ import dev.anilbeesetti.nextplayer.feature.player.PlayerControls
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
+import dev.anilbeesetti.nextplayer.feature.player.state.LayoutStudioOrientationEffect
 import dev.anilbeesetti.nextplayer.feature.player.state.PlayerLayoutSession
 import dev.anilbeesetti.nextplayer.feature.player.state.SeekGestureState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
@@ -127,22 +129,30 @@ internal fun PlayerLayoutStudio(
     onSave: (SavedPlayerLayout) -> Unit,
     onApply: (SavedPlayerLayout) -> Unit,
     onDismiss: () -> Unit,
+    overridePlaybackOrientation: Boolean = false,
 ) {
-    val session = remember(orientation) { PlayerLayoutSession(preferences) }
+    val session = remember { PlayerLayoutSession(preferences) }
     val pages = session.pages
     val pager = rememberPagerState(
         initialPage = pages.indexOfFirst { it.id == session.activeId }.coerceAtLeast(0),
         pageCount = { session.pages.size + 1 },
     )
-    var nameRequest by remember { mutableStateOf(false) }
-    var copySource by remember { mutableStateOf<SavedPlayerLayout?>(null) }
+    var nameRequest by rememberSaveable { mutableStateOf(false) }
+    var copySourceId by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val actionShapes = ButtonDefaults.shapes()
     val editing = session.editing
-    if (editing != null) {
+    val editorOrientation = if (editing != null) remember { orientation } else null
+    if (activeScreen) {
+        LayoutStudioOrientationEffect(
+            editorOrientation,
+            overridePlaybackOrientation,
+        )
+    }
+    if (editing != null && editorOrientation != null) {
         PlayerControlsEditor(
-            layout = editing.controls.bottomControls(orientation),
-            orientation = orientation,
+            layout = editing.controls.bottomControls(editorOrientation),
+            orientation = editorOrientation,
             progressState = progressState,
             chaptersState = chaptersState,
             showRemainingTime = preferences.showRemainingTime,
@@ -173,13 +183,19 @@ internal fun PlayerLayoutStudio(
         onBack = onDismiss,
     )
 
-    fun openNameDialog(source: SavedPlayerLayout?) {
-        copySource = source
+    fun openNameDialog(sourceId: String?) {
+        copySourceId = sourceId
         nameRequest = true
     }
 
     if (nameRequest) {
-        var name by remember { mutableStateOf("") }
+        var name by rememberSaveable { mutableStateOf("") }
+        val copySource = pages.firstOrNull { it.id == copySourceId }?.let {
+            session.effectiveLayout(
+                it,
+                preferences,
+            )
+        }
         val sourceName = copySource?.displayName()
         NextDialog(
             title = if (sourceName == null) {
@@ -263,14 +279,15 @@ internal fun PlayerLayoutStudio(
                 if (current == null) {
                     openNameDialog(null)
                 } else {
-                    val source = session.effectiveLayout(
-                        current,
-                        preferences,
-                    )
                     if (PlayerLayoutPresets.find(current.id) == null) {
-                        session.edit(source)
+                        session.edit(
+                            session.effectiveLayout(
+                                current,
+                                preferences,
+                            ),
+                        )
                     } else {
-                        openNameDialog(source)
+                        openNameDialog(current.id)
                     }
                 }
             },

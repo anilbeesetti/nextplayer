@@ -14,7 +14,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.core.net.toUri
 import androidx.media3.common.Player
 import androidx.media3.extractor.metadata.Chapter
-import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.feature.player.extensions.noRippleClickable
@@ -51,7 +50,7 @@ internal fun BoxScope.OverlayShowView(
         modifier = Modifier
             .matchParentSize()
             .then(
-                other = if (overlayView != null && !overlayView.isControlsEditor) {
+                other = if (overlayView != null && overlayView != OverlayView.LAYOUT_STUDIO) {
                     Modifier.noRippleClickable(onClick = onDismiss)
                         .semantics { contentDescription = dismissLabel }
                 } else {
@@ -143,18 +142,6 @@ enum class OverlayView {
     PLAYLIST,
     CHAPTERS,
     MORE_OPTIONS,
-    EDIT_LANDSCAPE_CONTROLS,
-    EDIT_PORTRAIT_CONTROLS,
+    LAYOUT_STUDIO,
     PLAYBACK_STATS,
-    ;
-
-    val controlsEditorOrientation: BottomControlsOrientation?
-        get() = when (this) {
-            EDIT_LANDSCAPE_CONTROLS -> BottomControlsOrientation.LANDSCAPE
-            EDIT_PORTRAIT_CONTROLS -> BottomControlsOrientation.PORTRAIT
-            else -> null
-        }
-
-    val isControlsEditor: Boolean
-        get() = controlsEditorOrientation != null
 }
