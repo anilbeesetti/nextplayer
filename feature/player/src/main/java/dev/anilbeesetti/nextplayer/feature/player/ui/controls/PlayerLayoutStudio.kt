@@ -3,7 +3,6 @@ package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -101,6 +100,7 @@ import kotlin.time.Duration
 import kotlinx.coroutines.launch
 
 private val PreviewNavigationBarHeight = 24.dp
+private val SelectedPreviewBorderWidth = 4.dp
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -335,9 +335,12 @@ internal fun PlayerLayoutStudio(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentAlignment = Alignment.Center,
             ) {
+                val frameThickness = SelectedPreviewBorderWidth * 2
+                val maxPreviewHeight = (maxHeight - frameThickness).coerceAtLeast(0.dp)
                 val cardWidth = minOf(
                     maxWidth * if (landscape) 0.82f else 0.74f,
                     maxHeight * previewAspectRatio,
+                    maxPreviewHeight * previewAspectRatio + frameThickness,
                 )
                 HorizontalPager(
                     state = pager,
@@ -351,13 +354,15 @@ internal fun PlayerLayoutStudio(
                     val layout = pages.getOrNull(index)
                     val label = layout?.displayName() ?: stringResource(R.string.new_player_layout)
                     val isCurrent = index == pager.currentPage
-                    val borderWidth = if (isCurrent) 4.dp else 2.dp
+                    val borderWidth = if (isCurrent) SelectedPreviewBorderWidth else 2.dp
                     val radius by animateDpAsState(
                         targetValue = if (isCurrent) 20.dp else 16.dp,
                         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                         label = "Preview corners",
                     )
                     val cardShape = RoundedCornerShape(radius)
+                    val previewRadius = (radius - borderWidth).coerceAtLeast(0.dp)
+                    val previewShape = RoundedCornerShape(previewRadius)
                     val isActive = layout?.id == session.activeId
                     val sharedBounds = if (isActive && index == pager.settledPage) {
                         previewSharedBounds(cardShape)
@@ -367,7 +372,6 @@ internal fun PlayerLayoutStudio(
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .aspectRatio(previewAspectRatio)
                             .then(sharedBounds)
                             .graphicsLayer {
                                 val offset = abs(
@@ -391,18 +395,15 @@ internal fun PlayerLayoutStudio(
                             }
                             .semantics { contentDescription = label },
                         shape = cardShape,
-                        color = if (layout == null) colors.surfaceContainerHigh else colors.surface,
-                        border = BorderStroke(
-                            width = borderWidth,
-                            color = if (isCurrent) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.outlineVariant
-                            },
-                        ),
+                        color = if (isCurrent) colors.primary else colors.outlineVariant,
+                        contentColor = colors.onSurface,
                     ) {
                         Box(
-                            Modifier.fillMaxSize(),
+                            Modifier.padding(borderWidth)
+                                .fillMaxWidth()
+                                .aspectRatio(previewAspectRatio)
+                                .clip(previewShape)
+                                .background(colors.surfaceContainerHigh),
                             contentAlignment = Alignment.Center,
                         ) {
                             if (layout != null) {
@@ -414,11 +415,6 @@ internal fun PlayerLayoutStudio(
                                     preferences = preferences,
                                     orientation = orientation,
                                     previewWidth = previewWindowWidth,
-                                    statusBarBorderInset = if (cardWidth > 0.dp) {
-                                        borderWidth * (previewWindowWidth / cardWidth)
-                                    } else {
-                                        0.dp
-                                    },
                                     title = if (isActive) {
                                         previewTitle
                                     } else {
@@ -493,7 +489,6 @@ private fun PlayerLayoutCardPreview(
     preferences: PlayerPreferences,
     orientation: BottomControlsOrientation,
     previewWidth: Dp,
-    statusBarBorderInset: Dp,
     title: String,
     videoDecoderMode: DecoderMode?,
     activeProgress: ProgressStateWithTickInterval?,
@@ -607,7 +602,6 @@ private fun PlayerLayoutCardPreview(
                         if (layoutOptions.showSystemBarsWithControls) {
                             PreviewStatusBar(
                                 height = statusBarHeight,
-                                topInset = statusBarBorderInset.coerceAtMost(statusBarHeight),
                                 modifier = Modifier.align(Alignment.TopCenter),
                             )
                             PreviewNavigationBar(Modifier.align(Alignment.BottomCenter))
@@ -662,16 +656,12 @@ private fun PlayerLayoutCardPreview(
 }
 
 @Composable
-private fun PreviewStatusBar(height: Dp, topInset: Dp, modifier: Modifier = Modifier) {
+private fun PreviewStatusBar(height: Dp, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier.fillMaxWidth()
             .height(height)
             .background(Color.Black.copy(alpha = 0.55f))
-            .padding(
-                start = 20.dp,
-                end = 20.dp,
-                top = topInset,
-            ),
+            .padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
