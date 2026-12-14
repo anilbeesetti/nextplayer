@@ -29,6 +29,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import java.util.Locale
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -94,6 +95,17 @@ class MainActivityNavigationTest {
             composeRule.activity.requestedOrientation ==
                 ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         }
+        val title = composeRule.onNodeWithText(text = activity.getString(R.string.media_name))
+            .fetchSemanticsNode().boundsInRoot
+        val toolbarHandle = composeRule.onNodeWithContentDescription(
+            label = activity.getString(R.string.move_editor_toolbar),
+        ).fetchSemanticsNode().boundsInRoot
+        assertTrue(toolbarHandle.left > title.right)
+        assertEquals(
+            title.center.y,
+            toolbarHandle.center.y,
+            2f,
+        )
 
         pressBack()
         composeRule.onNodeWithText(text = copyLayout).assertIsDisplayed()

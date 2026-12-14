@@ -40,11 +40,15 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -62,10 +66,20 @@ private val ToolbarMargin = 8.dp
 private val ToolbarVerticalPadding = 5.dp
 private val ToolbarButtonHeight = 36.dp
 
+internal data class EditorToolbarAnchors(
+    val title: Rect? = null,
+    val titleActions: Rect? = null,
+    val shortcutsBottom: Float? = null,
+    val centeredPlayback: Rect? = null,
+    val bottomControlsTop: Float? = null,
+)
+
 @Composable
 internal fun FloatingControlsEditorToolbar(
     modifier: Modifier,
     position: Offset?,
+    isPortrait: Boolean,
+    anchors: EditorToolbarAnchors,
     onPositionChange: (Offset) -> Unit,
     canUndo: Boolean,
     canRedo: Boolean,
@@ -80,6 +94,7 @@ internal fun FloatingControlsEditorToolbar(
     val density = LocalDensity.current
     val updatePosition by rememberUpdatedState(onPositionChange)
     var handleMenuOpen by remember { mutableStateOf(false) }
+    var viewport by remember { mutableStateOf(Rect.Zero) }
     val colors = MaterialTheme.colorScheme
     val darkSurface = colors.surface.luminance() < 0.5f
     val toolbarColor = if (darkSurface) colors.inverseSurface else colors.surfaceContainerHighest
@@ -117,7 +132,7 @@ internal fun FloatingControlsEditorToolbar(
             start = ToolbarMargin,
             end = ToolbarMargin,
             bottom = ToolbarMargin,
-        ),
+        ).onGloballyPositioned { viewport = it.boundsInRoot() },
         contentAlignment = AbsoluteAlignment.TopLeft,
     ) {
         val horizontalPadding = 6.dp
@@ -141,20 +156,36 @@ internal fun FloatingControlsEditorToolbar(
             (insets.calculateEndPadding(direction) - insets.calculateStartPadding(direction))
                 .toPx() / 2
         }
-        val startX = xTravel / 2 + centerAdjustment
-        val startFraction = if (xTravel > 0f) startX / xTravel else 0.5f
-        val currentPosition by rememberUpdatedState(
-            position ?: Offset(
-                startFraction,
-                0f,
-            ),
+        val defaultOffset = with(density) {
+            defaultToolbarOffset(
+                viewport = viewport,
+                size = Size(
+                    toolbarWidth.toPx(),
+                    toolbarHeight.toPx(),
+                ),
+                anchors = anchors,
+                centeredLeft = xTravel / 2 + if (isLtr) centerAdjustment else -centerAdjustment,
+                gap = ToolbarMargin.toPx(),
+                shortcutGap = (if (isPortrait) 40.dp else ToolbarMargin).toPx(),
+                isPortrait = isPortrait,
+                isLtr = isLtr,
+            )
+        }
+        val defaultPosition = Offset(
+            if (xTravel > 0f) {
+                (if (isLtr) defaultOffset.x else xTravel - defaultOffset.x) / xTravel
+            } else {
+                0f
+            },
+            if (yTravel > 0f) defaultOffset.y / yTravel else 0f,
         )
+        val currentPosition by rememberUpdatedState(position ?: defaultPosition)
         Surface(
             modifier = Modifier.absoluteOffset {
-                val x = position?.let { it.x * xTravel } ?: startX
+                val x = currentPosition.x * xTravel
                 IntOffset(
                     (if (isLtr) x else xTravel - x).roundToInt(),
-                    ((position?.y ?: 0f) * yTravel).roundToInt(),
+                    (currentPosition.y * yTravel).roundToInt(),
                 )
             }.width(toolbarWidth),
             shape = CircleShape,
@@ -297,6 +328,65 @@ internal fun FloatingControlsEditorToolbar(
             }
         }
     }
+}
+
+private fun defaultToolbarOffset(
+    viewport: Rect,
+    size: Size,
+    anchors: EditorToolbarAnchors,
+    centeredLeft: Float,
+    gap: Float,
+    shortcutGap: Float,
+    isPortrait: Boolean,
+    isLtr: Boolean,
+): Offset {
+    val maxLeft = (viewport.width - size.width).coerceAtLeast(0f)
+    val maxTop = (viewport.height - size.height).coerceAtLeast(0f)
+    val title = anchors.title
+    val actions = anchors.titleActions
+    if (!isPortrait && title != null && actions != null) {
+        val left = if (isLtr) title.right + gap else title.left - gap - size.width
+        val fitsBeforeActions = if (isLtr) {
+            left + size.width + gap <= actions.left
+        } else {
+            left >= actions.right + gap
+        }
+        if (fitsBeforeActions && left - viewport.left in 0f..maxLeft) {
+            return Offset(
+                left - viewport.left,
+                (title.center.y - size.height / 2 - viewport.top).coerceIn(
+                    0f,
+                    maxTop,
+                ),
+            )
+        }
+    }
+
+    val shortcutsBottom = (anchors.shortcutsBottom ?: viewport.top) - viewport.top
+    val playback = anchors.centeredPlayback
+    val bottomLimit = anchors.bottomControlsTop?.let { it - viewport.top - size.height - gap }
+        ?: maxTop
+    val abovePlayback = playback?.let { it.top - viewport.top - size.height - gap } ?: maxTop
+    val top = if (abovePlayback >= shortcutsBottom + gap || playback == null) {
+        minOf(
+            shortcutsBottom + shortcutGap,
+            abovePlayback,
+            bottomLimit,
+        )
+    } else {
+        val belowPlayback = playback.bottom - viewport.top + gap
+        if (belowPlayback <= bottomLimit) belowPlayback else abovePlayback
+    }
+    return Offset(
+        centeredLeft.coerceIn(
+            0f,
+            maxLeft,
+        ),
+        top.coerceIn(
+            0f,
+            maxTop,
+        ),
+    )
 }
 
 private fun advance(position: Float, delta: Float, travel: Float): Float = if (travel > 0f) {

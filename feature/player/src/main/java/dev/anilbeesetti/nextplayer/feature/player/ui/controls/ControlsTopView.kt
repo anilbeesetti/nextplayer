@@ -82,6 +82,8 @@ fun ControlsTopView(
     titleSlotContent: (@Composable () -> Unit)? = null,
     moreEnabled: Boolean = true,
     titleColor: Color = Color.White,
+    titleModifier: Modifier = Modifier,
+    titleActionsModifier: Modifier = Modifier,
 ) {
     val firstControlFocusRequester = remember { FocusRequester() }
     val controlsPadding = playerControlsInsets.asPaddingValues()
@@ -135,7 +137,7 @@ fun ControlsTopView(
                 color = titleColor,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { text = AnnotatedString(title) },
+                modifier = titleModifier.semantics { text = AnnotatedString(title) },
             )
             if (dynamicRangeLabelRes != null) {
                 Text(
@@ -147,6 +149,7 @@ fun ControlsTopView(
         }
 
         Row(
+            modifier = titleActionsModifier,
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {

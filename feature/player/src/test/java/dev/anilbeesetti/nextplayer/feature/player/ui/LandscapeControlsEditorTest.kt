@@ -726,6 +726,51 @@ class LandscapeControlsEditorTest {
     }
 
     @Test
+    @Config(qualifiers = "w360dp-h740dp-port")
+    fun portraitToolbarSitsBetweenShortcutsAndCenteredPlayback() {
+        composeRule.setContent {
+            NextPlayerTheme {
+                val player = rememberPreviewPlayer()
+                val progress = rememberVisiblePlaybackProgress(
+                    player,
+                    visible = false,
+                )
+                PlayerControlsEditor(
+                    layout = PlayerLayoutControls().portraitBottomControls.copy(
+                        playbackControlsPosition = PlaybackControlsPosition.CENTER,
+                    ),
+                    orientation = BottomControlsOrientation.PORTRAIT,
+                    progressState = progress,
+                    chaptersState = rememberChaptersState(
+                        player,
+                        progress,
+                    ),
+                    showRemainingTime = false,
+                    showRemainingTimeAtEnd = false,
+                    onEdit = {},
+                    onDismiss = {},
+                )
+            }
+        }
+        fun control(label: Int) = composeRule
+            .onNodeWithContentDescription(composeRule.activity.getString(label))
+            .getUnclippedBoundsInRoot()
+        val handle = control(R.string.move_editor_toolbar)
+        val apply = control(R.string.apply)
+        val shortcut = control(R.string.add_shortcut_slot)
+        val playback = control(R.string.playback_controls_group)
+        val screen = composeRule.onRoot().getUnclippedBoundsInRoot()
+
+        assertTrue(handle.top > shortcut.bottom)
+        assertTrue(apply.bottom < playback.top)
+        assertEquals(
+            ((screen.left + screen.right) / 2).value,
+            ((handle.left + apply.right) / 2).value,
+            1f,
+        )
+    }
+
+    @Test
     fun tappingControlsPreviewsChangesAndOnlyApplySavesThem() {
         val original = PlayerLayoutControls()
         var preferences by mutableStateOf(original)
@@ -797,11 +842,6 @@ class LandscapeControlsEditorTest {
         val settingsBounds = settings.assertHeightIsEqualTo(36.dp).getUnclippedBoundsInRoot()
         val applyBounds = apply.assertHeightIsEqualTo(36.dp).getUnclippedBoundsInRoot()
         assertEquals(
-            5.dp.value,
-            applyBounds.top.value,
-            1f,
-        )
-        assertEquals(
             settingsBounds.top,
             applyBounds.top,
         )
@@ -811,12 +851,17 @@ class LandscapeControlsEditorTest {
         val handle = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.move_editor_toolbar),
         )
-        val toolbarLeft = handle.getUnclippedBoundsInRoot().left
-        val screenBounds = composeRule.onRoot().getUnclippedBoundsInRoot()
-        val screenCenter = (screenBounds.left + screenBounds.right) / 2
+        val titleBounds = composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.media_name),
+        )
+            .getUnclippedBoundsInRoot()
+        assertTrue(handle.getUnclippedBoundsInRoot().left > titleBounds.right)
+        assertTrue(
+            applyBounds.right < composeRule.onNodeWithText("HW").getUnclippedBoundsInRoot().left,
+        )
         assertEquals(
-            screenCenter.value,
-            ((toolbarLeft + applyBounds.right) / 2).value,
+            ((titleBounds.top + titleBounds.bottom) / 2).value,
+            ((applyBounds.top + applyBounds.bottom) / 2).value,
             1f,
         )
         val beforeDrag = handle.fetchSemanticsNode().boundsInRoot
@@ -1192,17 +1237,12 @@ class LandscapeControlsEditorTest {
         val handle = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.move_editor_toolbar),
         )
-        val apply = composeRule.onNodeWithContentDescription(
-            composeRule.activity.getString(R.string.apply),
-        )
         val toolbarLeft = handle.fetchSemanticsNode().boundsInRoot.left
-        val toolbarRight = apply.fetchSemanticsNode().boundsInRoot.right
-        val screenCenter = composeRule.onRoot().fetchSemanticsNode().boundsInRoot.center.x
-        assertEquals(
-            screenCenter,
-            (toolbarLeft + toolbarRight) / 2f,
-            1f,
+        val titleRight = composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.media_name),
         )
+            .fetchSemanticsNode().boundsInRoot.right
+        assertTrue(toolbarLeft > titleRight)
 
         composeRule.runOnIdle { includeSystemBarInsets = true }
         val group = composeRule.onNodeWithContentDescription(

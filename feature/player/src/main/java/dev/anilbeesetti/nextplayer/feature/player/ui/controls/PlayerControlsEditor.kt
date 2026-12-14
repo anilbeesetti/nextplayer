@@ -165,6 +165,7 @@ internal fun PlayerControlsEditor(
     }
     val draftLayout = history.layout
     var toolbarPosition by remember { mutableStateOf<Offset?>(null) }
+    var toolbarAnchors by remember { mutableStateOf(EditorToolbarAnchors()) }
     fun clearSelection() {
         playbackMenuOpen = false
         timeMenuAnchor = null
@@ -343,7 +344,13 @@ internal fun PlayerControlsEditor(
         Box(modifier) {
             EditablePlaybackControls(
                 modifier = Modifier
-                    .onGloballyPositioned { dragState.groupBounds = it.boundsInRoot() }
+                    .onGloballyPositioned {
+                        val bounds = it.boundsInRoot()
+                        dragState.groupBounds = bounds
+                        if (playbackPosition == PlaybackControlsPosition.CENTER) {
+                            toolbarAnchors = toolbarAnchors.copy(centeredPlayback = bounds)
+                        }
+                    }
                     .graphicsLayer { alpha = if (!dragState.isDragging) 1f else 0f }
                     .dragPlaybackGroup(
                         dragState,
@@ -501,6 +508,12 @@ internal fun PlayerControlsEditor(
                 inlineActionCount = 0,
                 onBackClick = requestExit,
                 moreEnabled = false,
+                titleModifier = Modifier.onGloballyPositioned {
+                    toolbarAnchors = toolbarAnchors.copy(title = it.boundsInRoot())
+                },
+                titleActionsModifier = Modifier.onGloballyPositioned {
+                    toolbarAnchors = toolbarAnchors.copy(titleActions = it.boundsInRoot())
+                },
                 titleSlotContent = {
                     topSlots.forEach { slot ->
                         slotButton(
@@ -515,7 +528,9 @@ internal fun PlayerControlsEditor(
 
             PlayerShortcutRowLayout(
                 shortcutAlignment,
-                revealControls,
+                revealControls.onGloballyPositioned {
+                    toolbarAnchors = toolbarAnchors.copy(shortcutsBottom = it.boundsInRoot().bottom)
+                },
             ) {
                 for ((index, shortcut) in shortcuts.withIndex()) {
                     key(shortcut.slot) {
@@ -576,7 +591,9 @@ internal fun PlayerControlsEditor(
             }
 
             ControlsBottomView(
-                modifier = revealControls.fillMaxWidth(),
+                modifier = revealControls.fillMaxWidth().onGloballyPositioned {
+                    toolbarAnchors = toolbarAnchors.copy(bottomControlsTop = it.boundsInRoot().top)
+                },
                 progressState = progressState,
                 chaptersState = chaptersState,
                 showRemainingTime = showRemainingTime,
@@ -682,6 +699,12 @@ internal fun PlayerControlsEditor(
             FloatingControlsEditorToolbar(
                 modifier = Modifier.matchParentSize().then(revealControls),
                 position = toolbarPosition,
+                isPortrait = isPortrait,
+                anchors = if (playbackPosition == PlaybackControlsPosition.CENTER) {
+                    toolbarAnchors
+                } else {
+                    toolbarAnchors.copy(centeredPlayback = null)
+                },
                 onPositionChange = { toolbarPosition = it },
                 canUndo = history.canUndo,
                 canRedo = history.canRedo,
