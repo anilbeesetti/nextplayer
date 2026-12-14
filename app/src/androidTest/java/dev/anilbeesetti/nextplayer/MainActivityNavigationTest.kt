@@ -6,10 +6,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -54,12 +52,13 @@ class MainActivityNavigationTest {
         val settings = activity.getString(R.string.settings)
         val player = activity.getString(R.string.player_name)
         val customizeControls = activity.getString(R.string.customize_controls)
-        val customizeLayout = activity.getString(R.string.customize_layout)
+        val copyLayout = activity.getString(R.string.copy_player_layout_action)
+        val copyAndCustomize = activity.getString(R.string.copy_and_customize_player_layout)
         val layoutName = activity.getString(R.string.player_layout_name)
         composeRule.onNodeWithContentDescription(label = settings).performClick()
         composeRule.onNodeWithText(text = player).performClick()
         composeRule.onNodeWithText(text = customizeControls).performClick()
-        composeRule.onNodeWithText(text = customizeLayout).performClick()
+        composeRule.onNodeWithText(text = copyLayout).performClick()
         composeRule.onNode(hasText(layoutName) and hasSetTextAction())
             .performTextReplacement("Rotation test copy")
 
@@ -75,7 +74,7 @@ class MainActivityNavigationTest {
                 Configuration.ORIENTATION_LANDSCAPE
         }
         composeRule.onNodeWithText(text = "Rotation test copy").assertIsDisplayed()
-        composeRule.onNode(hasText(customizeLayout) and hasAnyAncestor(isDialog()))
+        composeRule.onNodeWithText(text = copyAndCustomize)
             .performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.activity.requestedOrientation ==
@@ -83,7 +82,7 @@ class MainActivityNavigationTest {
         }
 
         pressBack()
-        composeRule.onNodeWithText(text = customizeLayout).assertIsDisplayed()
+        composeRule.onNodeWithText(text = copyLayout).assertIsDisplayed()
         composeRule.activityRule.scenario.onActivity {
             assertEquals(
                 ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,

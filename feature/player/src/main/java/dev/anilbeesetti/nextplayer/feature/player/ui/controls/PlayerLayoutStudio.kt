@@ -242,7 +242,15 @@ internal fun PlayerLayoutStudio(
                         nameRequest = false
                     },
                 ) {
-                    Text(stringResource(R.string.customize_layout))
+                    Text(
+                        stringResource(
+                            if (copySource == null) {
+                                R.string.customize_layout
+                            } else {
+                                R.string.copy_and_customize_player_layout
+                            },
+                        ),
+                    )
                 }
             },
         )
@@ -250,6 +258,7 @@ internal fun PlayerLayoutStudio(
 
     val current = pages.getOrNull(pager.currentPage)
     val isCurrentLayoutInUse = current?.id == session.activeId
+    val isBuiltIn = current?.let { PlayerLayoutPresets.find(it.id) } != null
     val landscape = orientation == BottomControlsOrientation.LANDSCAPE
     val colors = MaterialTheme.colorScheme
     val layoutTitle: @Composable (Modifier) -> Unit = { titleModifier ->
@@ -276,31 +285,29 @@ internal fun PlayerLayoutStudio(
             shapes = actionShapes,
             enabled = activeScreen && !pager.isScrollInProgress && !sharedTransitionRunning,
             onClick = {
-                if (current == null) {
-                    openNameDialog(null)
+                if (current == null || isBuiltIn) {
+                    openNameDialog(current?.id)
                 } else {
-                    if (PlayerLayoutPresets.find(current.id) == null) {
-                        session.edit(
-                            session.effectiveLayout(
-                                current,
-                                preferences,
-                            ),
-                        )
-                    } else {
-                        openNameDialog(current.id)
-                    }
+                    session.edit(
+                        session.effectiveLayout(
+                            current,
+                            preferences,
+                        ),
+                    )
                 }
             },
         ) {
             LayoutActionLabel(
-                icon = if (current == null) NextIcons.Add else NextIcons.CustomizeLayout,
+                icon = when {
+                    current == null -> NextIcons.Add
+                    isBuiltIn -> NextIcons.Copy
+                    else -> NextIcons.CustomizeLayout
+                },
                 text = stringResource(
-                    if (current ==
-                        null
-                    ) {
-                        R.string.create
-                    } else {
-                        R.string.customize_layout
+                    when {
+                        current == null -> R.string.create
+                        isBuiltIn -> R.string.copy_player_layout_action
+                        else -> R.string.customize_layout
                     },
                 ),
             )
