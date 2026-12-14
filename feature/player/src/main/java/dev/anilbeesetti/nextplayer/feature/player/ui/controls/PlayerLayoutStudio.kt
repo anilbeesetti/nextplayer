@@ -49,9 +49,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -101,6 +106,7 @@ import kotlinx.coroutines.launch
 
 private val PreviewNavigationBarHeight = 24.dp
 private val PreviewBorderWidth = 4.dp
+private val OffCenterPreviewBorderWidth = 2.dp
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -360,6 +366,11 @@ internal fun PlayerLayoutStudio(
                     val radius = 20.dp - 4.dp * pageOffset
                     val cardShape = RoundedCornerShape(radius)
                     val previewShape = RoundedCornerShape(radius - PreviewBorderWidth)
+                    val borderColor = lerp(
+                        colors.primary,
+                        colors.outlineVariant,
+                        pageOffset,
+                    )
                     val isActive = layout?.id == session.activeId
                     val sharedBounds = if (isActive && index == pager.settledPage) {
                         previewSharedBounds(cardShape)
@@ -376,6 +387,12 @@ internal fun PlayerLayoutStudio(
                                 alpha = 1f - 0.35f * pageOffset
                             }
                             .clip(cardShape)
+                            .drawPreviewBorder(
+                                color = borderColor,
+                                radius = radius,
+                                width = PreviewBorderWidth -
+                                    (PreviewBorderWidth - OffCenterPreviewBorderWidth) * pageOffset,
+                            )
                             .clickable(enabled = activeScreen && !sharedTransitionRunning) {
                                 if (!isCurrent) {
                                     scope.launch { pager.animateScrollToPage(index) }
@@ -385,11 +402,7 @@ internal fun PlayerLayoutStudio(
                             }
                             .semantics { contentDescription = label },
                         shape = cardShape,
-                        color = lerp(
-                            colors.primary,
-                            colors.outlineVariant,
-                            pageOffset,
-                        ),
+                        color = Color.Transparent,
                         contentColor = colors.onSurface,
                     ) {
                         Box(
@@ -454,6 +467,25 @@ internal fun PlayerLayoutStudio(
             }
         }
     }
+}
+
+private fun Modifier.drawPreviewBorder(color: Color, radius: Dp, width: Dp): Modifier = drawBehind {
+    val strokeWidth = width.toPx()
+    val inset = PreviewBorderWidth.roundToPx() - strokeWidth / 2
+    if (size.minDimension <= inset * 2) return@drawBehind
+    drawRoundRect(
+        color = color,
+        topLeft = Offset(
+            inset,
+            inset,
+        ),
+        size = Size(
+            size.width - inset * 2,
+            size.height - inset * 2,
+        ),
+        cornerRadius = CornerRadius((radius.toPx() - inset).coerceAtLeast(0f)),
+        style = Stroke(strokeWidth),
+    )
 }
 
 @Composable
