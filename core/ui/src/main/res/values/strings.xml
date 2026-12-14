@@ -826,6 +826,9 @@
     <string name="bottom_bar_floating">Floating</string>
     <string name="bottom_bar_material">Docked</string>
     <string name="new_player_layout">New layout</string>
+    <string name="copy_player_layout">Copy %1$s</string>
+    <string name="copy_player_layout_description">Built-in layouts are read-only. Give your copy a name to customize it.</string>
+    <string name="player_layout_in_use">In use</string>
     <string name="player_layout_name">Layout name</string>
     <string name="player_layout_youtube">YouTube style</string>
     <string name="player_layout_mx">MX style</string>

@@ -180,18 +180,31 @@ internal fun PlayerLayoutStudio(
 
     if (nameRequest) {
         var name by remember { mutableStateOf("") }
+        val sourceName = copySource?.displayName()
         NextDialog(
-            title = stringResource(R.string.new_player_layout),
+            title = if (sourceName == null) {
+                stringResource(R.string.new_player_layout)
+            } else {
+                stringResource(
+                    R.string.copy_player_layout,
+                    sourceName,
+                )
+            },
             onDismissRequest = { nameRequest = false },
             content = {
-                NextOutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(stringResource(R.string.player_layout_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (sourceName != null) {
+                        Text(stringResource(R.string.copy_player_layout_description))
+                    }
+                    NextOutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text(stringResource(R.string.player_layout_name)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.large,
+                    )
+                }
             },
             dismissButton = {
                 FilledTonalButton(
@@ -220,6 +233,7 @@ internal fun PlayerLayoutStudio(
     }
 
     val current = pages.getOrNull(pager.currentPage)
+    val isCurrentLayoutInUse = current?.id == session.activeId
     val landscape = orientation == BottomControlsOrientation.LANDSCAPE
     val colors = MaterialTheme.colorScheme
     val layoutTitle: @Composable (Modifier) -> Unit = { titleModifier ->
@@ -323,14 +337,21 @@ internal fun PlayerLayoutStudio(
                 }
                 Button(
                     shapes = actionShapes,
-                    enabled = activeScreen && current != null && !pager.isScrollInProgress,
+                    enabled = activeScreen && current != null && !isCurrentLayoutInUse &&
+                        !pager.isScrollInProgress,
                     onClick = {
                         current?.let(onApply)
                     },
                 ) {
                     LayoutActionLabel(
                         NextIcons.Check,
-                        stringResource(R.string.apply),
+                        stringResource(
+                            if (isCurrentLayoutInUse) {
+                                R.string.player_layout_in_use
+                            } else {
+                                R.string.apply
+                            },
+                        ),
                     )
                 }
             }
