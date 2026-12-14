@@ -48,6 +48,7 @@ import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.bottomControls
 import dev.anilbeesetti.nextplayer.core.model.layoutOptions
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -446,6 +447,14 @@ internal fun MediaPlayerControls(
                             isPipSupported = isPipSupported,
                             isTv = isTv,
                             onSave = { onAction(PlayerAction.SavePlayerLayout(it)) },
+                            onDelete = { id ->
+                                if (id ==
+                                    sharedLayoutId
+                                ) {
+                                    sharedLayoutId = PlayerLayoutPresets.YouTube
+                                }
+                                onAction(PlayerAction.DeletePlayerLayout(id))
+                            },
                             onApply = { layout ->
                                 onAction(PlayerAction.ApplyPlayerLayout(layout))
                                 dismissControlsEditor()

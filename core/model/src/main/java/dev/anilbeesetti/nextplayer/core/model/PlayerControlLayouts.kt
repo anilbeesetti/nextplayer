@@ -117,6 +117,20 @@ fun PlayerPreferences.applyPlayerLayout(layout: SavedPlayerLayout): PlayerPrefer
     return preferences.selectPlayerLayout(layout.id)
 }
 
+fun PlayerPreferences.deletePlayerLayout(id: String): PlayerPreferences {
+    if (PlayerLayoutPresets.find(id) != null || savedPlayerLayouts.none { it.id == id }) return this
+    val deletingActiveLayout = id == activePlayerLayoutId
+    return copy(
+        savedPlayerLayouts = savedPlayerLayouts.filterNot { it.id == id },
+        activePlayerLayoutId = if (deletingActiveLayout) {
+            PlayerLayoutPresets.YouTube
+        } else {
+            activePlayerLayoutId
+        },
+        seekbarLayout = seekbarLayout.takeUnless { deletingActiveLayout },
+    )
+}
+
 fun PlayerPreferences.savePlayerLayout(layout: SavedPlayerLayout): PlayerPreferences {
     if (PlayerLayoutPresets.find(layout.id) != null) {
         val options = layout.controls.options ?: return this

@@ -181,6 +181,68 @@ class PlayerPreferencesTest {
     }
 
     @Test
+    fun `deleting an active custom layout falls back to YouTube and clears its seekbar override`() {
+        val layout = SavedPlayerLayout(
+            "custom",
+            "Custom",
+            PlayerLayoutControls(),
+        )
+        val other = layout.copy(id = "other")
+        val options = PlayerLayoutOptions(useMaterialYouControls = true)
+        val preferences = PlayerPreferences(
+            activePlayerLayoutId = layout.id,
+            savedPlayerLayouts = listOf(
+                layout,
+                other,
+            ),
+            builtInLayoutOptions = mapOf(PlayerLayoutPresets.YouTube to options),
+            seekbarLayout = SeekbarLayout.TIME_ON_SIDES,
+        )
+
+        val updated = preferences.deletePlayerLayout(layout.id)
+
+        assertEquals(
+            PlayerLayoutPresets.YouTube,
+            updated.activePlayerLayout.id,
+        )
+        assertEquals(
+            options,
+            updated.activePlayerLayout.controls.options,
+        )
+        assertEquals(
+            SeekbarLayout.TIME_ABOVE,
+            updated.effectiveSeekbarLayout,
+        )
+        assertEquals(
+            listOf(other),
+            updated.savedPlayerLayouts,
+        )
+    }
+
+    @Test
+    fun `deleting an inactive custom layout keeps the active controls and protects presets`() {
+        val layout = SavedPlayerLayout(
+            "custom",
+            "Custom",
+            PlayerLayoutControls(),
+        )
+        val preferences = PlayerPreferences(
+            activePlayerLayoutId = PlayerLayoutPresets.Mx,
+            savedPlayerLayouts = listOf(layout),
+            seekbarLayout = SeekbarLayout.TIME_ABOVE,
+        )
+
+        assertEquals(
+            preferences,
+            preferences.deletePlayerLayout(PlayerLayoutPresets.Mx),
+        )
+        assertEquals(
+            preferences.copy(savedPlayerLayouts = emptyList()),
+            preferences.deletePlayerLayout(layout.id),
+        )
+    }
+
+    @Test
     fun `existing preferences keep tunneled playback disabled`() {
         val preferences = Json.decodeFromString<PlayerPreferences>(
             string = """{"autoplay":false,"preferredAudioLanguage":"en"}""",

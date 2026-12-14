@@ -2,14 +2,46 @@ package dev.anilbeesetti.nextplayer.feature.player.state
 
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutControls
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlayerLayoutSessionTest {
+    @Test
+    fun deletingAnActiveSavedLayoutClosesItsEditorAndSelectsTheDefaultPage() {
+        val layout = SavedPlayerLayout(
+            "custom",
+            "Custom",
+            PlayerLayoutControls(),
+        )
+        val session = PlayerLayoutSession(
+            PlayerPreferences(
+                activePlayerLayoutId = layout.id,
+                savedPlayerLayouts = listOf(layout),
+            ),
+        )
+        session.edit(layout)
+
+        assertTrue(session.delete(layout.id))
+        assertFalse(session.delete(PlayerLayoutPresets.YouTube))
+        assertNull(session.editing)
+        assertEquals(
+            PlayerLayoutPresets.YouTube,
+            session.activeId,
+        )
+        assertEquals(
+            PlayerLayoutPresets.YouTube,
+            session.pages[checkNotNull(session.takeRequestedPage())].id,
+        )
+    }
+
     @Test
     fun savingOptionsRetainsTheActiveLayoutSeekbarPlacement() {
         val layout = SavedPlayerLayout(

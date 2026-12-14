@@ -12,6 +12,7 @@ import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.model.applyPlayerLayout
+import dev.anilbeesetti.nextplayer.core.model.deletePlayerLayout
 import dev.anilbeesetti.nextplayer.core.model.savePlayerLayout
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
@@ -113,6 +114,10 @@ class PlayerViewModel(
 
             is PlayerAction.SavePlayerLayout -> viewModelScope.launch {
                 preferencesRepository.updatePlayerPreferences { it.savePlayerLayout(action.layout) }
+            }
+
+            is PlayerAction.DeletePlayerLayout -> viewModelScope.launch {
+                preferencesRepository.updatePlayerPreferences { it.deletePlayerLayout(action.id) }
             }
 
             is PlayerAction.ApplyPlayerLayout -> viewModelScope.launch {
@@ -237,6 +242,7 @@ sealed interface PlayerAction {
     data class UpdateSubtitleOffset(val y: Float) : PlayerAction
     data class SetLoopMode(val loopMode: LoopMode) : PlayerAction
     data class SavePlayerLayout(val layout: SavedPlayerLayout) : PlayerAction
+    data class DeletePlayerLayout(val id: String) : PlayerAction
     data class ApplyPlayerLayout(val layout: SavedPlayerLayout) : PlayerAction
     data class ToggleTimeDisplay(val atEnd: Boolean = false) : PlayerAction
     data class UpdateVideoContentScale(val contentScale: VideoContentScale) : PlayerAction

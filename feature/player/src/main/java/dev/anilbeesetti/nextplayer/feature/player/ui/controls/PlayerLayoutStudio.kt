@@ -89,6 +89,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.TertiaryLeadingActionButton
+import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
@@ -131,6 +132,7 @@ internal fun PlayerLayoutStudio(
     isTv: Boolean,
     onSave: (SavedPlayerLayout) -> Unit,
     onApply: (SavedPlayerLayout) -> Unit,
+    onDelete: (String) -> Unit,
     onDismiss: () -> Unit,
     overridePlaybackOrientation: Boolean = false,
 ) {
@@ -143,6 +145,7 @@ internal fun PlayerLayoutStudio(
     var nameRequest by rememberSaveable { mutableStateOf(false) }
     var copySourceId by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsLayoutId by rememberSaveable { mutableStateOf<String?>(null) }
+    var deleteLayoutId by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val actionShapes = ButtonDefaults.shapes()
     val editing = session.editing
@@ -151,6 +154,45 @@ internal fun PlayerLayoutStudio(
         LayoutStudioOrientationEffect(
             editorOrientation,
             overridePlaybackOrientation,
+        )
+    }
+    val deleteTarget = pages.firstOrNull { it.id == deleteLayoutId && session.canDelete(it.id) }
+    if (deleteTarget != null) {
+        NextDialog(
+            title = stringResource(R.string.delete_player_layout),
+            onDismissRequest = { deleteLayoutId = null },
+            content = {
+                Text(
+                    if (deleteTarget.id == session.activeId) {
+                        stringResource(
+                            R.string.delete_active_player_layout_confirmation,
+                            deleteTarget.name,
+                            stringResource(R.string.player_layout_youtube),
+                        )
+                    } else {
+                        stringResource(
+                            R.string.delete_player_layout_confirmation,
+                            deleteTarget.name,
+                        )
+                    },
+                )
+            },
+            dismissButton = {
+                FilledTonalButton(onClick = { deleteLayoutId = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+            confirmButton = {
+                Button(
+                    colors = destructiveButtonColors(),
+                    onClick = {
+                        if (session.delete(deleteTarget.id)) onDelete(deleteTarget.id)
+                        deleteLayoutId = null
+                    },
+                ) {
+                    Text(stringResource(R.string.delete))
+                }
+            },
         )
     }
     if (editing != null && editorOrientation != null) {
@@ -172,6 +214,11 @@ internal fun PlayerLayoutStudio(
             },
             onEdit = { edit -> session.save(edit)?.let(onSave) },
             onDismiss = session::closeEditor,
+            onDelete = if (session.canDelete(editing.id)) {
+                { deleteLayoutId = editing.id }
+            } else {
+                null
+            },
         )
         return
     }
@@ -180,7 +227,7 @@ internal fun PlayerLayoutStudio(
         editing,
         pages.size,
     ) {
-        session.takeSavedPage()?.let { pager.scrollToPage(it) }
+        session.takeRequestedPage()?.let { pager.scrollToPage(it) }
     }
     BackHandler(
         enabled = activeScreen,
@@ -206,6 +253,11 @@ internal fun PlayerLayoutStudio(
                 )?.let(onSave)
             },
             onDismiss = { settingsLayoutId = null },
+            onDelete = if (session.canDelete(layout.id)) {
+                { deleteLayoutId = layout.id }
+            } else {
+                null
+            },
         )
     }
 

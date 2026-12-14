@@ -21,12 +21,18 @@ import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
 import dev.anilbeesetti.nextplayer.core.common.storagePermission
+import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutControls
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
+import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
 import java.util.Locale
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
 
 @RunWith(AndroidJUnit4::class)
 class MainActivityNavigationTest {
@@ -96,6 +102,59 @@ class MainActivityNavigationTest {
                 ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
                 it.requestedOrientation,
             )
+        }
+    }
+
+    @Test
+    fun deletingACustomLayoutRequiresConfirmationAndRestoresTheDefault() {
+        val repository = GlobalContext.get().get<PreferencesRepository>()
+        val original = repository.playerPreferences.value
+        val layout = SavedPlayerLayout(
+            id = "delete-layout-test",
+            name = "Delete layout test",
+            controls = PlayerLayoutControls(),
+        )
+        val activity = composeRule.activity
+        val layoutSettings = activity.getString(R.string.layout_settings)
+        val deleteLayout = activity.getString(R.string.delete_player_layout)
+        val delete = activity.getString(R.string.delete)
+        val cancel = activity.getString(R.string.cancel)
+        try {
+            runBlocking {
+                repository.updatePlayerPreferences {
+                    it.copy(
+                        activePlayerLayoutId = layout.id,
+                        savedPlayerLayouts = listOf(layout),
+                    )
+                }
+            }
+            composeRule.onNodeWithContentDescription(label = activity.getString(R.string.settings))
+                .performClick()
+            composeRule.onNodeWithText(
+                text = activity.getString(R.string.player_name),
+            ).performClick()
+            composeRule.onNodeWithText(text = activity.getString(R.string.customize_controls))
+                .performClick()
+            composeRule.onNodeWithText(text = layout.name).assertIsDisplayed()
+            composeRule.onNodeWithContentDescription(label = layoutSettings).performClick()
+            composeRule.onNodeWithText(text = deleteLayout).performClick()
+            composeRule.onNodeWithText(text = cancel).performClick()
+            composeRule.onNodeWithText(text = layout.name).assertIsDisplayed()
+
+            composeRule.onNodeWithContentDescription(label = layoutSettings).performClick()
+            composeRule.onNodeWithText(text = deleteLayout).performClick()
+            composeRule.onNodeWithText(text = delete).performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                repository.playerPreferences.value.activePlayerLayout.id ==
+                    PlayerLayoutPresets.YouTube
+            }
+            composeRule.onNodeWithText(text = layout.name).assertDoesNotExist()
+            composeRule.onNodeWithText(text = activity.getString(R.string.player_layout_youtube))
+                .assertIsDisplayed()
+            composeRule.onNodeWithContentDescription(label = layoutSettings).performClick()
+            composeRule.onNodeWithText(text = deleteLayout).assertDoesNotExist()
+        } finally {
+            runBlocking { repository.updatePlayerPreferences { original } }
         }
     }
 

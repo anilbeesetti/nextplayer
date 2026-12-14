@@ -10,6 +10,7 @@ import dev.anilbeesetti.nextplayer.core.model.Resume
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
 import dev.anilbeesetti.nextplayer.core.model.ScreenOrientation
 import dev.anilbeesetti.nextplayer.core.model.applyPlayerLayout
+import dev.anilbeesetti.nextplayer.core.model.deletePlayerLayout
 import dev.anilbeesetti.nextplayer.core.model.savePlayerLayout
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
 import kotlinx.coroutines.Job
@@ -46,10 +47,18 @@ class PlayerPreferencesViewModel(
     }
 
     fun saveControlLayout(layout: SavedPlayerLayout) {
+        updateControlLayouts { it.savePlayerLayout(layout) }
+    }
+
+    fun deleteControlLayout(id: String) {
+        updateControlLayouts { it.deletePlayerLayout(id) }
+    }
+
+    private fun updateControlLayouts(transform: (PlayerPreferences) -> PlayerPreferences) {
         val previousSave = layoutSaveJob
         layoutSaveJob = viewModelScope.launch {
             previousSave?.join()
-            preferencesRepository.updatePlayerPreferences { it.savePlayerLayout(layout) }
+            preferencesRepository.updatePlayerPreferences(transform)
         }
     }
 

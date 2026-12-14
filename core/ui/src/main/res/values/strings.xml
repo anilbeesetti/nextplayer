@@ -826,6 +826,9 @@
     <string name="bottom_bar_floating">Floating</string>
     <string name="bottom_bar_material">Docked</string>
     <string name="new_player_layout">New layout</string>
+    <string name="delete_player_layout">Delete layout</string>
+    <string name="delete_player_layout_confirmation">Permanently delete “%1$s”?</string>
+    <string name="delete_active_player_layout_confirmation">Delete “%1$s”? The player will switch to %2$s.</string>
     <string name="copy_player_layout">Copy %1$s</string>
     <string name="copy_player_layout_action">Copy layout</string>
     <string name="copy_and_customize_player_layout">Copy and customize</string>

@@ -27,6 +27,7 @@ fun CustomizeControlsScreen(
     preferences: PlayerPreferences,
     onSave: (SavedPlayerLayout) -> Unit,
     onApply: (SavedPlayerLayout) -> Unit,
+    onDelete: (String) -> Unit,
     onNavigateUp: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -62,6 +63,7 @@ fun CustomizeControlsScreen(
                 isTv = context.isTelevision,
                 onSave = onSave,
                 onApply = onApply,
+                onDelete = onDelete,
                 onDismiss = onNavigateUp,
             )
         }

@@ -15,24 +15,26 @@ import java.util.UUID
 internal class PlayerLayoutSession(preferences: PlayerPreferences) {
     private val originals = preferences.playerLayouts
     private val defaultOptions = preferences.defaultLayoutOptions
-    val activeId = preferences.activePlayerLayout.id
+    var activeId by mutableStateOf(preferences.activePlayerLayout.id)
+        private set
     private val layouts = mutableStateListOf<SavedPlayerLayout>().apply { addAll(originals) }
     val pages: List<SavedPlayerLayout> get() = layouts.toList()
     var editing by mutableStateOf<SavedPlayerLayout?>(null)
         private set
-    private var savedId: String? = null
+    private var requestedPageId: String? = null
 
     fun effectiveLayout(
         layout: SavedPlayerLayout,
         preferences: PlayerPreferences,
-    ): SavedPlayerLayout =
-        if (layout.id == activeId && layout == originals.firstOrNull { it.id == activeId }) {
-            layout.copy(
-                controls = layout.controls.copy(seekbarLayout = preferences.effectiveSeekbarLayout),
-            )
-        } else {
-            layout
-        }
+    ): SavedPlayerLayout = if (layout.id == preferences.activePlayerLayout.id &&
+        layout == originals.firstOrNull { it.id == layout.id }
+    ) {
+        layout.copy(
+            controls = layout.controls.copy(seekbarLayout = preferences.effectiveSeekbarLayout),
+        )
+    } else {
+        layout
+    }
 
     fun edit(layout: SavedPlayerLayout) {
         editing = layout.copy(
@@ -60,7 +62,7 @@ internal class PlayerLayoutSession(preferences: PlayerPreferences) {
         val original = editing ?: return null
         val layout = original.copy(controls = edit.applyTo(original.controls))
         store(layout)
-        savedId = layout.id
+        requestedPageId = layout.id
         closeEditor()
         return layout
     }
@@ -72,13 +74,30 @@ internal class PlayerLayoutSession(preferences: PlayerPreferences) {
         return updated
     }
 
+    fun canDelete(id: String): Boolean =
+        PlayerLayoutPresets.find(id) == null && layouts.any { it.id == id }
+
+    fun delete(id: String): Boolean {
+        if (!canDelete(id)) return false
+        val index = layouts.indexOfFirst { it.id == id }
+        layouts.removeAt(index)
+        requestedPageId = if (id == activeId) {
+            activeId = PlayerLayoutPresets.YouTube
+            activeId
+        } else {
+            layouts[index.coerceAtMost(layouts.lastIndex)].id
+        }
+        if (editing?.id == id) closeEditor()
+        return true
+    }
+
     private fun store(layout: SavedPlayerLayout) {
         val index = layouts.indexOfFirst { it.id == layout.id }
         if (index < 0) layouts.add(layout) else layouts[index] = layout
     }
 
-    fun takeSavedPage(): Int? = savedId?.let { id ->
-        savedId = null
+    fun takeRequestedPage(): Int? = requestedPageId?.let { id ->
+        requestedPageId = null
         layouts.indexOfFirst { it.id == id }.takeIf { it >= 0 }
     }
 

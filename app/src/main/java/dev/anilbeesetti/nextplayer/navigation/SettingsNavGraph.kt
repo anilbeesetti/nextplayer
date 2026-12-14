@@ -86,6 +86,7 @@ fun EntryProviderScope<NavKey>.settingsNavGraph(backStack: NavBackStack<NavKey>)
             preferences = state.preferences,
             onSave = viewModel::saveControlLayout,
             onApply = viewModel::applyControlLayout,
+            onDelete = viewModel::deleteControlLayout,
             onNavigateUp = viewModel::exitControlLayouts,
         )
     }
