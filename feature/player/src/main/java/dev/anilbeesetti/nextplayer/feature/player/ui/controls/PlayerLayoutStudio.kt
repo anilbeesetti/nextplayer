@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -644,21 +643,10 @@ internal fun PlayerLayoutStudio(
                                 }
                             }
                             if (landscape && layout != null) {
-                                BoxWithConstraints(
-                                    modifier = Modifier.matchParentSize(),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    val offset = minOf(
-                                        40.dp,
-                                        (maxHeight - 48.dp).coerceAtLeast(0.dp) / 2,
-                                    )
-                                    Box(Modifier.offset(y = -offset)) {
-                                        editLayoutButton(
-                                            layout,
-                                            isCurrent,
-                                        )
-                                    }
-                                }
+                                editLayoutButton(
+                                    layout,
+                                    isCurrent,
+                                )
                             }
                         }
                     }

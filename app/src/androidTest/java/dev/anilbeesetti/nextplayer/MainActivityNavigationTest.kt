@@ -22,7 +22,6 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
-import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
@@ -120,8 +119,8 @@ class MainActivityNavigationTest {
         val preview = composeRule.onNodeWithContentDescription(label = youTubeStyle)
             .fetchSemanticsNode().boundsInRoot
         assertEquals(
-            with(composeRule.density) { 40.dp.toPx() },
-            preview.center.y - selectedAction.fetchSemanticsNode().boundsInRoot.center.y,
+            preview.center.y,
+            selectedAction.fetchSemanticsNode().boundsInRoot.center.y,
             2f,
         )
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
