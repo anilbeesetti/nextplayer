@@ -331,11 +331,12 @@ class PlayerService : MediaSessionService() {
                     playerSpecificSubtitleSpeed = metadata.subtitleSpeed ?: 1f
                 }
 
-                metadata.positionMs?.takeIf {
-                    mediaItem.hasApiPosition ||
-                        playerPreferences.resume == Resume.YES
-                }?.let {
-                    mediaSession?.player?.seekTo(it)
+                if (!sourceReload) {
+                    metadata.positionMs?.takeIf {
+                        mediaItem.hasApiPosition || playerPreferences.resume == Resume.YES
+                    }?.let {
+                        mediaSession?.player?.seekTo(it)
+                    }
                 }
             }
         }
@@ -1548,6 +1549,22 @@ class PlayerService : MediaSessionService() {
         mode: DecoderMode,
         reloadReader: Boolean = false,
     ) {
+        val player = mediaSession?.player
+        val mediaItem = player?.currentMediaItem
+        val updatedItem = mediaItem?.let {
+            when (trackType) {
+                DecoderTrackType.VIDEO -> it.withServiceVideoDecoder(mode)
+                DecoderTrackType.AUDIO -> it.copy(audioDecoderMode = mode)
+            }
+        }
+        val shouldReloadSource = trackType == DecoderTrackType.VIDEO &&
+            mediaItem != null && updatedItem != null &&
+            (reloadReader || mediaItem.usesFfmpegExtractor != updatedItem.usesFfmpegExtractor)
+        // Release the old source before the new renderer can select its tracks.
+        val restartPlayer = shouldReloadSource && player != null &&
+            player.playbackState != Player.STATE_IDLE
+        if (restartPlayer) player.stop()
+
         when (trackType) {
             DecoderTrackType.VIDEO -> decoderManager.selectVideoDecoder(
                 mode = (
@@ -1565,17 +1582,10 @@ class PlayerService : MediaSessionService() {
                 mode = mode.systemDecoderMode,
             )
         }
-        val player = mediaSession?.player
-        val mediaItem = player?.currentMediaItem
-        if (mediaItem != null) {
-            val updatedItem = when (trackType) {
-                DecoderTrackType.VIDEO -> mediaItem.withServiceVideoDecoder(mode)
-                DecoderTrackType.AUDIO -> mediaItem.copy(audioDecoderMode = mode)
-            }
-            if (trackType == DecoderTrackType.VIDEO &&
-                (reloadReader || mediaItem.usesFfmpegExtractor != updatedItem.usesFfmpegExtractor)
-            ) {
+        if (player != null && updatedItem != null) {
+            if (shouldReloadSource) {
                 reloadSource(updatedItem)
+                if (restartPlayer) player.prepare()
             } else {
                 player.replaceMediaItem(
                     player.currentMediaItemIndex,

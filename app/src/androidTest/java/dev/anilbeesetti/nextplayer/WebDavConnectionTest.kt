@@ -1,5 +1,7 @@
 package dev.anilbeesetti.nextplayer
 
+import android.Manifest
+import android.os.Build
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -29,7 +31,14 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class WebDavConnectionTest {
     @get:Rule(order = 0)
-    val permissionRule: GrantPermissionRule = GrantPermissionRule.grant(storagePermission)
+    val permissionRule: GrantPermissionRule = if (Build.VERSION.SDK_INT >= 37) {
+        GrantPermissionRule.grant(
+            storagePermission,
+            Manifest.permission.ACCESS_LOCAL_NETWORK,
+        )
+    } else {
+        GrantPermissionRule.grant(storagePermission)
+    }
 
     @get:Rule(order = 1)
     val composeRule = createAndroidComposeRule<MainActivity>()

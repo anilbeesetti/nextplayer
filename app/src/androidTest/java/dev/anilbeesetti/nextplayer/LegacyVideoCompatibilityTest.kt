@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.Surface
+import androidx.activity.ComponentActivity
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -17,6 +18,7 @@ import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionResult
 import androidx.media3.session.SessionToken
+import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import coil3.ImageLoader
@@ -42,11 +44,16 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class LegacyVideoCompatibilityTest {
+    // Android 15 requires a foreground app or service to acquire audio focus.
+    @get:Rule
+    val activityRule = ActivityScenarioRule(ComponentActivity::class.java)
+
     @Test
     fun legacyFormatsHaveMetadataThumbnailsAndSeekableSoftwareAudioVideo() = runBlocking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -133,6 +140,16 @@ class LegacyVideoCompatibilityTest {
                 selectSoftware = false,
             )
         }
+        CompatibilityPickerTest().withRecording("legacy-dvd.vob.mpeg") { uri ->
+            playThroughService(
+                uri,
+                selectSoftware = true,
+            )
+        }
+    }
+
+    @Test
+    fun pausedHardwareToSoftwareSwitchKeepsOpusAudioAndPosition() = runBlocking {
         CompatibilityPickerTest().withRecording(
             "compatibility-opus.mkv",
             supplied = null,
@@ -140,12 +157,13 @@ class LegacyVideoCompatibilityTest {
             playThroughService(
                 uri,
                 selectSoftware = true,
+                expectedAudioMime = "audio/opus",
             )
-        }
-        CompatibilityPickerTest().withRecording("legacy-dvd.vob.mpeg") { uri ->
             playThroughService(
                 uri,
                 selectSoftware = true,
+                expectedAudioMime = "audio/opus",
+                switchPositionMs = 700,
             )
         }
     }
@@ -198,9 +216,9 @@ class LegacyVideoCompatibilityTest {
     private fun playThroughService(
         uri: Uri,
         selectSoftware: Boolean,
-        expectFfmpegExtraction: Boolean = true,
         initialVideoMode: PlayerDecoderMode = PlayerDecoderMode.AUTO,
         expectedAudioMime: String? = null,
+        switchPositionMs: Long = 0,
     ) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
@@ -231,6 +249,7 @@ class LegacyVideoCompatibilityTest {
                     done = condition()
                     observed =
                         "state=${player.playbackState}, position=${player.currentPosition}, " +
+                        "buffered=${player.bufferedPosition}, " +
                         "error=${player.playerError}, " +
                         "extras=${player.sessionExtras}, " +
                         "requested=${player.currentMediaItem?.mediaMetadata?.videoDecoderMode}, " +
@@ -259,7 +278,6 @@ class LegacyVideoCompatibilityTest {
             }
             if (selectSoftware) {
                 lateinit var commandResult: ListenableFuture<SessionResult>
-                var targetPosition = 0L
                 await {
                     player.currentMediaItem?.mediaId == uri.toString() &&
                         (player.playbackState == Player.STATE_READY || player.playerError != null)
@@ -269,20 +287,10 @@ class LegacyVideoCompatibilityTest {
                     !player.playWhenReady &&
                         (player.playbackState == Player.STATE_READY || player.playerError != null)
                 }
-                onMain {
-                    targetPosition = if (!expectFfmpegExtraction && player.playerError == null &&
-                        player.isCurrentMediaItemSeekable &&
-                        player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
-                    ) {
-                        player.seekTo(700)
-                        700L
-                    } else {
-                        player.currentPosition
-                    }
-                }
+                if (switchPositionMs != 0L) onMain { player.seekTo(switchPositionMs) }
                 // Let Media3 flush its queued pause/seek before the immediate custom command.
                 await {
-                    !player.playWhenReady && player.currentPosition == targetPosition &&
+                    !player.playWhenReady && player.currentPosition == switchPositionMs &&
                         (player.playbackState == Player.STATE_READY || player.playerError != null)
                 }
                 onMain {
@@ -306,10 +314,9 @@ class LegacyVideoCompatibilityTest {
                 await {
                     player.sessionExtras.getString(CustomCommands.VIDEO_DECODER_MODE_KEY) ==
                         PlayerDecoderMode.FFMPEG.name &&
-                        player.currentMediaItem?.mediaMetadata?.ffmpegExtraction ==
-                        expectFfmpegExtraction &&
+                        player.currentMediaItem?.mediaMetadata?.ffmpegExtraction == true &&
                         player.playbackState == Player.STATE_READY &&
-                        player.currentPosition == targetPosition &&
+                        player.currentPosition == switchPositionMs &&
                         !player.playWhenReady
                 }
                 onMain { player.play() }
