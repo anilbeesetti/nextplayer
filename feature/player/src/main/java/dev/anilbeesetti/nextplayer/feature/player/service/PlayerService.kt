@@ -1464,11 +1464,12 @@ class PlayerService : MediaSessionService() {
             return false
         }
         val shouldPrepare = player.playerError != null
-        val restartProgramStream = retry.trackType == DecoderTrackType.VIDEO &&
+        // An in-place seek can interrupt the FFmpeg reader during decoder recovery.
+        val restartFfmpegReader = retry.trackType == DecoderTrackType.VIDEO &&
             retry.mode == DecoderMode.FFMPEG &&
-            player.currentMediaItem?.prefersProgramStreamReader() == true &&
+            player.currentMediaItem?.usesFfmpegExtractor == true &&
             !ffmpegReaderFailed
-        if (retry.trackType == DecoderTrackType.VIDEO && !restartProgramStream &&
+        if (retry.trackType == DecoderTrackType.VIDEO && !restartFfmpegReader &&
             player.currentPosition in 1L until DECODER_RESTART_WINDOW_MS
         ) {
             player.seekTo(0)
@@ -1476,7 +1477,7 @@ class PlayerService : MediaSessionService() {
         selectDecoder(
             retry.trackType,
             retry.mode,
-            reloadReader = restartProgramStream,
+            reloadReader = restartFfmpegReader,
         )
         if (shouldPrepare && player.mediaItemCount > 0) {
             player.prepare()
