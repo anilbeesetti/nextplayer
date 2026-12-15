@@ -1,7 +1,11 @@
 package dev.anilbeesetti.nextplayer.core.media.network.clients
 
+import com.hierynomus.mserref.NtStatus
 import com.hierynomus.msfscc.fileinformation.FileIdBothDirectoryInformation
+import com.hierynomus.mssmb2.SMB2MessageCommandCode
+import com.hierynomus.mssmb2.SMBApiException
 import com.hierynomus.smbj.SMBClient
+import com.hierynomus.smbj.auth.AuthenticationContext
 import com.hierynomus.smbj.connection.Connection
 import com.hierynomus.smbj.session.Session
 import com.hierynomus.smbj.share.DiskShare
@@ -15,6 +19,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.mockito.ArgumentCaptor
 import org.mockito.Mockito.RETURNS_DEEP_STUBS
 import org.mockito.Mockito.any
 import org.mockito.Mockito.anyInt
@@ -27,6 +32,75 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 
 class SmbClientTest {
+
+    @Test
+    fun `blank SMB credentials authenticate as a guest`() = runBlocking {
+        val server = TestServer()
+        val client = server.client(path = "Media")
+
+        client.connect().getOrThrow()
+
+        val authentication = ArgumentCaptor.forClass(AuthenticationContext::class.java)
+        verify(server.connection).authenticate(authentication.capture())
+        assertTrue(authentication.value.isGuest)
+        client.disconnect()
+    }
+
+    @Test
+    fun `rejected guest login retries with anonymous authentication`() = runBlocking {
+        val server = TestServer()
+        val client = server.client(path = "Media")
+        val rejection = SMBApiException(
+            NtStatus.STATUS_LOGON_FAILURE.value,
+            SMB2MessageCommandCode.SMB2_SESSION_SETUP,
+            "Guest login rejected",
+            null,
+        )
+        `when`(
+            server.connection.authenticate(any()),
+        ).thenThrow(rejection).thenReturn(server.session)
+
+        client.connect().getOrThrow()
+
+        val authentication = ArgumentCaptor.forClass(AuthenticationContext::class.java)
+        verify(
+            server.connection,
+            times(2),
+        ).authenticate(authentication.capture())
+        assertTrue(authentication.allValues[0].isGuest)
+        assertTrue(authentication.allValues[1].isAnonymous)
+        verify(server.share).list("")
+        client.disconnect()
+    }
+
+    @Test
+    fun `rejected named login does not retry anonymously`() = runBlocking {
+        val server = TestServer()
+        val client = server.client(
+            path = "Media",
+            username = "alice",
+        )
+        val rejection = SMBApiException(
+            NtStatus.STATUS_LOGON_FAILURE.value,
+            SMB2MessageCommandCode.SMB2_SESSION_SETUP,
+            "Login rejected",
+            null,
+        )
+        `when`(server.connection.authenticate(any())).thenThrow(rejection)
+
+        assertEquals(
+            rejection,
+            client.connect().exceptionOrNull(),
+        )
+
+        val authentication = ArgumentCaptor.forClass(AuthenticationContext::class.java)
+        verify(server.connection).authenticate(authentication.capture())
+        assertEquals(
+            "alice",
+            authentication.value.username,
+        )
+        verify(server.connection).close()
+    }
 
     @Test
     fun `server root reaches connection test instead of rejecting the path`() = runBlocking {
@@ -275,16 +349,20 @@ class SmbClientTest {
             `when`(session.connectShare("Media")).thenReturn(share)
         }
 
-        fun client(path: String, listShares: (Session) -> List<NetworkFile> = { emptyList() }) =
-            SmbClient(
-                connection = NetworkConnection(
-                    name = "Test",
-                    protocol = NetworkProtocol.SMB,
-                    host = "server",
-                    path = path,
-                ),
-                createClient = { smbClient },
-                listShares = listShares,
-            )
+        fun client(
+            path: String,
+            username: String = "",
+            listShares: (Session) -> List<NetworkFile> = { emptyList() },
+        ) = SmbClient(
+            connection = NetworkConnection(
+                name = "Test",
+                protocol = NetworkProtocol.SMB,
+                host = "server",
+                path = path,
+                username = username,
+            ),
+            createClient = { smbClient },
+            listShares = listShares,
+        )
     }
 }
