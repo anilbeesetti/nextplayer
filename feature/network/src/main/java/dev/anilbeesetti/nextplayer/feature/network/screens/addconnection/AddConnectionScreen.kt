@@ -367,6 +367,8 @@ internal fun AddConnectionScreenContent(
                     }
                 },
                 label = { Text(text = stringResource(R.string.host)) },
+                supportingText = { Text(text = stringResource(R.string.network_host_format)) },
+                isError = hasHostScheme(host = host),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Uri,
@@ -421,6 +423,11 @@ internal fun AddConnectionScreenContent(
                 enabled = !isTesting,
                 onValueChange = { onChange { username = it } },
                 label = { Text(text = stringResource(R.string.username)) },
+                supportingText = if (protocol == NetworkProtocol.SMB && username.isBlank()) {
+                    { Text(text = stringResource(R.string.smb_guest_access_hint)) }
+                } else {
+                    null
+                },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 keyboardActions = moveToNext,

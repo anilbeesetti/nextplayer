@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.core.media.network.clients
 
 import com.hierynomus.msfscc.fileinformation.FileIdBothDirectoryInformation
 import com.hierynomus.smbj.SMBClient
+import com.hierynomus.smbj.auth.AuthenticationContext
 import com.hierynomus.smbj.connection.Connection
 import com.hierynomus.smbj.session.Session
 import com.hierynomus.smbj.share.DiskShare
@@ -15,6 +16,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.mockito.ArgumentCaptor
 import org.mockito.Mockito.RETURNS_DEEP_STUBS
 import org.mockito.Mockito.any
 import org.mockito.Mockito.anyInt
@@ -27,6 +29,19 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 
 class SmbClientTest {
+
+    @Test
+    fun `blank SMB credentials authenticate as a guest`() = runBlocking {
+        val server = TestServer()
+        val client = server.client(path = "Media")
+
+        client.connect().getOrThrow()
+
+        val authentication = ArgumentCaptor.forClass(AuthenticationContext::class.java)
+        verify(server.connection).authenticate(authentication.capture())
+        assertTrue(authentication.value.isGuest)
+        client.disconnect()
+    }
 
     @Test
     fun `server root reaches connection test instead of rejecting the path`() = runBlocking {

@@ -56,7 +56,6 @@ class SmbClient internal constructor(
                 value =
                     isServerRoot || (shareName.isNotEmpty() && !shareName.contains(char = '/')),
             ) { "Path must be / or just the share name (e.g. Media), without any folders." }
-            // Disable signing/encryption: avoids Key.getEncoded() crashes on Android.
             val config = SmbConfig.builder()
                 .withTimeout(
                     30,
@@ -91,7 +90,8 @@ class SmbClient internal constructor(
                 )
                 smbConnection = conn
                 val authContext = if (connection.isAnonymous) {
-                    AuthenticationContext.anonymous()
+                    // SMBJ's anonymous exchange can leave SMB3 without a session key on Samba.
+                    AuthenticationContext.guest()
                 } else {
                     AuthenticationContext(
                         connection.username,

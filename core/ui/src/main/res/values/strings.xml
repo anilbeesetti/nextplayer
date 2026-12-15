@@ -454,6 +454,8 @@
     <string name="ftp_sftp">FTP/SFTP</string>
     <string name="use_sftp">Use SFTP</string>
     <string name="host">Host</string>
+    <string name="network_host_format">Enter a hostname or IP address without a scheme (such as https://).</string>
+    <string name="smb_guest_access_hint">Leave the username blank to connect as a guest.</string>
     <string name="port">Port</string>
     <string name="port_hint">Port (default %1$d)</string>
     <string name="path_share">Path / Share name</string>
