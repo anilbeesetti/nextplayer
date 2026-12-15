@@ -8,9 +8,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.test.requestFocus
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
+import dev.anilbeesetti.nextplayer.core.media.services.MediaOperationsService
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.more.screens.more.MoreScreen
 import org.junit.Assume.assumeTrue
@@ -36,26 +36,18 @@ class MoreScreenFocusTest {
     }
 
     @Test
-    fun downFromVaultVisitsLiked() {
+    fun downVisitsEachShortcutInOrder() {
         showMore()
+        if (MediaOperationsService.supportsTrash()) {
+            press(Key.DirectionDown)
+            composeRule.onNodeWithText(text = "Trash").assertIsFocused()
+        }
         press(Key.DirectionDown)
         composeRule.onNodeWithText(text = "Liked").assertIsFocused()
-    }
-
-    @Test
-    fun downFromTrashVisitsHistory() {
-        showMore()
-        composeRule.onNodeWithText(text = "Trash").requestFocus()
         press(Key.DirectionDown)
         composeRule.onNodeWithText(text = "History").assertIsFocused()
-    }
-
-    @Test
-    fun rightFromLikedVisitsHistory() {
-        showMore()
-        composeRule.onNodeWithText(text = "Liked").requestFocus()
-        press(Key.DirectionRight)
-        composeRule.onNodeWithText(text = "History").assertIsFocused()
+        press(Key.DirectionUp)
+        composeRule.onNodeWithText(text = "Liked").assertIsFocused()
     }
 
     private fun showMore() {

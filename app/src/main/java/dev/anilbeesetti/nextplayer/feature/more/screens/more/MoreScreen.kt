@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,7 +25,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.media.services.MediaOperationsService
@@ -95,55 +93,38 @@ fun MoreScreen(
                             LocalNavigationBottomPadding.current,
                         ),
                     ),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                val supportsTrash = MediaOperationsService.supportsTrash()
-                val shortcutSpacing = Arrangement.spacedBy(8.dp)
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    maxItemsInEachRow = 2,
-                    horizontalArrangement = shortcutSpacing,
-                    verticalArrangement = shortcutSpacing,
-                ) {
-                    val vaultModifier = if (supportsTrash) {
-                        Modifier.weight(1f)
-                    } else {
-                        Modifier.fillMaxWidth()
-                    }
+                OverviewShortcut(
+                    label = stringResource(R.string.vault),
+                    icon = NextIcons.Lock,
+                    containerColor = colors.tertiaryContainer,
+                    contentColor = colors.onTertiaryContainer,
+                    onClick = onVaultClick,
+                )
+                if (MediaOperationsService.supportsTrash()) {
                     OverviewShortcut(
-                        label = stringResource(R.string.vault),
-                        icon = NextIcons.Lock,
-                        containerColor = colors.tertiaryContainer,
-                        contentColor = colors.onTertiaryContainer,
-                        modifier = vaultModifier,
-                        onClick = onVaultClick,
-                    )
-                    if (supportsTrash) {
-                        OverviewShortcut(
-                            label = stringResource(R.string.trash),
-                            icon = NextIcons.Delete,
-                            containerColor = colors.secondaryContainer,
-                            contentColor = colors.onSecondaryContainer,
-                            modifier = Modifier.weight(1f),
-                            onClick = onTrashClick,
-                        )
-                    }
-                    OverviewShortcut(
-                        label = stringResource(R.string.liked),
-                        icon = NextIcons.Favorite,
-                        containerColor = colors.primaryContainer,
-                        contentColor = colors.onPrimaryContainer,
-                        modifier = Modifier.weight(1f),
-                        onClick = onLikedClick,
-                    )
-                    OverviewShortcut(
-                        label = stringResource(R.string.history),
-                        icon = NextIcons.History,
-                        containerColor = colors.surfaceContainerHigh,
-                        contentColor = colors.onSurface,
-                        modifier = Modifier.weight(1f),
-                        onClick = onHistoryClick,
+                        label = stringResource(R.string.trash),
+                        icon = NextIcons.Delete,
+                        containerColor = colors.secondaryContainer,
+                        contentColor = colors.onSecondaryContainer,
+                        onClick = onTrashClick,
                     )
                 }
+                OverviewShortcut(
+                    label = stringResource(R.string.liked),
+                    icon = NextIcons.Favorite,
+                    containerColor = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
+                    onClick = onLikedClick,
+                )
+                OverviewShortcut(
+                    label = stringResource(R.string.history),
+                    icon = NextIcons.History,
+                    containerColor = colors.surfaceContainerHigh,
+                    contentColor = colors.onSurface,
+                    onClick = onHistoryClick,
+                )
             }
         }
     }
@@ -156,14 +137,13 @@ private fun OverviewShortcut(
     icon: ImageVector,
     containerColor: Color,
     contentColor: Color,
-    modifier: Modifier,
     onClick: () -> Unit,
 ) {
     val height = ButtonDefaults.MediumContainerHeight
     val shapes = ButtonDefaults.shapesFor(height)
     FilledTonalButton(
         onClick = onClick,
-        modifier = modifier.heightIn(min = height).tvFocusRing(shape = shapes.shape),
+        modifier = Modifier.fillMaxWidth().heightIn(min = height).tvFocusRing(shape = shapes.shape),
         shapes = shapes,
         colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = containerColor,
@@ -179,8 +159,8 @@ private fun OverviewShortcut(
         Spacer(modifier = Modifier.size(ButtonDefaults.iconSpacingFor(height)))
         Text(
             text = label,
+            modifier = Modifier.weight(1f),
             style = ButtonDefaults.textStyleFor(height),
-            textAlign = TextAlign.Center,
         )
     }
 }
