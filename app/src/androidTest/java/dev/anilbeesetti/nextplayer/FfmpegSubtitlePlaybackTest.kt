@@ -60,17 +60,23 @@ class FfmpegSubtitlePlaybackTest {
     @Test
     fun hwPlusUsesMedia3ForEmbeddedAndSidecarAssWhenEmbeddedStylesAreOff() = verifyPlayback(
         applyEmbeddedStyles = false,
-        hwPlus = true,
+        decoderMode = DecoderMode.HW_PLUS,
     )
 
     @Test
     fun hwPlusUsesNativeRenderingForEmbeddedAndSidecarAssWhenEmbeddedStylesAreOn() = verifyPlayback(
         applyEmbeddedStyles = true,
-        hwPlus = true,
+        decoderMode = DecoderMode.HW_PLUS,
     )
 
-    private fun verifyPlayback(applyEmbeddedStyles: Boolean, hwPlus: Boolean = false) {
-        val decoderMode = if (hwPlus) DecoderMode.HW_PLUS else null
+    @Test
+    fun embeddedSubtitlesSurviveSoftwareVideo() = verifyPlayback(
+        applyEmbeddedStyles = true,
+        decoderMode = DecoderMode.FFMPEG,
+    )
+
+    private fun verifyPlayback(applyEmbeddedStyles: Boolean, decoderMode: DecoderMode? = null) {
+        val hwPlus = decoderMode == DecoderMode.HW_PLUS
         val preferences = GlobalContext.get().get<PreferencesRepository>()
         val original = preferences.playerPreferences.value
         val directory = File(
@@ -232,11 +238,16 @@ class FfmpegSubtitlePlaybackTest {
                     ),
                 )
             }
-            for ((file, mime, bitmap) in playbackCases + Triple(
-                "http-styled.ass",
-                MimeTypes.TEXT_SSA,
-                applyEmbeddedStyles,
-            )) {
+            val selectedCases = if (decoderMode == DecoderMode.FFMPEG) {
+                cases.filter { (file) -> file.endsWith(".webm") || file == "tx3g.mp4" }
+            } else {
+                playbackCases + Triple(
+                    "http-styled.ass",
+                    MimeTypes.TEXT_SSA,
+                    applyEmbeddedStyles,
+                )
+            }
+            for ((file, mime, bitmap) in selectedCases) {
                 val video = if (mime ==
                     null
                 ) {
