@@ -581,4 +581,6 @@
     <string name="hdr">HDR</string>
     <string name="sdr">SDR</string>
     <string name="hdr_playback">HDR 播放</string>
+    <string name="smb_guest_access_hint">将用户名留空可以访客身份连接</string>
+    <string name="network_host_format">请输入主机名或 IP 地址，不含协议前缀（如 https://）</string>
 </resources>
