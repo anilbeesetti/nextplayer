@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -8,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
@@ -126,7 +128,10 @@ class WebDavConnectionTest {
                         text = text(R.string.test_and_save),
                     ).fetchSemanticsNodes().isEmpty()
             }
-            composeRule.onNodeWithText(text = connectionName).performClick()
+            // Invoke the row action so this WebDAV test is independent of touch hit-testing.
+            composeRule.onNodeWithText(text = connectionName)
+                .assertIsDisplayed()
+                .performSemanticsAction(SemanticsActions.OnClick)
             composeRule.waitUntil(timeoutMillis = 20_000) {
                 composeRule.onAllNodesWithText(
                     text = "webdav-regression.mp4",

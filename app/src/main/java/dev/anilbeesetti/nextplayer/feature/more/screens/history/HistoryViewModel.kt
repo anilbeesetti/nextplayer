@@ -51,6 +51,10 @@ class HistoryViewModel(
 
             is HistoryAction.PlayVideo -> output.playVideo(action.uri)
 
+            is HistoryAction.RemoveFromHistory -> viewModelScope.launch {
+                mediaRepository.removeFromPlaybackHistory(uris = action.uris)
+            }
+
             is HistoryAction.ClearHistory -> clearHistory()
 
             is HistoryAction.SetHistoryEnabled -> viewModelScope.launch {
@@ -76,6 +80,7 @@ sealed interface HistoryAction {
     data object NavigateUp : HistoryAction
     data class PlayVideo(val uri: String) : HistoryAction
 
+    data class RemoveFromHistory(val uris: List<String>) : HistoryAction
     data object ClearHistory : HistoryAction
     data class SetHistoryEnabled(val enabled: Boolean) : HistoryAction
 }

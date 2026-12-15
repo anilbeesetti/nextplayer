@@ -30,12 +30,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,9 +43,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -56,6 +58,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.domain.MediaHolder
 import dev.anilbeesetti.nextplayer.core.domain.SearchResults
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
@@ -67,6 +70,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
+import dev.anilbeesetti.nextplayer.core.ui.components.RestorableFocusState
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -75,29 +79,85 @@ import dev.anilbeesetti.nextplayer.core.ui.extensions.plus
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.FolderItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.MediaView
+import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaPickerAction
+import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaPickerUiState
+import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaPickerViewModel
+import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaSelectionScaffold
+import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
+import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionManager
+import dev.anilbeesetti.nextplayer.feature.videopicker.state.rememberSelectionManager
 
 @Composable
-fun SearchScreen(viewModel: SearchViewModel) {
+internal fun SearchScreen(viewModel: SearchViewModel, pickerViewModel: MediaPickerViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle(
+        minActiveState = Lifecycle.State.RESUMED,
+    )
+
+    val pickerState by pickerViewModel.state.collectAsStateWithLifecycle(
         minActiveState = Lifecycle.State.RESUMED,
     )
 
     SearchScreenContent(
         state = state,
+        pickerState = pickerState,
+        onSelectionAction = pickerViewModel::onAction,
         onAction = viewModel::onAction,
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun SearchScreenContent(state: SearchUiState, onAction: (SearchUiEvent) -> Unit) {
+internal fun SearchScreenContent(
+    state: SearchUiState,
+    onAction: (SearchUiEvent) -> Unit,
+    pickerState: MediaPickerUiState = MediaPickerUiState(folderName = null),
+    onSelectionAction: (MediaPickerAction) -> Unit = {},
+) {
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     var isSearchFocused by remember { mutableStateOf(value = false) }
 
-    LaunchedEffect(key1 = Unit) { focusRequester.requestFocus() }
+    val selectionManager = key(state.query) { rememberSelectionManager() }
+    val focusState = rememberRestorableFocusState()
+    val isTv = LocalContext.current.isTelevision
+    val mediaHolder = MediaHolder(
+        videos = state.searchResults.videos,
+        folders = state.searchResults.folders,
+    )
 
-    Scaffold(
+    LaunchedEffect(Unit) {
+        if (!selectionManager.isInSelectionMode) focusRequester.requestFocus()
+    }
+    LaunchedEffect(selectionManager.isInSelectionMode) {
+        if (selectionManager.isInSelectionMode) keyboardController?.hide()
+    }
+    LaunchedEffect(mediaHolder) {
+        if (selectionManager.selectionItems.isEmpty()) return@LaunchedEffect
+        val folderPaths = mediaHolder.folders.mapTo(
+            mutableSetOf(),
+            Folder::path,
+        )
+        val videoUris = mediaHolder.videos.mapTo(
+            mutableSetOf(),
+            Video::uriString,
+        )
+        selectionManager.retainSelection { item ->
+            when (item) {
+                is SelectionItem.Folder -> item.path in folderPaths
+                is SelectionItem.Video -> item.uriString in videoUris
+            }
+        }
+    }
+
+    MediaSelectionScaffold(
+        state = pickerState,
+        mediaHolder = mediaHolder,
+        selectionManager = selectionManager,
+        contentFocusRequester = focusState.requester,
+        onAction = onSelectionAction,
+        topBarDownModifier = Modifier
+            .focusProperties { if (isTv) down = focusState.requester }
+            .tvFocusRing(isTv = isTv),
         topBar = {
             NextTopAppBar(
                 title = {
@@ -163,7 +223,6 @@ internal fun SearchScreenContent(state: SearchUiState, onAction: (SearchUiEvent)
                 },
             )
         },
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { scaffoldPadding ->
         Column(
             modifier = Modifier
@@ -205,7 +264,9 @@ internal fun SearchScreenContent(state: SearchUiState, onAction: (SearchUiEvent)
                     )
                 } else {
                     SearchResultsContent(
-                        searchResults = state.searchResults,
+                        mediaHolder = mediaHolder,
+                        selectionManager = selectionManager,
+                        focusState = focusState,
                         preferences = state.preferences,
                         isSearching = state.isSearching,
                         autoFocus = !isSearchFocused,
@@ -370,7 +431,9 @@ private fun SearchHistoryItem(query: String, onClick: () -> Unit, onRemove: () -
 
 @Composable
 private fun SearchResultsContent(
-    searchResults: SearchResults,
+    mediaHolder: MediaHolder,
+    selectionManager: SelectionManager,
+    focusState: RestorableFocusState,
     preferences: ApplicationPreferences,
     isSearching: Boolean,
     autoFocus: Boolean,
@@ -378,7 +441,6 @@ private fun SearchResultsContent(
     onFolderClick: (String) -> Unit,
     onVideoClick: (Uri) -> Unit,
 ) {
-    val focusState = rememberRestorableFocusState()
     AnimatedVisibility(
         visible = isSearching,
         enter = fadeIn(),
@@ -395,7 +457,7 @@ private fun SearchResultsContent(
         enter = fadeIn(),
         exit = fadeOut(),
     ) {
-        if (searchResults.isEmpty) {
+        if (mediaHolder.folders.isEmpty() && mediaHolder.videos.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize().padding(top = 100.dp),
                 contentAlignment = Alignment.TopCenter,
@@ -421,10 +483,8 @@ private fun SearchResultsContent(
             MediaView(
                 recentlyPlayedVideo = null,
                 recentlyPlayedFolder = null,
-                mediaHolder = MediaHolder(
-                    videos = searchResults.videos,
-                    folders = searchResults.folders,
-                ),
+                mediaHolder = mediaHolder,
+                selectionManager = selectionManager,
                 preferences = preferences,
                 focusState = focusState,
                 autoFocus = autoFocus,

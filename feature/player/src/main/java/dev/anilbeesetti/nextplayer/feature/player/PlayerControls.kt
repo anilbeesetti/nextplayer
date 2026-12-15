@@ -38,6 +38,7 @@ fun PlayerControls(
     title: String,
     playerPreferences: PlayerPreferences,
     videoDecoderMode: DecoderMode?,
+    inlineActionCount: Int,
     controlsVisibilityState: ControlsVisibilityState,
     seekGestureState: SeekGestureState,
     videoZoomAndContentScaleState: VideoZoomAndContentScaleState,
@@ -51,6 +52,7 @@ fun PlayerControls(
     onPictureInPictureClick: () -> Unit,
     modifier: Modifier = Modifier,
     middleControlsModifier: Modifier = Modifier,
+    dynamicRangeLabelRes: Int? = null,
 ) {
     Box(
         modifier = modifier.fillMaxSize(),
@@ -64,11 +66,14 @@ fun PlayerControls(
             ) {
                 ControlsTopView(
                     title = title,
+                    dynamicRangeLabelRes = dynamicRangeLabelRes,
                     videoDecoderMode = videoDecoderMode,
+                    inlineActionCount = inlineActionCount,
                     onDecoderClick = { onShowOverlay(OverlayView.DECODER_SELECTOR) },
                     onAudioClick = { onShowOverlay(OverlayView.AUDIO_SELECTOR) },
                     onSubtitleClick = { onShowOverlay(OverlayView.SUBTITLE_SELECTOR) },
                     onPlaylistClick = { onShowOverlay(OverlayView.PLAYLIST) },
+                    onMoreClick = { onShowOverlay(OverlayView.MORE_OPTIONS) },
                     onBackClick = onBackClick,
                 )
             }

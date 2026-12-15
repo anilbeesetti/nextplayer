@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.more.screens.history
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +43,7 @@ import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.more.components.HistoryEmptyState
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.CenterCircularProgressBar
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.VideoListItem
+import dev.anilbeesetti.nextplayer.feature.videopicker.state.rememberSelectionManager
 
 @Composable
 fun HistoryScreen(viewModel: HistoryViewModel) {
@@ -55,65 +57,109 @@ fun HistoryScreen(viewModel: HistoryViewModel) {
 
 @Composable
 internal fun HistoryScreenContent(state: HistoryUiState, onAction: (HistoryAction) -> Unit) {
+    val selectionManager = rememberSelectionManager()
     var showClearConfirmation by rememberSaveable { mutableStateOf(value = false) }
     var enableHistoryConfirmation by rememberSaveable { mutableStateOf<Boolean?>(value = null) }
     var menuExpanded by remember { mutableStateOf(value = false) }
 
+    BackHandler(enabled = selectionManager.isInSelectionMode) {
+        selectionManager.exitSelectionMode()
+    }
+
     Scaffold(
         topBar = {
             NextTopAppBar(
-                title = stringResource(R.string.history),
+                title = if (selectionManager.isInSelectionMode) {
+                    stringResource(
+                        R.string.m_n_selected,
+                        selectionManager.selectionItems.size,
+                        state.history.result.orEmpty().size,
+                    )
+                } else {
+                    stringResource(R.string.history)
+                },
                 navigationIcon = {
                     FilledTonalIconButton(
-                        onClick = { onAction(HistoryAction.NavigateUp) },
+                        onClick = {
+                            if (selectionManager.isInSelectionMode) {
+                                selectionManager.exitSelectionMode()
+                            } else {
+                                onAction(HistoryAction.NavigateUp)
+                            }
+                        },
                         modifier = Modifier.tvFocusRing(),
                     ) {
                         Icon(
-                            imageVector = NextIcons.ArrowBack,
-                            contentDescription = stringResource(R.string.navigate_up),
+                            imageVector = if (selectionManager.isInSelectionMode) {
+                                NextIcons.Close
+                            } else {
+                                NextIcons.ArrowBack
+                            },
+                            contentDescription = stringResource(
+                                if (selectionManager.isInSelectionMode) {
+                                    R.string.cancel
+                                } else {
+                                    R.string.navigate_up
+                                },
+                            ),
                         )
                     }
                 },
                 actions = {
-                    Box {
-                        IconButton(
-                            onClick = { menuExpanded = true },
+                    if (selectionManager.isInSelectionMode) {
+                        TextButton(
+                            onClick = {
+                                onAction(
+                                    HistoryAction.RemoveFromHistory(
+                                        uris = selectionManager.selectionItems.map { it.id },
+                                    ),
+                                )
+                                selectionManager.exitSelectionMode()
+                            },
                             modifier = Modifier.tvFocusRing(),
-                        ) {
-                            Icon(
-                                imageVector = NextIcons.MoreVert,
-                                contentDescription = stringResource(R.string.menu),
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = menuExpanded,
-                            onDismissRequest = { menuExpanded = false },
-                        ) {
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = stringResource(
-                                            id = if (state.preferences.isHistoryPaused) {
-                                                R.string.turn_on_watch_history
-                                            } else {
-                                                R.string.turn_off_watch_history
-                                            },
-                                        ),
-                                    )
-                                },
-                                onClick = {
-                                    menuExpanded = false
-                                    enableHistoryConfirmation = state.preferences.isHistoryPaused
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(text = stringResource(R.string.clear_history)) },
-                                enabled = state.history.result.orEmpty().isNotEmpty(),
-                                onClick = {
-                                    menuExpanded = false
-                                    showClearConfirmation = true
-                                },
-                            )
+                        ) { Text(text = stringResource(R.string.remove_from_history)) }
+                    } else {
+                        Box {
+                            IconButton(
+                                onClick = { menuExpanded = true },
+                                modifier = Modifier.tvFocusRing(),
+                            ) {
+                                Icon(
+                                    imageVector = NextIcons.MoreVert,
+                                    contentDescription = stringResource(R.string.menu),
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = menuExpanded,
+                                onDismissRequest = { menuExpanded = false },
+                            ) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = stringResource(
+                                                id = if (state.preferences.isHistoryPaused) {
+                                                    R.string.turn_on_watch_history
+                                                } else {
+                                                    R.string.turn_off_watch_history
+                                                },
+                                            ),
+                                        )
+                                    },
+                                    onClick = {
+                                        menuExpanded = false
+                                        enableHistoryConfirmation =
+                                            state.preferences.isHistoryPaused
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(text = stringResource(R.string.clear_history)) },
+                                    enabled = state.history.result.orEmpty().isNotEmpty(),
+                                    onClick = {
+                                        menuExpanded = false
+                                        showClearConfirmation = true
+                                    },
+                                )
+                            }
                         }
                     }
                 },
@@ -170,10 +216,18 @@ internal fun HistoryScreenContent(state: HistoryUiState, onAction: (HistoryActio
                                     video = video,
                                     isRecentlyPlayedVideo = false,
                                     preferences = state.preferences,
+                                    selected = selectionManager.isVideoSelected(video = video),
                                     isFirstItem = index == 0,
                                     isLastItem = index == history.value.lastIndex,
                                     onClick = {
-                                        onAction(HistoryAction.PlayVideo(video.uriString))
+                                        if (selectionManager.isInSelectionMode) {
+                                            selectionManager.toggleVideoSelection(video = video)
+                                        } else {
+                                            onAction(HistoryAction.PlayVideo(video.uriString))
+                                        }
+                                    },
+                                    onLongClick = {
+                                        selectionManager.toggleVideoSelection(video = video)
                                     },
                                 )
                             }

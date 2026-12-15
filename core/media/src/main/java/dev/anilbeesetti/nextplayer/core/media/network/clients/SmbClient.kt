@@ -1,9 +1,11 @@
 package dev.anilbeesetti.nextplayer.core.media.network.clients
 
 import com.hierynomus.msdtyp.AccessMask
+import com.hierynomus.mserref.NtStatus
 import com.hierynomus.mssmb2.SMB2CreateDisposition
 import com.hierynomus.mssmb2.SMB2Dialect
 import com.hierynomus.mssmb2.SMB2ShareAccess
+import com.hierynomus.mssmb2.SMBApiException
 import com.hierynomus.smbj.SMBClient
 import com.hierynomus.smbj.SmbConfig
 import com.hierynomus.smbj.auth.AuthenticationContext
@@ -56,7 +58,6 @@ class SmbClient internal constructor(
                 value =
                     isServerRoot || (shareName.isNotEmpty() && !shareName.contains(char = '/')),
             ) { "Path must be / or just the share name (e.g. Media), without any folders." }
-            // Disable signing/encryption: avoids Key.getEncoded() crashes on Android.
             val config = SmbConfig.builder()
                 .withTimeout(
                     30,
@@ -90,16 +91,7 @@ class SmbClient internal constructor(
                     connection.effectivePort,
                 )
                 smbConnection = conn
-                val authContext = if (connection.isAnonymous) {
-                    AuthenticationContext.anonymous()
-                } else {
-                    AuthenticationContext(
-                        connection.username,
-                        connection.password.toCharArray(),
-                        null,
-                    )
-                }
-                val sess = conn.authenticate(authContext)
+                val sess = authenticate(conn = conn)
                 session = sess
                 if (isServerRoot) {
                     // Test enumeration as well as authentication before saving a server root.
@@ -113,6 +105,30 @@ class SmbClient internal constructor(
                 throw error
             }
             Unit
+        }
+    }
+
+    private fun authenticate(conn: Connection): Session {
+        if (!connection.isAnonymous) {
+            return conn.authenticate(
+                AuthenticationContext(
+                    connection.username,
+                    connection.password.toCharArray(),
+                    null,
+                ),
+            )
+        }
+
+        return try {
+            // SMBJ's anonymous exchange can leave SMB3 without a session key on Samba.
+            conn.authenticate(AuthenticationContext.guest())
+        } catch (error: SMBApiException) {
+            when (error.status) {
+                NtStatus.STATUS_LOGON_FAILURE, NtStatus.STATUS_ACCESS_DENIED ->
+                    conn.authenticate(AuthenticationContext.anonymous())
+
+                else -> throw error
+            }
         }
     }
 

@@ -13,6 +13,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.player.extensions.switchTrack
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
@@ -25,7 +26,10 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -36,6 +40,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
 
 /** Exercises the application's real source factories and renderer selection, without a custom load control. */
 @RunWith(AndroidJUnit4::class)
@@ -45,12 +50,35 @@ class FfmpegSubtitlePlaybackTest {
     private var activePlayer: MediaController? = null
 
     @Test
-    fun nativeAndTextTracksRenderSeekAndReselectThroughPlayerService() = verifySubtitles(false)
+    fun nativeAndTextTracksRenderSeekAndReselectThroughPlayerService() =
+        verifyPlayback(applyEmbeddedStyles = true)
 
     @Test
-    fun embeddedSubtitlesSurviveSoftwareVideo() = verifySubtitles(true)
+    fun embeddedAndSidecarAssRenderAsTextWhenEmbeddedStylesAreOff() =
+        verifyPlayback(applyEmbeddedStyles = false)
 
-    private fun verifySubtitles(softwareVideo: Boolean) {
+    @Test
+    fun hwPlusUsesMedia3ForEmbeddedAndSidecarAssWhenEmbeddedStylesAreOff() = verifyPlayback(
+        applyEmbeddedStyles = false,
+        decoderMode = DecoderMode.HW_PLUS,
+    )
+
+    @Test
+    fun hwPlusUsesNativeRenderingForEmbeddedAndSidecarAssWhenEmbeddedStylesAreOn() = verifyPlayback(
+        applyEmbeddedStyles = true,
+        decoderMode = DecoderMode.HW_PLUS,
+    )
+
+    @Test
+    fun embeddedSubtitlesSurviveSoftwareVideo() = verifyPlayback(
+        applyEmbeddedStyles = true,
+        decoderMode = DecoderMode.FFMPEG,
+    )
+
+    private fun verifyPlayback(applyEmbeddedStyles: Boolean, decoderMode: DecoderMode? = null) {
+        val hwPlus = decoderMode == DecoderMode.HW_PLUS
+        val preferences = GlobalContext.get().get<PreferencesRepository>()
+        val original = preferences.playerPreferences.value
         val directory = File(
             context.cacheDir,
             "ffmpeg-subtitle-test-${System.nanoTime()}",
@@ -102,6 +130,16 @@ class FfmpegSubtitlePlaybackTest {
         val scope = CoroutineScope(Dispatchers.Main)
         val cues = main { CuesState(player).also { scope.launch { it.observe() } } }
         try {
+            runBlocking {
+                preferences.updatePlayerPreferences {
+                    it.copy(applyEmbeddedStyles = applyEmbeddedStyles)
+                }
+                withTimeout(5_000) {
+                    preferences.playerPreferences.first {
+                        it.applyEmbeddedStyles == applyEmbeddedStyles
+                    }
+                }
+            }
             val cases = listOf(
                 Triple(
                     "styled.ass.mkv",
@@ -184,20 +222,29 @@ class FfmpegSubtitlePlaybackTest {
                     false,
                 ),
             )
-            val selectedCases = if (softwareVideo) {
-                cases.filter {
-                    it.first in
-                        listOf(
-                            "tx3g.mp4",
-                            "styled.vtt.webm",
-                            "captions.vtt.webm",
-                        )
-                }
+            val playbackCases = if (applyEmbeddedStyles && !hwPlus) {
+                cases
             } else {
-                cases + Triple(
+                listOf(
+                    Triple(
+                        "styled.ass.mkv",
+                        null,
+                        applyEmbeddedStyles,
+                    ),
+                    Triple(
+                        "styled.ass",
+                        MimeTypes.TEXT_SSA,
+                        applyEmbeddedStyles,
+                    ),
+                )
+            }
+            val selectedCases = if (decoderMode == DecoderMode.FFMPEG) {
+                cases.filter { (file) -> file.endsWith(".webm") || file == "tx3g.mp4" }
+            } else {
+                playbackCases + Triple(
                     "http-styled.ass",
                     MimeTypes.TEXT_SSA,
-                    true,
+                    applyEmbeddedStyles,
                 )
             }
             for ((file, mime, bitmap) in selectedCases) {
@@ -209,16 +256,14 @@ class FfmpegSubtitlePlaybackTest {
                         file,
                     )
                 } else {
+                    val videoAsset = if (hwPlus) "compatibility-opus.mkv" else "subtitles/video.mp4"
                     File(
                         directory,
-                        "$file-video.mp4",
+                        "$file-${videoAsset.substringAfterLast('/')}",
                     ).apply {
-                        writeBytes(
-                            File(
-                                directory,
-                                "video.mp4",
-                            ).readBytes(),
-                        )
+                        instrumentation.context.assets.open(videoAsset).use { input ->
+                            outputStream().use { input.copyTo(it) }
+                        }
                     }
                 }
                 val mediaUri = Uri.fromFile(video)
@@ -270,9 +315,7 @@ class FfmpegSubtitlePlaybackTest {
                 }
                 main {
                     player.setMediaItem(
-                        item.build().copy(
-                            videoDecoderMode = if (softwareVideo) DecoderMode.FFMPEG else null,
-                        ),
+                        item.build().copy(videoDecoderMode = decoderMode),
                         2_000,
                     )
                     player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
@@ -289,21 +332,24 @@ class FfmpegSubtitlePlaybackTest {
                         "$file: ${player.playerError}",
                         player.playerError,
                     )
-                    (
-                        !softwareVideo || player.sessionExtras.getString(
-                            CustomCommands.VIDEO_DECODER_MODE_KEY,
-                        ) == DecoderMode.FFMPEG.name
-                        ) &&
-                        player.playbackState == Player.STATE_READY &&
-                        player.currentCues.cues.any { (it.bitmap != null) == bitmap }
+                    val activeDecoder = player.sessionExtras.getString(
+                        CustomCommands.VIDEO_DECODER_MODE_KEY,
+                    )
+                    player.playbackState == Player.STATE_READY &&
+                        (decoderMode == null || activeDecoder == decoderMode.name) &&
+                        player.currentCues.cues.any {
+                            if (bitmap) it.bitmap != null else !it.text.isNullOrEmpty()
+                        }
                 }
                 main {
                     player.pause()
-                    assertEquals(
-                        "$file movement",
-                        !bitmap,
-                        cues.canReposition,
-                    )
+                    if (applyEmbeddedStyles) {
+                        assertEquals(
+                            "$file movement",
+                            !bitmap,
+                            cues.canReposition,
+                        )
+                    }
                     player.seekTo(player.currentPosition + 100)
                 }
                 await("$file seek") {
@@ -316,7 +362,7 @@ class FfmpegSubtitlePlaybackTest {
                             it.getTrackFormat(0).sampleMimeType == MimeTypes.TEXT_SSA
                     }
                 }
-                if (isAss) {
+                if (isAss && main { player.duration > 7_500 }) {
                     main { player.seekTo(7_500) }
                     await("$file cue gap") { player.currentCues.cues.isEmpty() }
                     main {
@@ -363,6 +409,13 @@ class FfmpegSubtitlePlaybackTest {
             )
             server.shutdown()
             directory.deleteRecursively()
+            runBlocking {
+                preferences.updatePlayerPreferences {
+                    it.copy(
+                        applyEmbeddedStyles = original.applyEmbeddedStyles,
+                    )
+                }
+            }
         }
     }
 
