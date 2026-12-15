@@ -51,26 +51,25 @@ class FfmpegSubtitlePlaybackTest {
 
     @Test
     fun nativeAndTextTracksRenderSeekAndReselectThroughPlayerService() =
-        verifyPlayback(advancedRendering = true)
+        verifyPlayback(applyEmbeddedStyles = true)
 
     @Test
-    fun embeddedAndSidecarAssRenderAsTextWhenAdvancedRenderingIsDisabled() =
-        verifyPlayback(advancedRendering = false)
+    fun embeddedAndSidecarAssRenderAsTextWhenEmbeddedStylesAreOff() =
+        verifyPlayback(applyEmbeddedStyles = false)
 
     @Test
-    fun hwPlusUsesMedia3ForEmbeddedAndSidecarAssWhenAdvancedRenderingIsDisabled() = verifyPlayback(
-        advancedRendering = false,
+    fun hwPlusUsesMedia3ForEmbeddedAndSidecarAssWhenEmbeddedStylesAreOff() = verifyPlayback(
+        applyEmbeddedStyles = false,
         hwPlus = true,
     )
 
     @Test
-    fun hwPlusUsesNativeRenderingForEmbeddedAndSidecarAssWhenAdvancedRenderingIsEnabled() =
-        verifyPlayback(
-            advancedRendering = true,
-            hwPlus = true,
-        )
+    fun hwPlusUsesNativeRenderingForEmbeddedAndSidecarAssWhenEmbeddedStylesAreOn() = verifyPlayback(
+        applyEmbeddedStyles = true,
+        hwPlus = true,
+    )
 
-    private fun verifyPlayback(advancedRendering: Boolean, hwPlus: Boolean = false) {
+    private fun verifyPlayback(applyEmbeddedStyles: Boolean, hwPlus: Boolean = false) {
         val decoderMode = if (hwPlus) DecoderMode.HW_PLUS else null
         val preferences = GlobalContext.get().get<PreferencesRepository>()
         val original = preferences.playerPreferences.value
@@ -127,11 +126,11 @@ class FfmpegSubtitlePlaybackTest {
         try {
             runBlocking {
                 preferences.updatePlayerPreferences {
-                    it.copy(enableAdvancedSubtitleRendering = advancedRendering)
+                    it.copy(applyEmbeddedStyles = applyEmbeddedStyles)
                 }
                 withTimeout(5_000) {
                     preferences.playerPreferences.first {
-                        it.enableAdvancedSubtitleRendering == advancedRendering
+                        it.applyEmbeddedStyles == applyEmbeddedStyles
                     }
                 }
             }
@@ -217,26 +216,26 @@ class FfmpegSubtitlePlaybackTest {
                     false,
                 ),
             )
-            val playbackCases = if (advancedRendering && !hwPlus) {
+            val playbackCases = if (applyEmbeddedStyles && !hwPlus) {
                 cases
             } else {
                 listOf(
                     Triple(
                         "styled.ass.mkv",
                         null,
-                        advancedRendering,
+                        applyEmbeddedStyles,
                     ),
                     Triple(
                         "styled.ass",
                         MimeTypes.TEXT_SSA,
-                        advancedRendering,
+                        applyEmbeddedStyles,
                     ),
                 )
             }
             for ((file, mime, bitmap) in playbackCases + Triple(
                 "http-styled.ass",
                 MimeTypes.TEXT_SSA,
-                advancedRendering,
+                applyEmbeddedStyles,
             )) {
                 val video = if (mime ==
                     null
@@ -333,7 +332,7 @@ class FfmpegSubtitlePlaybackTest {
                 }
                 main {
                     player.pause()
-                    if (advancedRendering) {
+                    if (applyEmbeddedStyles) {
                         assertEquals(
                             "$file movement",
                             !bitmap,
@@ -402,7 +401,7 @@ class FfmpegSubtitlePlaybackTest {
             runBlocking {
                 preferences.updatePlayerPreferences {
                     it.copy(
-                        enableAdvancedSubtitleRendering = original.enableAdvancedSubtitleRendering,
+                        applyEmbeddedStyles = original.applyEmbeddedStyles,
                     )
                 }
             }

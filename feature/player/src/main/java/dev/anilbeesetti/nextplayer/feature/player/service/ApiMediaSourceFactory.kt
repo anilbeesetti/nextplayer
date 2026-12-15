@@ -27,7 +27,7 @@ import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.withFfmpegSubtitles
 internal class ApiMediaSourceFactory(
     private val context: Context,
     private val dataSourceFactory: DataSource.Factory,
-    private val enableAdvancedSubtitleRendering: () -> Boolean,
+    private val applyEmbeddedStyles: () -> Boolean,
 ) : MediaSource.Factory by DefaultMediaSourceFactory(
     context,
 ).setDataSourceFactory(dataSourceFactory) {
@@ -36,11 +36,11 @@ internal class ApiMediaSourceFactory(
             dataSourceFactory,
             mediaItem.apiHeaders,
         )
-        val advancedSubtitles = enableAdvancedSubtitleRendering()
+        val useEmbeddedStyles = applyEmbeddedStyles()
         if (mediaItem.usesFfmpegExtractor) {
             return FfmpegMediaSourceFactory(sources).createMediaSource(
                 item = mediaItem,
-                subtitleRenderingMode = if (advancedSubtitles) {
+                subtitleRenderingMode = if (useEmbeddedStyles) {
                     SubtitleRenderingMode.FFMPEG
                 } else {
                     SubtitleRenderingMode.MEDIA3
@@ -51,7 +51,7 @@ internal class ApiMediaSourceFactory(
             context,
             FfmpegSubtitleExtractorsFactory(),
         ).setDataSourceFactory(sources)
-        val subtitleFactory = if (advancedSubtitles) {
+        val subtitleFactory = if (useEmbeddedStyles) {
             factory.withFfmpegSubtitles(sources)
         } else {
             factory
