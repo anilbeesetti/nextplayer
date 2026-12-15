@@ -19,6 +19,7 @@ import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.utils.apiHeaders
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegMediaSourceFactory
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegSubtitleExtractorsFactory
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.SubtitleRenderingMode
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.withFfmpegSubtitles
 
 /** Creates independent sources so headers follow an item, including manifests, segments and subtitles. */
@@ -35,14 +36,22 @@ internal class ApiMediaSourceFactory(
             dataSourceFactory,
             mediaItem.apiHeaders,
         )
+        val advancedSubtitles = enableAdvancedSubtitleRendering()
         if (mediaItem.usesFfmpegExtractor) {
-            return FfmpegMediaSourceFactory(sources).createMediaSource(mediaItem)
+            return FfmpegMediaSourceFactory(sources).createMediaSource(
+                item = mediaItem,
+                subtitleRenderingMode = if (advancedSubtitles) {
+                    SubtitleRenderingMode.FFMPEG
+                } else {
+                    SubtitleRenderingMode.MEDIA3
+                },
+            )
         }
         val factory = DefaultMediaSourceFactory(
             context,
             FfmpegSubtitleExtractorsFactory(),
         ).setDataSourceFactory(sources)
-        val subtitleFactory = if (enableAdvancedSubtitleRendering()) {
+        val subtitleFactory = if (advancedSubtitles) {
             factory.withFfmpegSubtitles(sources)
         } else {
             factory

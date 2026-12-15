@@ -14,7 +14,10 @@ import androidx.media3.session.SessionToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
+import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.player.extensions.switchTrack
+import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
+import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
 import dev.anilbeesetti.nextplayer.feature.player.service.PlayerService
 import dev.anilbeesetti.nextplayer.feature.player.state.CuesState
 import java.io.File
@@ -54,7 +57,21 @@ class FfmpegSubtitlePlaybackTest {
     fun embeddedAndSidecarAssRenderAsTextWhenAdvancedRenderingIsDisabled() =
         verifyPlayback(advancedRendering = false)
 
-    private fun verifyPlayback(advancedRendering: Boolean) {
+    @Test
+    fun hwPlusUsesMedia3ForEmbeddedAndSidecarAssWhenAdvancedRenderingIsDisabled() = verifyPlayback(
+        advancedRendering = false,
+        hwPlus = true,
+    )
+
+    @Test
+    fun hwPlusUsesNativeRenderingForEmbeddedAndSidecarAssWhenAdvancedRenderingIsEnabled() =
+        verifyPlayback(
+            advancedRendering = true,
+            hwPlus = true,
+        )
+
+    private fun verifyPlayback(advancedRendering: Boolean, hwPlus: Boolean = false) {
+        val decoderMode = if (hwPlus) DecoderMode.HW_PLUS else null
         val preferences = GlobalContext.get().get<PreferencesRepository>()
         val original = preferences.playerPreferences.value
         val directory = File(
@@ -200,19 +217,19 @@ class FfmpegSubtitlePlaybackTest {
                     false,
                 ),
             )
-            val playbackCases = if (advancedRendering) {
+            val playbackCases = if (advancedRendering && !hwPlus) {
                 cases
             } else {
                 listOf(
                     Triple(
                         "styled.ass.mkv",
                         null,
-                        false,
+                        advancedRendering,
                     ),
                     Triple(
                         "styled.ass",
                         MimeTypes.TEXT_SSA,
-                        false,
+                        advancedRendering,
                     ),
                 )
             }
@@ -229,16 +246,14 @@ class FfmpegSubtitlePlaybackTest {
                         file,
                     )
                 } else {
+                    val videoAsset = if (hwPlus) "compatibility-opus.mkv" else "subtitles/video.mp4"
                     File(
                         directory,
-                        "$file-video.mp4",
+                        "$file-${videoAsset.substringAfterLast('/')}",
                     ).apply {
-                        writeBytes(
-                            File(
-                                directory,
-                                "video.mp4",
-                            ).readBytes(),
-                        )
+                        instrumentation.context.assets.open(videoAsset).use { input ->
+                            outputStream().use { input.copyTo(it) }
+                        }
                     }
                 }
                 val mediaUri = Uri.fromFile(video)
@@ -290,7 +305,7 @@ class FfmpegSubtitlePlaybackTest {
                 }
                 main {
                     player.setMediaItem(
-                        item.build(),
+                        item.build().copy(videoDecoderMode = decoderMode),
                         2_000,
                     )
                     player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
@@ -307,7 +322,11 @@ class FfmpegSubtitlePlaybackTest {
                         "$file: ${player.playerError}",
                         player.playerError,
                     )
+                    val activeDecoder = player.sessionExtras.getString(
+                        CustomCommands.VIDEO_DECODER_MODE_KEY,
+                    )
                     player.playbackState == Player.STATE_READY &&
+                        (decoderMode == null || activeDecoder == decoderMode.name) &&
                         player.currentCues.cues.any {
                             if (bitmap) it.bitmap != null else !it.text.isNullOrEmpty()
                         }
@@ -333,7 +352,7 @@ class FfmpegSubtitlePlaybackTest {
                             it.getTrackFormat(0).sampleMimeType == MimeTypes.TEXT_SSA
                     }
                 }
-                if (isAss) {
+                if (isAss && main { player.duration > 7_500 }) {
                     main { player.seekTo(7_500) }
                     await("$file cue gap") { player.currentCues.cues.isEmpty() }
                     main {
