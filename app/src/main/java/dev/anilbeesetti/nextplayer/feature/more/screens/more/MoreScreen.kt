@@ -162,6 +162,12 @@ private fun OverviewShortcut(
             modifier = Modifier.weight(1f),
             style = ButtonDefaults.textStyleFor(height),
         )
+        Spacer(modifier = Modifier.size(ButtonDefaults.iconSpacingFor(height)))
+        Icon(
+            imageVector = NextIcons.ArrowForward,
+            contentDescription = null,
+            modifier = Modifier.size(ButtonDefaults.iconSizeFor(height)),
+        )
     }
 }
 
