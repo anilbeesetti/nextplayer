@@ -591,4 +591,6 @@
     <string name="hdr">HDR</string>
     <string name="sdr">SDR</string>
     <string name="hdr_playback">Αναπαραγωγή HDR</string>
+    <string name="network_host_format">Εισάγετε ένα όνομα κεντρικού υπολογιστή ή μια διεύθυνση IP χωρίς σχήμα (όπως το https://).</string>
+    <string name="smb_guest_access_hint">Αφήστε το όνομα χρήστη κενό για να συνδεθείτε ως επισκέπτης.</string>
 </resources>
