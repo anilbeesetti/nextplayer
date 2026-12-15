@@ -70,6 +70,15 @@ class SelectionManager(
         selectionItems = selectionItems + video.toSelectedVideo()
     }
 
+    fun retainSelection(predicate: (SelectionItem) -> Boolean) {
+        if (selectionItems.isEmpty()) return
+        selectionItems = selectionItems.filterTo(
+            mutableSetOf(),
+            predicate,
+        )
+        if (selectionItems.isEmpty()) exitSelectionMode()
+    }
+
     fun clearSelection() {
         selectionItems = emptySet()
     }

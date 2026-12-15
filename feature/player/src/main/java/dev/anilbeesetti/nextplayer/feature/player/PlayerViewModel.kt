@@ -38,7 +38,9 @@ class PlayerViewModel(
         val playInBackground: () -> Unit,
         val setVideoDecoderMode: (DecoderMode) -> Unit,
         val setAudioDecoderMode: (DecoderMode) -> Unit,
+        val setHdrEnabled: (Boolean) -> Unit,
         val tryDecoderFallback: () -> Unit,
+        val requestRename: () -> Unit,
     )
 
     private val stateInternal = MutableStateFlow(
@@ -64,11 +66,15 @@ class PlayerViewModel(
 
             is PlayerAction.SelectAudio -> output.selectAudio()
 
+            is PlayerAction.RequestRename -> output.requestRename()
+
             is PlayerAction.PlayInBackground -> output.playInBackground()
 
             is PlayerAction.SetVideoDecoderMode -> output.setVideoDecoderMode(action.mode)
 
             is PlayerAction.SetAudioDecoderMode -> output.setAudioDecoderMode(action.mode)
+
+            is PlayerAction.SetHdrEnabled -> output.setHdrEnabled(action.enabled)
 
             is PlayerAction.TryDecoderFallback -> output.tryDecoderFallback()
 
@@ -95,6 +101,12 @@ class PlayerViewModel(
     }
 
     suspend fun getPlaylistFromUri(uri: Uri): List<Video> = getSortedPlaylistUseCase.invoke(uri)
+
+    internal fun onVideoRenamed(uri: Uri, title: String) {
+        stateInternal.update {
+            it.copy(renamedVideoTitles = it.renamedVideoTitles + (uri to title))
+        }
+    }
 
     private fun updateVideoZoom(uri: String, zoom: Float) {
         viewModelScope.launch {
@@ -196,15 +208,19 @@ data class PlayerUiState(
     val playerPreferences: PlayerPreferences = PlayerPreferences(),
     val playWhenReady: Boolean = true,
     val decoderServiceState: DecoderServiceState = DecoderServiceState(),
+    // shortcut: titles update only in the player UI until the session supports metadata-only edits.
+    val renamedVideoTitles: Map<Uri, String> = emptyMap(),
 )
 
 sealed interface PlayerAction {
     data object NavigateUp : PlayerAction
     data object SelectSubtitle : PlayerAction
     data object SelectAudio : PlayerAction
+    data object RequestRename : PlayerAction
     data object PlayInBackground : PlayerAction
     data class SetVideoDecoderMode(val mode: DecoderMode) : PlayerAction
     data class SetAudioDecoderMode(val mode: DecoderMode) : PlayerAction
+    data class SetHdrEnabled(val enabled: Boolean) : PlayerAction
     data object TryDecoderFallback : PlayerAction
     data class UpdateDecoderServiceState(val state: DecoderServiceState) : PlayerAction
     data class UpdatePlayWhenReady(val playWhenReady: Boolean) : PlayerAction

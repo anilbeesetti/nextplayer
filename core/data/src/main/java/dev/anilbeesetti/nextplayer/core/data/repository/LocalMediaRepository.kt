@@ -122,6 +122,10 @@ class LocalMediaRepository(
         return@withContext result
     }
 
+    override suspend fun removeFromPlaybackHistory(uris: List<String>) {
+        mediumStateDao.clearLastPlayedTimes(uris = uris)
+    }
+
     override suspend fun clearPlaybackHistory() {
         mediumStateDao.clearPlaybackHistory()
     }

@@ -8,6 +8,24 @@ import org.junit.Test
 
 class ConnectionFormValidationTest {
     @Test
+    fun `SMB host accepts addresses and rejects a URL`() {
+        fun canSave(host: String) = canSaveConnection(
+            name = "SambaServer",
+            host = host,
+            protocol = NetworkProtocol.SMB,
+            username = "",
+            authentication = NetworkAuthentication.PASSWORD,
+            hasPrivateKey = false,
+            isTesting = false,
+        )
+
+        assertFalse(canSave(host = "http://192.168.1.5"))
+        assertTrue(canSave(host = "192.168.1.5"))
+        assertTrue(canSave(host = "2001:db8::1"))
+        assertTrue(canSave(host = "samba.local"))
+    }
+
+    @Test
     fun `legacy protocols require only name and host`() {
         listOf(
             NetworkProtocol.SMB,

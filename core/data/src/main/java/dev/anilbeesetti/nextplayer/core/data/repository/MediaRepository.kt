@@ -53,6 +53,8 @@ interface MediaRepository {
     suspend fun getVideoByUri(uri: String): Video?
     suspend fun getVideoState(uri: String): VideoState?
     suspend fun getMediaInfo(uri: String): MediaInfo?
+    suspend fun removeFromPlaybackHistory(uris: List<String>)
+
     suspend fun clearPlaybackHistory()
     suspend fun updateMediumLastPlayedTime(
         uri: String,

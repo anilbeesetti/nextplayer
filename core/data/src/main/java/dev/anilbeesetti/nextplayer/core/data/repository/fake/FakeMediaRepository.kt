@@ -48,6 +48,14 @@ class FakeMediaRepository : MediaRepository {
 
     override suspend fun getMediaInfo(uri: String): MediaInfo? = null
 
+    override suspend fun removeFromPlaybackHistory(uris: List<String>) {
+        val selectedUris = uris.toSet()
+        videos.replaceAll { video ->
+            if (video.uriString in selectedUris) video.copy(lastPlayedAt = null) else video
+        }
+        notifyMediaChanged()
+    }
+
     override suspend fun clearPlaybackHistory() {
     }
 

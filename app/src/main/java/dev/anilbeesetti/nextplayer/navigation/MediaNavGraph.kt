@@ -29,6 +29,7 @@ fun EntryProviderScope<NavKey>.mediaNavGraph(context: Context, backStack: NavBac
     searchEntry(
         onNavigateUp = { backStack.removeLastIfNotRoot() },
         onPlayVideo = { uri -> context.startPlayback(uri = uri) },
+        onPlayVideos = { uris -> context.startPlayback(uris = uris) },
         onFolderClick = backStack::navigateToMediaPickerScreen,
     )
 }
