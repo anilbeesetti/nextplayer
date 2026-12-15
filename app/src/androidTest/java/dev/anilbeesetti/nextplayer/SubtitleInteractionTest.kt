@@ -88,6 +88,7 @@ class SubtitleInteractionTest {
         try {
             for ((file, styles) in cases) {
                 val initialOffset = if (file == "basic.srt.mkv") 0f else -0.12f
+                val expectsBitmap = file == "bitmap.sup.mkv" || (styles && file != "basic.srt.mkv")
                 runBlocking {
                     preferences.updatePlayerPreferences {
                         it.copy(
@@ -98,6 +99,9 @@ class SubtitleInteractionTest {
                             autoBackgroundPlay = false,
                         )
                     }
+                }
+                await("Embedded styles set to $styles") {
+                    preferences.playerPreferences.value.applyEmbeddedStyles == styles
                 }
                 val media = File(
                     directory,
@@ -121,8 +125,7 @@ class SubtitleInteractionTest {
                                 player.playbackState == Player.STATE_READY &&
                                 player.currentCues.cues.isNotEmpty() &&
                                 player.currentCues.cues.all {
-                                    (it.bitmap == null) ==
-                                        (file == "basic.srt.mkv")
+                                    (it.bitmap != null) == expectsBitmap
                                 }
                         }
                     }
