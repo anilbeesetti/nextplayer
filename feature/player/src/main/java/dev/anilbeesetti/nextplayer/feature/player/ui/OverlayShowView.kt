@@ -38,6 +38,8 @@ internal fun BoxScope.OverlayShowView(
     hdrEnabled: Boolean = false,
     hdrSwitchInProgress: Boolean = false,
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
+    dolbyVisionConversion: Boolean? = null,
+    onDolbyVisionConversionChange: (Boolean) -> Unit = {},
 ) {
     Box(
         modifier = Modifier
@@ -109,6 +111,8 @@ internal fun BoxScope.OverlayShowView(
         hdrEnabled = hdrEnabled,
         hdrSwitchInProgress = hdrSwitchInProgress,
         onHdrEnabledChange = onHdrEnabledChange,
+        dolbyVisionConversion = dolbyVisionConversion,
+        onDolbyVisionConversionChange = onDolbyVisionConversionChange,
     )
 
     ChaptersView(

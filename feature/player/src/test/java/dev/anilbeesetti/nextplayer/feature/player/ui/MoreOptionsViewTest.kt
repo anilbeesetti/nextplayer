@@ -152,4 +152,37 @@ class MoreOptionsViewTest {
         composeRule.runOnIdle { switching = false }
         toggle.assertIsDisplayed().assertIsEnabled().assertIsOff()
     }
+
+    @Test
+    fun conversionSwitchAppearsForEligibleVideoAndCanBeTurnedOnAndOff() {
+        var conversion by mutableStateOf<Boolean?>(null)
+        composeRule.setContent {
+            NextPlayerTheme {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    MoreOptionsView(
+                        show = true,
+                        inlineActionCount = 3,
+                        player = rememberPreviewPlayer(),
+                        showingInfo = false,
+                        onOptionClick = {},
+                        onShare = {},
+                        onRename = {},
+                        onInfo = {},
+                        onDismissInfo = {},
+                        dolbyVisionConversion = conversion,
+                        onDolbyVisionConversionChange = { conversion = it },
+                    )
+                }
+            }
+        }
+
+        val toggle = composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.dolby_vision_to_hdr10_plus),
+        )
+        toggle.assertDoesNotExist()
+        composeRule.runOnIdle { conversion = false }
+        toggle.assertIsDisplayed().assertIsOff().performClick()
+        toggle.assertIsOn().performClick()
+        toggle.assertIsOff()
+    }
 }

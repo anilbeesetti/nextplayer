@@ -12,6 +12,7 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
+import dev.anilbeesetti.nextplayer.feature.player.dolbyvision.DolbyVisionExtractorsFactory
 import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudio
 import dev.anilbeesetti.nextplayer.feature.player.extensions.ffmpegExtraction
@@ -29,6 +30,7 @@ internal class ApiMediaSourceFactory(
     private val context: Context,
     private val dataSourceFactory: DataSource.Factory,
     private val applyEmbeddedStyles: () -> Boolean,
+    private val convertDolbyVision: () -> Boolean,
 ) : MediaSource.Factory by DefaultMediaSourceFactory(
     context,
 ).setDataSourceFactory(dataSourceFactory) {
@@ -48,9 +50,17 @@ internal class ApiMediaSourceFactory(
                 },
             )
         }
+        val extractors = FfmpegSubtitleExtractorsFactory()
         val factory = DefaultMediaSourceFactory(
             context,
-            FfmpegSubtitleExtractorsFactory(),
+            if (mediaItem.supportsDolbyVisionConversion) {
+                DolbyVisionExtractorsFactory(
+                    extractors,
+                    convertDolbyVision,
+                )
+            } else {
+                extractors
+            },
         ).setDataSourceFactory(sources)
         val subtitleFactory = if (useEmbeddedStyles) {
             factory.withFfmpegSubtitles(sources)
@@ -85,6 +95,18 @@ internal class RequestHeadersDataSourceFactory(
         }
     }
 }
+
+@get:UnstableApi
+internal val MediaItem.supportsDolbyVisionConversion: Boolean
+    get() {
+        val config = localConfiguration ?: return false
+        return !usesFfmpegExtractor && mediaMetadata.videoDecoderMode != DecoderMode.FFMPEG &&
+            config.drmConfiguration == null &&
+            Util.inferContentType(
+                config.uri,
+                config.mimeType,
+            ) == C.CONTENT_TYPE_OTHER
+    }
 
 @get:UnstableApi
 internal val MediaItem.usesFfmpegExtractor: Boolean
