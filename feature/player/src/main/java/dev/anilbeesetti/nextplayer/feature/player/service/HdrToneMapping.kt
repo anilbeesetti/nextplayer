@@ -1,8 +1,10 @@
 package dev.anilbeesetti.nextplayer.feature.player.service
 
+import android.media.MediaCodec
 import android.media.MediaCodecInfo.CodecProfileLevel
 import android.media.MediaFormat
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.media3.common.MimeTypes
@@ -10,6 +12,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.mediacodec.MediaCodecAdapter
 import dev.anilbeesetti.nextplayer.feature.player.model.VideoDynamicRange
 import dev.anilbeesetti.nextplayer.feature.player.model.videoDynamicRange
+import java.nio.ByteBuffer
 
 @UnstableApi
 internal class HdrToneMapping(private val onOutputChanged: () -> Unit) {
@@ -17,6 +20,13 @@ internal class HdrToneMapping(private val onOutputChanged: () -> Unit) {
 
     @Volatile
     private var request = Request(hdrEnabled = true)
+
+    // Accessed on the playback thread, alongside the codec adapters.
+    private var resetSampleDetection: (() -> Unit)? = null
+
+    fun onVideoStreamChanged() {
+        resetSampleDetection?.invoke()
+    }
 
     val hdrEnabled: Boolean
         get() = request.hdrEnabled
@@ -61,8 +71,61 @@ internal class HdrToneMapping(private val onOutputChanged: () -> Unit) {
                 }
             }
 
+            val mimeType: String? = configuration.codecInfo.mimeType
             object : MediaCodecAdapter by adapter {
                 private var lastOutput: Output? = null
+                private var decoderRange: VideoDynamicRange? = null
+                private var hasHdr10PlusSamples = false
+                private var inputBuffer: ByteBuffer? = null
+                private val resetDetection: () -> Unit = {
+                    hasHdr10PlusSamples = false
+                    publishOutput()
+                }
+
+                init {
+                    resetSampleDetection = resetDetection
+                }
+
+                override fun getInputBuffer(index: Int): ByteBuffer? =
+                    adapter.getInputBuffer(index).also { inputBuffer = it }
+
+                override fun queueInputBuffer(
+                    index: Int,
+                    offset: Int,
+                    size: Int,
+                    presentationTimeUs: Long,
+                    flags: Int,
+                ) {
+                    val buffer = inputBuffer
+                    inputBuffer = null
+                    val detected = !hasHdr10PlusSamples && size > 0 && buffer != null &&
+                        (mimeType == MimeTypes.VIDEO_H265 || mimeType == MimeTypes.VIDEO_AV1) &&
+                        buffer.duplicate().apply {
+                            limit(offset + size)
+                            position(offset)
+                        }.hasHdr10PlusMetadata(mimeType)
+                    adapter.queueInputBuffer(
+                        index,
+                        offset,
+                        size,
+                        presentationTimeUs,
+                        flags,
+                    )
+                    if (detected) recordHdr10Plus()
+                }
+
+                override fun setParameters(parameters: Bundle) {
+                    adapter.setParameters(parameters)
+                    if (parameters.containsKey(MediaCodec.PARAMETER_KEY_HDR10_PLUS_INFO)) {
+                        recordHdr10Plus()
+                    }
+                }
+
+                private fun recordHdr10Plus() {
+                    if (hasHdr10PlusSamples) return
+                    hasHdr10PlusSamples = true
+                    publishOutput()
+                }
 
                 override fun getOutputFormat(): MediaFormat {
                     val outputFormat = adapter.outputFormat
@@ -71,13 +134,13 @@ internal class HdrToneMapping(private val onOutputChanged: () -> Unit) {
                     } else {
                         null
                     }
-                    val range = when {
+                    decoderRange = when {
                         transfer == MediaFormat.COLOR_TRANSFER_SDR_VIDEO -> VideoDynamicRange.SDR
 
-                        configuration.codecInfo.mimeType == MimeTypes.VIDEO_DOLBY_VISION ->
+                        mimeType == MimeTypes.VIDEO_DOLBY_VISION ->
                             VideoDynamicRange.DOLBY_VISION
 
-                        outputFormat.isHdr10Plus(configuration.codecInfo.mimeType) ->
+                        outputFormat.isHdr10Plus(mimeType) ->
                             VideoDynamicRange.HDR10_PLUS
 
                         transfer == MediaFormat.COLOR_TRANSFER_ST2084 -> VideoDynamicRange.PQ
@@ -92,6 +155,17 @@ internal class HdrToneMapping(private val onOutputChanged: () -> Unit) {
 
                         else -> sourceRange
                     }
+                    publishOutput()
+                    return outputFormat
+                }
+
+                private fun publishOutput() {
+                    val baseRange = decoderRange ?: return
+                    val range = if (baseRange == VideoDynamicRange.PQ && hasHdr10PlusSamples) {
+                        VideoDynamicRange.HDR10_PLUS
+                    } else {
+                        baseRange
+                    }
                     if (lastOutput?.range != range) {
                         val output = Output(range)
                         lastOutput = output
@@ -102,10 +176,11 @@ internal class HdrToneMapping(private val onOutputChanged: () -> Unit) {
                             }
                         }
                     }
-                    return outputFormat
                 }
 
                 override fun release() {
+                    if (resetSampleDetection === resetDetection) resetSampleDetection = null
+                    inputBuffer = null
                     adapter.release()
                     val output = lastOutput ?: return
                     applicationHandler.post {
@@ -123,7 +198,6 @@ internal class HdrToneMapping(private val onOutputChanged: () -> Unit) {
     private class Output(val range: VideoDynamicRange)
 }
 
-// shortcut: HDR10+ in-band metadata may be absent from the codec format, parse samples if needed.
 private fun MediaFormat.isHdr10Plus(mimeType: String?): Boolean {
     if (containsKey(MediaFormat.KEY_HDR10_PLUS_INFO)) return true
     if (!containsKey(MediaFormat.KEY_PROFILE)) return false
