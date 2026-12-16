@@ -15,11 +15,13 @@ import androidx.media3.extractor.TrackOutput
 import androidx.media3.extractor.text.SubtitleParser
 import java.io.EOFException
 
-private object ConvertedDolbyVision
+@UnstableApi
+internal fun Format.hasNativeHdr10Plus(hasHdr10PlusInput: Boolean): Boolean =
+    (customData as? DolbyVisionConversion)?.hasNativeHdr10Plus ?: hasHdr10PlusInput
 
 @UnstableApi
 internal fun Format.canConvertDolbyVisionToHdr10Plus(): Boolean {
-    if (customData === ConvertedDolbyVision) return true
+    if (customData is DolbyVisionConversion) return true
     if (sampleMimeType != MimeTypes.VIDEO_DOLBY_VISION || drmInitData != null) return false
     // Profiles 8.2 and 8.4 have SDR and HLG base layers respectively.
     return when (codecs?.substringBefore('.')?.lowercase()) {
@@ -37,6 +39,7 @@ internal fun Format.canConvertDolbyVisionToHdr10Plus(): Boolean {
 internal class DolbyVisionExtractorsFactory(
     private val delegate: ExtractorsFactory,
     private val enabled: () -> Boolean,
+    private val onNativeHdr10PlusDetected: () -> Unit,
 ) : ExtractorsFactory {
     override fun createExtractors(): Array<Extractor> = wrap(delegate.createExtractors())
 
@@ -50,8 +53,16 @@ internal class DolbyVisionExtractorsFactory(
         ),
     )
 
-    private fun wrap(extractors: Array<Extractor>): Array<Extractor> =
-        if (enabled()) extractors.map(::DolbyVisionExtractor).toTypedArray() else extractors
+    private fun wrap(extractors: Array<Extractor>): Array<Extractor> = if (enabled()) {
+        extractors.map {
+            DolbyVisionExtractor(
+                it,
+                onNativeHdr10PlusDetected,
+            )
+        }.toTypedArray()
+    } else {
+        extractors
+    }
 
     override fun setSubtitleParserFactory(factory: SubtitleParser.Factory): ExtractorsFactory {
         delegate.setSubtitleParserFactory(factory)
@@ -74,7 +85,10 @@ internal class DolbyVisionExtractorsFactory(
 }
 
 @UnstableApi
-private class DolbyVisionExtractor(private val delegate: Extractor) : Extractor by delegate {
+private class DolbyVisionExtractor(
+    private val delegate: Extractor,
+    private val onNativeHdr10PlusDetected: () -> Unit,
+) : Extractor by delegate {
     private val videoTracks = mutableMapOf<Int, DolbyVisionTrackOutput>()
 
     override fun init(output: ExtractorOutput) {
@@ -86,7 +100,12 @@ private class DolbyVisionExtractor(private val delegate: Extractor) : Extractor 
                         type,
                     )
                     return if (type == C.TRACK_TYPE_VIDEO) {
-                        videoTracks.getOrPut(id) { DolbyVisionTrackOutput(track) }
+                        videoTracks.getOrPut(id) {
+                            DolbyVisionTrackOutput(
+                                track,
+                                onNativeHdr10PlusDetected,
+                            )
+                        }
                     } else {
                         track
                     }
@@ -105,7 +124,10 @@ private class DolbyVisionExtractor(private val delegate: Extractor) : Extractor 
 }
 
 @UnstableApi
-internal class DolbyVisionTrackOutput(private val delegate: TrackOutput) : TrackOutput {
+internal class DolbyVisionTrackOutput(
+    private val delegate: TrackOutput,
+    private val onNativeHdr10PlusDetected: () -> Unit,
+) : TrackOutput {
     private var converter: DolbyVisionSampleConverter? = null
     private var input = ByteArray(0)
     private var inputSize = 0
@@ -127,17 +149,15 @@ internal class DolbyVisionTrackOutput(private val delegate: TrackOutput) : Track
             )
             inputSize = 0
         }
-        val sampleConverter = if (format.canConvertDolbyVisionToHdr10Plus()) {
-            DolbyVisionSampleConverter()
-        } else {
-            null
-        }
-        converter = sampleConverter
-        if (sampleConverter == null) {
+        if (!format.canConvertDolbyVisionToHdr10Plus()) {
+            converter = null
             delegate.format(format)
             return
         }
 
+        val conversion = DolbyVisionConversion(onNativeHdr10PlusDetected)
+        val sampleConverter = DolbyVisionSampleConverter(conversion)
+        converter = sampleConverter
         val color = (format.colorInfo?.buildUpon() ?: ColorInfo.Builder())
             .setColorSpace(C.COLOR_SPACE_BT2020)
             .setColorTransfer(C.COLOR_TRANSFER_ST2084)
@@ -147,7 +167,7 @@ internal class DolbyVisionTrackOutput(private val delegate: TrackOutput) : Track
                 .setSampleMimeType(MimeTypes.VIDEO_H265)
                 .setCodecs(null)
                 .setColorInfo(color)
-                .setCustomData(ConvertedDolbyVision)
+                .setCustomData(conversion)
                 .setInitializationData(
                     format.initializationData.map(sampleConverter::filterInitializationData),
                 )

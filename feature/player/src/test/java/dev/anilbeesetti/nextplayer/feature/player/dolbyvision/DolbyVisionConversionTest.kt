@@ -8,6 +8,7 @@ import dev.anilbeesetti.nextplayer.feature.player.service.hasHdr10PlusMetadata
 import java.nio.ByteBuffer
 import java.util.HexFormat
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -49,9 +50,21 @@ class DolbyVisionConversionTest {
                 null,
             ),
         )
-        val converter = DolbyVisionSampleConverter()
+        var detections = 0
+        val conversion = DolbyVisionConversion { detections++ }
+        val converter = DolbyVisionSampleConverter(conversion)
+        val convertedFormat = format(
+            "dvh1.08.06",
+            C.COLOR_TRANSFER_ST2084,
+        )
+            .buildUpon()
+            .setCustomData(conversion)
+            .build()
+        assertFalse(convertedFormat.hasNativeHdr10Plus(hasHdr10PlusInput = true))
+
         val sample = native + slice + rpu("profile8.bin")
         val converted = converter.convert(sample)
+        assertTrue(convertedFormat.hasNativeHdr10Plus(hasHdr10PlusInput = true))
         // A four-byte start code is normalized to its three-byte prefix.
         assertArrayEquals(
             native.drop(1).toByteArray() + slice,
@@ -60,6 +73,11 @@ class DolbyVisionConversionTest {
         assertArrayEquals(
             slice,
             converter.convert(slice + rpu("profile8.bin")),
+        )
+        converter.convert(sample)
+        assertEquals(
+            1,
+            detections,
         )
     }
 

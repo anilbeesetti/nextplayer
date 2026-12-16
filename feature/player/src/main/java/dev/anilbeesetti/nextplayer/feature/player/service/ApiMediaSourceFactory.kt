@@ -31,6 +31,7 @@ internal class ApiMediaSourceFactory(
     private val dataSourceFactory: DataSource.Factory,
     private val applyEmbeddedStyles: () -> Boolean,
     private val convertDolbyVision: () -> Boolean,
+    private val onNativeHdr10PlusDetected: () -> Unit,
 ) : MediaSource.Factory by DefaultMediaSourceFactory(
     context,
 ).setDataSourceFactory(dataSourceFactory) {
@@ -57,6 +58,7 @@ internal class ApiMediaSourceFactory(
                 DolbyVisionExtractorsFactory(
                     extractors,
                     convertDolbyVision,
+                    onNativeHdr10PlusDetected,
                 )
             } else {
                 extractors

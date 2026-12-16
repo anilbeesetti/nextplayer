@@ -184,5 +184,7 @@ class MoreOptionsViewTest {
         toggle.assertIsDisplayed().assertIsOff().performClick()
         toggle.assertIsOn().performClick()
         toggle.assertIsOff()
+        composeRule.runOnIdle { conversion = null }
+        toggle.assertDoesNotExist()
     }
 }

@@ -75,6 +75,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 import dev.anilbeesetti.nextplayer.feature.player.R
 import dev.anilbeesetti.nextplayer.feature.player.dolbyvision.canConvertDolbyVisionToHdr10Plus
+import dev.anilbeesetti.nextplayer.feature.player.dolbyvision.hasNativeHdr10Plus
 import dev.anilbeesetti.nextplayer.feature.player.extensions.addAdditionalSubtitleConfiguration
 import dev.anilbeesetti.nextplayer.feature.player.extensions.audioDecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.extensions.audioTrackIndex
@@ -1208,6 +1209,9 @@ class PlayerService : MediaSessionService() {
                         dataSourceFactory = dataSourceFactory,
                         applyEmbeddedStyles = { playerPreferences.applyEmbeddedStyles },
                         convertDolbyVision = { convertDolbyVision && supportsHdr10PlusFallback() },
+                        onNativeHdr10PlusDetected = {
+                            serviceScope.launch { publishDecoderState() }
+                        },
                     ),
                 ),
             )
@@ -1483,6 +1487,7 @@ class PlayerService : MediaSessionService() {
     private fun supportsDolbyVisionConversion(item: MediaItem?, format: Format?): Boolean =
         item?.supportsDolbyVisionConversion == true &&
             format?.canConvertDolbyVisionToHdr10Plus() == true &&
+            !format.hasNativeHdr10Plus(hdrToneMapping.hasHdr10PlusInput) &&
             supportsHdr10PlusFallback()
 
     private fun publishDecoderState() {

@@ -10,9 +10,22 @@ import java.nio.ByteBuffer
 private const val DOLBY_VISION_RPU = 62
 private const val DOLBY_VISION_ENHANCEMENT = 63
 
+internal class DolbyVisionConversion(private val onNativeHdr10PlusDetected: () -> Unit) {
+    @Volatile
+    var hasNativeHdr10Plus = false
+        private set
+
+    fun recordNativeHdr10Plus() {
+        if (hasNativeHdr10Plus) return
+        hasNativeHdr10Plus = true
+        onNativeHdr10PlusDetected()
+    }
+}
+
 @UnstableApi
-internal class DolbyVisionSampleConverter {
-    private var nativeHdr10Plus = false
+internal class DolbyVisionSampleConverter(
+    private val conversion: DolbyVisionConversion = DolbyVisionConversion {},
+) {
     private var generatedSei: ByteArray? = null
     private var level1: IntArray? = null
     private var level6: IntArray? = null
@@ -41,14 +54,14 @@ internal class DolbyVisionSampleConverter {
             unchanged.position = offset
             return unchanged
         }
-        if (!nativeHdr10Plus) {
-            nativeHdr10Plus = ByteBuffer.wrap(
+        detectNativeHdr10Plus(
+            ByteBuffer.wrap(
                 data,
                 offset,
                 size,
-            ).hasHdr10PlusMetadata(MimeTypes.VIDEO_H265)
-        }
-        if (!nativeHdr10Plus) {
+            ),
+        )
+        if (!conversion.hasNativeHdr10Plus) {
             readSceneMetadata(
                 data,
                 first,
@@ -59,11 +72,18 @@ internal class DolbyVisionSampleConverter {
             data,
             first,
             end,
-            generatedSei.takeUnless { nativeHdr10Plus },
+            generatedSei.takeUnless { conversion.hasNativeHdr10Plus },
         )
     }
 
+    private fun detectNativeHdr10Plus(sample: ByteBuffer) {
+        if (!conversion.hasNativeHdr10Plus && sample.hasHdr10PlusMetadata(MimeTypes.VIDEO_H265)) {
+            conversion.recordNativeHdr10Plus()
+        }
+    }
+
     fun filterInitializationData(data: ByteArray): ByteArray {
+        detectNativeHdr10Plus(ByteBuffer.wrap(data))
         val first = findNalUnit(
             data,
             0,
