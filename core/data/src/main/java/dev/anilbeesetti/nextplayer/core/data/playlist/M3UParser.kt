@@ -20,6 +20,7 @@ import org.koin.core.annotation.Factory
 import org.koin.core.annotation.Named
 
 internal sealed interface M3USource {
+    // The URL basename or document display name has already been decoded by its source.
     val fallbackName: String
 
     data class Remote(val uri: URI, override val fallbackName: String) : M3USource
@@ -357,7 +358,7 @@ private fun URI.sourceName(): String =
         .ifBlank { host.orEmpty() }
         .ifBlank { "M3U Playlist" }
 
-private fun String.cleanPlaylistName(): String = decodePathSegment()
+private fun String.cleanPlaylistName(): String = this
     .replace(
         regex = Regex(pattern = "(?i)\\.m3u8?$"),
         replacement = "",

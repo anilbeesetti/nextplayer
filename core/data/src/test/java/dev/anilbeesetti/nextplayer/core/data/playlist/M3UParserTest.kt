@@ -203,12 +203,12 @@ class M3UParserTest {
     }
 
     @Test
-    fun derivesDecodedSourceName() {
+    fun derivesPlaylistNameFromDisplayName() {
         val result = parser.parseContent(
             content = "https://example.com/video.mp4",
             source = M3USource.Remote(
                 uri = URI("https://example.com/My%20_Favorites-list.M3U8"),
-                fallbackName = "My%20_Favorites-list.M3U8",
+                fallbackName = "My _Favorites-list.M3U8",
             ),
         ).getOrThrow()
 
@@ -273,7 +273,7 @@ class M3UParserTest {
             InetSocketAddress(0),
             0,
         )
-        server.createContext("/My_List.m3u") { exchange ->
+        server.createContext("/My+%20_List.m3u") { exchange ->
             val body = "https://media.example/live".encodeToByteArray()
             exchange.sendResponseHeaders(
                 200,
@@ -284,11 +284,11 @@ class M3UParserTest {
         server.start()
         try {
             val result = runBlocking {
-                parser.parseUrl(url = "http://127.0.0.1:${server.address.port}/My_List.m3u")
+                parser.parseUrl(url = "http://127.0.0.1:${server.address.port}/My+%2520_List.m3u")
             }.getOrThrow()
 
             assertEquals(
-                "My List",
+                "My+%20 List",
                 result.playlistName,
             )
             assertEquals(
@@ -297,6 +297,24 @@ class M3UParserTest {
             )
         } finally {
             server.stop(0)
+        }
+    }
+
+    @Test
+    fun preservesLiteralPercentSequencesInFileName() {
+        val directory = kotlin.io.path.createTempDirectory().toFile()
+        try {
+            val file = directory.resolve(relative = "Concert+%20Archive.m3u")
+            file.writeText(text = "https://media.example/live")
+
+            val result = runBlocking { parser.parseUri(Uri.fromFile(file)) }.getOrThrow()
+
+            assertEquals(
+                "Concert+%20Archive",
+                result.playlistName,
+            )
+        } finally {
+            directory.deleteRecursively()
         }
     }
 
