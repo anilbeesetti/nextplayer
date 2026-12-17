@@ -601,4 +601,6 @@
     <string name="playback_stats_buffer">Vyrovnávací paměť vpřed o</string>
     <string name="hdr_playback">HDR přehrávání</string>
     <string name="remove_from_history">Odebrat ze historie</string>
+    <string name="smb_guest_access_hint">Nechte uživatelské jméno prázdné pro připojení jako návštěvník.</string>
+    <string name="network_host_format">Zadejte jméno hostitele nebo IP adresu (ale bez schéma jako např. https://).</string>
 </resources>
