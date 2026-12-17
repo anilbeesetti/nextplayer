@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.core.media.network.clients
 
 import android.net.Uri
+import androidx.media3.common.C
 import androidx.media3.datasource.DataSpec
 import com.sun.net.httpserver.HttpServer
 import dev.anilbeesetti.nextplayer.core.media.network.NetworkClientFactory
@@ -124,6 +125,46 @@ class WebDavPlaybackTest {
                     ),
                 )
                 source.close()
+
+                val requestCount = requests.size
+                val boundedLength = source.open(
+                    DataSpec.Builder()
+                        .setUri(uri)
+                        .setPosition(6)
+                        .setLength(3)
+                        .build(),
+                )
+                assertEquals(
+                    3L,
+                    boundedLength,
+                )
+                val boundedCount = source.read(
+                    bytes,
+                    0,
+                    bytes.size,
+                )
+                assertEquals(
+                    "pay",
+                    String(
+                        bytes,
+                        0,
+                        boundedCount,
+                    ),
+                )
+                assertEquals(
+                    C.RESULT_END_OF_INPUT,
+                    source.read(
+                        bytes,
+                        0,
+                        bytes.size,
+                    ),
+                )
+                source.close()
+                assertEquals(
+                    listOf("GET /Media/clip.mp4"),
+                    requests.drop(requestCount),
+                )
+
                 assertThrows(IOException::class.java) {
                     source.open(
                         DataSpec(

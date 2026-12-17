@@ -32,12 +32,15 @@ class NetworkDataSource(private val sessions: NetworkSessions) : BaseDataSource(
         try {
             runBlocking {
                 val target = sessions.target(dataSpec.uri)
-                val fileSize = target.client.fileSize(target.filePath)
-
-                bytesRemaining = when {
-                    dataSpec.length != C.LENGTH_UNSET.toLong() -> dataSpec.length
-                    fileSize >= 0 -> (fileSize - dataSpec.position).coerceAtLeast(minimumValue = 0)
-                    else -> C.LENGTH_UNSET.toLong()
+                bytesRemaining = if (dataSpec.length != C.LENGTH_UNSET.toLong()) {
+                    dataSpec.length
+                } else {
+                    val fileSize = target.client.fileSize(target.filePath)
+                    if (fileSize >= 0) {
+                        (fileSize - dataSpec.position).coerceAtLeast(minimumValue = 0)
+                    } else {
+                        C.LENGTH_UNSET.toLong()
+                    }
                 }
                 stream = target.client.openStream(
                     target.filePath,
