@@ -362,60 +362,37 @@ sealed class ThumbnailStrategy {
     data class Hybrid(val percentage: Float = 0.33f) : ThumbnailStrategy()
 }
 
-/**
- * Checks if a bitmap is mostly a solid color.
- * Uses a scaling approach to sample the center region and compares pixels to the center color.
- * Returns true if [threshold] (default 95%) or more of sampled pixels are similar.
- */
-private fun isSolidColor(bitmap: Bitmap, threshold: Float = 0.7f): Boolean {
-    val width = bitmap.width
-    val height = bitmap.height
-
-    // Sample a grid in the center region (avoiding edges which may be black bars)
-    val marginX = width / 10
-    val marginY = height / 10
-    val sampleAreaRight = width - marginX
-    val sampleAreaBottom = height - marginY
-
-    // Create a grid of sample points
+/** Samples the center of the bitmap to avoid letterboxing and compares colors to the first sample. */
+private fun isSolidColor(bitmap: Bitmap): Boolean {
     val gridSize = 10
-    val stepX = (sampleAreaRight - marginX) / gridSize
-    val stepY = (sampleAreaBottom - marginY) / gridSize
-
+    val marginX = bitmap.width / 10
+    val marginY = bitmap.height / 10
+    val stepX = (bitmap.width - 2 * marginX) / gridSize
+    val stepY = (bitmap.height - 2 * marginY) / gridSize
     if (stepX <= 0 || stepY <= 0) return false
 
-    val sampledColors = mutableListOf<Int>()
+    val referenceColor = bitmap[marginX, marginY]
+    val referenceR = (referenceColor shr 16) and 0xFF
+    val referenceG = (referenceColor shr 8) and 0xFF
+    val referenceB = referenceColor and 0xFF
+    val tolerance = 30
 
+    var similarCount = 0
     for (x in 0 until gridSize) {
         for (y in 0 until gridSize) {
-            val pixelX = marginX + x * stepX
-            val pixelY = marginY + y * stepY
-            if (pixelX < width && pixelY < height) {
-                sampledColors.add(element = bitmap[pixelX, pixelY])
+            val color = bitmap[marginX + x * stepX, marginY + y * stepY]
+            val r = (color shr 16) and 0xFF
+            val g = (color shr 8) and 0xFF
+            val b = color and 0xFF
+            if (
+                abs(n = r - referenceR) <= tolerance &&
+                abs(n = g - referenceG) <= tolerance &&
+                abs(n = b - referenceB) <= tolerance
+            ) {
+                similarCount++
             }
         }
     }
 
-    if (sampledColors.isEmpty()) return false
-
-    // Use the first color as reference
-    val referenceColor = sampledColors[0]
-    val referenceR = (referenceColor shr 16) and 0xFF
-    val referenceG = (referenceColor shr 8) and 0xFF
-    val referenceB = referenceColor and 0xFF
-
-    // Count similar colors (within a tolerance)
-    val tolerance = 30 // RGB tolerance
-    val similarCount = sampledColors.count { color ->
-        val r = (color shr 16) and 0xFF
-        val g = (color shr 8) and 0xFF
-        val b = color and 0xFF
-
-        abs(n = r - referenceR) <= tolerance &&
-            abs(n = g - referenceG) <= tolerance &&
-            abs(n = b - referenceB) <= tolerance
-    }
-
-    val similarityRatio = similarCount.toFloat() / sampledColors.size
-    return similarityRatio >= threshold
+    return similarCount.toFloat() / (gridSize * gridSize) >= 0.7f
 }
