@@ -173,7 +173,9 @@ class PlayerService : MediaSessionService() {
 
     @Volatile
     private var playbackDisplayId = Display.DEFAULT_DISPLAY
-    private var lastDisplaySupportsHdr10PlusFallback: Boolean? = null
+    private var lastPlaybackHdrSupport: PlaybackHdrSupport? = null
+
+    private data class PlaybackHdrSupport(val pq: Boolean, val hdr10PlusFallback: Boolean)
 
     private class PendingHdrSwitch(
         val sourceRange: VideoDynamicRange,
@@ -913,18 +915,20 @@ class PlayerService : MediaSessionService() {
                     if (controller.uid != Process.myUid()) {
                         return@future SessionResult(SessionError.ERROR_PERMISSION_DENIED)
                     }
-                    val wasSupported =
-                        lastDisplaySupportsHdr10PlusFallback ?: supportsHdr10PlusFallback()
+                    val previousSupport = lastPlaybackHdrSupport ?: playbackHdrSupport()
                     playbackDisplayId = args.getInt(
                         CustomCommands.PLAYBACK_DISPLAY_ID_KEY,
                         Display.DEFAULT_DISPLAY,
                     )
-                    val supported = supportsHdr10PlusFallback()
-                    lastDisplaySupportsHdr10PlusFallback = supported
+                    val support = playbackHdrSupport()
+                    lastPlaybackHdrSupport = support
                     val player = session.player as? ExoPlayer
                     val item = player?.currentMediaItem
-                    if (wasSupported != supported && item?.supportsDolbyVisionConversion == true &&
-                        (convertDolbyVision || supported)
+                    val probeChanged = previousSupport.pq != support.pq
+                    val conversionChanged = convertDolbyVision &&
+                        previousSupport.hdr10PlusFallback != support.hdr10PlusFallback
+                    if ((probeChanged || conversionChanged) &&
+                        item?.supportsDolbyVisionConversion == true
                     ) {
                         reloadSource(item)
                     }
@@ -1236,7 +1240,7 @@ class PlayerService : MediaSessionService() {
                         dataSourceFactory = dataSourceFactory,
                         applyEmbeddedStyles = { playerPreferences.applyEmbeddedStyles },
                         convertDolbyVision = { convertDolbyVision && supportsHdr10PlusFallback() },
-                        probeDolbyVision = ::supportsHdr10PlusFallback,
+                        probeDolbyVision = { playbackHdrSupport().pq },
                         onNativeHdr10PlusDetected = {
                             serviceScope.launch { publishDecoderState() }
                         },
@@ -1504,13 +1508,19 @@ class PlayerService : MediaSessionService() {
     }
 
     @Suppress("DEPRECATION")
-    private fun supportsHdr10PlusFallback(): Boolean {
+    private fun playbackHdrSupport(): PlaybackHdrSupport {
         val hdrTypes = getSystemService(DisplayManager::class.java)
             ?.getDisplay(playbackDisplayId)
-            ?.hdrCapabilities?.supportedHdrTypes ?: return false
-        return Display.HdrCapabilities.HDR_TYPE_HDR10_PLUS in hdrTypes &&
-            Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION !in hdrTypes
+            ?.hdrCapabilities?.supportedHdrTypes ?: intArrayOf()
+        val hdr10Plus = Display.HdrCapabilities.HDR_TYPE_HDR10_PLUS in hdrTypes
+        val dolbyVision = Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION in hdrTypes
+        return PlaybackHdrSupport(
+            pq = Display.HdrCapabilities.HDR_TYPE_HDR10 in hdrTypes || hdr10Plus || dolbyVision,
+            hdr10PlusFallback = hdr10Plus && !dolbyVision,
+        )
     }
+
+    private fun supportsHdr10PlusFallback(): Boolean = playbackHdrSupport().hdr10PlusFallback
 
     private fun supportsDolbyVisionConversion(item: MediaItem?, format: Format?): Boolean =
         item?.supportsDolbyVisionConversion == true &&

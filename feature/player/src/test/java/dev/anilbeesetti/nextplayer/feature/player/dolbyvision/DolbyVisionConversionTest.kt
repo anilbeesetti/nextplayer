@@ -7,15 +7,20 @@ import androidx.media3.common.DataReader
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.ParsableByteArray
+import androidx.media3.extractor.ExtractorsFactory
 import androidx.media3.extractor.TrackOutput
+import androidx.media3.extractor.mp3.Mp3Extractor
 import dev.anilbeesetti.nextplayer.feature.player.model.VideoDynamicRange
 import dev.anilbeesetti.nextplayer.feature.player.model.videoDynamicRange
 import dev.anilbeesetti.nextplayer.feature.player.service.hasHdr10PlusMetadata
+import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.util.HexFormat
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -224,9 +229,116 @@ class DolbyVisionConversionTest {
         )
     }
 
+    @Test
+    fun exposesTheUnderlyingMp3Extractor() {
+        val mp3 = Mp3Extractor()
+        val factory = DolbyVisionExtractorsFactory(
+            ExtractorsFactory { arrayOf(mp3) },
+            enabled = { false },
+            probe = { true },
+            onNativeHdr10PlusDetected = {},
+        )
+        assertSame(
+            mp3,
+            factory.createExtractors().single().underlyingImplementation,
+        )
+    }
+
+    @Test
+    fun expiredProbePublishesFormatWithoutWaitingForAnotherVideoSample() {
+        var now = 100L
+        val output = RecordingTrack()
+        val track = DolbyVisionTrackOutput(
+            output,
+            convert = false,
+            onNativeHdr10PlusDetected = {},
+            elapsedRealtime = { now },
+        )
+        val source = format(
+            "dvhe.08.06",
+            C.COLOR_TRANSFER_ST2084,
+        )
+        track.format(source)
+        track.send(slice)
+        assertNull(output.videoFormat)
+
+        now += 500
+        track.finishExpiredProbe()
+
+        assertEquals(
+            source.sampleMimeType,
+            output.videoFormat?.sampleMimeType,
+        )
+        assertArrayEquals(
+            slice,
+            output.samples.single(),
+        )
+    }
+
+    @Test
+    fun probeOverflowForwardsThePartialSampleAndItsTrailingOffsetUnchanged() {
+        val output = RecordingTrack()
+        val track = DolbyVisionTrackOutput(
+            output,
+            convert = true,
+            onNativeHdr10PlusDetected = {},
+        )
+        val source = format(
+            "dvhe.08.06",
+            C.COLOR_TRANSFER_ST2084,
+        )
+        track.format(source)
+        track.send(slice)
+        val prefix = byteArrayOf(
+            9,
+            8,
+        )
+        track.sampleData(
+            ParsableByteArray(prefix),
+            prefix.size,
+        )
+        val rest = ByteArray(8 * 1024 * 1024) { 7 }
+        track.sampleData(
+            ParsableByteArray(rest),
+            rest.size,
+        )
+        assertEquals(
+            MimeTypes.VIDEO_DOLBY_VISION,
+            output.videoFormat?.sampleMimeType,
+        )
+        track.sampleMetadata(
+            0,
+            0,
+            prefix.size + rest.size - 1,
+            1,
+            null,
+        )
+        track.sampleMetadata(
+            1,
+            0,
+            1,
+            0,
+            null,
+        )
+
+        assertArrayEquals(
+            slice,
+            output.samples[0],
+        )
+        assertArrayEquals(
+            prefix + rest.copyOf(rest.size - 1),
+            output.samples[1],
+        )
+        assertArrayEquals(
+            byteArrayOf(7),
+            output.samples[2],
+        )
+    }
+
     private class RecordingTrack : TrackOutput {
         var videoFormat: Format? = null
         val samples = mutableListOf<ByteArray>()
+        private val input = ByteArrayOutputStream()
 
         override fun format(format: Format) {
             videoFormat = format
@@ -240,13 +352,14 @@ class DolbyVisionConversionTest {
         ): Int = error("The test writes in-memory samples")
 
         override fun sampleData(data: ParsableByteArray, length: Int, sampleDataPart: Int) {
-            samples += ByteArray(length).also {
-                data.readBytes(
-                    it,
-                    0,
-                    length,
-                )
-            }
+            checkNotNull(videoFormat)
+            val bytes = ByteArray(length)
+            data.readBytes(
+                bytes,
+                0,
+                length,
+            )
+            input.write(bytes)
         }
 
         override fun sampleMetadata(
@@ -255,7 +368,20 @@ class DolbyVisionConversionTest {
             size: Int,
             offset: Int,
             cryptoData: TrackOutput.CryptoData?,
-        ) = Unit
+        ) {
+            val bytes = input.toByteArray()
+            val end = bytes.size - offset
+            samples += bytes.copyOfRange(
+                end - size,
+                end,
+            )
+            input.reset()
+            input.write(
+                bytes,
+                end,
+                offset,
+            )
+        }
     }
 
     @Test

@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.player.dolbyvision
 
 import android.net.Uri
+import android.os.SystemClock
 import androidx.media3.common.C
 import androidx.media3.common.ColorInfo
 import androidx.media3.common.DataReader
@@ -14,6 +15,7 @@ import androidx.media3.extractor.ExtractorInput
 import androidx.media3.extractor.ExtractorOutput
 import androidx.media3.extractor.ExtractorsFactory
 import androidx.media3.extractor.PositionHolder
+import androidx.media3.extractor.SniffFailure
 import androidx.media3.extractor.TrackOutput
 import androidx.media3.extractor.text.SubtitleParser
 import dev.anilbeesetti.nextplayer.feature.player.service.hasHdr10PlusMetadata
@@ -158,6 +160,10 @@ private class DolbyVisionExtractor(
 ) : Extractor by delegate {
     private val videoTracks = mutableMapOf<Int, DolbyVisionTrackOutput>()
 
+    override fun getUnderlyingImplementation(): Extractor = delegate.underlyingImplementation
+
+    override fun getSniffFailureDetails(): List<SniffFailure> = delegate.sniffFailureDetails
+
     override fun init(output: ExtractorOutput) {
         delegate.init(
             object : ExtractorOutput by output {
@@ -183,11 +189,16 @@ private class DolbyVisionExtractor(
     }
 
     override fun read(input: ExtractorInput, seekPosition: PositionHolder): Int {
+        videoTracks.values.forEach { it.finishExpiredProbe() }
         val result = delegate.read(
             input,
             seekPosition,
         )
-        if (result == Extractor.RESULT_END_OF_INPUT) videoTracks.values.forEach { it.finishProbe() }
+        if (result == Extractor.RESULT_END_OF_INPUT) {
+            videoTracks.values.forEach { it.finishProbe() }
+        } else {
+            videoTracks.values.forEach { it.finishExpiredProbe() }
+        }
         return result
     }
 
@@ -205,6 +216,7 @@ internal class DolbyVisionTrackOutput(
     private val delegate: TrackOutput,
     private val convert: Boolean,
     private val onNativeHdr10PlusDetected: () -> Unit,
+    private val elapsedRealtime: () -> Long = SystemClock::elapsedRealtime,
 ) : TrackOutput {
     private var converter: DolbyVisionSampleConverter? = null
     private var input = ByteArray(0)
@@ -216,6 +228,7 @@ internal class DolbyVisionTrackOutput(
         val conversion: DolbyVisionConversion,
         var eligible: Boolean,
         var pqBaseLayer: Boolean,
+        val startedAtMs: Long,
     ) {
         var hasDolbyVisionRpu = false
         val converter = DolbyVisionSampleConverter(conversion)
@@ -235,13 +248,24 @@ internal class DolbyVisionTrackOutput(
     private var canProbe = true
 
     private fun shouldBuffer(length: Int): Boolean {
-        if (converter != null || probe != null) return true
-        if (sourceFormat != null || !canProbe) return false
-        // Transport streams may write video bytes before they have enough headers to publish a format.
-        if (length <= PROBE_BYTES - inputSize) return true
+        finishExpiredProbe()
+        if (converter != null) return true
+        val activeProbe = probe
+        if (activeProbe == null && (sourceFormat != null || !canProbe)) return false
+
+        // Bound both a completed scan and incomplete access units that have not announced their size.
+        if (length <= PROBE_BYTES - inputSize - (activeProbe?.bytes ?: 0)) return true
+        finishProbe(allowConversion = false)
         forwardPendingInput()
         canProbe = false
         return false
+    }
+
+    fun finishExpiredProbe() {
+        val startedAtMs = probe?.startedAtMs ?: return
+        if (elapsedRealtime() - startedAtMs < PROBE_TIMEOUT_MS) return
+        finishProbe()
+        if (converter == null) forwardPendingInput()
     }
 
     private fun forwardPendingInput() {
@@ -284,6 +308,7 @@ internal class DolbyVisionTrackOutput(
             DolbyVisionConversion(onNativeHdr10PlusDetected),
             eligible,
             pqBaseLayer,
+            elapsedRealtime(),
         )
         format.initializationData.forEach(found.converter::filterInitializationData)
         probe = found
@@ -293,12 +318,12 @@ internal class DolbyVisionTrackOutput(
         }
     }
 
-    internal fun finishProbe() {
+    internal fun finishProbe(allowConversion: Boolean = true) {
         val scan = probe ?: return
         probe = null
         val format = scan.format
         converter = scan.converter.takeIf {
-            scan.eligible && convert && !scan.conversion.hasNativeHdr10Plus
+            allowConversion && scan.eligible && convert && !scan.conversion.hasNativeHdr10Plus
         }
         scan.conversion.generatesHdr10Plus = converter != null
         val tagged = if (scan.eligible) {
@@ -632,19 +657,17 @@ internal class DolbyVisionTrackOutput(
             inputSize,
             length,
         )
-        if (required >
-            input.size
-        ) {
-            input = input.copyOf(
-                maxOf(
-                    required,
-                    input.size + input.size / 2,
-                ),
-            )
-        }
+        if (required <= input.size) return
+        val grown = maxOf(
+            required,
+            input.size + input.size / 2,
+        )
+        val capacity = if (converter == null) grown.coerceAtMost(PROBE_BYTES) else grown
+        input = input.copyOf(capacity)
     }
     private companion object {
         // Keep playback startup bounded. Later native metadata still takes priority when encountered.
+        const val PROBE_TIMEOUT_MS = 500L
         const val PROBE_SAMPLES = 48
         const val PROBE_BYTES = 8 * 1024 * 1024
     }
