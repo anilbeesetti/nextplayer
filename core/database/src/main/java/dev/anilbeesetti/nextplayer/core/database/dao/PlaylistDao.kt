@@ -87,8 +87,10 @@ interface PlaylistDao {
     @Delete
     suspend fun deleteItems(items: List<PlaylistItemEntity>)
 
-    @Query("UPDATE playlist_item SET position = position + :offset WHERE playlist_id = :playlistId")
-    suspend fun shiftPositions(playlistId: Long, offset: Int)
+    // Playlist positions are nonnegative outside the transaction. Stage them in a
+    // disjoint range so sparse positions cannot collide under the unique index.
+    @Query("UPDATE playlist_item SET position = -position - 1 WHERE playlist_id = :playlistId")
+    suspend fun stagePositions(playlistId: Long)
 
     @Update
     suspend fun updateItems(items: List<PlaylistItemEntity>)
@@ -204,10 +206,7 @@ interface PlaylistDao {
         ) { "Playlist order must contain every current item exactly once" }
         if (orderedUris == currentItems.map { it.uri }) return
 
-        shiftPositions(
-            playlistId = playlistId,
-            offset = currentItems.size + 1,
-        )
+        stagePositions(playlistId = playlistId)
         val itemsByUri = currentItems.associateBy { it.uri }
         updateItems(
             orderedUris.mapIndexed { position, uri ->
@@ -234,10 +233,7 @@ interface PlaylistDao {
         val items = getItems(playlistId = playlistId)
         if (items.withIndex().all { (index, item) -> item.position == index }) return
 
-        shiftPositions(
-            playlistId = playlistId,
-            offset = items.size + 1,
-        )
+        stagePositions(playlistId = playlistId)
         updateItems(items.mapIndexed { position, item -> item.copy(position = position) })
     }
 

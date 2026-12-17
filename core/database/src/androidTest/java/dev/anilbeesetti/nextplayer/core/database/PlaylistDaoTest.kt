@@ -119,6 +119,40 @@ class PlaylistDaoTest {
     }
 
     @Test
+    fun cleanupNormalizesSparsePositionsWithoutLosingSurvivingItems() = runTest {
+        val uris = List(5) { "content://video/$it" }
+        val playlistId = dao.createPlaylist(
+            name = "Movies",
+            uris = uris,
+        )
+        val originalItems = dao.getItems(playlistId = playlistId)
+        val lastPlayedAt = 123L
+        dao.markItemPlayed(
+            playlistId = playlistId,
+            itemId = originalItems[4].id,
+            playedAt = lastPlayedAt,
+        )
+
+        dao.removeMissingLocalItems(
+            existingUris = setOf(
+                uris[1],
+                uris[4],
+            ),
+        )
+
+        assertEquals(
+            listOf(
+                originalItems[1].copy(position = 0),
+                originalItems[4].copy(
+                    position = 1,
+                    lastPlayedAt = lastPlayedAt,
+                ),
+            ),
+            dao.getItems(playlistId = playlistId),
+        )
+    }
+
+    @Test
     fun cleanupRemovesMissingVideosAndDeleteCascades() = runTest {
         val firstId = dao.createPlaylist(
             name = "First",
