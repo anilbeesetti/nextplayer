@@ -18,12 +18,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import coil3.ImageLoader
+import coil3.disk.DiskCache
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
+import coil3.size.Size
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
+import okio.Path.Companion.toOkioPath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -32,6 +35,59 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = 29)
 class VideoThumbnailDecoderTest {
+    @Test
+    fun originalSizeRequestRegeneratesCorruptedDiskThumbnail() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val directory = context.cacheDir.resolve("thumbnail-cache-test-${UUID.randomUUID()}")
+        check(directory.mkdirs())
+        val source = directory.resolve("video.mp4")
+        val diskCache = DiskCache.Builder()
+            .directory(directory.resolve("cache").toOkioPath())
+            .build()
+        val imageLoader = ImageLoader.Builder(context = context)
+            .diskCache(diskCache)
+            .components { add(VideoThumbnailDecoder.Factory { ThumbnailStrategy.FirstFrame }) }
+            .build()
+
+        try {
+            val testContext = InstrumentationRegistry.getInstrumentation().context
+            testContext.assets.open("thumbnail-test.mp4").use { input ->
+                source.outputStream().use { output -> input.copyTo(out = output) }
+            }
+            checkNotNull(diskCache.openEditor(key = "corrupt-thumbnail")).let { editor ->
+                editor.data.toFile().writeText("not a JPEG")
+                editor.commit()
+            }
+            val result = imageLoader.execute(
+                ImageRequest.Builder(context)
+                    .data(source)
+                    .size(Size.ORIGINAL)
+                    .diskCacheKey("corrupt-thumbnail")
+                    .memoryCachePolicy(CachePolicy.DISABLED)
+                    .build(),
+            )
+            assertTrue(
+                result.toString(),
+                result is SuccessResult,
+            )
+            checkNotNull(diskCache.openSnapshot(key = "corrupt-thumbnail")).use { snapshot ->
+                snapshot.data.toFile().inputStream().use { input ->
+                    assertEquals(
+                        0xFF,
+                        input.read(),
+                    )
+                    assertEquals(
+                        0xD8,
+                        input.read(),
+                    )
+                }
+            }
+        } finally {
+            imageLoader.shutdown()
+            directory.deleteRecursively()
+        }
+    }
+
     @Test
     fun contentVideoWithInaccessiblePathDecodesWithoutCachedThumbnail() = runBlocking {
         val targetContext = ApplicationProvider.getApplicationContext<Context>()

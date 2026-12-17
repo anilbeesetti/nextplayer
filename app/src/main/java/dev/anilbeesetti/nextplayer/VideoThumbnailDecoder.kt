@@ -71,7 +71,8 @@ class VideoThumbnailDecoder(
             val requestedHeight = options.size.height.pxOrElse { 0 }
 
             // Cache is sufficient only if requested size <= cached size (or size is unspecified)
-            val cacheIsSufficient = (requestedWidth == 0 || requestedWidth <= cachedWidth) &&
+            val cacheIsSufficient = cachedWidth > 0 && cachedHeight > 0 &&
+                (requestedWidth == 0 || requestedWidth <= cachedWidth) &&
                 (requestedHeight == 0 || requestedHeight <= cachedHeight)
 
             if (cacheIsSufficient) {
@@ -79,7 +80,9 @@ class VideoThumbnailDecoder(
                     srcWidth = cachedWidth,
                     srcHeight = cachedHeight,
                 )
-                val sampledBitmap = file.inputStream().use { BitmapFactory.decodeStream(it) }
+                val sampledBitmap = file.inputStream().use {
+                    BitmapFactory.decodeStream(it)
+                } ?: return@use
                 val normalizedBitmap = normalizeBitmap(
                     inBitmap = sampledBitmap,
                     srcWidth = cachedWidth,
@@ -128,7 +131,7 @@ class VideoThumbnailDecoder(
 
                 if (embeddedPictureBitmap != null) return@use embeddedPictureBitmap
 
-                val videoDuration = runCatching {
+                fun durationMillis(): Long = runCatching {
                     systemRetriever?.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
                         ?.toLongOrNull()?.takeIf { it > 0 }
                 }.getOrNull() ?: fallbackRetriever?.durationMillis ?: 0L
@@ -143,15 +146,17 @@ class VideoThumbnailDecoder(
                     }
 
                     is ThumbnailStrategy.FrameAtPercentage -> {
-                        val timeUs = (videoDuration * strategy.percentage * 1000).toLong()
+                        val timeUs = (durationMillis() * strategy.percentage * 1000).toLong()
                         frameAt(timeUs)
                     }
 
                     is ThumbnailStrategy.Hybrid -> {
                         val firstFrame = frameAt(0)
                         if (firstFrame == null || isSolidColor(bitmap = firstFrame)) {
-                            val timeUs = (videoDuration * strategy.percentage * 1000).toLong()
-                            frameAt(timeUs)
+                            val timeUs = (durationMillis() * strategy.percentage * 1000).toLong()
+                            val alternativeFrame = frameAt(timeUs)
+                            if (alternativeFrame != null) firstFrame?.recycle()
+                            alternativeFrame ?: firstFrame
                         } else {
                             firstFrame
                         }
