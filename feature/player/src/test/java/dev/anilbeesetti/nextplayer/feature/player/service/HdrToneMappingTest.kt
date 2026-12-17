@@ -310,6 +310,39 @@ class HdrToneMappingTest {
     }
 
     @Test
+    fun clearsDecoderReportedHdr10PlusOnStreamChange() {
+        val platformAdapter = adapterWithTransfer(MediaFormat.COLOR_TRANSFER_ST2084)
+        platformAdapter.outputFormat.setByteBuffer(
+            MediaFormat.KEY_HDR10_PLUS_INFO,
+            ByteBuffer.allocate(1),
+        )
+        val decoder = hdrToneMapping.codecFactory { platformAdapter }.createAdapter(configuration)
+        decoder.outputFormat
+        ShadowLooper.idleMainLooper()
+        assertEquals(
+            VideoDynamicRange.HDR10_PLUS,
+            hdrToneMapping.outputRange,
+        )
+
+        hdrToneMapping.onVideoStreamChanged()
+        ShadowLooper.idleMainLooper()
+        assertEquals(
+            VideoDynamicRange.PQ,
+            hdrToneMapping.outputRange,
+        )
+    }
+
+    @Test
+    fun skipsAv1ObuLargerThanTheSample() {
+        val sample = ByteBuffer.wrap(HexFormat.of().parseHex("2a7f04b5003c000104"))
+        assertFalse(sample.hasHdr10PlusMetadata(MimeTypes.VIDEO_AV1))
+        assertEquals(
+            0,
+            sample.position(),
+        )
+    }
+
+    @Test
     fun detectsAv1T35MetadataAfterTemporalDelimiter() {
         // Temporal delimiter followed by a T.35 metadata OBU.
         val sample = ByteBuffer.wrap(HexFormat.of().parseHex("12002a0a04b5003c000104014080"))

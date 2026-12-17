@@ -4,31 +4,61 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.CodecSpecificDataUtil
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.container.NalUnitUtil
-import androidx.media3.container.ObuParser
-import java.nio.BufferUnderflowException
 import java.nio.ByteBuffer
 
 @UnstableApi
 internal fun ByteBuffer.hasHdr10PlusMetadata(mimeType: String?): Boolean = when (mimeType) {
     MimeTypes.VIDEO_H265 -> hasHevcHdr10PlusMetadata()
-
-    MimeTypes.VIDEO_AV1 -> {
-        // Ignore invalid OBU lengths in a malformed sample and let the decoder handle it.
-        try {
-            ObuParser.split(this).any { obu ->
-                if (obu.type != ObuParser.OBU_METADATA) return@any false
-                val metadata = ObuParser.Metadata.parse(obu)
-                metadata.type == ObuParser.Metadata.METADATA_TYPE_ITUT_T35 &&
-                    CodecSpecificDataUtil.isHdr10PlusMetadata(metadata.payload)
-            }
-        } catch (_: IllegalArgumentException) {
-            false
-        } catch (_: BufferUnderflowException) {
-            false
-        }
-    }
-
+    MimeTypes.VIDEO_AV1 -> hasAv1Hdr10PlusMetadata()
     else -> false
+}
+
+@UnstableApi
+private fun ByteBuffer.hasAv1Hdr10PlusMetadata(): Boolean {
+    val sample = duplicate()
+    while (sample.hasRemaining()) {
+        val header = sample.get().toInt() and 0xff
+        if (header and 0x81 != 0) return false
+        if (header and 4 != 0) {
+            if (!sample.hasRemaining()) return false
+            sample.get()
+        }
+        val size = if (header and 2 !=
+            0
+        ) {
+            sample.readAv1Leb128() ?: return false
+        } else {
+            sample.remaining().toLong()
+        }
+        if (size > sample.remaining()) return false
+        val end = sample.position() + size.toInt()
+        if ((header shr 3) and 0xf == 5 && size > 0) {
+            val metadata = sample.duplicate().apply { limit(end) }
+            // OBU_METADATA with metadata_type ITUT_T35.
+            if (metadata.readAv1Leb128() == 4L &&
+                CodecSpecificDataUtil.isHdr10PlusMetadata(
+                    metadata,
+                    metadata.position(),
+                    end,
+                )
+            ) {
+                return true
+            }
+        }
+        sample.position(end)
+    }
+    return false
+}
+
+private fun ByteBuffer.readAv1Leb128(): Long? {
+    var value = 0L
+    repeat(8) { index ->
+        if (!hasRemaining()) return null
+        val byte = get().toInt() and 0xff
+        value = value or ((byte and 0x7f).toLong() shl (index * 7))
+        if (byte and 0x80 == 0) return value
+    }
+    return null
 }
 
 @UnstableApi
