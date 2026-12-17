@@ -26,6 +26,9 @@ class PlayerActivityApiTest {
         val activity = controller.get()
         controller.newIntent(
             request("new").putExtra(
+                "return_result",
+                true,
+            ).putExtra(
                 "suppress_error_message",
                 true,
             ),
@@ -40,6 +43,7 @@ class PlayerActivityApiTest {
             Player.MEDIA_ITEM_TRANSITION_REASON_AUTO,
         )
 
+        listener.onPlaybackStateChanged(Player.STATE_READY)
         listener.onPlaybackStateChanged(Player.STATE_ENDED)
         listener.onPlayerError(
             PlaybackException(
@@ -53,6 +57,18 @@ class PlayerActivityApiTest {
         assertEquals(
             Uri.parse("https://host/new.mp4"),
             activity.intent.data,
+        )
+
+        activity.finish()
+        val result = shadowOf(activity)
+        assertEquals(
+            Uri.parse("https://host/new.mp4"),
+            result.resultIntent.data,
+        )
+        // A stale READY or error must not turn an unstarted request into success or failure.
+        assertEquals(
+            Activity.RESULT_CANCELED,
+            result.resultCode,
         )
     }
 
