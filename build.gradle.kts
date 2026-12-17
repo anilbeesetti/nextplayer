@@ -57,3 +57,36 @@ allprojects {
         }
     }
 }
+
+// Start Mockito's inline mock maker without attaching to a running test JVM.
+configure(
+    listOf(
+        project(":core:media"),
+        project(":feature:player"),
+    ),
+) {
+    val mockitoAgent = configurations.create("mockitoAgent") {
+        isCanBeConsumed = false
+        isTransitive = false
+    }
+    dependencies.add(
+        mockitoAgent.name,
+        rootProject.libs.mockito.core,
+    )
+
+    tasks.withType<Test>().configureEach {
+        jvmArgumentProviders.add(
+            objects.newInstance<MockitoAgentArguments>().apply {
+                classpath.from(mockitoAgent)
+            },
+        )
+    }
+}
+
+abstract class MockitoAgentArguments : CommandLineArgumentProvider {
+    @get:Classpath
+    abstract val classpath: ConfigurableFileCollection
+
+    override fun asArguments(): Iterable<String> =
+        listOf("-javaagent:${classpath.singleFile.absolutePath}")
+}
