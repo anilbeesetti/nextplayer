@@ -53,11 +53,13 @@ import dev.anilbeesetti.nextplayer.feature.player.service.retainPlaybackUriPermi
 import dev.anilbeesetti.nextplayer.feature.player.service.setAudioDecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.service.setDolbyVisionConversion
 import dev.anilbeesetti.nextplayer.feature.player.service.setHdrEnabled
+import dev.anilbeesetti.nextplayer.feature.player.service.setPlaybackDisplay
 import dev.anilbeesetti.nextplayer.feature.player.service.setVideoDecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.service.startBackgroundPlayback
 import dev.anilbeesetti.nextplayer.feature.player.service.stopPlayerSession
 import dev.anilbeesetti.nextplayer.feature.player.service.tryDecoderFallback
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberMediaController
+import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlaybackDisplay
 import dev.anilbeesetti.nextplayer.feature.player.utils.PlayerApi
 import dev.anilbeesetti.nextplayer.feature.player.utils.PlaylistPlaybackContract
 import dev.anilbeesetti.nextplayer.feature.player.utils.VideoRename
@@ -226,6 +228,7 @@ class PlayerActivity : ComponentActivity() {
         }
         mediaOperations.initialize(activity = this)
         setContent {
+            val playbackDisplay = rememberPlaybackDisplay()
             val player = rememberMediaController(
                 onBeforeRelease = ::onControllerStopped,
                 onExtrasChanged = { extras ->
@@ -234,9 +237,16 @@ class PlayerActivity : ComponentActivity() {
                     )
                 },
             )
+            LaunchedEffect(
+                player,
+                playbackDisplay,
+            ) {
+                if (player?.isConnected == true) player.setPlaybackDisplay(playbackDisplay.id)
+            }
             LaunchedEffect(key1 = player) {
                 if (player == null || !player.isConnected) return@LaunchedEffect
                 mediaController = player
+                player.setPlaybackDisplay(playbackDisplay.id)
                 viewModel.onAction(
                     PlayerAction.UpdateDecoderServiceState(
                         player.sessionExtras.decoderServiceState(),

@@ -2,8 +2,11 @@ package dev.anilbeesetti.nextplayer.feature.player.dolbyvision
 
 import androidx.media3.common.C
 import androidx.media3.common.ColorInfo
+import androidx.media3.common.DataReader
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.ParsableByteArray
+import androidx.media3.extractor.TrackOutput
 import dev.anilbeesetti.nextplayer.feature.player.service.hasHdr10PlusMetadata
 import java.nio.ByteBuffer
 import java.util.HexFormat
@@ -12,7 +15,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
 class DolbyVisionConversionTest {
     private val slice = HexFormat.of().parseHex("0000012601abcd")
     private val enhancement = HexFormat.of().parseHex("0000017e01aabb")
@@ -51,7 +59,7 @@ class DolbyVisionConversionTest {
             ),
         )
         var detections = 0
-        val conversion = DolbyVisionConversion { detections++ }
+        val conversion = DolbyVisionConversion { detections++ }.apply { generatesHdr10Plus = true }
         val converter = DolbyVisionSampleConverter(conversion)
         val convertedFormat = format(
             "dvh1.08.06",
@@ -134,6 +142,118 @@ class DolbyVisionConversionTest {
         .setCodecs(codecs)
         .setColorInfo(ColorInfo.Builder().setColorTransfer(transfer).build())
         .build()
+
+    @Test
+    fun probesBeforeGeneratingMetadataAndPreservesLateNativeMetadata() {
+        val output = RecordingTrack()
+        val track = DolbyVisionTrackOutput(
+            output,
+            convert = true,
+            onNativeHdr10PlusDetected = {},
+        )
+        track.format(
+            format(
+                "dvh1.08.06",
+                C.COLOR_TRANSFER_ST2084,
+            ),
+        )
+        val first = slice + rpu("profile8.bin")
+        track.send(first)
+        assertTrue(output.samples.isEmpty())
+        val native = checkNotNull(
+            hdr10PlusSei(
+                intArrayOf(
+                    20,
+                    2900,
+                    2200,
+                ),
+                null,
+            ),
+        )
+        val second = native + slice + rpu("profile8.bin")
+        track.send(second)
+        assertArrayEquals(
+            first,
+            output.samples[0],
+        )
+        assertArrayEquals(
+            second,
+            output.samples[1],
+        )
+        assertTrue(checkNotNull(output.videoFormat).hasNativeHdr10Plus(hasHdr10PlusInput = false))
+    }
+
+    @Test
+    fun discoversUntaggedPqDolbyVisionEvenWhenConversionIsDisabled() {
+        val source = format(
+            "hvc1.2.4.L123",
+            C.COLOR_TRANSFER_ST2084,
+        )
+            .buildUpon().setSampleMimeType(MimeTypes.VIDEO_H265).build()
+        val output = RecordingTrack()
+        val track = DolbyVisionTrackOutput(
+            output,
+            convert = false,
+            onNativeHdr10PlusDetected = {},
+        )
+        track.format(source)
+        val sample = slice + rpu("profile8.bin")
+        track.send(sample)
+        track.finishProbe()
+        assertTrue(checkNotNull(output.videoFormat).canConvertDolbyVisionToHdr10Plus())
+        assertArrayEquals(
+            sample,
+            output.samples.single(),
+        )
+    }
+
+    private fun DolbyVisionTrackOutput.send(sample: ByteArray) {
+        sampleData(
+            ParsableByteArray(sample),
+            sample.size,
+        )
+        sampleMetadata(
+            0,
+            C.BUFFER_FLAG_KEY_FRAME,
+            sample.size,
+            0,
+            null,
+        )
+    }
+
+    private class RecordingTrack : TrackOutput {
+        var videoFormat: Format? = null
+        val samples = mutableListOf<ByteArray>()
+
+        override fun format(format: Format) {
+            videoFormat = format
+        }
+
+        override fun sampleData(
+            input: DataReader,
+            length: Int,
+            allowEndOfInput: Boolean,
+            sampleDataPart: Int,
+        ): Int = error("The test writes in-memory samples")
+
+        override fun sampleData(data: ParsableByteArray, length: Int, sampleDataPart: Int) {
+            samples += ByteArray(length).also {
+                data.readBytes(
+                    it,
+                    0,
+                    length,
+                )
+            }
+        }
+
+        override fun sampleMetadata(
+            timeUs: Long,
+            flags: Int,
+            size: Int,
+            offset: Int,
+            cryptoData: TrackOutput.CryptoData?,
+        ) = Unit
+    }
 
     private fun rpu(fixture: String): ByteArray {
         val bytes = checkNotNull(javaClass.getResourceAsStream("/dolbyvision/$fixture")).use {

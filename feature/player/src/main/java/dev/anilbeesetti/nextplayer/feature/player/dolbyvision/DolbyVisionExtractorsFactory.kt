@@ -8,30 +8,85 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.ParsableByteArray
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.container.NalUnitUtil
 import androidx.media3.extractor.Extractor
+import androidx.media3.extractor.ExtractorInput
 import androidx.media3.extractor.ExtractorOutput
 import androidx.media3.extractor.ExtractorsFactory
+import androidx.media3.extractor.PositionHolder
 import androidx.media3.extractor.TrackOutput
 import androidx.media3.extractor.text.SubtitleParser
+import dev.anilbeesetti.nextplayer.feature.player.service.hasHdr10PlusMetadata
 import java.io.EOFException
+import java.nio.ByteBuffer
 
 @UnstableApi
 internal fun Format.hasNativeHdr10Plus(hasHdr10PlusInput: Boolean): Boolean =
-    (customData as? DolbyVisionConversion)?.hasNativeHdr10Plus ?: hasHdr10PlusInput
+    (customData as? DolbyVisionConversion)?.let { conversion ->
+        conversion.hasNativeHdr10Plus || (!conversion.generatesHdr10Plus && hasHdr10PlusInput)
+    } ?: hasHdr10PlusInput
 
 @UnstableApi
 internal fun Format.canConvertDolbyVisionToHdr10Plus(): Boolean {
     if (customData is DolbyVisionConversion) return true
-    if (sampleMimeType != MimeTypes.VIDEO_DOLBY_VISION || drmInitData != null) return false
-    // Profiles 8.2 and 8.4 have SDR and HLG base layers respectively.
-    return when (codecs?.substringBefore('.')?.lowercase()) {
-        "dvhe", "dvh1" -> when (codecs?.substringAfter('.')?.substringBefore('.')) {
-            "07", "7" -> true
-            "08", "8" -> colorInfo?.colorTransfer == C.COLOR_TRANSFER_ST2084
-            else -> false
-        }
+    return drmInitData == null && (
+        dolbyVisionProfile() == 7 ||
+            (dolbyVisionProfile() == 8 && hasPqBaseLayer())
+        )
+}
 
-        else -> false
+private fun Format.dolbyVisionProfile(): Int? {
+    if (sampleMimeType != MimeTypes.VIDEO_DOLBY_VISION) return null
+    val parts = codecs?.split('.') ?: return null
+    if (parts.first() !in listOf(
+            "dvhe",
+            "dvh1",
+        )
+    ) {
+        return null
+    }
+    return parts.getOrNull(1)?.toIntOrNull()
+}
+
+@UnstableApi
+private fun Format.hasPqBaseLayer(): Boolean {
+    val transfer = colorInfo?.colorTransfer
+    if (transfer != null && transfer != Format.NO_VALUE) return transfer == C.COLOR_TRANSFER_ST2084
+
+    // Some containers do not declare the transfer, but the HEVC SPS can still declare PQ.
+    return initializationData.any { data ->
+        val prefix = BooleanArray(3)
+        var start = NalUnitUtil.findNalUnit(
+            data,
+            0,
+            data.size,
+            prefix,
+        )
+        while (data.size - start >= 5) {
+            val next = NalUnitUtil.findNalUnit(
+                data,
+                start + 5,
+                data.size,
+                prefix,
+            )
+            if (NalUnitUtil.getH265NalUnitType(
+                    data,
+                    start,
+                ) == NalUnitUtil.H265_NAL_UNIT_TYPE_SPS
+            ) {
+                val transferFromSps = runCatching {
+                    NalUnitUtil.parseH265SpsNalUnit(
+                        data,
+                        start + 3,
+                        next,
+                        null,
+                    ).colorTransfer
+                }.getOrNull()
+                if (transferFromSps == C.COLOR_TRANSFER_ST2084) return@any true
+            }
+            start = next
+        }
+        false
     }
 }
 
@@ -39,6 +94,7 @@ internal fun Format.canConvertDolbyVisionToHdr10Plus(): Boolean {
 internal class DolbyVisionExtractorsFactory(
     private val delegate: ExtractorsFactory,
     private val enabled: () -> Boolean,
+    private val probe: () -> Boolean,
     private val onNativeHdr10PlusDetected: () -> Unit,
 ) : ExtractorsFactory {
     override fun createExtractors(): Array<Extractor> = wrap(delegate.createExtractors())
@@ -53,10 +109,11 @@ internal class DolbyVisionExtractorsFactory(
         ),
     )
 
-    private fun wrap(extractors: Array<Extractor>): Array<Extractor> = if (enabled()) {
+    private fun wrap(extractors: Array<Extractor>): Array<Extractor> = if (probe()) {
         extractors.map {
             DolbyVisionExtractor(
                 it,
+                enabled(),
                 onNativeHdr10PlusDetected,
             )
         }.toTypedArray()
@@ -87,6 +144,7 @@ internal class DolbyVisionExtractorsFactory(
 @UnstableApi
 private class DolbyVisionExtractor(
     private val delegate: Extractor,
+    private val convert: Boolean,
     private val onNativeHdr10PlusDetected: () -> Unit,
 ) : Extractor by delegate {
     private val videoTracks = mutableMapOf<Int, DolbyVisionTrackOutput>()
@@ -103,6 +161,7 @@ private class DolbyVisionExtractor(
                         videoTracks.getOrPut(id) {
                             DolbyVisionTrackOutput(
                                 track,
+                                convert,
                                 onNativeHdr10PlusDetected,
                             )
                         }
@@ -112,6 +171,15 @@ private class DolbyVisionExtractor(
                 }
             },
         )
+    }
+
+    override fun read(input: ExtractorInput, seekPosition: PositionHolder): Int {
+        val result = delegate.read(
+            input,
+            seekPosition,
+        )
+        if (result == Extractor.RESULT_END_OF_INPUT) videoTracks.values.forEach { it.finishProbe() }
+        return result
     }
 
     override fun seek(position: Long, timeUs: Long) {
@@ -126,6 +194,7 @@ private class DolbyVisionExtractor(
 @UnstableApi
 internal class DolbyVisionTrackOutput(
     private val delegate: TrackOutput,
+    private val convert: Boolean,
     private val onNativeHdr10PlusDetected: () -> Unit,
 ) : TrackOutput {
     private var converter: DolbyVisionSampleConverter? = null
@@ -133,7 +202,28 @@ internal class DolbyVisionTrackOutput(
     private var inputSize = 0
     private val scratch = ParsableByteArray()
 
+    private class Probe(
+        val format: Format,
+        val conversion: DolbyVisionConversion,
+        var eligible: Boolean,
+    ) {
+        val converter = DolbyVisionSampleConverter(conversion)
+        val samples = mutableListOf<Sample>()
+        var bytes = 0
+    }
+
+    private data class Sample(
+        val data: ByteArray,
+        val timeUs: Long,
+        val flags: Int,
+        val cryptoData: TrackOutput.CryptoData?,
+    )
+
+    private var probe: Probe? = null
+
     fun seek() {
+        probe?.samples?.clear()
+        finishProbe()
         inputSize = 0
         converter?.resetScene()
     }
@@ -141,38 +231,87 @@ internal class DolbyVisionTrackOutput(
     override fun durationUs(durationUs: Long) = delegate.durationUs(durationUs)
 
     override fun format(format: Format) {
-        if (inputSize > 0) {
-            forward(
-                input,
-                0,
-                inputSize,
-            )
-            inputSize = 0
-        }
-        if (!format.canConvertDolbyVisionToHdr10Plus()) {
-            converter = null
+        finishProbe()
+        inputSize = 0
+        converter = null
+        val eligible = format.canConvertDolbyVisionToHdr10Plus()
+        val untaggedPq = format.sampleMimeType == MimeTypes.VIDEO_H265 && format.hasPqBaseLayer()
+        if (format.drmInitData != null || (!eligible && !untaggedPq)) {
             delegate.format(format)
             return
         }
+        val found = Probe(
+            format,
+            DolbyVisionConversion(onNativeHdr10PlusDetected),
+            eligible,
+        )
+        format.initializationData.forEach(found.converter::filterInitializationData)
+        probe = found
+        if (eligible && found.conversion.hasNativeHdr10Plus) finishProbe()
+    }
 
-        val conversion = DolbyVisionConversion(onNativeHdr10PlusDetected)
-        val sampleConverter = DolbyVisionSampleConverter(conversion)
-        converter = sampleConverter
-        val color = (format.colorInfo?.buildUpon() ?: ColorInfo.Builder())
-            .setColorSpace(C.COLOR_SPACE_BT2020)
-            .setColorTransfer(C.COLOR_TRANSFER_ST2084)
-            .build()
-        delegate.format(
+    internal fun finishProbe() {
+        val scan = probe ?: return
+        probe = null
+        val format = scan.format
+        converter = scan.converter.takeIf {
+            scan.eligible && convert && !scan.conversion.hasNativeHdr10Plus
+        }
+        scan.conversion.generatesHdr10Plus = converter != null
+        val tagged = if (scan.eligible) {
+            format.buildUpon().setCustomData(
+                scan.conversion,
+            )
+        } else {
             format.buildUpon()
-                .setSampleMimeType(MimeTypes.VIDEO_H265)
+        }
+        if (converter != null) {
+            val color = (format.colorInfo?.buildUpon() ?: ColorInfo.Builder())
+                .setColorSpace(C.COLOR_SPACE_BT2020)
+                .setColorTransfer(C.COLOR_TRANSFER_ST2084)
+                .build()
+            tagged.setSampleMimeType(MimeTypes.VIDEO_H265)
                 .setCodecs(null)
                 .setColorInfo(color)
-                .setCustomData(conversion)
                 .setInitializationData(
-                    format.initializationData.map(sampleConverter::filterInitializationData),
+                    format.initializationData.map(scan.converter::filterInitializationData),
                 )
-                .build(),
-        )
+        }
+        delegate.format(tagged.build())
+
+        val remaining = input
+        val remainingSize = inputSize
+        for (sample in scan.samples) {
+            input = sample.data
+            emitSample(
+                sample.timeUs,
+                sample.flags,
+                0,
+                input.size,
+                sample.cryptoData,
+            )
+        }
+        input = remaining
+        inputSize = remainingSize
+    }
+
+    private fun inspectSample(scan: Probe, sample: Sample) {
+        if (sample.flags and C.BUFFER_FLAG_ENCRYPTED == 0 && sample.cryptoData == null) {
+            val data = ByteBuffer.wrap(sample.data)
+            if (sample.flags and C.BUFFER_FLAG_HAS_SUPPLEMENTAL_DATA != 0) {
+                if (data.remaining() < 4) return
+                val mainSize = data.getInt()
+                if (mainSize !in 0..data.remaining()) return
+                data.limit(4 + mainSize)
+            }
+            if (data.hasHdr10PlusMetadata(
+                    MimeTypes.VIDEO_H265,
+                )
+            ) {
+                scan.conversion.recordNativeHdr10Plus()
+            }
+            if (!scan.eligible && scan.converter.hasDolbyVisionRpu(data)) scan.eligible = true
+        }
     }
 
     override fun sampleData(
@@ -181,9 +320,7 @@ internal class DolbyVisionTrackOutput(
         allowEndOfInput: Boolean,
         sampleDataPart: Int,
     ): Int {
-        if (converter ==
-            null
-        ) {
+        if (converter == null && probe == null) {
             return delegate.sampleData(
                 input,
                 length,
@@ -206,7 +343,7 @@ internal class DolbyVisionTrackOutput(
     }
 
     override fun sampleData(data: ParsableByteArray, length: Int, sampleDataPart: Int) {
-        if (converter == null) {
+        if (converter == null && probe == null) {
             delegate.sampleData(
                 data,
                 length,
@@ -230,8 +367,7 @@ internal class DolbyVisionTrackOutput(
         offset: Int,
         cryptoData: TrackOutput.CryptoData?,
     ) {
-        val sampleConverter = converter
-        if (sampleConverter == null) {
+        if (converter == null && probe == null) {
             delegate.sampleMetadata(
                 timeUs,
                 flags,
@@ -241,26 +377,71 @@ internal class DolbyVisionTrackOutput(
             )
             return
         }
-
         val start = inputSize - offset - size
-        if (start < 0) {
+        check(start >= 0) { "Video sample exceeds the buffered input" }
+        val scan = probe
+        if (scan != null && size <= PROBE_BYTES - scan.bytes) {
+            val sample = Sample(
+                input.copyOfRange(
+                    start,
+                    start + size,
+                ),
+                timeUs,
+                flags,
+                cryptoData,
+            )
+            scan.samples.add(sample)
+            scan.bytes += size
+            inspectSample(
+                scan,
+                sample,
+            )
+        } else {
+            finishProbe()
+            emitSample(
+                timeUs,
+                flags,
+                start,
+                size,
+                cryptoData,
+            )
+        }
+        input.copyInto(
+            input,
+            startIndex = start + size,
+            endIndex = inputSize,
+        )
+        inputSize = offset
+        if (scan != null && (
+                scan.samples.size >= PROBE_SAMPLES || scan.bytes >= PROBE_BYTES ||
+                    (scan.eligible && scan.conversion.hasNativeHdr10Plus)
+                )
+        ) {
+            finishProbe()
+        }
+
+        if (converter == null && probe == null && inputSize > 0) {
             forward(
                 input,
                 0,
                 inputSize,
             )
             inputSize = 0
-            delegate.sampleMetadata(
-                timeUs,
-                flags,
-                size,
-                offset,
-                cryptoData,
-            )
-            return
         }
+    }
+
+    private fun emitSample(
+        timeUs: Long,
+        flags: Int,
+        start: Int,
+        size: Int,
+        cryptoData: TrackOutput.CryptoData?,
+    ) {
+        val sampleConverter = converter
         val outputSize = when {
-            flags and C.BUFFER_FLAG_ENCRYPTED != 0 || cryptoData != null -> {
+            sampleConverter == null ||
+                flags and C.BUFFER_FLAG_ENCRYPTED != 0 ||
+                cryptoData != null -> {
                 forward(
                     input,
                     start,
@@ -288,12 +469,6 @@ internal class DolbyVisionTrackOutput(
             0,
             cryptoData,
         )
-        input.copyInto(
-            input,
-            startIndex = start + size,
-            endIndex = inputSize,
-        )
-        inputSize = offset
     }
 
     private fun convertWithSupplementalData(
@@ -395,5 +570,10 @@ internal class DolbyVisionTrackOutput(
                 ),
             )
         }
+    }
+    private companion object {
+        // Keep playback startup bounded. Later native metadata still takes priority when encountered.
+        const val PROBE_SAMPLES = 48
+        const val PROBE_BYTES = 8 * 1024 * 1024
     }
 }

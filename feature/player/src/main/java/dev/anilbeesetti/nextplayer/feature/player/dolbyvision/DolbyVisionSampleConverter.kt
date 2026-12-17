@@ -11,6 +11,8 @@ private const val DOLBY_VISION_RPU = 62
 private const val DOLBY_VISION_ENHANCEMENT = 63
 
 internal class DolbyVisionConversion(private val onNativeHdr10PlusDetected: () -> Unit) {
+    var generatesHdr10Plus = false
+
     @Volatile
     var hasNativeHdr10Plus = false
         private set
@@ -99,7 +101,42 @@ internal class DolbyVisionSampleConverter(
         return filtered.data.copyOf(filtered.limit())
     }
 
+    fun hasDolbyVisionRpu(sample: ByteBuffer): Boolean {
+        val data = sample.array()
+        val offset = sample.arrayOffset() + sample.position()
+        val end = offset + sample.remaining()
+        return readRpu(
+            data,
+            findNalUnit(
+                data,
+                offset,
+                end,
+            ),
+            end,
+        ) != null
+    }
+
     private fun readSceneMetadata(data: ByteArray, first: Int, end: Int) {
+        val rpu = readRpu(
+            data,
+            first,
+            end,
+        ) ?: return
+        val newLevel1 = rpu.level1
+        val newLevel6 = rpu.level6
+        if ((newLevel1 != null && !newLevel1.contentEquals(level1)) ||
+            (newLevel6 != null && !newLevel6.contentEquals(level6))
+        ) {
+            level1 = newLevel1 ?: level1
+            level6 = newLevel6 ?: level6
+            generatedSei = hdr10PlusSei(
+                level1,
+                level6,
+            )
+        }
+    }
+
+    private fun readRpu(data: ByteArray, first: Int, end: Int): DolbyVisionRpu? {
         var start = first
         while (end - start >= 5) {
             val header = start + 3
@@ -121,26 +158,14 @@ internal class DolbyVisionSampleConverter(
                     contents,
                     contents.size,
                 )
-                val rpu = DolbyVisionRpu.parse(
+                return DolbyVisionRpu.parse(
                     contents,
                     size,
                 )
-                val newLevel1 = rpu?.level1
-                val newLevel6 = rpu?.level6
-                if ((newLevel1 != null && !newLevel1.contentEquals(level1)) ||
-                    (newLevel6 != null && !newLevel6.contentEquals(level6))
-                ) {
-                    level1 = newLevel1 ?: level1
-                    level6 = newLevel6 ?: level6
-                    generatedSei = hdr10PlusSei(
-                        level1,
-                        level6,
-                    )
-                }
-                return
             }
             start = next
         }
+        return null
     }
 
     private fun copyBaseLayer(
