@@ -48,46 +48,55 @@ private fun Format.dolbyVisionProfile(): Int? {
     return parts.getOrNull(1)?.toIntOrNull()
 }
 
-@UnstableApi
-private fun Format.hasPqBaseLayer(): Boolean {
-    val transfer = colorInfo?.colorTransfer
-    if (transfer != null && transfer != Format.NO_VALUE) return transfer == C.COLOR_TRANSFER_ST2084
+private fun Format.hasUnspecifiedTransfer(): Boolean =
+    colorInfo?.colorTransfer?.let { it == Format.NO_VALUE } ?: true
 
-    // Some containers do not declare the transfer, but the HEVC SPS can still declare PQ.
-    return initializationData.any { data ->
-        val prefix = BooleanArray(3)
-        var start = NalUnitUtil.findNalUnit(
-            data,
-            0,
-            data.size,
+@UnstableApi
+private fun Format.hasPqBaseLayer(): Boolean =
+    colorInfo?.colorTransfer == C.COLOR_TRANSFER_ST2084 ||
+        (
+            hasUnspecifiedTransfer() && initializationData.any {
+                it.hasPqSps(
+                    0,
+                    it.size,
+                )
+            }
+            )
+
+@UnstableApi
+private fun ByteArray.hasPqSps(offset: Int, end: Int): Boolean {
+    val prefix = BooleanArray(3)
+    var start = NalUnitUtil.findNalUnit(
+        this,
+        offset,
+        end,
+        prefix,
+    )
+    while (end - start >= 5) {
+        val next = NalUnitUtil.findNalUnit(
+            this,
+            start + 5,
+            end,
             prefix,
         )
-        while (data.size - start >= 5) {
-            val next = NalUnitUtil.findNalUnit(
-                data,
-                start + 5,
-                data.size,
-                prefix,
-            )
-            if (NalUnitUtil.getH265NalUnitType(
-                    data,
-                    start,
-                ) == NalUnitUtil.H265_NAL_UNIT_TYPE_SPS
-            ) {
-                val transferFromSps = runCatching {
-                    NalUnitUtil.parseH265SpsNalUnit(
-                        data,
-                        start + 3,
-                        next,
-                        null,
-                    ).colorTransfer
-                }.getOrNull()
-                if (transferFromSps == C.COLOR_TRANSFER_ST2084) return@any true
-            }
-            start = next
+        if (NalUnitUtil.getH265NalUnitType(
+                this,
+                start,
+            ) == NalUnitUtil.H265_NAL_UNIT_TYPE_SPS
+        ) {
+            val transfer = runCatching {
+                NalUnitUtil.parseH265SpsNalUnit(
+                    this,
+                    start + 3,
+                    next,
+                    null,
+                ).colorTransfer
+            }.getOrNull()
+            if (transfer == C.COLOR_TRANSFER_ST2084) return true
         }
-        false
+        start = next
     }
+    return false
 }
 
 @UnstableApi
@@ -206,7 +215,9 @@ internal class DolbyVisionTrackOutput(
         val format: Format,
         val conversion: DolbyVisionConversion,
         var eligible: Boolean,
+        var pqBaseLayer: Boolean,
     ) {
+        var hasDolbyVisionRpu = false
         val converter = DolbyVisionSampleConverter(conversion)
         val samples = mutableListOf<Sample>()
         var bytes = 0
@@ -257,8 +268,13 @@ internal class DolbyVisionTrackOutput(
         sourceFormat = format
         converter = null
         val eligible = format.canConvertDolbyVisionToHdr10Plus()
-        val untaggedPq = format.sampleMimeType == MimeTypes.VIDEO_H265 && format.hasPqBaseLayer()
-        if (!canProbe || format.drmInitData != null || (!eligible && !untaggedPq)) {
+        val pqBaseLayer = format.hasPqBaseLayer()
+        val needsPqProbe = format.hasUnspecifiedTransfer() &&
+            (format.dolbyVisionProfile() == 8 || format.sampleMimeType == MimeTypes.VIDEO_H265)
+        val untaggedPq = format.sampleMimeType == MimeTypes.VIDEO_H265 && pqBaseLayer
+        if (!canProbe || format.drmInitData != null ||
+            (!eligible && !untaggedPq && !needsPqProbe)
+        ) {
             delegate.format(format)
             forwardPendingInput()
             return
@@ -267,6 +283,7 @@ internal class DolbyVisionTrackOutput(
             format,
             DolbyVisionConversion(onNativeHdr10PlusDetected),
             eligible,
+            pqBaseLayer,
         )
         format.initializationData.forEach(found.converter::filterInitializationData)
         probe = found
@@ -336,7 +353,19 @@ internal class DolbyVisionTrackOutput(
             ) {
                 scan.conversion.recordNativeHdr10Plus()
             }
-            if (!scan.eligible && scan.converter.hasDolbyVisionRpu(data)) scan.eligible = true
+            if (!scan.eligible) {
+                if (!scan.pqBaseLayer && scan.format.hasUnspecifiedTransfer()) {
+                    scan.pqBaseLayer = sample.data.hasPqSps(
+                        data.position(),
+                        data.limit(),
+                    )
+                }
+                if (scan.format.sampleMimeType == MimeTypes.VIDEO_H265 && !scan.hasDolbyVisionRpu) {
+                    scan.hasDolbyVisionRpu = scan.converter.hasDolbyVisionRpu(data)
+                }
+                scan.eligible = scan.pqBaseLayer &&
+                    (scan.format.dolbyVisionProfile() == 8 || scan.hasDolbyVisionRpu)
+            }
         }
     }
 

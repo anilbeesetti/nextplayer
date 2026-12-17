@@ -305,6 +305,33 @@ class DolbyVisionConversionTest {
         )
     }
 
+    @Test
+    fun discoversPqFromInBandSpsWhenTheDolbyVisionContainerOmitsTheTransfer() {
+        val pqSps = HexFormat.of().parseHex(
+            "00000001420101222000000300900000030000030099a001e02007e1f4d966612924c2e6a1220136c" +
+                "2000007d20000bb80c5792cdc0002625a0001312d10",
+        )
+        val output = RecordingTrack()
+        val track = DolbyVisionTrackOutput(
+            output,
+            convert = true,
+            onNativeHdr10PlusDetected = {},
+        )
+        track.format(
+            format(
+                "dvhe.08.06",
+                Format.NO_VALUE,
+            ),
+        )
+        track.send(pqSps + slice + rpu("profile8.bin"))
+        track.finishProbe()
+
+        assertTrue(checkNotNull(output.videoFormat).canConvertDolbyVisionToHdr10Plus())
+        assertTrue(
+            ByteBuffer.wrap(output.samples.single()).hasHdr10PlusMetadata(MimeTypes.VIDEO_H265),
+        )
+    }
+
     private fun rpu(fixture: String): ByteArray {
         val bytes = checkNotNull(javaClass.getResourceAsStream("/dolbyvision/$fixture")).use {
             it.readBytes()
