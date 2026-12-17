@@ -221,6 +221,48 @@ class SettingsBackupCodecTest {
         assertTrue(restored.sshKeys.isEmpty())
     }
 
+    @Test
+    fun webDavSchemesRoundTripWithoutCollapsingProfilesOrLosingLocalIds() {
+        val http = NetworkConnection(
+            id = 9,
+            name = "NAS",
+            host = "nas.local",
+            protocol = NetworkProtocol.WEBDAV,
+            port = 8080,
+            path = "/Media",
+            username = "alice",
+            password = "http-password",
+        )
+        val https = http.copy(
+            id = 11,
+            useHttps = true,
+            password = "https-password",
+        )
+        val profiles = listOf(
+            http,
+            https,
+        )
+        val content = codec.encode(
+            applicationPreferences = application,
+            playerPreferences = player,
+            networkConnections = profiles,
+        )
+
+        assertEquals(
+            profiles.map { it.copy(id = 0) },
+            decode(content).networkConnections,
+        )
+        assertEquals(
+            profiles,
+            codec.decode(
+                content = codec.parse(content),
+                applicationPreferences = application,
+                playerPreferences = player,
+                networkConnections = profiles.reversed().map { it.copy(password = "old") },
+            ).networkConnections,
+        )
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun unrelatedJsonIsRejected() {
         codec.parse("""{"other":"data"}""")

@@ -143,11 +143,17 @@ internal class SettingsBackupCodec(private val subtitleEncodings: Set<String>) {
             }
             val path = entry.string("path")
             val username = entry.string("username")
+            val useHttps = (entry["useHttps"] as? JsonPrimitive)?.takeUnless { it.isString }
+                ?.booleanOrNull
             val matching = candidates.filter { index ->
                 val connection = connections[index]
                 (port == null || connection.effectivePort == port) &&
                     (path == null || connection.path == path) &&
-                    (username == null || connection.username == username)
+                    (username == null || connection.username == username) &&
+                    (
+                        protocol != NetworkProtocol.WEBDAV || useHttps == null ||
+                            connection.useHttps == useHttps
+                        )
             }
             if (matching.size > 1) return@forEach
             val index = matching.singleOrNull()
