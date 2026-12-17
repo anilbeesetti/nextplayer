@@ -3,7 +3,10 @@ package dev.anilbeesetti.nextplayer.feature.player.service
 import android.content.Intent
 import android.os.Bundle
 import android.os.Looper
+import androidx.media3.common.C
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionResult
@@ -84,6 +87,70 @@ class StopPlayerSessionTest {
 
             assertEquals(
                 listOf(element = VIDEO_URI to 120_000L),
+                saved,
+            )
+            assertEquals(
+                0,
+                player.mediaItemCount,
+            )
+            assertEquals(
+                SessionResult.RESULT_SUCCESS,
+                result.get().resultCode,
+            )
+        }
+    }
+
+    @Test
+    fun stoppingEndedSessionWritesCompletionOnceEvenWhenClearDispatchesRemoval() {
+        val saved = mutableListOf<Pair<String, Long>>()
+        withSession(
+            savePosition = { uri, position -> saved += uri to position },
+            wrapPlayer = { base ->
+                object : ForwardingPlayer(base) {
+                    override fun getPlaybackState(): Int = if (mediaItemCount > 0) {
+                        Player.STATE_ENDED
+                    } else {
+                        super.getPlaybackState()
+                    }
+                }
+            },
+        ) { player, session, callback, service ->
+            player.setMediaItem(MediaItem.Builder().setMediaId(VIDEO_URI).setUri(VIDEO_URI).build())
+            player.seekTo(120_000)
+            val listener = PlayerService::class.java.getDeclaredField("playbackStateListener")
+                .apply { isAccessible = true }.get(service) as Player.Listener
+            // Observe the real ExoPlayer clear callback without unrelated service listeners.
+            var removals = 0
+            player.addListener(object : Player.Listener {
+                override fun onPositionDiscontinuity(
+                    oldPosition: Player.PositionInfo,
+                    newPosition: Player.PositionInfo,
+                    reason: Int,
+                ) {
+                    if (reason != Player.DISCONTINUITY_REASON_REMOVE) return
+                    removals++
+                    listener.onPositionDiscontinuity(
+                        oldPosition,
+                        newPosition,
+                        reason,
+                    )
+                }
+            })
+
+            val result = callback.onCustomCommand(
+                session,
+                controllerInfo(),
+                CustomCommands.STOP_PLAYER_SESSION.sessionCommand,
+                Bundle.EMPTY,
+            )
+            shadowOf(Looper.getMainLooper()).idle()
+
+            assertEquals(
+                1,
+                removals,
+            )
+            assertEquals(
+                listOf(VIDEO_URI to C.TIME_UNSET),
                 saved,
             )
             assertEquals(
@@ -243,6 +310,7 @@ class StopPlayerSessionTest {
 
     private fun withSession(
         savePosition: suspend (String, Long) -> Unit,
+        wrapPlayer: (ExoPlayer) -> Player = { it },
         check: (ExoPlayer, MediaSession, MediaSession.Callback, PlayerService) -> Unit,
     ) {
         startKoin {
@@ -263,7 +331,7 @@ class StopPlayerSessionTest {
         val player = ExoPlayer.Builder(RuntimeEnvironment.getApplication()).build()
         val session = MediaSession.Builder(
             RuntimeEnvironment.getApplication(),
-            player,
+            wrapPlayer(player),
         ).build()
         val service = PlayerService()
         PlayerService::class.java.getDeclaredField("mediaSession").apply {

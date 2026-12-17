@@ -120,6 +120,7 @@ class PlayerService : MediaSessionService() {
     )
     private val applicationScope: CoroutineScope by inject(named(DiQualifiers.APPLICATION_SCOPE))
     private var mediaSession: MediaSession? = null
+    private var clearingQueueForStop = false
     private var artworkLoadJob: Job? = null
 
     private val preferencesRepository: PreferencesRepository by inject()
@@ -376,18 +377,14 @@ class PlayerService : MediaSessionService() {
                 }
 
                 DISCONTINUITY_REASON_REMOVE -> {
+                    if (clearingQueueForStop) return
                     serviceScope.launch {
-                        val durationMs = oldMediaItem.mediaMetadata.durationMs
-                        val isAtEnd =
-                            durationMs != null && durationMs > 0 && oldPosition.positionMs > 0 &&
-                                oldPosition.positionMs >=
-                                durationMs - minOf(
-                                    1_000L,
-                                    durationMs / 10,
-                                )
                         mediaRepository.updateMediumPosition(
                             uri = oldMediaItem.mediaId,
-                            position = if (isAtEnd) C.TIME_UNSET else oldPosition.positionMs,
+                            position = playbackHistoryPosition(
+                                positionMs = oldPosition.positionMs,
+                                durationMs = oldMediaItem.mediaMetadata.durationMs,
+                            ),
                         )
                     }
                 }
@@ -565,13 +562,18 @@ class PlayerService : MediaSessionService() {
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             super.onIsPlayingChanged(isPlaying)
-            mediaSession?.run {
-                serviceScope.launch {
-                    mediaRepository.updateMediumPosition(
-                        uri = player.currentMediaItem?.mediaId ?: return@launch,
-                        position = player.currentPosition,
-                    )
-                }
+            val player = mediaSession?.player ?: return
+            val mediaId = player.currentMediaItem?.mediaId ?: return
+            val position = if (player.playbackState == Player.STATE_ENDED) {
+                C.TIME_UNSET
+            } else {
+                player.currentPosition
+            }
+            serviceScope.launch {
+                mediaRepository.updateMediumPosition(
+                    uri = mediaId,
+                    position = position,
+                )
             }
         }
 
@@ -1197,8 +1199,19 @@ class PlayerService : MediaSessionService() {
         val generation = ++playbackRequestGeneration
         mediaSession?.run {
             val mediaItem = player.currentMediaItem
-            val position = player.currentPosition
-            player.clearMediaItems()
+            val position = playbackHistoryPosition(
+                positionMs = player.currentPosition,
+                durationMs = player.duration.validDurationOrNull()
+                    ?: mediaItem?.mediaMetadata?.durationMs,
+                ended = player.playbackState == Player.STATE_ENDED,
+            )
+            // This path persists the captured position itself; don't enqueue a second write.
+            clearingQueueForStop = true
+            try {
+                player.clearMediaItems()
+            } finally {
+                clearingQueueForStop = false
+            }
             player.stop()
             mediaItem?.let {
                 mediaRepository.updateMediumPosition(
@@ -1788,3 +1801,16 @@ private val REMOTE_SCHEMES = setOf(
 // Vendor MediaCodec decoders can omit both acceleration flags.
 internal fun String.audioDecoderMode(): DecoderMode =
     if (startsWith("ffmpeg")) DecoderMode.FFMPEG else DecoderMode.HARDWARE
+
+internal fun playbackHistoryPosition(
+    positionMs: Long,
+    durationMs: Long?,
+    ended: Boolean = false,
+): Long {
+    val isNearEnd = durationMs != null && durationMs > 0 && positionMs > 0 &&
+        positionMs >= durationMs - minOf(
+            1_000L,
+            durationMs / 10,
+        )
+    return if (ended || isNearEnd) C.TIME_UNSET else positionMs
+}
