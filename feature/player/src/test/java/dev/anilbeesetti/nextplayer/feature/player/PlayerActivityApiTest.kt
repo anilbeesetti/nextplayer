@@ -3,7 +3,11 @@ package dev.anilbeesetti.nextplayer.feature.player
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,6 +20,42 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE)
 class PlayerActivityApiTest {
+    @Test
+    fun oldQueueEventsDoNotOverrideOrFinishPendingLaunch() {
+        val controller = Robolectric.buildActivity(PlayerActivity::class.java)
+        val activity = controller.get()
+        controller.newIntent(
+            request("new").putExtra(
+                "suppress_error_message",
+                true,
+            ),
+        )
+        val listener = PlayerActivity::class.java
+            .getDeclaredField("playbackStateListener")
+            .apply { isAccessible = true }
+            .get(activity) as Player.Listener
+
+        listener.onMediaItemTransition(
+            MediaItem.fromUri("https://host/previous-queue.mp4"),
+            Player.MEDIA_ITEM_TRANSITION_REASON_AUTO,
+        )
+
+        listener.onPlaybackStateChanged(Player.STATE_ENDED)
+        listener.onPlayerError(
+            PlaybackException(
+                "Old queue failed",
+                null,
+                PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
+            ),
+        )
+
+        assertFalse(activity.isFinishing)
+        assertEquals(
+            Uri.parse("https://host/new.mp4"),
+            activity.intent.data,
+        )
+    }
+
     @Test
     fun newIntentReplacesResultPreferenceAndMediaUri() {
         val controller = Robolectric.buildActivity(PlayerActivity::class.java)

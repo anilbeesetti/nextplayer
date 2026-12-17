@@ -119,6 +119,8 @@ class PlayerActivity : ComponentActivity() {
     private var pendingGrantItems: List<MediaItem> = emptyList()
     private val playbackStateListener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            // A transition from the old queue must not replace a pending launch URI.
+            if (isIntentNew) return
             intent.data = mediaItem?.localConfiguration?.uri
             isPlaybackFinished = false
             playbackFailed = false
@@ -129,6 +131,7 @@ class PlayerActivity : ComponentActivity() {
         }
 
         override fun onPlayerError(error: PlaybackException) {
+            if (isIntentNew) return
             playbackFailed = true
             if (playerApi.suppressErrorMessage) {
                 val controller = mediaController ?: return
@@ -142,6 +145,7 @@ class PlayerActivity : ComponentActivity() {
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
+            if (isIntentNew) return
             if (playbackState == Player.STATE_READY) {
                 hasPlaybackStarted = true
                 if (pendingGrantItems.isNotEmpty()) {
@@ -168,6 +172,7 @@ class PlayerActivity : ComponentActivity() {
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (isIntentNew) return
             if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM &&
                 mediaController?.repeatMode == Player.REPEAT_MODE_OFF
             ) {
@@ -450,7 +455,7 @@ class PlayerActivity : ComponentActivity() {
             lastPosition = currentPosition
             lastMediaUri = currentMediaItem?.localConfiguration?.uri
             lastDecoder = sessionExtras.decoderServiceState().videoMode
-            viewModel.onAction(PlayerAction.UpdatePlayWhenReady(playWhenReady))
+            if (!isIntentNew) viewModel.onAction(PlayerAction.UpdatePlayWhenReady(playWhenReady))
             removeListener(playbackStateListener)
             val shouldPlayInBackground =
                 playInBackground || (playerApi.sticky ?: playerPreferences.autoBackgroundPlay)
@@ -486,7 +491,6 @@ class PlayerActivity : ComponentActivity() {
         val hasExplicitPlaylist =
             playerApi.isApiAccess || intent.hasExtra(PlayerApi.API_PLAYLIST) ||
                 intent.hasExtra(PlaylistPlaybackContract.EXTRA_PLAYLIST_ID)
-        isIntentNew = false
 
         if (shouldResumeExistingPlayback(
                 returningFromBackground = returningFromBackground,
@@ -495,6 +499,7 @@ class PlayerActivity : ComponentActivity() {
                 hasNextMediaItem = controller.hasNextMediaItem(),
             )
         ) {
+            isIntentNew = false
             controller.prepare()
             controller.playWhenReady = viewModel.state.value.playWhenReady
             return
@@ -598,6 +603,9 @@ class PlayerActivity : ComponentActivity() {
         position: Long,
     ) {
         val controller = mediaController ?: return
+        // Keep the launch pending until its queue is ready. Controller teardown can
+        // cancel queue construction; the next controller must then retry the request.
+        isIntentNew = false
         if (!request.launchInBackground) {
             // Wait until the service has accepted the queue before handing it the grants.
             pendingGrantItems = items
@@ -709,6 +717,7 @@ class PlayerActivity : ComponentActivity() {
         if (intent.data != null) {
             val previousBackgroundMode = playerApi.launchInBackground
             playbackRequestJob?.cancel()
+            pendingGrantItems = emptyList()
             setIntent(intent)
             playerApi = PlayerApi(intent)
             if (playerApi.launchInBackground) mediaController?.removeListener(playbackStateListener)
