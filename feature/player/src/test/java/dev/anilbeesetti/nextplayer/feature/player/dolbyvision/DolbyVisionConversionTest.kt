@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player.dolbyvision
 
+import android.view.Display.HdrCapabilities
 import androidx.media3.common.C
 import androidx.media3.common.ColorInfo
 import androidx.media3.common.DataReader
@@ -7,6 +8,8 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.ParsableByteArray
 import androidx.media3.extractor.TrackOutput
+import dev.anilbeesetti.nextplayer.feature.player.model.VideoDynamicRange
+import dev.anilbeesetti.nextplayer.feature.player.model.videoDynamicRange
 import dev.anilbeesetti.nextplayer.feature.player.service.hasHdr10PlusMetadata
 import java.nio.ByteBuffer
 import java.util.HexFormat
@@ -311,25 +314,62 @@ class DolbyVisionConversionTest {
             "00000001420101222000000300900000030000030099a001e02007e1f4d966612924c2e6a1220136c" +
                 "2000007d20000bb80c5792cdc0002625a0001312d10",
         )
-        val output = RecordingTrack()
-        val track = DolbyVisionTrackOutput(
-            output,
-            convert = true,
-            onNativeHdr10PlusDetected = {},
-        )
-        track.format(
-            format(
-                "dvhe.08.06",
-                Format.NO_VALUE,
-            ),
-        )
-        track.send(pqSps + slice + rpu("profile8.bin"))
-        track.finishProbe()
+        val sample = pqSps + slice + rpu("profile8.bin")
+        for (convert in listOf(
+            false,
+            true,
+        )) {
+            val output = RecordingTrack()
+            val track = DolbyVisionTrackOutput(
+                output,
+                convert = convert,
+                onNativeHdr10PlusDetected = {},
+            )
+            track.format(
+                format(
+                    "dvhe.08.06",
+                    Format.NO_VALUE,
+                ),
+            )
+            track.send(sample)
+            track.finishProbe()
 
-        assertTrue(checkNotNull(output.videoFormat).canConvertDolbyVisionToHdr10Plus())
-        assertTrue(
-            ByteBuffer.wrap(output.samples.single()).hasHdr10PlusMetadata(MimeTypes.VIDEO_H265),
-        )
+            val explored = checkNotNull(output.videoFormat)
+            assertTrue(explored.canConvertDolbyVisionToHdr10Plus())
+            assertEquals(
+                C.COLOR_TRANSFER_ST2084,
+                explored.colorInfo?.colorTransfer,
+            )
+            if (convert) {
+                assertEquals(
+                    MimeTypes.VIDEO_H265,
+                    explored.sampleMimeType,
+                )
+                assertTrue(
+                    ByteBuffer.wrap(
+                        output.samples.single(),
+                    ).hasHdr10PlusMetadata(MimeTypes.VIDEO_H265),
+                )
+            } else {
+                assertEquals(
+                    MimeTypes.VIDEO_DOLBY_VISION,
+                    explored.sampleMimeType,
+                )
+                assertEquals(
+                    VideoDynamicRange.DOLBY_VISION_WITH_PQ,
+                    explored.videoDynamicRange(),
+                )
+                assertTrue(
+                    explored.videoDynamicRange().isSupportedHdr(
+                        intArrayOf(HdrCapabilities.HDR_TYPE_HDR10),
+                    ),
+                )
+                assertArrayEquals(
+                    sample,
+                    output.samples.single(),
+                )
+            }
+        }
     }
 
     private fun rpu(fixture: String): ByteArray {

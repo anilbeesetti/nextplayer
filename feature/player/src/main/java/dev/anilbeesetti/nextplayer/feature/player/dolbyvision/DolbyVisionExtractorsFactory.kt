@@ -308,14 +308,15 @@ internal class DolbyVisionTrackOutput(
         } else {
             format.buildUpon()
         }
+        if (converter != null || (scan.pqBaseLayer && format.hasUnspecifiedTransfer())) {
+            val color = format.colorInfo?.buildUpon() ?: ColorInfo.Builder()
+            color.setColorTransfer(C.COLOR_TRANSFER_ST2084)
+            if (converter != null) color.setColorSpace(C.COLOR_SPACE_BT2020)
+            tagged.setColorInfo(color.build())
+        }
         if (converter != null) {
-            val color = (format.colorInfo?.buildUpon() ?: ColorInfo.Builder())
-                .setColorSpace(C.COLOR_SPACE_BT2020)
-                .setColorTransfer(C.COLOR_TRANSFER_ST2084)
-                .build()
             tagged.setSampleMimeType(MimeTypes.VIDEO_H265)
                 .setCodecs(null)
-                .setColorInfo(color)
                 .setInitializationData(
                     format.initializationData.map(scan.converter::filterInitializationData),
                 )
