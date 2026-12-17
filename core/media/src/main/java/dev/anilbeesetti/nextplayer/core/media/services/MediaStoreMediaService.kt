@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.withContext
 import org.koin.core.annotation.Named
@@ -107,16 +107,16 @@ class MediaStoreMediaService(
     }
 
     private fun <T> observeMedia(query: suspend () -> List<T>): Flow<List<T>> = mediaChanges
-        .map {
+        .mapNotNull {
             try {
                 query()
             } catch (e: IllegalArgumentException) {
-                // A volume can disappear before MediaProvider opens it. Handle each
-                // notification separately so observers can recover when storage returns.
+                // A volume can disappear before MediaProvider opens it. This failed
+                // query is not an empty library; keep observing for changes.
                 if (e.message?.startsWith(prefix = "Volume ") == true &&
                     e.message?.endsWith(suffix = " not found") == true
                 ) {
-                    emptyList()
+                    null
                 } else {
                     throw e
                 }

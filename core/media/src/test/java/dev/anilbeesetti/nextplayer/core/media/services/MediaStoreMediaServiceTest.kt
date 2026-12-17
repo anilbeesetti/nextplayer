@@ -75,7 +75,7 @@ class MediaStoreMediaServiceTest {
     }
 
     @Test
-    fun `observers recover after a missing volume becomes available`() = runBlocking {
+    fun `observers skip failed queries and emit successful empty snapshots`() = runBlocking {
         val video = File(
             context.cacheDir,
             "video.mp4",
@@ -88,16 +88,16 @@ class MediaStoreMediaServiceTest {
             )
             for ((index, flow) in flows.withIndex()) {
                 val volume = if (index == 1) "1234-5678" else "external_primary"
-                provider.failure = IllegalArgumentException("Volume $volume not found")
+                val failedQuery = IllegalArgumentException("Volume $volume not found")
+                provider.failure = failedQuery
                 provider.video = video
                 val emissions = Channel<List<*>>(Channel.UNLIMITED)
                 val collector = launch { flow.collect { emissions.send(element = it) } }
                 try {
                     withTimeout(timeMillis = 5_000) {
-                        assertEquals(
-                            emptyList<Any>(),
-                            emissions.receive(),
-                        )
+                        while (provider.failedQueries.receive() !== failedQuery) {
+                            // An observer can receive an earlier replayed change.
+                        }
                         provider.failure = null
                         context.contentResolver.notifyChange(
                             VIDEO_COLLECTION_URI,
@@ -106,6 +106,15 @@ class MediaStoreMediaServiceTest {
                         assertEquals(
                             1,
                             emissions.receive().size,
+                        )
+                        provider.video = null
+                        context.contentResolver.notifyChange(
+                            VIDEO_COLLECTION_URI,
+                            null,
+                        )
+                        assertEquals(
+                            emptyList<Any>(),
+                            emissions.receive(),
                         )
                     }
                 } finally {
@@ -139,6 +148,9 @@ class MediaStoreMediaServiceTest {
     private class VideoProvider : ContentProvider() {
         @Volatile
         var failure: RuntimeException? = null
+        val failedQueries = Channel<IllegalArgumentException>(Channel.UNLIMITED)
+
+        @Volatile
         var video: File? = null
         var returnNull = false
 
@@ -151,7 +163,10 @@ class MediaStoreMediaServiceTest {
             selectionArgs: Array<out String>?,
             sortOrder: String?,
         ): Cursor? {
-            failure?.let { throw it }
+            failure?.let {
+                if (it is IllegalArgumentException) failedQueries.trySend(element = it)
+                throw it
+            }
             if (returnNull) return null
             return MatrixCursor(projection).apply {
                 video?.let {
