@@ -255,6 +255,56 @@ class DolbyVisionConversionTest {
         ) = Unit
     }
 
+    @Test
+    fun probesVideoSampleWhoseBytesStartBeforeTheExtractorPublishesItsFormat() {
+        val output = RecordingTrack()
+        val track = DolbyVisionTrackOutput(
+            output,
+            convert = false,
+            onNativeHdr10PlusDetected = {},
+        )
+        val sample = slice + rpu("profile8.bin")
+        val prefixSize = slice.size
+        track.sampleData(
+            ParsableByteArray(
+                sample.copyOfRange(
+                    0,
+                    prefixSize,
+                ),
+            ),
+            prefixSize,
+        )
+        track.format(
+            format(
+                "hvc1.2.4.L123",
+                C.COLOR_TRANSFER_ST2084,
+            )
+                .buildUpon().setSampleMimeType(MimeTypes.VIDEO_H265).build(),
+        )
+        val tail = sample.copyOfRange(
+            prefixSize,
+            sample.size,
+        )
+        track.sampleData(
+            ParsableByteArray(tail),
+            tail.size,
+        )
+        track.sampleMetadata(
+            0,
+            C.BUFFER_FLAG_KEY_FRAME,
+            sample.size,
+            0,
+            null,
+        )
+        track.finishProbe()
+
+        assertTrue(checkNotNull(output.videoFormat).canConvertDolbyVisionToHdr10Plus())
+        assertArrayEquals(
+            sample,
+            output.samples.single(),
+        )
+    }
+
     private fun rpu(fixture: String): ByteArray {
         val bytes = checkNotNull(javaClass.getResourceAsStream("/dolbyvision/$fixture")).use {
             it.readBytes()

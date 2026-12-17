@@ -220,6 +220,27 @@ internal class DolbyVisionTrackOutput(
     )
 
     private var probe: Probe? = null
+    private var sourceFormat: Format? = null
+    private var canProbe = true
+
+    private fun shouldBuffer(length: Int): Boolean {
+        if (converter != null || probe != null) return true
+        if (sourceFormat != null || !canProbe) return false
+        // Transport streams may write video bytes before they have enough headers to publish a format.
+        if (length <= PROBE_BYTES - inputSize) return true
+        forwardPendingInput()
+        canProbe = false
+        return false
+    }
+
+    private fun forwardPendingInput() {
+        forward(
+            input,
+            0,
+            inputSize,
+        )
+        inputSize = 0
+    }
 
     fun seek() {
         probe?.samples?.clear()
@@ -231,13 +252,15 @@ internal class DolbyVisionTrackOutput(
     override fun durationUs(durationUs: Long) = delegate.durationUs(durationUs)
 
     override fun format(format: Format) {
+        if (sourceFormat == format) return
         finishProbe()
-        inputSize = 0
+        sourceFormat = format
         converter = null
         val eligible = format.canConvertDolbyVisionToHdr10Plus()
         val untaggedPq = format.sampleMimeType == MimeTypes.VIDEO_H265 && format.hasPqBaseLayer()
-        if (format.drmInitData != null || (!eligible && !untaggedPq)) {
+        if (!canProbe || format.drmInitData != null || (!eligible && !untaggedPq)) {
             delegate.format(format)
+            forwardPendingInput()
             return
         }
         val found = Probe(
@@ -247,7 +270,10 @@ internal class DolbyVisionTrackOutput(
         )
         format.initializationData.forEach(found.converter::filterInitializationData)
         probe = found
-        if (eligible && found.conversion.hasNativeHdr10Plus) finishProbe()
+        if (eligible && found.conversion.hasNativeHdr10Plus) {
+            finishProbe()
+            forwardPendingInput()
+        }
     }
 
     internal fun finishProbe() {
@@ -320,7 +346,7 @@ internal class DolbyVisionTrackOutput(
         allowEndOfInput: Boolean,
         sampleDataPart: Int,
     ): Int {
-        if (converter == null && probe == null) {
+        if (!shouldBuffer(length)) {
             return delegate.sampleData(
                 input,
                 length,
@@ -343,7 +369,7 @@ internal class DolbyVisionTrackOutput(
     }
 
     override fun sampleData(data: ParsableByteArray, length: Int, sampleDataPart: Int) {
-        if (converter == null && probe == null) {
+        if (!shouldBuffer(length)) {
             delegate.sampleData(
                 data,
                 length,
@@ -368,6 +394,7 @@ internal class DolbyVisionTrackOutput(
         cryptoData: TrackOutput.CryptoData?,
     ) {
         if (converter == null && probe == null) {
+            forwardPendingInput()
             delegate.sampleMetadata(
                 timeUs,
                 flags,
@@ -378,7 +405,22 @@ internal class DolbyVisionTrackOutput(
             return
         }
         val start = inputSize - offset - size
-        check(start >= 0) { "Video sample exceeds the buffered input" }
+        if (start < 0) {
+            // The prefix was already sent to the delegate. Finish this sample there with its original offsets.
+            finishProbe()
+            if (converter != null) sourceFormat?.let(delegate::format)
+            converter = null
+            canProbe = false
+            forwardPendingInput()
+            delegate.sampleMetadata(
+                timeUs,
+                flags,
+                size,
+                offset,
+                cryptoData,
+            )
+            return
+        }
         val scan = probe
         if (scan != null && size <= PROBE_BYTES - scan.bytes) {
             val sample = Sample(
