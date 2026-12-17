@@ -79,6 +79,11 @@ internal class HdrToneMapping(private val onOutputChanged: () -> Unit) {
                 private var inputBuffer: ByteBuffer? = null
                 private val resetDetection: () -> Unit = {
                     hasHdr10PlusSamples = false
+                    if (decoderRange ==
+                        VideoDynamicRange.HDR10_PLUS
+                    ) {
+                        decoderRange = VideoDynamicRange.PQ
+                    }
                     publishOutput()
                 }
 
