@@ -1,7 +1,6 @@
 package dev.anilbeesetti.nextplayer.core.datastore.datasource
 
 import androidx.datastore.core.DataStore
-import dev.anilbeesetti.nextplayer.core.common.Logger
 import dev.anilbeesetti.nextplayer.core.common.di.DiQualifiers
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import org.koin.core.annotation.Factory
@@ -22,13 +21,10 @@ class AppPreferencesDataSource(
     override suspend fun update(
         transform: suspend (ApplicationPreferences) -> ApplicationPreferences,
     ) {
-        try {
-            appPreferences.updateData(transform = transform)
-        } catch (ioException: Exception) {
-            Logger.logError(
-                tag = TAG,
-                message = "Failed to update app preferences: $ioException",
-            )
-        }
+        appPreferences.updateDataOrLog(
+            tag = TAG,
+            description = "app preferences",
+            transform = transform,
+        )
     }
 }
