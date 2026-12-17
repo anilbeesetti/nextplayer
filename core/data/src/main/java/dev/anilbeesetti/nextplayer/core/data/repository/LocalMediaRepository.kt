@@ -169,17 +169,16 @@ class LocalMediaRepository(
     }
 
     override suspend fun addExternalAudioToMedium(uri: String, audioUri: Uri) {
-        val stateEntity = mediumStateDao.get(uri = uri) ?: MediumStateEntity(uriString = uri)
-        val audio = UriListConverter.fromStringToList(stateEntity.externalAudio)
-        if (audioUri in audio) return
-        mediumStateDao.upsert(
-            stateEntity.copy(
-                externalAudio = UriListConverter.fromListToString(
-                    urlList =
-                        audio + audioUri,
-                ),
-            ),
-        )
+        mediumStateDao.update(uri = uri) { state ->
+            val audio = UriListConverter.fromStringToList(state.externalAudio)
+            if (audioUri in audio) {
+                state
+            } else {
+                state.copy(
+                    externalAudio = UriListConverter.fromListToString(urlList = audio + audioUri),
+                )
+            }
+        }
     }
 
     override suspend fun addExternalSubtitleToMedium(uri: String, subtitleUri: Uri) {

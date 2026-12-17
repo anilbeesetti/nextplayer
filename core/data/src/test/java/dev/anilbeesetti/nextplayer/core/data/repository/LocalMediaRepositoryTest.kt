@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.datastore.core.DataStoreFactory
 import androidx.room.Room
 import dev.anilbeesetti.nextplayer.core.database.MediaDatabase
+import dev.anilbeesetti.nextplayer.core.database.converter.UriListConverter
+import dev.anilbeesetti.nextplayer.core.database.dao.MediumStateDao
 import dev.anilbeesetti.nextplayer.core.database.entities.MediumStateEntity
 import dev.anilbeesetti.nextplayer.core.datastore.datasource.AppPreferencesDataSource
 import dev.anilbeesetti.nextplayer.core.datastore.serializer.ApplicationPreferencesSerializer
@@ -37,6 +39,16 @@ class LocalMediaRepositoryTest {
     ).build()
     private val dao = database.mediumStateDao()
 
+    private val mediaService = object : MediaService {
+        override fun observeFolders(folderPath: String?) = flowOf(value = emptyList<MediaFolder>())
+        override fun observeVideos(folderPath: String?) = flowOf(value = emptyList<MediaVideo>())
+        override fun observeTrashVideos() = observeVideos(folderPath = null)
+        override suspend fun fetchFolders(folderPath: String?) = emptyList<MediaFolder>()
+        override suspend fun fetchVideos(folderPath: String?) = emptyList<MediaVideo>()
+        override suspend fun findVideo(uri: Uri) = null
+        override suspend fun findFolder(path: String) = null
+    }
+
     @After
     fun tearDown() {
         database.close()
@@ -60,17 +72,6 @@ class LocalMediaRepositoryTest {
                 lastPlayedTime = 100,
             ),
         )
-        val mediaService = object : MediaService {
-            override fun observeFolders(folderPath: String?) =
-                flowOf(value = emptyList<MediaFolder>())
-            override fun observeVideos(folderPath: String?) =
-                flowOf(value = emptyList<MediaVideo>())
-            override fun observeTrashVideos() = observeVideos(folderPath = null)
-            override suspend fun fetchFolders(folderPath: String?) = emptyList<MediaFolder>()
-            override suspend fun fetchVideos(folderPath: String?) = emptyList<MediaVideo>()
-            override suspend fun findVideo(uri: Uri) = null
-            override suspend fun findFolder(path: String) = null
-        }
         val repository = LocalMediaRepository(
             mediumStateDao = dao,
             mediaService = mediaService,
@@ -209,6 +210,65 @@ class LocalMediaRepositoryTest {
         assertEquals(
             400L,
             dao.get(uri = "content://new")?.playbackPosition,
+        )
+    }
+
+    @Test
+    fun `adding external audio cannot roll back an intervening playback update`() = runTest {
+        val uri = "content://video"
+        val audioUri = Uri.parse("content://audio")
+        val file = temporaryFolder.newFile().apply { writeText(text = "{}") }
+        val preferences = AppPreferencesDataSource(
+            DataStoreFactory.create(
+                serializer = ApplicationPreferencesSerializer,
+                scope = backgroundScope,
+                produceFile = { file },
+            ),
+        )
+        dao.upsert(
+            mediumState = MediumStateEntity(
+                uriString = uri,
+                playbackPosition = 100,
+            ),
+        )
+        val interleavingDao = object : MediumStateDao by dao {
+            override suspend fun update(
+                uri: String,
+                transform: (MediumStateEntity) -> MediumStateEntity,
+            ) {
+                dao.update(uri = uri) { it.copy(playbackPosition = 900) }
+                dao.update(
+                    uri = uri,
+                    transform = transform,
+                )
+            }
+
+            override suspend fun get(uri: String): MediumStateEntity? {
+                val stale = dao.get(uri = uri)
+                // Model a playback update committing after a nontransactional read.
+                dao.update(uri = uri) { it.copy(playbackPosition = 900) }
+                return stale
+            }
+        }
+        val repository = LocalMediaRepository(
+            mediumStateDao = interleavingDao,
+            mediaService = mediaService,
+            appPreferencesDataSource = preferences,
+            RuntimeEnvironment.getApplication(),
+        )
+        repository.addExternalAudioToMedium(
+            uri = uri,
+            audioUri = audioUri,
+        )
+
+        val saved = checkNotNull(dao.get(uri = uri))
+        assertEquals(
+            900L,
+            saved.playbackPosition,
+        )
+        assertEquals(
+            listOf(audioUri),
+            UriListConverter.fromStringToList(saved.externalAudio),
         )
     }
 
