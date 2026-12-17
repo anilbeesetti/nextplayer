@@ -4,12 +4,14 @@ import com.sun.net.httpserver.HttpServer
 import com.thegrizzlylabs.sardineandroid.impl.SardineException
 import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
 import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
+import java.io.IOException
 import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.runBlocking
 import okhttp3.Credentials
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -152,11 +154,67 @@ class WebDavClientTest {
         }
     }
 
+    @Test
+    fun `nonzero offset rejects ignored or mismatched ranges`() {
+        for ((status, contentRange) in listOf(
+            200 to null,
+            206 to null,
+            206 to "bytes 0-5/6",
+        )) {
+            DavServer(
+                status = status,
+                bodyOverride = "abcdef",
+                contentRange = contentRange,
+            ).use { server ->
+                val client = server.client(path = "/Media")
+                val error = assertThrows(IOException::class.java) {
+                    runBlocking {
+                        client.openStream(
+                            "clip.mp4",
+                            offset = 2,
+                        ).use { it.readBytes() }
+                    }
+                }
+                assertTrue(error.message.orEmpty().contains("requested byte range starting at 2"))
+                assertEquals(
+                    listOf("bytes=2-"),
+                    server.ranges,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `nonzero offset reads matching partial response`() = runBlocking {
+        DavServer(
+            status = 206,
+            bodyOverride = "cdef",
+            contentRange = "bytes 2-5/6",
+        ).use { server ->
+            val client = server.client(path = "/Media")
+            val body = client.openStream(
+                "clip.mp4",
+                offset = 2,
+            ).bufferedReader().use {
+                it.readText()
+            }
+            assertEquals(
+                "cdef",
+                body,
+            )
+            assertEquals(
+                listOf("bytes=2-"),
+                server.ranges,
+            )
+        }
+    }
+
     private class DavServer(
         private val status: Int = 207,
         private val includeFile: Boolean = true,
         private val requireAuthentication: Boolean = false,
         private val bodyOverride: String? = null,
+        private val contentRange: String? = null,
     ) : AutoCloseable {
         private val server = HttpServer.create(
             InetSocketAddress(
@@ -168,6 +226,7 @@ class WebDavClientTest {
         val methods = CopyOnWriteArrayList<String>()
         val paths = CopyOnWriteArrayList<String>()
         val depths = CopyOnWriteArrayList<String>()
+        val ranges = CopyOnWriteArrayList<String>()
         val authorizations = CopyOnWriteArrayList<String>()
 
         init {
@@ -178,6 +237,7 @@ class WebDavClientTest {
                 methods.add(method)
                 paths.add(path)
                 depths.add(exchange.requestHeaders.getFirst("Depth").orEmpty())
+                ranges.add(exchange.requestHeaders.getFirst("Range").orEmpty())
                 authorizations.add(authorization)
                 exchange.requestBody.use { it.readBytes() }
                 val responseStatus = when {
@@ -196,7 +256,20 @@ class WebDavClientTest {
                         "Basic realm=\"Test WebDAV\"",
                     )
                 }
-                if (responseStatus == 207) {
+                if (method == "GET" && bodyOverride != null) {
+                    if (contentRange != null) {
+                        exchange.responseHeaders.add(
+                            "Content-Range",
+                            contentRange,
+                        )
+                    }
+                    val body = bodyOverride.toByteArray()
+                    exchange.sendResponseHeaders(
+                        responseStatus,
+                        body.size.toLong(),
+                    )
+                    exchange.responseBody.use { it.write(body) }
+                } else if (responseStatus == 207) {
                     val file = if (includeFile) {
                         """
                         <d:response>

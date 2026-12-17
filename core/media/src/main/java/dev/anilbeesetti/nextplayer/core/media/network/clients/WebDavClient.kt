@@ -5,6 +5,7 @@ import com.thegrizzlylabs.sardineandroid.impl.OkHttpSardine
 import dev.anilbeesetti.nextplayer.core.media.network.NetworkClient
 import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
 import dev.anilbeesetti.nextplayer.core.model.NetworkFile
+import java.io.IOException
 import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -20,6 +21,10 @@ class WebDavClient(private val connection: NetworkConnection) : NetworkClient {
 
     private var sardine: Sardine? = null
     private val httpClient = OkHttpClient()
+    private val contentRangePattern = Regex(
+        "bytes ([0-9]+)-([0-9]+)/(?:[0-9]+|[*])",
+        RegexOption.IGNORE_CASE,
+    )
 
     override val rootPath: String = ""
 
@@ -111,6 +116,18 @@ class WebDavClient(private val connection: NetworkConnection) : NetworkClient {
             if (!response.isSuccessful) {
                 response.close()
                 error(message = "WebDAV request failed: ${response.code}")
+            }
+            if (offset > 0) {
+                val contentRange = response.header("Content-Range")
+                val range = contentRange?.let(contentRangePattern::matchEntire)
+                val start = range?.groupValues?.get(1)?.toLongOrNull()
+                val end = range?.groupValues?.get(2)?.toLongOrNull()
+                if (response.code != 206 || start != offset || end == null || end < offset) {
+                    response.close()
+                    throw IOException(
+                        "WebDAV server did not return the requested byte range starting at $offset (HTTP ${response.code})",
+                    )
+                }
             }
             response.body?.byteStream() ?: run {
                 response.close()

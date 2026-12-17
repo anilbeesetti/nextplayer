@@ -8,6 +8,7 @@ import dev.anilbeesetti.nextplayer.core.media.network.NetworkClientFactory
 import dev.anilbeesetti.nextplayer.core.media.network.NetworkConnectionResolver
 import dev.anilbeesetti.nextplayer.core.media.network.datasource.NetworkDataSource
 import dev.anilbeesetti.nextplayer.core.media.network.datasource.NetworkSessions
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
@@ -60,11 +61,18 @@ class WebDavPlaybackTest {
                         exchange.close()
                         return@createContext
                     }
-                    val offset = exchange.requestHeaders.getFirst("Range")
-                        ?.removePrefix("bytes=")?.substringBefore('-')?.toInt() ?: 0
-                    val bytes = "video payload".drop(offset).toByteArray()
+                    val range = exchange.requestHeaders.getFirst("Range")
+                    val offset = range?.removePrefix("bytes=")?.substringBefore('-')?.toInt() ?: 0
+                    val payload = "video payload"
+                    val bytes = payload.drop(offset).toByteArray()
+                    if (range != null) {
+                        exchange.responseHeaders.add(
+                            "Content-Range",
+                            "bytes $offset-${payload.lastIndex}/${payload.length}",
+                        )
+                    }
                     exchange.sendResponseHeaders(
-                        200,
+                        if (range == null) 200 else 206,
                         bytes.size.toLong(),
                     )
                     exchange.responseBody.use { it.write(bytes) }
@@ -90,19 +98,9 @@ class WebDavPlaybackTest {
                 source.open(
                     DataSpec(uri),
                 )
-                val bytes = ByteArray(100)
-                val count = source.read(
-                    bytes,
-                    0,
-                    bytes.size,
-                )
                 assertEquals(
                     "video payload",
-                    String(
-                        bytes,
-                        0,
-                        count,
-                    ),
+                    source.readPayload(),
                 )
                 source.close()
                 source.open(
@@ -111,18 +109,9 @@ class WebDavPlaybackTest {
                         .setPosition(6)
                         .build(),
                 )
-                val remaining = source.read(
-                    bytes,
-                    0,
-                    bytes.size,
-                )
                 assertEquals(
                     "payload",
-                    String(
-                        bytes,
-                        0,
-                        remaining,
-                    ),
+                    source.readPayload(),
                 )
                 source.close()
 
@@ -138,26 +127,9 @@ class WebDavPlaybackTest {
                     3L,
                     boundedLength,
                 )
-                val boundedCount = source.read(
-                    bytes,
-                    0,
-                    bytes.size,
-                )
                 assertEquals(
                     "pay",
-                    String(
-                        bytes,
-                        0,
-                        boundedCount,
-                    ),
-                )
-                assertEquals(
-                    C.RESULT_END_OF_INPUT,
-                    source.read(
-                        bytes,
-                        0,
-                        bytes.size,
-                    ),
+                    source.readPayload(),
                 )
                 source.close()
                 assertEquals(
@@ -181,6 +153,28 @@ class WebDavPlaybackTest {
         } finally {
             println("WebDAV playback requests: $requests")
             server.stop(0)
+        }
+    }
+
+    private fun NetworkDataSource.readPayload(): String {
+        val payload = ByteArrayOutputStream()
+        val buffer = ByteArray(100)
+        while (true) {
+            val count = read(
+                buffer,
+                0,
+                buffer.size,
+            )
+            if (count == C.RESULT_END_OF_INPUT) return payload.toString(Charsets.UTF_8.name())
+            assertTrue(
+                "Expected data or end of input",
+                count > 0,
+            )
+            payload.write(
+                buffer,
+                0,
+                count,
+            )
         }
     }
 }
