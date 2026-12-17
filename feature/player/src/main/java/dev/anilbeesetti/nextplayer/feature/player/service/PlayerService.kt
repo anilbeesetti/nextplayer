@@ -68,7 +68,6 @@ import dev.anilbeesetti.nextplayer.feature.player.extensions.audioDecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.extensions.audioTrackIndex
 import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudio
-import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudioIndex
 import dev.anilbeesetti.nextplayer.feature.player.extensions.ffmpegExtraction
 import dev.anilbeesetti.nextplayer.feature.player.extensions.getManuallySelectedTrackIndex
 import dev.anilbeesetti.nextplayer.feature.player.extensions.positionMs
@@ -403,29 +402,17 @@ class PlayerService : MediaSessionService() {
                 val player = mediaSession?.player ?: return
                 val pending = pendingAudioSelection
                 pendingAudioSelection = null
-                if (pending != null && pending.first == player.currentMediaItem?.mediaId) {
-                    val audioIndex =
-                        player.currentMediaItem?.mediaMetadata?.externalAudio.orEmpty().indexOf(
-                            pending.second,
-                        )
-                    val trackIndex = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
-                        .indexOfFirst { it.mediaTrackGroup.externalAudioIndex == audioIndex }
-                    if (audioIndex >= 0 && trackIndex >= 0) {
-                        player.switchTrack(
-                            C.TRACK_TYPE_AUDIO,
-                            trackIndex = trackIndex,
-                        )
-                    }
-                }
-                if (!playerPreferences.rememberSelections) return
-                mediaSession?.player?.mediaMetadata?.audioTrackIndex?.takeIf {
-                    pending == null
-                }?.let {
-                    mediaSession?.player?.switchTrack(
+                player.currentMediaItem?.audioTrackToRestore(
+                    tracks = tracks,
+                    pendingSelection = pending,
+                    rememberSelections = playerPreferences.rememberSelections,
+                )?.let {
+                    player.switchTrack(
                         C.TRACK_TYPE_AUDIO,
                         trackIndex = it,
                     )
                 }
+                if (!playerPreferences.rememberSelections) return
                 mediaSession?.player?.mediaMetadata?.subtitleTrackIndex?.let {
                     mediaSession?.player?.switchTrack(
                         C.TRACK_TYPE_TEXT,
