@@ -98,6 +98,72 @@ class ControlsVisibilityStateTest {
         assertTrue(controls.controlsVisible)
     }
 
+    @Test
+    fun alreadyPlayingControllerHidesControlsWithoutPlaybackEvent() = runTest {
+        val controls = ControlsVisibilityState(
+            TestPlayer(),
+            3.seconds,
+            backgroundScope,
+        )
+        backgroundScope.launch { controls.observe() }
+
+        advanceTimeBy(2_999)
+        runCurrent()
+        assertTrue(controls.controlsVisible)
+
+        advanceTimeBy(1)
+        runCurrent()
+        assertFalse(controls.controlsVisible)
+    }
+
+    @Test
+    fun foregroundReturnRestartsVisibleControlsTimeoutWhilePlaying() = runTest {
+        val controls = ControlsVisibilityState(
+            TestPlayer(),
+            3.seconds,
+            backgroundScope,
+        )
+        controls.showControls()
+        advanceTimeBy(2_000)
+
+        controls.restartAutoHideIfPlaying()
+        advanceTimeBy(2_000)
+        runCurrent()
+        assertTrue(controls.controlsVisible)
+
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertFalse(controls.controlsVisible)
+    }
+
+    @Test
+    fun foregroundReturnKeepsPausedControlsVisible() = runTest {
+        val controls = ControlsVisibilityState(
+            TestPlayer(playing = false),
+            3.seconds,
+            backgroundScope,
+        )
+        controls.restartAutoHideIfPlaying()
+
+        advanceTimeBy(3_000)
+        runCurrent()
+        assertTrue(controls.controlsVisible)
+    }
+
+    @Test
+    fun foregroundReturnDoesNotShowHiddenControls() = runTest {
+        val controls = ControlsVisibilityState(
+            TestPlayer(),
+            3.seconds,
+            backgroundScope,
+        )
+        controls.hideControls()
+
+        controls.restartAutoHideIfPlaying()
+
+        assertFalse(controls.controlsVisible)
+    }
+
     private class TestPlayer(playing: Boolean = true) : SimpleBasePlayer(Looper.getMainLooper()) {
         private var currentState = State.Builder()
             .setPlaylist(

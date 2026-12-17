@@ -5,10 +5,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.media3.common.Player
 import androidx.media3.common.listen
 import dev.anilbeesetti.nextplayer.feature.player.extensions.toggleSystemBars
@@ -19,33 +22,37 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-fun rememberControlsVisibilityState(player: Player, hideAfter: Duration): ControlsVisibilityState {
-    val activity = LocalActivity.current
-    val coroutineScope = rememberCoroutineScope()
-    val controlsVisibilityState = remember {
-        ControlsVisibilityState(
-            player = player,
-            hideAfter = hideAfter,
-            scope = coroutineScope,
-        )
-    }
-    LaunchedEffect(key1 = player) { controlsVisibilityState.observe() }
-    LaunchedEffect(
-        controlsVisibilityState.controlsVisible,
-        controlsVisibilityState.controlsLocked,
-    ) {
-        if (controlsVisibilityState.controlsLocked) {
-            activity?.toggleSystemBars(showBars = false)
-            return@LaunchedEffect
+fun rememberControlsVisibilityState(player: Player, hideAfter: Duration): ControlsVisibilityState =
+    key(player) {
+        val activity = LocalActivity.current
+        val coroutineScope = rememberCoroutineScope()
+        val controlsVisibilityState = remember {
+            ControlsVisibilityState(
+                player = player,
+                hideAfter = hideAfter,
+                scope = coroutineScope,
+            )
         }
-        if (controlsVisibilityState.controlsVisible) {
-            activity?.toggleSystemBars(showBars = true)
-        } else {
-            activity?.toggleSystemBars(showBars = false)
+        LaunchedEffect(key1 = player) { controlsVisibilityState.observe() }
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+            controlsVisibilityState.restartAutoHideIfPlaying()
         }
+        LaunchedEffect(
+            controlsVisibilityState.controlsVisible,
+            controlsVisibilityState.controlsLocked,
+        ) {
+            if (controlsVisibilityState.controlsLocked) {
+                activity?.toggleSystemBars(showBars = false)
+                return@LaunchedEffect
+            }
+            if (controlsVisibilityState.controlsVisible) {
+                activity?.toggleSystemBars(showBars = true)
+            } else {
+                activity?.toggleSystemBars(showBars = false)
+            }
+        }
+        controlsVisibilityState
     }
-    return controlsVisibilityState
-}
 
 @Stable
 class ControlsVisibilityState(
@@ -88,12 +95,16 @@ class ControlsVisibilityState(
         showControls()
     }
 
+    internal fun restartAutoHideIfPlaying() {
+        if (controlsVisible && player.isPlaying) autoHideControls()
+    }
+
     suspend fun observe() {
+        // An already-playing session will not emit another is-playing event on attachment.
+        restartAutoHideIfPlaying()
         player.listen { events ->
             if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) {
-                if (player.isPlaying) {
-                    autoHideControls()
-                }
+                restartAutoHideIfPlaying()
             }
         }
     }
