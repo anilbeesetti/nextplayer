@@ -379,7 +379,12 @@ class PlayerService : MediaSessionService() {
                     serviceScope.launch {
                         val durationMs = oldMediaItem.mediaMetadata.durationMs
                         val isAtEnd =
-                            durationMs != null && oldPosition.positionMs >= durationMs - 1000
+                            durationMs != null && durationMs > 0 && oldPosition.positionMs > 0 &&
+                                oldPosition.positionMs >=
+                                durationMs - minOf(
+                                    1_000L,
+                                    durationMs / 10,
+                                )
                         mediaRepository.updateMediumPosition(
                             uri = oldMediaItem.mediaId,
                             position = if (isAtEnd) C.TIME_UNSET else oldPosition.positionMs,
@@ -546,7 +551,7 @@ class PlayerService : MediaSessionService() {
             // Update the media metadata duration so that it will be used later in position discontinuity handling
             player.replaceMediaItem(
                 player.currentMediaItemIndex,
-                currentMediaItem.copy(durationMs = duration ?: 0),
+                currentMediaItem.copy(durationMs = duration),
             )
 
             serviceScope.launch {

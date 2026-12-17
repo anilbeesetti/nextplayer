@@ -10,8 +10,10 @@ import androidx.media3.exoplayer.ExoPlayer
 import coil3.ImageLoader
 import dev.anilbeesetti.nextplayer.core.data.repository.MediaRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakeMediaRepository
+import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,7 +39,12 @@ class PlaybackHistoryTest {
     @Test
     fun readyQueueItemsRecordHistoryWithoutAnotherFirstFrame() {
         val recorded = mutableListOf<Pair<String, Long?>>()
+        val savedPositions = mutableListOf<Long>()
         val repository = object : MediaRepository by FakeMediaRepository() {
+            override suspend fun updateMediumPosition(uri: String, position: Long) {
+                savedPositions += position
+            }
+
             override suspend fun updateMediumLastPlayedTime(
                 uri: String,
                 lastPlayedTime: Long,
@@ -69,6 +76,34 @@ class PlaybackHistoryTest {
             listener.onEvents(
                 player,
                 Player.Events(FlagSet.Builder().add(event).build()),
+            )
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        fun notifyRemoval(item: MediaItem, positionMs: Long) {
+            listener.onPositionDiscontinuity(
+                Player.PositionInfo(
+                    null,
+                    0,
+                    item,
+                    null,
+                    0,
+                    positionMs,
+                    positionMs,
+                    C.INDEX_UNSET,
+                    C.INDEX_UNSET,
+                ),
+                Player.PositionInfo(
+                    null,
+                    0,
+                    null,
+                    null,
+                    0,
+                    0L,
+                    0L,
+                    C.INDEX_UNSET,
+                    C.INDEX_UNSET,
+                ),
+                Player.DISCONTINUITY_REASON_REMOVE,
             )
             shadowOf(Looper.getMainLooper()).idle()
         }
@@ -122,9 +157,32 @@ class PlaybackHistoryTest {
 
             duration = C.TIME_UNSET
             notify(Player.EVENT_PLAYBACK_STATE_CHANGED)
+            assertNull(player.currentMediaItem?.mediaMetadata?.durationMs)
             assertEquals(
                 "second" to null,
                 recorded.last(),
+            )
+
+            val itemWithUnknownDuration = requireNotNull(player.currentMediaItem)
+            notifyRemoval(
+                itemWithUnknownDuration,
+                10_000L,
+            )
+            notifyRemoval(
+                itemWithUnknownDuration.copy(durationMs = 900L),
+                1L,
+            )
+            notifyRemoval(
+                itemWithUnknownDuration.copy(durationMs = 20_000L),
+                19_500L,
+            )
+            assertEquals(
+                listOf(
+                    10_000L,
+                    1L,
+                    C.TIME_UNSET,
+                ),
+                savedPositions,
             )
         } finally {
             player.release()
