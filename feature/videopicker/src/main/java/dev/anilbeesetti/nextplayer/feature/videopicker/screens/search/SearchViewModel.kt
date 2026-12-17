@@ -11,13 +11,11 @@ import dev.anilbeesetti.nextplayer.core.domain.SearchResults
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.InjectedParam
@@ -41,13 +39,12 @@ class SearchViewModel(
     private val stateInternal = MutableStateFlow(value = SearchUiState())
     override val state: StateFlow<SearchUiState> = stateInternal.asStateFlow()
 
-    private val searchQuery = MutableStateFlow(value = "")
+    private var searchJob: Job? = null
 
     init {
         collectSearchHistory()
         collectPopularFolders()
         collectPreferences()
-        collectSearchResults()
     }
 
     private fun collectSearchHistory() {
@@ -74,26 +71,6 @@ class SearchViewModel(
         }
     }
 
-    @OptIn(
-        FlowPreview::class,
-        ExperimentalCoroutinesApi::class,
-    )
-    private fun collectSearchResults() {
-        viewModelScope.launch {
-            searchQuery
-                .debounce(timeoutMillis = SEARCH_DEBOUNCE_MS)
-                .flatMapLatest { query -> searchMediaUseCase(query) }
-                .collect { results ->
-                    stateInternal.update {
-                        it.copy(
-                            searchResults = results,
-                            isSearching = false,
-                        )
-                    }
-                }
-        }
-    }
-
     override fun onAction(action: SearchUiEvent) {
         when (action) {
             is SearchUiEvent.NavigateUp -> output.navigateUp()
@@ -108,13 +85,32 @@ class SearchViewModel(
     }
 
     private fun onQueryChange(query: String) {
+        if (query == stateInternal.value.query) return
+
+        searchJob?.cancel()
+        val isSearching = query.isNotBlank()
         stateInternal.update {
             it.copy(
                 query = query,
-                isSearching = query.isNotBlank(),
+                isSearching = isSearching,
+                searchResults = SearchResults(),
             )
         }
-        searchQuery.value = query
+        searchJob = if (isSearching) {
+            viewModelScope.launch {
+                delay(timeMillis = SEARCH_DEBOUNCE_MS)
+                searchMediaUseCase(query).collect { results ->
+                    stateInternal.update {
+                        it.copy(
+                            searchResults = results,
+                            isSearching = false,
+                        )
+                    }
+                }
+            }
+        } else {
+            null
+        }
     }
 
     private fun onSearch(query: String) {
@@ -123,13 +119,7 @@ class SearchViewModel(
     }
 
     private fun onHistoryItemClick(query: String) {
-        stateInternal.update {
-            it.copy(
-                query = query,
-                isSearching = true,
-            )
-        }
-        searchQuery.value = query
+        onQueryChange(query = query)
         onSearch(query = query)
     }
 
