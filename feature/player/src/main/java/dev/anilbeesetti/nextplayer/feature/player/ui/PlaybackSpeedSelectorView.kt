@@ -81,7 +81,7 @@ fun BoxScope.PlaybackSpeedSelectorView(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_remove),
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.decrease_playback_speed),
                     )
                 }
 
@@ -102,7 +102,7 @@ fun BoxScope.PlaybackSpeedSelectorView(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_add),
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.increase_playback_speed),
                     )
                 }
             }
@@ -122,7 +122,7 @@ fun BoxScope.PlaybackSpeedSelectorView(
                 IconButton(onClick = { playbackParametersState.setPlaybackSpeed(speed = 1f) }) {
                     Icon(
                         painter = painterResource(R.drawable.ic_reset),
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.reset_playback_speed),
                     )
                 }
             }
