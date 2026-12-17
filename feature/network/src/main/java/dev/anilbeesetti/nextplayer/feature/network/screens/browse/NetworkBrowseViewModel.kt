@@ -20,6 +20,9 @@ import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -75,6 +78,7 @@ class NetworkBrowseViewModel(
 
     private val connection = MutableStateFlow<NetworkConnection?>(value = null)
     private var client: NetworkClient? = null
+    private var loadJob: Job? = null
     private var currentPath: String? = path
 
     private val stateInternal = MutableStateFlow(value = NetworkBrowseUiState())
@@ -148,14 +152,16 @@ class NetworkBrowseViewModel(
 
     /** Loads the connection, (re)establishes the client, then lists the current folder. */
     private fun connectAndLoad() {
+        if (loadJob?.isActive == true) return
         stateInternal.update {
             it.copy(
                 isLoading = true,
                 error = null,
             )
         }
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             val conn = connection.value ?: repository.getConnection(id = connectionId)
+            ensureActive()
             if (conn == null) {
                 stateInternal.update {
                     it.copy(
@@ -171,6 +177,7 @@ class NetworkBrowseViewModel(
             connection.value = conn
             if (!activeClient.isConnected()) {
                 val connected = activeClient.connect()
+                ensureActive()
                 if (connected.isFailure) {
                     stateInternal.update {
                         it.copy(
@@ -186,45 +193,39 @@ class NetworkBrowseViewModel(
         }
     }
 
-    private fun loadCurrent() {
+    private suspend fun loadCurrent() {
         val client = client ?: return
         val conn = connection.value ?: return
         val path = currentPath ?: return
-        stateInternal.update {
-            it.copy(
-                isLoading = true,
-                error = null,
-            )
-        }
-        viewModelScope.launch {
-            client.listFiles(path = path).fold(
-                onSuccess = { files ->
-                    val visible = files
-                        .filter { it.isDirectory || isNetworkVideoFile(it.name) }
+        val result = client.listFiles(path = path)
+        currentCoroutineContext().ensureActive()
+        result.fold(
+            onSuccess = { files ->
+                val visible = files
+                    .filter { it.isDirectory || isNetworkVideoFile(it.name) }
 
-                    stateInternal.update {
-                        it.copy(
-                            title = title(conn = conn),
-                            files = visible.sortedWith(
-                                Sort(
-                                    it.preferences.networkSortBy,
-                                    it.preferences.networkSortOrder,
-                                ).networkFileComparator(),
-                            ),
-                            isLoading = false,
-                        )
-                    }
-                },
-                onFailure = { e ->
-                    stateInternal.update {
-                        it.copy(
-                            isLoading = false,
-                            error = e.toNetworkBrowseError(),
-                        )
-                    }
-                },
-            )
-        }
+                stateInternal.update {
+                    it.copy(
+                        title = title(conn = conn),
+                        files = visible.sortedWith(
+                            Sort(
+                                it.preferences.networkSortBy,
+                                it.preferences.networkSortOrder,
+                            ).networkFileComparator(),
+                        ),
+                        isLoading = false,
+                    )
+                }
+            },
+            onFailure = { e ->
+                stateInternal.update {
+                    it.copy(
+                        isLoading = false,
+                        error = e.toNetworkBrowseError(),
+                    )
+                }
+            },
+        )
     }
 
     /** Root folder shows the connection name; nested folders show the last path segment. */
@@ -251,21 +252,13 @@ class NetworkBrowseViewModel(
                 }
             }
 
-            is NetworkBrowseAction.Retry -> retry()
+            is NetworkBrowseAction.Retry -> connectAndLoad()
 
             is NetworkBrowseAction.PlayVideo -> playVideo(action.file)
 
             is NetworkBrowseAction.PlayAll -> stateInternal.value.files.firstOrNull {
                 !it.isDirectory
             }?.let(block = ::playVideo)
-        }
-    }
-
-    private fun retry() {
-        if (currentPath == null || client?.isConnected() != true) {
-            connectAndLoad()
-        } else {
-            loadCurrent()
         }
     }
 
@@ -289,8 +282,12 @@ class NetworkBrowseViewModel(
 
     override fun onCleared() {
         val client = client ?: return
-        // Best-effort disconnect on a detached IO scope, since viewModelScope is already cancelled.
-        CoroutineScope(Dispatchers.IO).launch { runCatching { client.disconnect() } }
+        val loadJob = loadJob
+        // Blocking client calls can finish after cancellation. Wait for them before closing.
+        CoroutineScope(Dispatchers.Main.immediate).launch {
+            loadJob?.join()
+            runCatching { client.disconnect() }
+        }
     }
 }
 

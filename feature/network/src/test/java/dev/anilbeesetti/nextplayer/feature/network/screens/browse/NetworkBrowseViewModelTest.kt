@@ -1,6 +1,9 @@
 package dev.anilbeesetti.nextplayer.feature.network.screens.browse
 
 import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import dev.anilbeesetti.nextplayer.core.data.repository.NetworkConnectionRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakeMediaRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakePreferencesRepository
@@ -17,12 +20,16 @@ import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.feature.network.MainDispatcherRule
 import java.io.InputStream
 import java.util.Date
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -440,6 +447,63 @@ class NetworkBrowseViewModelTest {
             )
         }
 
+    @Test
+    fun `clearing waits for an in flight connection before disconnecting`() =
+        runTest(mainDispatcherRule.testDispatcher) {
+            val finishConnect = CompletableDeferred<Unit>()
+            val events = mutableListOf<String>()
+            val viewModel = viewModel(
+                onConnect = {
+                    events += "connecting"
+                    // Model a blocking socket operation that can complete after cancellation.
+                    withContext(NonCancellable) { finishConnect.await() }
+                    events += "connected"
+                },
+                onDisconnect = { events += "disconnected" },
+                onListFiles = { events += "listing" },
+            )
+            val store = ViewModelStore()
+            val provider = ViewModelProvider(
+                store = store,
+                factory = object : ViewModelProvider.Factory {
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                        @Suppress("UNCHECKED_CAST")
+                        return viewModel as T
+                    }
+                },
+            )
+            provider[NetworkBrowseViewModel::class.java]
+
+            try {
+                runCurrent()
+                viewModel.onAction(action = NetworkBrowseAction.Retry)
+                runCurrent()
+                assertEquals(
+                    listOf("connecting"),
+                    events,
+                )
+
+                store.clear()
+                runCurrent()
+                assertEquals(
+                    listOf("connecting"),
+                    events,
+                )
+            } finally {
+                store.clear()
+                finishConnect.complete(Unit)
+                runCurrent()
+            }
+            assertEquals(
+                listOf(
+                    "connecting",
+                    "connected",
+                    "disconnected",
+                ),
+                events,
+            )
+        }
+
     private fun viewModel(
         connectResult: Result<Unit> = Result.success(value = Unit),
         conn: NetworkConnection = connection(),
@@ -450,11 +514,15 @@ class NetworkBrowseViewModelTest {
         onPlayVideos: (List<Uri>, Uri) -> Unit = { _, _ -> },
         connectionDelayMillis: Long = 0,
         onListFiles: () -> Unit = {},
+        onConnect: suspend () -> Unit = {},
+        onDisconnect: () -> Unit = {},
     ): NetworkBrowseViewModel {
         val client = FakeNetworkClient(
             connectResult = connectResult,
             files = files,
             onListFiles = onListFiles,
+            onConnect = onConnect,
+            onDisconnect = onDisconnect,
         )
         val factory = NetworkClientFactory { client }
         return NetworkBrowseViewModel(
@@ -508,12 +576,17 @@ private class FakeNetworkClient(
     private val connectResult: Result<Unit>,
     private val files: List<NetworkFile>,
     private val onListFiles: () -> Unit,
+    private val onConnect: suspend () -> Unit,
+    private val onDisconnect: () -> Unit,
 ) : NetworkClient {
     override val rootPath: String = "/"
 
-    override suspend fun connect(): Result<Unit> = connectResult
+    override suspend fun connect(): Result<Unit> {
+        onConnect()
+        return connectResult
+    }
 
-    override suspend fun disconnect() = Unit
+    override suspend fun disconnect() = onDisconnect()
 
     override fun isConnected(): Boolean = false
 
