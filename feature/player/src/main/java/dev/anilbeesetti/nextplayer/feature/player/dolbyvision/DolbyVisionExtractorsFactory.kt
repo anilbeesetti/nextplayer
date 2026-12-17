@@ -255,7 +255,9 @@ internal class DolbyVisionTrackOutput(
 
         // Bound both a completed scan and incomplete access units that have not announced their size.
         if (length <= PROBE_BYTES - inputSize - (activeProbe?.bytes ?: 0)) return true
-        finishProbe(allowConversion = false)
+        // A confirmed RPU lets conversion continue after the byte limit ends the scan.
+        finishProbe(allowConversion = activeProbe?.hasDolbyVisionRpu == true)
+        if (converter != null) return true
         forwardPendingInput()
         canProbe = false
         return false
@@ -379,15 +381,17 @@ internal class DolbyVisionTrackOutput(
             ) {
                 scan.conversion.recordNativeHdr10Plus()
             }
+            if (!scan.hasDolbyVisionRpu &&
+                ((scan.eligible && convert) || scan.format.sampleMimeType == MimeTypes.VIDEO_H265)
+            ) {
+                scan.hasDolbyVisionRpu = scan.converter.hasDolbyVisionRpu(data)
+            }
             if (!scan.eligible) {
                 if (!scan.pqBaseLayer && scan.format.hasUnspecifiedTransfer()) {
                     scan.pqBaseLayer = sample.data.hasPqSps(
                         data.position(),
                         data.limit(),
                     )
-                }
-                if (scan.format.sampleMimeType == MimeTypes.VIDEO_H265 && !scan.hasDolbyVisionRpu) {
-                    scan.hasDolbyVisionRpu = scan.converter.hasDolbyVisionRpu(data)
                 }
                 scan.eligible = scan.pqBaseLayer &&
                     (scan.format.dolbyVisionProfile() == 8 || scan.hasDolbyVisionRpu)

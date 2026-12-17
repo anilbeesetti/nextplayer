@@ -335,6 +335,56 @@ class DolbyVisionConversionTest {
         )
     }
 
+    @Test
+    fun probeOverflowConvertsWhenEarlierSamplesContainDolbyVisionMetadata() {
+        val output = RecordingTrack()
+        val track = DolbyVisionTrackOutput(
+            output,
+            convert = true,
+            onNativeHdr10PlusDetected = {},
+            elapsedRealtime = { 0 },
+        )
+        track.format(
+            format(
+                "dvhe.07.06",
+                C.COLOR_TRANSFER_ST2084,
+            ),
+        )
+        val rpu = rpu("fel_orig.bin")
+        val largeSlice = slice + ByteArray(4 * 1024 * 1024) { 7 }
+        track.send(largeSlice + rpu)
+
+        // The prefix of the next access unit is already buffered when its payload hits the cap.
+        track.sampleData(
+            ParsableByteArray(slice),
+            slice.size,
+        )
+        val payload = ByteArray(4 * 1024 * 1024) { 8 } + rpu
+        track.sampleData(
+            ParsableByteArray(payload),
+            payload.size,
+        )
+        track.sampleMetadata(
+            1,
+            0,
+            slice.size + payload.size,
+            0,
+            null,
+        )
+
+        assertEquals(
+            MimeTypes.VIDEO_H265,
+            output.videoFormat?.sampleMimeType,
+        )
+        assertEquals(
+            2,
+            output.samples.size,
+        )
+        for (sample in output.samples) {
+            assertTrue(ByteBuffer.wrap(sample).hasHdr10PlusMetadata(MimeTypes.VIDEO_H265))
+        }
+    }
+
     private class RecordingTrack : TrackOutput {
         var videoFormat: Format? = null
         val samples = mutableListOf<ByteArray>()

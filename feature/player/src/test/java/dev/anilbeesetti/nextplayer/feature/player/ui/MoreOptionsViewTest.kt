@@ -156,6 +156,7 @@ class MoreOptionsViewTest {
     @Test
     fun conversionSwitchAppearsForEligibleVideoAndCanBeTurnedOnAndOff() {
         var conversion by mutableStateOf<Boolean?>(null)
+        var switching by mutableStateOf(false)
         composeRule.setContent {
             NextPlayerTheme {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -169,8 +170,14 @@ class MoreOptionsViewTest {
                         onRename = {},
                         onInfo = {},
                         onDismissInfo = {},
+                        hdrEnabled = true,
+                        hdrSwitchInProgress = switching,
+                        onHdrEnabledChange = {},
                         dolbyVisionConversion = conversion,
-                        onDolbyVisionConversionChange = { conversion = it },
+                        onDolbyVisionConversionChange = {
+                            conversion = it
+                            switching = true
+                        },
                     )
                 }
             }
@@ -181,9 +188,16 @@ class MoreOptionsViewTest {
         )
         toggle.assertDoesNotExist()
         composeRule.runOnIdle { conversion = false }
+        val hdrToggle = composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.hdr_playback),
+        )
         toggle.assertIsDisplayed().assertIsOff().performClick()
-        toggle.assertIsOn().performClick()
-        toggle.assertIsOff()
+        toggle.assertIsDisplayed().assertIsOn().assertIsNotEnabled()
+        hdrToggle.assertIsDisplayed().assertIsOn().assertIsNotEnabled()
+        composeRule.runOnIdle { switching = false }
+        hdrToggle.assertIsDisplayed().assertIsEnabled()
+        toggle.assertIsEnabled().performClick()
+        toggle.assertIsOff().assertIsNotEnabled()
         composeRule.runOnIdle { conversion = null }
         toggle.assertDoesNotExist()
     }

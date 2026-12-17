@@ -227,7 +227,7 @@ private fun MoreOptionsButtons(
                     MoreOptionSwitch(
                         label = stringResource(R.string.dolby_vision_to_hdr10_plus),
                         checked = dolbyVisionConversion,
-                        enabled = true,
+                        enabled = !hdrSwitchInProgress,
                         onCheckedChange = onDolbyVisionConversionChange,
                     )
                 }
