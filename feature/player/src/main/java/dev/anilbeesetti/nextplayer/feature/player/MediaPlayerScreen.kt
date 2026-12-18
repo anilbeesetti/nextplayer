@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
+import android.os.Bundle
 import android.view.Display.HdrCapabilities
 import android.widget.Toast
 import androidx.annotation.OptIn
@@ -27,7 +28,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
-import dev.anilbeesetti.nextplayer.feature.player.cast.PlaybackPresentation
 import dev.anilbeesetti.nextplayer.feature.player.model.playbackDynamicRangeLabel
 import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.PlayerOrientationEffect
@@ -60,7 +60,7 @@ internal fun MediaPlayerScreen(
     viewModel: PlayerViewModel,
     player: Player?,
     api: PlayerApi? = null,
-    castPresentation: PlaybackPresentation = PlaybackPresentation(),
+    sessionExtras: Bundle = Bundle.EMPTY,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -69,7 +69,7 @@ internal fun MediaPlayerScreen(
         state = state,
         onAction = viewModel::onAction,
         api = api,
-        castPresentation = castPresentation,
+        sessionExtras = sessionExtras,
     )
 }
 
@@ -80,7 +80,7 @@ internal fun MediaPlayerContent(
     state: PlayerUiState,
     onAction: (PlayerAction) -> Unit,
     api: PlayerApi? = null,
-    castPresentation: PlaybackPresentation = PlaybackPresentation(),
+    sessionExtras: Bundle = Bundle.EMPTY,
 ) {
     val playerPreferences = state.playerPreferences
     val isPreview = LocalInspectionMode.current
@@ -237,7 +237,6 @@ internal fun MediaPlayerContent(
         }
         MediaPlayerControls(
             player = player,
-            castPresentation = castPresentation,
             state = state,
             onAction = onAction,
             controlsVisibilityState = controlsVisibilityState,
@@ -255,6 +254,7 @@ internal fun MediaPlayerContent(
                 HdrCapabilities.HDR_TYPE_DOLBY_VISION !in displayHdrTypes,
             isInPictureInPicture = pictureInPictureState?.isInPictureInPictureMode == true,
             isPipSupported = pictureInPictureState?.isPipSupported == true,
+            sessionExtras = sessionExtras,
             onPictureInPictureClick = {
                 pictureInPictureState?.let {
                     if (!it.hasPipPermission) {

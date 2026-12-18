@@ -9,6 +9,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.google.common.net.InetAddresses
 import dev.anilbeesetti.cast.CastMedia
 import dev.anilbeesetti.cast.CastSession
+import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackConnection
+import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackPresentation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -64,6 +66,8 @@ internal class PlaybackOutput(
             PlaybackPresentation(
                 PlaybackConnection.CONNECTING,
                 device.name,
+                mediaItem = item,
+                position = position,
             ),
         )
         transfer.reader = scope.launch {

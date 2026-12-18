@@ -27,7 +27,9 @@ import androidx.core.content.ContextCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.feature.player.PlaybackOutputRow
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
+import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackConnection
 import java.net.Inet4Address
 
 @UnstableApi
@@ -55,7 +57,7 @@ internal fun CastDeviceRows(
                 it
         }
     if (!permitted) {
-        CastOutputRow(
+        PlaybackOutputRow(
             icon = Icons.Rounded.Cast,
             title = stringResource(R.string.cast_to_device),
             summary = stringResource(R.string.allow_nearby_devices),
@@ -121,7 +123,7 @@ internal fun CastDeviceRows(
     }
     devices.values.sortedBy { it.serviceName }.forEach { service ->
         val name = service.friendlyName()
-        CastOutputRow(
+        PlaybackOutputRow(
             icon = Icons.Rounded.Cast,
             title = name,
             summary = null,

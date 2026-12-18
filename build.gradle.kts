@@ -23,7 +23,10 @@ allprojects {
     }
 
     if (path != ":cast") {
-        dependencies.add("ktlintRuleset", project(":ktlint-rules"))
+        dependencies.add(
+            "ktlintRuleset",
+            project(":ktlint-rules"),
+        )
     }
 }
 

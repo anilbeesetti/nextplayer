@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="developer_settings">Developer settings</string>
+    <string name="developer_settings_description">Experimental playback appearance</string>
+    <string name="controls_artwork_style">Controls artwork style</string>
+    <string name="queue_artwork_style">Queue artwork style</string>
+    <string name="artwork_audio_style">Audio style (square)</string>
+    <string name="artwork_video_style">Video style (16:10)</string>
     <string name="settings_export">Export settings</string>
     <string name="settings_export_description">Save settings to a JSON file</string>
     <string name="settings_import">Import settings</string>
@@ -16,12 +22,15 @@
     <string name="settings_import_failed">Could not finish importing settings. Please try again.</string>
     <string name="settings_import_invalid">Could not read this file, or it contains no supported JSON settings</string>
     <string name="app_name" translatable="false">Next Player</string>
+    <string name="app_name_libre_cast" translatable="false">Next Player Libre Cast</string>
     <string name="about_description">Version, support, credits</string>
     <string name="about_name">About</string>
     <string name="appearance_description">Adjust the app to your liking</string>
     <string name="appearance_name">Appearance</string>
     <string name="ascending">Ascending</string>
     <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="queue_video_removed">removed</string>
     <string name="descending">Descending</string>
     <string name="disable">Disable</string>
     <string name="done">Done</string>
@@ -262,6 +271,7 @@
     <string name="open_audio">Open local audio</string>
     <string name="error_opening_audio">Can’t open this audio file</string>
     <string name="open_subtitle">Open local subtitle</string>
+    <string name="error_opening_subtitle">Can’t open this subtitle file</string>
     <string name="no_subtitle_tracks_found">Subtitle tracks for this video are either unavailable or not supported.</string>
     <string name="no_audio_tracks_found">Audio tracks for this video are either unavailable or not supported.</string>
     <string name="rename">Rename</string>
@@ -618,4 +628,27 @@
     <string name="connecting_to_cast_device">Connecting to %1$s…</string>
     <string name="casting_on_device">Casting to %1$s</string>
     <string name="cast_connection_lost">Connection to %1$s lost</string>
+    <string name="pause_playback">Pause</string>
+    <string name="casting_video">Casting video</string>
+    <string name="collapse_player">Collapse player</string>
+    <string name="watch_video">Watch video</string>
+    <string name="playback_output">Playback output and volume</string>
+    <string name="playback_dismissed">Playback dismissed</string>
+    <string name="undo">Undo</string>
+    <string name="connecting_to_device">Connecting to %1$s</string>
+    <string name="player_controls_shuffle">Shuffle</string>
+    <string name="player_controls_repeat">Repeat</string>
+    <string name="queue_next_up">Next up</string>
+    <string name="this_phone">This phone</string>
+    <string name="headphones">Headphones</string>
+    <string name="more_devices">More devices</string>
+    <string name="more_devices_summary">Connect or switch using the system output picker</string>
+    <string name="available">Available</string>
+    <string name="connected">Connected</string>
+    <string name="queue_move_up">Move earlier in queue</string>
+    <string name="queue_move_down">Move later in queue</string>
+    <plurals name="queue_videos_count">
+        <item quantity="one">%d video lined up</item>
+        <item quantity="other">%d videos lined up</item>
+    </plurals>
 </resources>

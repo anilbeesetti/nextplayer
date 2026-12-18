@@ -16,8 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Cast
-import androidx.compose.material.icons.rounded.CastConnected
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,7 +29,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -66,8 +67,8 @@ fun ControlsTopView(
     onPlaylistClick: () -> Unit = {},
     onMoreClick: () -> Unit = {},
     dynamicRangeLabelRes: Int? = null,
-    onCastClick: (() -> Unit)? = null,
-    casting: Boolean = false,
+    onOutputClick: (() -> Unit)? = null,
+    outputIcon: ImageVector = Icons.Rounded.PhoneAndroid,
 ) {
     val firstControlFocusRequester = remember { FocusRequester() }
     val systemBarsPadding = topControlsInsets.asPaddingValues()
@@ -133,12 +134,14 @@ fun ControlsTopView(
                     maxLines = 1,
                 )
             }
-            if (onCastClick != null) {
-                val castIcon = if (casting) Icons.Rounded.CastConnected else Icons.Rounded.Cast
-                PlayerButton(onClick = onCastClick) {
+            if (onOutputClick != null) {
+                PlayerButton(
+                    modifier = Modifier.testTag("player_output_action"),
+                    onClick = onOutputClick,
+                ) {
                     Icon(
-                        imageVector = castIcon,
-                        contentDescription = stringResource(R.string.play_on),
+                        outputIcon,
+                        contentDescription = stringResource(R.string.playback_output),
                     )
                 }
             }
