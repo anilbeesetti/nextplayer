@@ -59,6 +59,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
+import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.feature.player.cast.CastDeviceRows
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
@@ -77,6 +78,7 @@ internal fun PlaybackOutputSheet(
     audioOutput: Int,
     onAudioOutput: (Int) -> Unit,
     onDismiss: () -> Unit,
+    controller: MediaController? = null,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -93,6 +95,7 @@ internal fun PlaybackOutputSheet(
             audioOutput,
             onAudioOutput,
             Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp),
+            controller = controller,
         )
     }
 }
@@ -104,6 +107,7 @@ internal fun PlaybackOutputContent(
     audioOutput: Int,
     onAudioOutput: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    controller: MediaController? = null,
 ) {
     Column(
         modifier.fillMaxWidth().verticalScroll(rememberScrollState()).testTag("playback_outputs"),
@@ -145,6 +149,7 @@ internal fun PlaybackOutputContent(
             CastDeviceRows(
                 presentation.connection,
                 presentation.deviceName,
+                controller,
             )
         }
         if (Build.VERSION.SDK_INT >= 34) {

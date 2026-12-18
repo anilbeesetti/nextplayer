@@ -97,6 +97,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.feature.player.extensions.OpenDocumentAtInitialUri
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
@@ -864,6 +865,7 @@ internal fun PlaybackOverlayContent(
             audioOutput,
             onAudioOutput,
             onDismiss = { output = false },
+            controller = player as? MediaController,
         )
     }
 }

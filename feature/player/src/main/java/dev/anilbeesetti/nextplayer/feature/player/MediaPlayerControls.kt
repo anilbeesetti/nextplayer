@@ -241,6 +241,7 @@ internal fun MediaPlayerControls(
                         presentation = presentation,
                         audioOutput = audioOutput,
                         onAudioOutput = { (player as? MediaController)?.setAudioOutput(it) },
+                        controller = player as? MediaController,
                         modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp),
                     )
                 },

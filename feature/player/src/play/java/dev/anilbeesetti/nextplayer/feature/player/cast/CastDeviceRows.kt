@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
+import androidx.media3.session.MediaController
 import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
 import com.google.android.gms.cast.framework.CastContext
@@ -29,7 +30,11 @@ import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackConnection
 
 /** Nearby cast devices, scanned while the sheet shows; tapping one starts casting to it. */
 @Composable
-internal fun CastDeviceRows(connection: PlaybackConnection, deviceName: String?) {
+internal fun CastDeviceRows(
+    connection: PlaybackConnection,
+    deviceName: String?,
+    controller: MediaController?,
+) {
     val context = LocalContext.current
     val selector = remember(context) {
         if (GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) !=

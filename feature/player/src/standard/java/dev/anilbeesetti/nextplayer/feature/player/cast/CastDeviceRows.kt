@@ -25,16 +25,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.feature.player.PlaybackOutputRow
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackConnection
-import dev.anilbeesetti.nextplayer.feature.player.state.rememberMediaController
 import java.net.Inet4Address
 
 @UnstableApi
 @Composable
-internal fun CastDeviceRows(connection: PlaybackConnection, deviceName: String?) {
+internal fun CastDeviceRows(
+    connection: PlaybackConnection,
+    deviceName: String?,
+    controller: MediaController?,
+) {
+    if (controller == null) return
     val context = LocalContext.current
     var permitted by remember {
         mutableStateOf(
@@ -62,7 +67,6 @@ internal fun CastDeviceRows(connection: PlaybackConnection, deviceName: String?)
         return
     }
 
-    val controller = rememberMediaController(ownsVideoSurface = false)
     val manager = remember(context) { context.getSystemService(NsdManager::class.java) } ?: return
     val devices = remember(manager) { mutableStateMapOf<String, NsdServiceInfo>() }
     val main = remember { Handler(Looper.getMainLooper()) }
@@ -130,7 +134,7 @@ internal fun CastDeviceRows(connection: PlaybackConnection, deviceName: String?)
                         PlaybackConnection.CAST,
                     ),
             onClick = {
-                if (!resolving && controller != null) {
+                if (!resolving) {
                     resolving = true
                     failed = false
                     resolveCastDevice(
