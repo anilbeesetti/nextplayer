@@ -30,7 +30,6 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import org.mozilla.universalchardet.UniversalDetector
 
 val VIDEO_COLLECTION_URI: Uri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
 
@@ -394,19 +393,12 @@ private fun detectCharsetFromStream(inputStream: InputStream): Charset {
             maxBytes,
         )
 
-        if (bytesRead <= 0) {
-            return@use Charset.forName(StandardCharsets.UTF_8.name())
-        }
-
-        UniversalDetector(null).run {
-            handleData(
-                data,
-                0,
-                bytesRead,
-            )
-            dataEnd()
-            Charset.forName(detectedCharset ?: StandardCharsets.UTF_8.name())
-        }
+        if (bytesRead <= 0) return@use StandardCharsets.UTF_8
+        detectSubtitleCharset(
+            data,
+            0,
+            bytesRead,
+        ) ?: StandardCharsets.UTF_8
     }
 }
 
