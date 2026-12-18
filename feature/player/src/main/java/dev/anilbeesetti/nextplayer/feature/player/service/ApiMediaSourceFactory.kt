@@ -1,8 +1,10 @@
 package dev.anilbeesetti.nextplayer.feature.player.service
 
 import android.content.Context
+import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.ParserException
 import androidx.media3.common.util.UnstableApi
@@ -12,6 +14,8 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
+import androidx.media3.extractor.text.DefaultSubtitleParserFactory
+import androidx.media3.extractor.text.SubtitleParser
 import dev.anilbeesetti.nextplayer.feature.player.dolbyvision.DolbyVisionExtractorsFactory
 import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudio
@@ -23,6 +27,7 @@ import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegMediaSourceFacto
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegSubtitleExtractorsFactory
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.SubtitleRenderingMode
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.withFfmpegSubtitles
+import java.nio.charset.Charset
 
 /** Creates independent sources so headers follow an item, including manifests, segments and subtitles. */
 @UnstableApi
@@ -30,6 +35,7 @@ internal class ApiMediaSourceFactory(
     private val context: Context,
     private val dataSourceFactory: DataSource.Factory,
     private val applyEmbeddedStyles: () -> Boolean,
+    private val subtitleTextEncoding: () -> String,
     private val convertDolbyVision: () -> Boolean,
     private val probeDolbyVision: () -> Boolean,
     private val onNativeHdr10PlusDetected: () -> Unit,
@@ -41,6 +47,10 @@ internal class ApiMediaSourceFactory(
             dataSourceFactory,
             mediaItem.apiHeaders,
         )
+        val preferredCharset = subtitleTextEncoding()
+            .takeIf { it.isNotEmpty() && Charset.isSupported(it) }
+            ?.let(Charset::forName)
+        val sidecarParsers = ExternalSubtitleParsers(preferredCharset)
         val useEmbeddedStyles = applyEmbeddedStyles()
         if (mediaItem.usesFfmpegExtractor) {
             return FfmpegMediaSourceFactory(sources).createMediaSource(
@@ -50,7 +60,22 @@ internal class ApiMediaSourceFactory(
                 } else {
                     SubtitleRenderingMode.MEDIA3
                 },
+                sidecarSubtitleParserFactory = sidecarParsers,
+                transformAssSidecar = sidecarParsers::normalizeAss,
             )
+        }
+        val sidecarTracks = mediaItem.localConfiguration?.subtitleConfigurations.orEmpty()
+            .mapTo(mutableSetOf()) { it.mimeType to it.id }
+        val defaultParsers = DefaultSubtitleParserFactory()
+        val parsers = object : SubtitleParser.Factory by defaultParsers {
+            override fun create(format: Format): SubtitleParser =
+                if (format.containerMimeType == null &&
+                    (format.sampleMimeType to format.id) in sidecarTracks
+                ) {
+                    sidecarParsers.create(format)
+                } else {
+                    defaultParsers.create(format)
+                }
         }
         val extractors = FfmpegSubtitleExtractorsFactory()
         val factory = DefaultMediaSourceFactory(
@@ -67,13 +92,19 @@ internal class ApiMediaSourceFactory(
             },
         ).setDataSourceFactory(sources)
         val subtitleFactory = if (useEmbeddedStyles) {
-            factory.withFfmpegSubtitles(sources)
+            factory.withFfmpegSubtitles(
+                sources,
+                parsers,
+                sidecarParsers::normalizeAss,
+            )
         } else {
-            factory
+            factory.setSubtitleParserFactory(parsers)
         }
         return subtitleFactory.createMediaSource(mediaItem)
     }
 }
+
+private val Uri.isHttp: Boolean get() = scheme == "http" || scheme == "https"
 
 @UnstableApi
 internal class RequestHeadersDataSourceFactory(
@@ -84,11 +115,7 @@ internal class RequestHeadersDataSourceFactory(
         val source = delegate.createDataSource()
         return object : DataSource by source {
             override fun open(dataSpec: DataSpec): Long = source.open(
-                if (dataSpec.uri.scheme in listOf(
-                        "http",
-                        "https",
-                    )
-                ) {
+                if (dataSpec.uri.isHttp) {
                     dataSpec.buildUpon().setHttpRequestHeaders(
                         headers + dataSpec.httpRequestHeaders,
                     ).build()

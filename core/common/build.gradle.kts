@@ -30,7 +30,7 @@ dependencies {
     implementation(libs.androidx.activity.ktx)
     implementation(libs.kotlinx.coroutines.android)
 
-    implementation(libs.github.albfernandez.juniversalchardet)
+    implementation(libs.chardet4j)
 
     // Koin
     implementation(libs.koin.core)

@@ -2,9 +2,11 @@ package dev.anilbeesetti.nextplayer
 
 import android.content.ComponentName
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
+import androidx.core.content.FileProvider
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -16,11 +18,13 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.player.extensions.switchTrack
+import dev.anilbeesetti.nextplayer.feature.player.extensions.uriToSubtitleConfiguration
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
 import dev.anilbeesetti.nextplayer.feature.player.service.PlayerService
 import dev.anilbeesetti.nextplayer.feature.player.state.CuesState
 import java.io.File
+import java.nio.charset.Charset
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +42,7 @@ import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
@@ -75,7 +80,30 @@ class FfmpegSubtitlePlaybackTest {
         decoderMode = DecoderMode.FFMPEG,
     )
 
-    private fun verifyPlayback(applyEmbeddedStyles: Boolean, decoderMode: DecoderMode? = null) {
+    @Test
+    fun explicitCharsetAppliesToSidecarsAndKeepsEmbeddedUtf8() = verifyPlayback(
+        applyEmbeddedStyles = true,
+        subtitleEncoding = "Cp1251",
+    )
+
+    @Test
+    fun hwPlusExplicitCharsetAppliesToSidecarsAndKeepsEmbeddedUtf8() = verifyPlayback(
+        applyEmbeddedStyles = true,
+        decoderMode = DecoderMode.HW_PLUS,
+        subtitleEncoding = "Cp1251",
+    )
+
+    @Test
+    fun explicitCharsetAppliesToMedia3TextSidecars() = verifyPlayback(
+        applyEmbeddedStyles = false,
+        subtitleEncoding = "Cp1251",
+    )
+
+    private fun verifyPlayback(
+        applyEmbeddedStyles: Boolean,
+        decoderMode: DecoderMode? = null,
+        subtitleEncoding: String = "",
+    ) {
         val hwPlus = decoderMode == DecoderMode.HW_PLUS
         val preferences = GlobalContext.get().get<PreferencesRepository>()
         val original = preferences.playerPreferences.value
@@ -92,6 +120,57 @@ class FfmpegSubtitlePlaybackTest {
             }
         }
         val server = MockWebServer()
+        val bulgarianText = if (subtitleEncoding.isEmpty()) {
+            "Проверка на българските субтитри. Всички букви трябва да се виждат правилно."
+        } else {
+            // Auto detection misidentifies this short Cp1251 sample as Big5.
+            "Да"
+        }
+        val windows1251SubRip = """
+            1
+            00:00:01,000 --> 00:00:07,000
+            $bulgarianText
+
+            2
+            00:00:08,000 --> 00:00:14,000
+            $bulgarianText
+        """.trimIndent().toByteArray(Charset.forName("windows-1251"))
+        val assScript = File(
+            directory,
+            "styled.ass",
+        ).readText().substringBefore("[Events]") + """
+            [Events]
+            Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+            Dialogue: 0,0:00:01.00,0:00:07.00,Default,,0,0,0,,$bulgarianText
+            Dialogue: 0,0:00:08.00,0:00:14.00,Default,,0,0,0,,$bulgarianText
+        """.trimIndent()
+        val legacySidecars = mapOf(
+            "bulgarian.srt" to windows1251SubRip,
+            "legacy.ass" to assScript.toByteArray(Charset.forName("windows-1251")),
+            "reference.ass" to "\uFEFF$assScript".encodeToByteArray(),
+            "legacy.vtt" to """
+                WEBVTT
+
+                00:01.000 --> 00:07.000
+                $bulgarianText
+
+                00:08.000 --> 00:14.000
+                $bulgarianText
+            """.trimIndent().toByteArray(Charset.forName("windows-1251")),
+            "legacy.ttml" to """
+                <?xml version="1.0" encoding="windows-1251"?>
+                <tt xmlns="http://www.w3.org/ns/ttml"><body><div>
+                <p begin="1s" end="7s">$bulgarianText</p>
+                <p begin="8s" end="14s">$bulgarianText</p>
+                </div></body></tt>
+            """.trimIndent().toByteArray(Charset.forName("windows-1251")),
+        )
+        legacySidecars.forEach { (file, bytes) ->
+            File(
+                directory,
+                file,
+            ).writeBytes(bytes)
+        }
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 if (request.getHeader("X-Subtitle-Test") !=
@@ -99,14 +178,15 @@ class FfmpegSubtitlePlaybackTest {
                 ) {
                     return MockResponse().setResponseCode(403)
                 }
-                return MockResponse().setBody(
-                    Buffer().write(
-                        File(
-                            directory,
-                            "styled.ass",
-                        ).readBytes(),
-                    ),
-                )
+                val bytes = legacySidecars[request.path?.removePrefix("/")] ?: when (request.path) {
+                    "/styled.ass" -> File(
+                        directory,
+                        "styled.ass",
+                    ).readBytes()
+
+                    else -> return MockResponse().setResponseCode(404)
+                }
+                return MockResponse().setBody(Buffer().write(bytes))
             }
         }
         server.start()
@@ -129,14 +209,19 @@ class FfmpegSubtitlePlaybackTest {
         activePlayer = player
         val scope = CoroutineScope(Dispatchers.Main)
         val cues = main { CuesState(player).also { scope.launch { it.observe() } } }
+        var referenceAssBitmap: Bitmap? = null
         try {
             runBlocking {
                 preferences.updatePlayerPreferences {
-                    it.copy(applyEmbeddedStyles = applyEmbeddedStyles)
+                    it.copy(
+                        applyEmbeddedStyles = applyEmbeddedStyles,
+                        subtitleTextEncoding = subtitleEncoding,
+                    )
                 }
                 withTimeout(5_000) {
                     preferences.playerPreferences.first {
-                        it.applyEmbeddedStyles == applyEmbeddedStyles
+                        it.applyEmbeddedStyles == applyEmbeddedStyles &&
+                            it.subtitleTextEncoding == subtitleEncoding
                     }
                 }
             }
@@ -238,14 +323,66 @@ class FfmpegSubtitlePlaybackTest {
                     ),
                 )
             }
-            val selectedCases = if (decoderMode == DecoderMode.FFMPEG) {
-                cases.filter { (file) -> file.endsWith(".webm") || file == "tx3g.mp4" }
-            } else {
-                playbackCases + Triple(
-                    "http-styled.ass",
-                    MimeTypes.TEXT_SSA,
-                    applyEmbeddedStyles,
+            val legacySubRipCases = listOf(
+                Triple(
+                    "bulgarian.srt",
+                    MimeTypes.APPLICATION_SUBRIP,
+                    false,
+                ),
+                Triple(
+                    "http-bulgarian.srt",
+                    MimeTypes.APPLICATION_SUBRIP,
+                    false,
+                ),
+            )
+            val nativeAssReference = if (applyEmbeddedStyles) {
+                listOf(
+                    Triple(
+                        "reference.ass",
+                        MimeTypes.TEXT_SSA,
+                        true,
+                    ),
                 )
+            } else {
+                emptyList()
+            }
+            val selectedCases = when {
+                subtitleEncoding.isNotEmpty() ->
+                    legacySubRipCases + nativeAssReference +
+                        listOf(
+                            Triple(
+                                "http-legacy.ass",
+                                MimeTypes.TEXT_SSA,
+                                applyEmbeddedStyles,
+                            ),
+                            Triple(
+                                "legacy.vtt",
+                                MimeTypes.TEXT_VTT,
+                                false,
+                            ),
+                            Triple(
+                                "http-legacy.ttml",
+                                MimeTypes.APPLICATION_TTML,
+                                false,
+                            ),
+                        ) +
+                        Triple(
+                            "basic.srt.mkv",
+                            null,
+                            false,
+                        )
+
+                decoderMode == DecoderMode.FFMPEG ->
+                    cases.filter { (file) -> file.endsWith(".webm") || file == "tx3g.mp4" } +
+                        legacySubRipCases
+
+                else ->
+                    playbackCases +
+                        Triple(
+                            "http-styled.ass",
+                            MimeTypes.TEXT_SSA,
+                            applyEmbeddedStyles,
+                        ) + legacySubRipCases
             }
             for ((file, mime, bitmap) in selectedCases) {
                 val video = if (mime ==
@@ -268,7 +405,37 @@ class FfmpegSubtitlePlaybackTest {
                 }
                 val mediaUri = Uri.fromFile(video)
                 val item = MediaItem.Builder().setUri(mediaUri).setMediaId(mediaUri.toString())
-                if (mime != null) {
+                val sidecarFilename = file.removePrefix("http-")
+                if (sidecarFilename in legacySidecars) {
+                    val uri = if (file.startsWith("http-")) {
+                        Uri.parse(server.url("/$sidecarFilename").toString())
+                    } else if (sidecarFilename == "bulgarian.srt") {
+                        FileProvider.getUriForFile(
+                            context,
+                            "${context.packageName}.fileprovider",
+                            File(
+                                directory,
+                                file,
+                            ),
+                        )
+                    } else {
+                        Uri.fromFile(
+                            File(
+                                directory,
+                                file,
+                            ),
+                        )
+                    }
+                    val configuration = context.uriToSubtitleConfiguration(
+                        uri = uri,
+                        isSelected = true,
+                    )
+                    assertEquals(
+                        uri,
+                        configuration.uri,
+                    )
+                    item.setSubtitleConfigurations(listOf(configuration))
+                } else if (mime != null) {
                     item.setSubtitleConfigurations(
                         listOf(
                             MediaItem.SubtitleConfiguration.Builder(
@@ -277,7 +444,7 @@ class FfmpegSubtitlePlaybackTest {
                                     )
                                 ) {
                                     Uri.parse(
-                                        server.url("/styled.ass").toString(),
+                                        server.url("/${file.removePrefix("http-")}").toString(),
                                     )
                                 } else {
                                     Uri.fromFile(
@@ -338,8 +505,37 @@ class FfmpegSubtitlePlaybackTest {
                     player.playbackState == Player.STATE_READY &&
                         (decoderMode == null || activeDecoder == decoderMode.name) &&
                         player.currentCues.cues.any {
-                            if (bitmap) it.bitmap != null else !it.text.isNullOrEmpty()
+                            when {
+                                bitmap -> it.bitmap != null
+
+                                sidecarFilename in legacySidecars -> it.text?.toString() ==
+                                    bulgarianText
+
+                                file == "basic.srt.mkv" && subtitleEncoding.isNotEmpty() ->
+                                    it.text?.contains("English — हिन्दी — العربية — 日本語") == true
+
+                                else -> !it.text.isNullOrEmpty()
+                            }
                         }
+                }
+                if (file == "reference.ass") {
+                    referenceAssBitmap = main {
+                        player.currentCues.cues.firstNotNullOf {
+                            it.bitmap
+                        }.copy(
+                            Bitmap.Config.ARGB_8888,
+                            false,
+                        )
+                    }
+                }
+                if (file == "http-legacy.ass" && bitmap) {
+                    main {
+                        val rendered = player.currentCues.cues.firstNotNullOf { it.bitmap }
+                        assertTrue(
+                            "Legacy ASS must match the UTF-8 reference",
+                            rendered.sameAs(referenceAssBitmap),
+                        )
+                    }
                 }
                 main {
                     player.pause()
@@ -395,6 +591,7 @@ class FfmpegSubtitlePlaybackTest {
                 println("PASS $file: render, seek, disable, reselect, movement eligibility")
             }
         } finally {
+            referenceAssBitmap?.recycle()
             main {
                 scope.cancel()
                 player.stop()
@@ -413,6 +610,7 @@ class FfmpegSubtitlePlaybackTest {
                 preferences.updatePlayerPreferences {
                     it.copy(
                         applyEmbeddedStyles = original.applyEmbeddedStyles,
+                        subtitleTextEncoding = original.subtitleTextEncoding,
                     )
                 }
             }
