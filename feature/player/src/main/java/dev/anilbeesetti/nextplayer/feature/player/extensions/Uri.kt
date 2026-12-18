@@ -51,10 +51,8 @@ suspend fun Context.uriToSubtitleConfiguration(
     }
     val subtitleLabel = label ?: filename ?: getFilenameFromUri(uri)
     val mimeType = (filename?.let(Uri::parse) ?: uri).getSubtitleMime()
-    val utf8ConvertedUri = if (useMediaSourceForNetwork && uri.scheme in listOf(
-            "http",
-            "https",
-        )
+    val subtitleUri = if (mimeType == MimeTypes.APPLICATION_SUBRIP ||
+        (useMediaSourceForNetwork && (uri.scheme == "http" || uri.scheme == "https"))
     ) {
         uri
     } else {
@@ -63,7 +61,7 @@ suspend fun Context.uriToSubtitleConfiguration(
             charset = charset,
         )
     }
-    return MediaItem.SubtitleConfiguration.Builder(utf8ConvertedUri).apply {
+    return MediaItem.SubtitleConfiguration.Builder(subtitleUri).apply {
         setId(uri.toString())
         setMimeType(mimeType)
         setLabel(subtitleLabel)

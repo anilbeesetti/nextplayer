@@ -4,19 +4,20 @@ import android.content.Context
 import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.ParserException
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
-import androidx.media3.datasource.ByteArrayDataSource
 import androidx.media3.datasource.DataSource
-import androidx.media3.datasource.DataSourceInputStream
 import androidx.media3.datasource.DataSpec
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
-import dev.anilbeesetti.nextplayer.core.common.extensions.subtitleToUtf8
+import androidx.media3.extractor.text.DefaultSubtitleParserFactory
+import androidx.media3.extractor.text.SubtitleParser
+import dev.anilbeesetti.nextplayer.core.common.extensions.detectSubtitleCharset
 import dev.anilbeesetti.nextplayer.feature.player.dolbyvision.DolbyVisionExtractorsFactory
 import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudio
@@ -44,26 +45,18 @@ internal class ApiMediaSourceFactory(
     context,
 ).setDataSourceFactory(dataSourceFactory) {
     override fun createMediaSource(mediaItem: MediaItem): MediaSource {
-        val requestSources = RequestHeadersDataSourceFactory(
+        val sources = RequestHeadersDataSourceFactory(
             dataSourceFactory,
             mediaItem.apiHeaders,
         )
-        val configuration = mediaItem.localConfiguration
-        val remoteSubRipUris = configuration?.subtitleConfigurations.orEmpty()
-            .filter {
-                it.mimeType == MimeTypes.APPLICATION_SUBRIP && it.uri.isHttp &&
-                    it.uri != configuration?.uri
-            }
-            .mapTo(mutableSetOf()) { it.uri }
-        val sources = if (remoteSubRipUris.isEmpty()) {
-            requestSources
-        } else {
-            RemoteSubRipDataSourceFactory(
-                requestSources,
-                remoteSubRipUris,
-                subtitleTextEncoding().takeIf {
-                    it.isNotEmpty() && Charset.isSupported(it)
-                }?.let(Charset::forName),
+        val preferredCharset = subtitleTextEncoding()
+            .takeIf { it.isNotEmpty() && Charset.isSupported(it) }
+            ?.let(Charset::forName)
+        val sidecarParsers = DefaultSubtitleParserFactory { data, offset, length ->
+            preferredCharset ?: detectSubtitleCharset(
+                data,
+                offset,
+                length,
             )
         }
         val useEmbeddedStyles = applyEmbeddedStyles()
@@ -75,7 +68,23 @@ internal class ApiMediaSourceFactory(
                 } else {
                     SubtitleRenderingMode.MEDIA3
                 },
+                sidecarSubtitleParserFactory = sidecarParsers,
             )
+        }
+        val subRipSidecarIds = mediaItem.localConfiguration?.subtitleConfigurations.orEmpty()
+            .filter { it.mimeType == MimeTypes.APPLICATION_SUBRIP }
+            .mapTo(mutableSetOf()) { it.id }
+        val defaultParsers = DefaultSubtitleParserFactory()
+        val parsers = object : SubtitleParser.Factory by defaultParsers {
+            override fun create(format: Format): SubtitleParser =
+                if (format.sampleMimeType == MimeTypes.APPLICATION_SUBRIP &&
+                    format.containerMimeType == null &&
+                    format.id in subRipSidecarIds
+                ) {
+                    sidecarParsers.create(format)
+                } else {
+                    defaultParsers.create(format)
+                }
         }
         val extractors = FfmpegSubtitleExtractorsFactory()
         val factory = DefaultMediaSourceFactory(
@@ -92,58 +101,14 @@ internal class ApiMediaSourceFactory(
             },
         ).setDataSourceFactory(sources)
         val subtitleFactory = if (useEmbeddedStyles) {
-            factory.withFfmpegSubtitles(sources)
+            factory.withFfmpegSubtitles(
+                sources,
+                parsers,
+            )
         } else {
-            factory
+            factory.setSubtitleParserFactory(parsers)
         }
         return subtitleFactory.createMediaSource(mediaItem)
-    }
-}
-
-/** Normalizes remote SubRip before either extractor parses it. The upstream source supplies the request headers. */
-@UnstableApi
-internal class RemoteSubRipDataSourceFactory(
-    private val delegate: DataSource.Factory,
-    private val subtitleUris: Set<Uri>,
-    private val charset: Charset?,
-) : DataSource.Factory {
-    override fun createDataSource(): DataSource {
-        val upstream = delegate.createDataSource()
-        return object : DataSource by upstream {
-            private var subtitle: ByteArrayDataSource? = null
-
-            override fun open(dataSpec: DataSpec): Long {
-                if (dataSpec.uri !in subtitleUris) return upstream.open(dataSpec)
-                val fullRequest = dataSpec.buildUpon().setPosition(
-                    0L,
-                ).setLength(C.LENGTH_UNSET.toLong()).build()
-                val source = ByteArrayDataSource {
-                    DataSourceInputStream(
-                        upstream,
-                        fullRequest,
-                    ).use {
-                        it.readBytes().subtitleToUtf8(charset)
-                    }
-                }
-                subtitle = source
-                return source.open(dataSpec)
-            }
-
-            override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
-                (subtitle ?: upstream).read(
-                    buffer,
-                    offset,
-                    length,
-                )
-
-            override fun getUri(): Uri? = subtitle?.uri ?: upstream.uri
-
-            override fun close() {
-                val source = subtitle
-                subtitle = null
-                (source ?: upstream).close()
-            }
-        }
     }
 }
 
