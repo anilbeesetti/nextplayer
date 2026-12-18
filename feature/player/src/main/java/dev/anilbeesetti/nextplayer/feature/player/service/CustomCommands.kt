@@ -30,6 +30,8 @@ enum class CustomCommands(val customAction: String) {
     GET_LOUDNESS_GAIN(customAction = "GET_LOUDNESS_GAIN"),
     SET_VIDEO_DECODER_MODE(customAction = "SET_VIDEO_DECODER_MODE"),
     SET_HDR_ENABLED(customAction = "SET_HDR_ENABLED"),
+    SET_PLAYBACK_DISPLAY(customAction = "SET_PLAYBACK_DISPLAY"),
+    SET_DOLBY_VISION_CONVERSION(customAction = "SET_DOLBY_VISION_CONVERSION"),
     SET_AUDIO_DECODER_MODE(customAction = "SET_AUDIO_DECODER_MODE"),
     GET_PLAYBACK_STATS(customAction = "GET_PLAYBACK_STATS"),
     TRY_DECODER_FALLBACK(customAction = "TRY_DECODER_FALLBACK"),
@@ -61,6 +63,8 @@ enum class CustomCommands(val customAction: String) {
         const val SUBTITLE_SPEED_KEY = "subtitle_speed"
         const val LOUDNESS_GAIN_KEY = "loudness_gain"
         const val IS_LOUDNESS_GAIN_SUPPORTED_KEY = "is_loudness_gain_supported"
+        internal const val PLAYBACK_DISPLAY_ID_KEY = "playback_display_id"
+        internal const val DOLBY_VISION_CONVERSION_KEY = "dolby_vision_conversion"
         internal const val HDR_ENABLED_KEY = "hdr_enabled"
         internal const val HDR_SWITCH_IN_PROGRESS_KEY = "hdr_switch_in_progress"
         internal const val CAN_TOGGLE_HDR_KEY = "can_toggle_hdr"
@@ -267,6 +271,30 @@ internal fun MediaController.setHdrEnabled(enabled: Boolean) {
     )
 }
 
+internal fun MediaController.setPlaybackDisplay(id: Int) {
+    sendCustomCommand(
+        CustomCommands.SET_PLAYBACK_DISPLAY.sessionCommand,
+        Bundle().apply {
+            putInt(
+                CustomCommands.PLAYBACK_DISPLAY_ID_KEY,
+                id,
+            )
+        },
+    )
+}
+
+internal fun MediaController.setDolbyVisionConversion(enabled: Boolean) {
+    sendCustomCommand(
+        CustomCommands.SET_DOLBY_VISION_CONVERSION.sessionCommand,
+        Bundle().apply {
+            putBoolean(
+                CustomCommands.DOLBY_VISION_CONVERSION_KEY,
+                enabled,
+            )
+        },
+    )
+}
+
 internal fun Bundle.decoderServiceState(): DecoderServiceState {
     val videoMode = decoderMode(CustomCommands.VIDEO_DECODER_MODE_KEY)
     val audioMode = decoderMode(CustomCommands.AUDIO_DECODER_MODE_KEY)
@@ -277,6 +305,11 @@ internal fun Bundle.decoderServiceState(): DecoderServiceState {
         ?.let { value -> DecoderTrackType.entries.find { it.name == value } }
     return DecoderServiceState(
         videoMode = videoMode,
+        dolbyVisionConversion = if (containsKey(CustomCommands.DOLBY_VISION_CONVERSION_KEY)) {
+            getBoolean(CustomCommands.DOLBY_VISION_CONVERSION_KEY)
+        } else {
+            null
+        },
         canToggleHdr = getBoolean(CustomCommands.CAN_TOGGLE_HDR_KEY),
         outputDynamicRange = getString(CustomCommands.OUTPUT_DYNAMIC_RANGE_KEY)
             ?.let { value -> VideoDynamicRange.entries.find { it.name == value } },

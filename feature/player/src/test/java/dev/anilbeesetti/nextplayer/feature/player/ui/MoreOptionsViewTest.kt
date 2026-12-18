@@ -152,4 +152,53 @@ class MoreOptionsViewTest {
         composeRule.runOnIdle { switching = false }
         toggle.assertIsDisplayed().assertIsEnabled().assertIsOff()
     }
+
+    @Test
+    fun conversionSwitchAppearsForEligibleVideoAndCanBeTurnedOnAndOff() {
+        var conversion by mutableStateOf<Boolean?>(null)
+        var switching by mutableStateOf(false)
+        composeRule.setContent {
+            NextPlayerTheme {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    MoreOptionsView(
+                        show = true,
+                        inlineActionCount = 3,
+                        player = rememberPreviewPlayer(),
+                        showingInfo = false,
+                        onOptionClick = {},
+                        onShare = {},
+                        onRename = {},
+                        onInfo = {},
+                        onDismissInfo = {},
+                        hdrEnabled = true,
+                        hdrSwitchInProgress = switching,
+                        onHdrEnabledChange = {},
+                        dolbyVisionConversion = conversion,
+                        onDolbyVisionConversionChange = {
+                            conversion = it
+                            switching = true
+                        },
+                    )
+                }
+            }
+        }
+
+        val toggle = composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.dolby_vision_to_hdr10_plus),
+        )
+        toggle.assertDoesNotExist()
+        composeRule.runOnIdle { conversion = false }
+        val hdrToggle = composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.hdr_playback),
+        )
+        toggle.assertIsDisplayed().assertIsOff().performClick()
+        toggle.assertIsDisplayed().assertIsOn().assertIsNotEnabled()
+        hdrToggle.assertIsDisplayed().assertIsOn().assertIsNotEnabled()
+        composeRule.runOnIdle { switching = false }
+        hdrToggle.assertIsDisplayed().assertIsEnabled()
+        toggle.assertIsEnabled().performClick()
+        toggle.assertIsOff().assertIsNotEnabled()
+        composeRule.runOnIdle { conversion = null }
+        toggle.assertDoesNotExist()
+    }
 }

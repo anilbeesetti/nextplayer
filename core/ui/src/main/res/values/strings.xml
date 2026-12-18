@@ -603,6 +603,7 @@
     </plurals>
     <string name="hdr">HDR</string>
     <string name="hdr10" translatable="false">HDR10</string>
+    <string name="dolby_vision_to_hdr10_plus">Convert Dolby Vision to HDR10+</string>
     <string name="hdr10_plus" translatable="false">HDR10+</string>
     <string name="dolby_vision" translatable="false">Dolby Vision</string>
     <string name="hlg" translatable="false">HLG</string>

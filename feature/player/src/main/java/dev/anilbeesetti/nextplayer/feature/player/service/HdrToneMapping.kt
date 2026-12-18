@@ -38,6 +38,9 @@ internal class HdrToneMapping(private val onOutputChanged: () -> Unit) {
     val outputRange: VideoDynamicRange?
         get() = request.output?.range
 
+    val hasHdr10PlusInput: Boolean
+        get() = request.output?.hasHdr10PlusInput == true
+
     fun codecFactory(delegate: MediaCodecAdapter.Factory): MediaCodecAdapter.Factory =
         MediaCodecAdapter.Factory { configuration ->
             val currentRequest = request
@@ -171,8 +174,11 @@ internal class HdrToneMapping(private val onOutputChanged: () -> Unit) {
                     } else {
                         baseRange
                     }
-                    if (lastOutput?.range != range) {
-                        val output = Output(range)
+                    val output = Output(
+                        range,
+                        hasHdr10PlusSamples,
+                    )
+                    if (lastOutput != output) {
                         lastOutput = output
                         applicationHandler.post {
                             if (request === currentRequest) {
@@ -200,7 +206,7 @@ internal class HdrToneMapping(private val onOutputChanged: () -> Unit) {
 
     private class Request(val hdrEnabled: Boolean, var output: Output? = null)
 
-    private class Output(val range: VideoDynamicRange)
+    private data class Output(val range: VideoDynamicRange, val hasHdr10PlusInput: Boolean)
 }
 
 private fun MediaFormat.isHdr10Plus(mimeType: String?): Boolean {

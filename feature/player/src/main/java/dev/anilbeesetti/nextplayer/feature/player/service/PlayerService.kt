@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
+import android.hardware.display.DisplayManager
 import android.media.audiofx.LoudnessEnhancer
 import android.net.Uri
 import android.os.Build
@@ -11,6 +12,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Process
 import android.os.SystemClock
+import android.view.Display
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.media3.common.AudioAttributes
@@ -72,6 +74,8 @@ import dev.anilbeesetti.nextplayer.core.model.Resume
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 import dev.anilbeesetti.nextplayer.feature.player.R
+import dev.anilbeesetti.nextplayer.feature.player.dolbyvision.canConvertDolbyVisionToHdr10Plus
+import dev.anilbeesetti.nextplayer.feature.player.dolbyvision.hasNativeHdr10Plus
 import dev.anilbeesetti.nextplayer.feature.player.extensions.addAdditionalSubtitleConfiguration
 import dev.anilbeesetti.nextplayer.feature.player.extensions.audioDecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.extensions.audioTrackIndex
@@ -164,9 +168,21 @@ class PlayerService : MediaSessionService() {
     private val hdrToneMapping = HdrToneMapping(::publishDecoderState)
     private var pendingHdrSwitch: PendingHdrSwitch? = null
 
+    @Volatile
+    private var convertDolbyVision = false
+
+    @Volatile
+    private var playbackDisplayId = Display.DEFAULT_DISPLAY
+    private var lastPlaybackHdrSupport: PlaybackHdrSupport? = null
+
+    private data class PlaybackHdrSupport(val pq: Boolean, val hdr10PlusFallback: Boolean)
+
     private class PendingHdrSwitch(
         val sourceRange: VideoDynamicRange,
         val outputRange: VideoDynamicRange?,
+        val canToggleHdr: Boolean,
+        val canConvertDolbyVision: Boolean,
+        val previousWindowUid: Any? = null,
         val startedAtMs: Long = SystemClock.elapsedRealtime(),
         var decoderInitializedAtMs: Long? = null,
         var renderedFrame: Boolean = false,
@@ -272,10 +288,21 @@ class PlayerService : MediaSessionService() {
             )
             val player = mediaSession?.player ?: return
             pendingHdrSwitch?.let { pending ->
-                val initializedAtMs = pending.decoderInitializedAtMs
-                if (initializedAtMs != null && renderTimeMs >= initializedAtMs &&
-                    eventTime.windowIndex == player.currentMediaItemIndex
-                ) {
+                val windowUid = pending.previousWindowUid
+                val renderedNewOutput = if (windowUid == null) {
+                    val initializedAtMs = pending.decoderInitializedAtMs
+                    initializedAtMs != null && renderTimeMs >= initializedAtMs &&
+                        eventTime.windowIndex == player.currentMediaItemIndex
+                } else {
+                    // The replacement source can reuse the decoder.
+                    val renderedWindowUid = eventTime.timeline.windowUidAt(eventTime.windowIndex)
+                    val currentWindowUid =
+                        player.currentTimeline.windowUidAt(player.currentMediaItemIndex)
+                    renderedWindowUid != null && renderedWindowUid != windowUid &&
+                        renderedWindowUid == currentWindowUid &&
+                        renderTimeMs >= pending.startedAtMs
+                }
+                if (renderedNewOutput) {
                     pending.renderedFrame = true
                 }
             }
@@ -318,12 +345,11 @@ class PlayerService : MediaSessionService() {
                 reason,
             )
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) return
-            pendingHdrSwitch = null
             val sourceReload =
                 mediaItem?.mediaId == pendingSourceReloadId && pendingSourceReloadId != null
-            if (sourceReload) {
-                pendingSourceReloadId = null
-            } else {
+            pendingSourceReloadId = null
+            if (!sourceReload) {
+                pendingHdrSwitch = null
                 decoderRecoveryManager.onMediaItemChanged(
                     audioMode = mediaItem?.mediaMetadata?.audioDecoderMode ?: DecoderMode.AUTO,
                 )
@@ -890,10 +916,84 @@ class PlayerService : MediaSessionService() {
                         pendingHdrSwitch = PendingHdrSwitch(
                             sourceRange = sourceRange,
                             outputRange = hdrToneMapping.outputRange,
+                            canToggleHdr = true,
+                            canConvertDolbyVision = supportsDolbyVisionConversion(
+                                player.currentMediaItem,
+                                player.videoFormat,
+                            ),
                         )
                         hdrToneMapping.setHdrEnabled(enabled)
                         restartVideoForHdrSwitch(player)
                         publishDecoderState()
+                    }
+                    return@future SessionResult(SessionResult.RESULT_SUCCESS)
+                }
+
+                CustomCommands.SET_PLAYBACK_DISPLAY -> {
+                    if (controller.uid != Process.myUid()) {
+                        return@future SessionResult(SessionError.ERROR_PERMISSION_DENIED)
+                    }
+                    val previousSupport = lastPlaybackHdrSupport ?: playbackHdrSupport()
+                    playbackDisplayId = args.getInt(
+                        CustomCommands.PLAYBACK_DISPLAY_ID_KEY,
+                        Display.DEFAULT_DISPLAY,
+                    )
+                    val support = playbackHdrSupport()
+                    lastPlaybackHdrSupport = support
+                    val player = session.player as? ExoPlayer
+                    val item = player?.currentMediaItem
+                    val probeChanged = previousSupport.pq != support.pq
+                    val conversionChanged = convertDolbyVision &&
+                        previousSupport.hdr10PlusFallback != support.hdr10PlusFallback
+                    if ((probeChanged || conversionChanged) &&
+                        item?.supportsDolbyVisionConversion == true
+                    ) {
+                        reloadSource(item)
+                    }
+                    publishDecoderState()
+                    return@future SessionResult(SessionResult.RESULT_SUCCESS)
+                }
+
+                CustomCommands.SET_DOLBY_VISION_CONVERSION -> {
+                    val player = mediaSession?.player as? ExoPlayer
+                        ?: return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
+                    val item = player.currentMediaItem
+                        ?: return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
+                    if (pendingHdrSwitch != null) {
+                        return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
+                    }
+                    val format = player.videoFormat
+                    if (format == null || !supportsDolbyVisionConversion(
+                            item,
+                            format,
+                        ) ||
+                        !args.containsKey(CustomCommands.DOLBY_VISION_CONVERSION_KEY)
+                    ) {
+                        return@future SessionResult(SessionResult.RESULT_ERROR_BAD_VALUE)
+                    }
+                    val enabled = args.getBoolean(CustomCommands.DOLBY_VISION_CONVERSION_KEY)
+                    if (convertDolbyVision != enabled) {
+                        val windowUid = player.currentTimeline.windowUidAt(
+                            player.currentMediaItemIndex,
+                        )
+                            ?: return@future SessionResult(
+                                SessionResult.RESULT_ERROR_INVALID_STATE,
+                            )
+                        val sourceRange = format.videoDynamicRange()
+                        val outputRange = hdrToneMapping.outputRange
+                        pendingHdrSwitch = PendingHdrSwitch(
+                            sourceRange = sourceRange,
+                            outputRange = outputRange,
+                            canToggleHdr = canToggleHdr(
+                                sourceRange,
+                                outputRange,
+                            ),
+                            canConvertDolbyVision = true,
+                            previousWindowUid = windowUid,
+                        )
+                        convertDolbyVision = enabled
+                        publishDecoderState()
+                        reloadSource(item)
                     }
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }
@@ -1176,9 +1276,15 @@ class PlayerService : MediaSessionService() {
             .setMediaSourceFactory(
                 ExternalAudioMediaSourceFactory(
                     ApiMediaSourceFactory(
-                        applicationContext,
-                        dataSourceFactory,
-                    ) { playerPreferences.applyEmbeddedStyles },
+                        context = applicationContext,
+                        dataSourceFactory = dataSourceFactory,
+                        applyEmbeddedStyles = { playerPreferences.applyEmbeddedStyles },
+                        convertDolbyVision = { convertDolbyVision && supportsHdr10PlusFallback() },
+                        probeDolbyVision = { playbackHdrSupport().pq },
+                        onNativeHdr10PlusDetected = {
+                            serviceScope.launch { publishDecoderState() }
+                        },
+                    ),
                 ),
             )
             .setAudioAttributes(
@@ -1441,6 +1547,42 @@ class PlayerService : MediaSessionService() {
         }.setLooper(player.applicationLooper).send()
     }
 
+    @Suppress("DEPRECATION")
+    private fun playbackHdrSupport(): PlaybackHdrSupport {
+        val hdrTypes = getSystemService(DisplayManager::class.java)
+            ?.getDisplay(playbackDisplayId)
+            ?.hdrCapabilities?.supportedHdrTypes ?: intArrayOf()
+        val hdr10Plus = Display.HdrCapabilities.HDR_TYPE_HDR10_PLUS in hdrTypes
+        val dolbyVision = Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION in hdrTypes
+        return PlaybackHdrSupport(
+            pq = Display.HdrCapabilities.HDR_TYPE_HDR10 in hdrTypes || hdr10Plus || dolbyVision,
+            hdr10PlusFallback = hdr10Plus && !dolbyVision,
+        )
+    }
+
+    private fun supportsHdr10PlusFallback(): Boolean = playbackHdrSupport().hdr10PlusFallback
+
+    private fun supportsDolbyVisionConversion(item: MediaItem?, format: Format?): Boolean =
+        item?.supportsDolbyVisionConversion == true &&
+            format?.canConvertDolbyVisionToHdr10Plus() == true &&
+            !format.hasNativeHdr10Plus(hdrToneMapping.hasHdr10PlusInput) &&
+            supportsHdr10PlusFallback()
+
+    private fun Timeline.windowUidAt(index: Int): Any? = if (index in 0 until windowCount) {
+        getWindow(
+            index,
+            Timeline.Window(),
+        ).uid
+    } else {
+        null
+    }
+
+    private fun canToggleHdr(source: VideoDynamicRange?, output: VideoDynamicRange?): Boolean =
+        Build.VERSION.SDK_INT >= 31 &&
+            decoderManager.activeVideoMode?.playerMode() != DecoderMode.FFMPEG &&
+            source != null && source != VideoDynamicRange.SDR &&
+            (hdrToneMapping.hdrEnabled || output == VideoDynamicRange.SDR)
+
     private fun publishDecoderState() {
         val session = mediaSession ?: return
         val recoveryState = decoderRecoveryManager.state
@@ -1457,14 +1599,26 @@ class PlayerService : MediaSessionService() {
             pendingHdrSwitch = null
         }
         val pending = pendingHdrSwitch
-        val canToggleHdr =
-            Build.VERSION.SDK_INT >= 31 && !isSoftwareVideo && videoDynamicRange != null &&
-                videoDynamicRange != VideoDynamicRange.SDR &&
-                (hdrToneMapping.hdrEnabled || outputRange == VideoDynamicRange.SDR)
+        val canConvert = pending?.canConvertDolbyVision
+            ?: supportsDolbyVisionConversion(
+                player?.currentMediaItem,
+                videoFormat,
+            )
         session.sessionExtras = Bundle(session.sessionExtras).apply {
+            if (canConvert) {
+                putBoolean(
+                    CustomCommands.DOLBY_VISION_CONVERSION_KEY,
+                    convertDolbyVision,
+                )
+            } else {
+                remove(CustomCommands.DOLBY_VISION_CONVERSION_KEY)
+            }
             putBoolean(
                 CustomCommands.CAN_TOGGLE_HDR_KEY,
-                pending != null || canToggleHdr,
+                pending?.canToggleHdr ?: canToggleHdr(
+                    videoDynamicRange,
+                    outputRange,
+                ),
             )
             putBoolean(
                 CustomCommands.HDR_ENABLED_KEY,
@@ -1569,6 +1723,7 @@ class PlayerService : MediaSessionService() {
         retrySoftwareReader: Boolean = false,
     ) {
         val item = mediaSession?.player?.currentMediaItem ?: return
+        if (trackType == DecoderTrackType.VIDEO) pendingHdrSwitch = null
         val mode = when (trackType) {
             DecoderTrackType.VIDEO -> item.videoDecoderBackend
             DecoderTrackType.AUDIO -> item.mediaMetadata.audioDecoderMode ?: DecoderMode.AUTO

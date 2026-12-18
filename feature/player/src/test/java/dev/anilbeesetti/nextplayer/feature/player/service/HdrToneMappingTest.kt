@@ -262,8 +262,10 @@ class HdrToneMappingTest {
             sample.position(),
         )
 
+        assertTrue(hdrToneMapping.hasHdr10PlusInput)
         hdrToneMapping.onVideoStreamChanged()
         ShadowLooper.idleMainLooper()
+        assertFalse(hdrToneMapping.hasHdr10PlusInput)
         assertEquals(
             VideoDynamicRange.PQ,
             hdrToneMapping.outputRange,
@@ -304,6 +306,7 @@ class HdrToneMappingTest {
             VideoDynamicRange.SDR,
             hdrToneMapping.outputRange,
         )
+        assertTrue(hdrToneMapping.hasHdr10PlusInput)
     }
 
     @Test

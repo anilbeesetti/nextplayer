@@ -61,6 +61,7 @@ class PlayerViewModelTest {
                 setVideoDecoderMode = {},
                 setAudioDecoderMode = {},
                 setHdrEnabled = {},
+                setDolbyVisionConversion = {},
                 tryDecoderFallback = {},
                 requestRename = {},
             ),

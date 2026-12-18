@@ -111,6 +111,7 @@ class KoinGraphTest {
                         setVideoDecoderMode = {},
                         setAudioDecoderMode = {},
                         setHdrEnabled = {},
+                        setDolbyVisionConversion = {},
                         tryDecoderFallback = {},
                         requestRename = {},
                     ),
