@@ -746,7 +746,6 @@ class PlayerService : MediaSessionService() {
 
                     val newSubConfiguration = uriToSubtitleConfiguration(
                         uri = subtitleUri,
-                        subtitleEncoding = playerPreferences.subtitleTextEncoding,
                     )
                     mediaSession?.player?.let { player ->
                         val currentMediaItem = player.currentMediaItem ?: return@let
@@ -1457,13 +1456,11 @@ class PlayerService : MediaSessionService() {
                     mediaItem.localConfiguration?.subtitleConfigurations ?: emptyList()
                 val subConfigurations = (localSubs + externalSubs)
                     .filterNot { uri ->
-                        // The configuration ID keeps the original URI if encoding conversion changed it.
                         existingSubConfigurations.any { it.uri == uri || it.id == uri.toString() }
                     }
                     .map { subtitleUri ->
                         uriToSubtitleConfiguration(
                             uri = subtitleUri,
-                            subtitleEncoding = playerPreferences.subtitleTextEncoding,
                         )
                     }
 

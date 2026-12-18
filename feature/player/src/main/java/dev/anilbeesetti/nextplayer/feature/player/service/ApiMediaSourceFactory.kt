@@ -6,7 +6,6 @@ import android.webkit.MimeTypeMap
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MimeTypes
 import androidx.media3.common.ParserException
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
@@ -17,7 +16,6 @@ import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
 import androidx.media3.extractor.text.DefaultSubtitleParserFactory
 import androidx.media3.extractor.text.SubtitleParser
-import dev.anilbeesetti.nextplayer.core.common.extensions.detectSubtitleCharset
 import dev.anilbeesetti.nextplayer.feature.player.dolbyvision.DolbyVisionExtractorsFactory
 import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudio
@@ -52,13 +50,7 @@ internal class ApiMediaSourceFactory(
         val preferredCharset = subtitleTextEncoding()
             .takeIf { it.isNotEmpty() && Charset.isSupported(it) }
             ?.let(Charset::forName)
-        val sidecarParsers = DefaultSubtitleParserFactory { data, offset, length ->
-            preferredCharset ?: detectSubtitleCharset(
-                data,
-                offset,
-                length,
-            )
-        }
+        val sidecarParsers = ExternalSubtitleParsers(preferredCharset)
         val useEmbeddedStyles = applyEmbeddedStyles()
         if (mediaItem.usesFfmpegExtractor) {
             return FfmpegMediaSourceFactory(sources).createMediaSource(
@@ -69,17 +61,16 @@ internal class ApiMediaSourceFactory(
                     SubtitleRenderingMode.MEDIA3
                 },
                 sidecarSubtitleParserFactory = sidecarParsers,
+                transformAssSidecar = sidecarParsers::normalizeAss,
             )
         }
-        val subRipSidecarIds = mediaItem.localConfiguration?.subtitleConfigurations.orEmpty()
-            .filter { it.mimeType == MimeTypes.APPLICATION_SUBRIP }
-            .mapTo(mutableSetOf()) { it.id }
+        val sidecarTracks = mediaItem.localConfiguration?.subtitleConfigurations.orEmpty()
+            .mapTo(mutableSetOf()) { it.mimeType to it.id }
         val defaultParsers = DefaultSubtitleParserFactory()
         val parsers = object : SubtitleParser.Factory by defaultParsers {
             override fun create(format: Format): SubtitleParser =
-                if (format.sampleMimeType == MimeTypes.APPLICATION_SUBRIP &&
-                    format.containerMimeType == null &&
-                    format.id in subRipSidecarIds
+                if (format.containerMimeType == null &&
+                    (format.sampleMimeType to format.id) in sidecarTracks
                 ) {
                     sidecarParsers.create(format)
                 } else {
@@ -104,6 +95,7 @@ internal class ApiMediaSourceFactory(
             factory.withFfmpegSubtitles(
                 sources,
                 parsers,
+                sidecarParsers::normalizeAss,
             )
         } else {
             factory.setSubtitleParserFactory(parsers)

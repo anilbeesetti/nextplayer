@@ -90,6 +90,12 @@ class FfmpegSubtitlePlaybackTest {
         subtitleEncoding = "Cp1251",
     )
 
+    @Test
+    fun explicitCharsetAppliesToMedia3TextSidecars() = verifyPlayback(
+        applyEmbeddedStyles = false,
+        subtitleEncoding = "Cp1251",
+    )
+
     private fun verifyPlayback(
         applyEmbeddedStyles: Boolean,
         decoderMode: DecoderMode? = null,
@@ -126,10 +132,40 @@ class FfmpegSubtitlePlaybackTest {
             00:00:08,000 --> 00:00:14,000
             $bulgarianText
         """.trimIndent().toByteArray(Charset.forName("windows-1251"))
-        File(
-            directory,
-            "bulgarian.srt",
-        ).writeBytes(windows1251SubRip)
+        val legacySidecars = mapOf(
+            "bulgarian.srt" to windows1251SubRip,
+            "legacy.ass" to File(
+                directory,
+                "styled.ass",
+            ).readText()
+                .replace(
+                    "ASS positioned green",
+                    bulgarianText,
+                )
+                .toByteArray(Charset.forName("windows-1251")),
+            "legacy.vtt" to """
+                WEBVTT
+
+                00:01.000 --> 00:07.000
+                $bulgarianText
+
+                00:08.000 --> 00:14.000
+                $bulgarianText
+            """.trimIndent().toByteArray(Charset.forName("windows-1251")),
+            "legacy.ttml" to """
+                <?xml version="1.0" encoding="windows-1251"?>
+                <tt xmlns="http://www.w3.org/ns/ttml"><body><div>
+                <p begin="1s" end="7s">$bulgarianText</p>
+                <p begin="8s" end="14s">$bulgarianText</p>
+                </div></body></tt>
+            """.trimIndent().toByteArray(Charset.forName("windows-1251")),
+        )
+        legacySidecars.forEach { (file, bytes) ->
+            File(
+                directory,
+                file,
+            ).writeBytes(bytes)
+        }
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 if (request.getHeader("X-Subtitle-Test") !=
@@ -137,9 +173,7 @@ class FfmpegSubtitlePlaybackTest {
                 ) {
                     return MockResponse().setResponseCode(403)
                 }
-                val bytes = when (request.path) {
-                    "/bulgarian.srt" -> windows1251SubRip
-
+                val bytes = legacySidecars[request.path?.removePrefix("/")] ?: when (request.path) {
                     "/styled.ass" -> File(
                         directory,
                         "styled.ass",
@@ -298,6 +332,23 @@ class FfmpegSubtitlePlaybackTest {
             val selectedCases = when {
                 subtitleEncoding.isNotEmpty() ->
                     legacySubRipCases +
+                        listOf(
+                            Triple(
+                                "http-legacy.ass",
+                                MimeTypes.TEXT_SSA,
+                                applyEmbeddedStyles,
+                            ),
+                            Triple(
+                                "legacy.vtt",
+                                MimeTypes.TEXT_VTT,
+                                false,
+                            ),
+                            Triple(
+                                "http-legacy.ttml",
+                                MimeTypes.APPLICATION_TTML,
+                                false,
+                            ),
+                        ) +
                         Triple(
                             "basic.srt.mkv",
                             null,
@@ -337,9 +388,10 @@ class FfmpegSubtitlePlaybackTest {
                 }
                 val mediaUri = Uri.fromFile(video)
                 val item = MediaItem.Builder().setUri(mediaUri).setMediaId(mediaUri.toString())
-                if (file.endsWith("bulgarian.srt")) {
+                val sidecarFilename = file.removePrefix("http-")
+                if (sidecarFilename in legacySidecars) {
                     val uri = if (file.startsWith("http-")) {
-                        Uri.parse(server.url("/bulgarian.srt").toString())
+                        Uri.parse(server.url("/$sidecarFilename").toString())
                     } else {
                         Uri.fromFile(
                             File(
@@ -348,14 +400,14 @@ class FfmpegSubtitlePlaybackTest {
                             ),
                         )
                     }
-                    val configuration = runBlocking {
-                        context.uriToSubtitleConfiguration(
-                            uri = uri,
-                            subtitleEncoding = subtitleEncoding,
-                            isSelected = true,
-                            useMediaSourceForNetwork = true,
-                        )
-                    }
+                    val configuration = context.uriToSubtitleConfiguration(
+                        uri = uri,
+                        isSelected = true,
+                    )
+                    assertEquals(
+                        uri,
+                        configuration.uri,
+                    )
                     item.setSubtitleConfigurations(listOf(configuration))
                 } else if (mime != null) {
                     item.setSubtitleConfigurations(
@@ -428,13 +480,13 @@ class FfmpegSubtitlePlaybackTest {
                         (decoderMode == null || activeDecoder == decoderMode.name) &&
                         player.currentCues.cues.any {
                             when {
-                                file.endsWith("bulgarian.srt") -> it.text?.toString() ==
+                                bitmap -> it.bitmap != null
+
+                                sidecarFilename in legacySidecars -> it.text?.toString() ==
                                     bulgarianText
 
                                 file == "basic.srt.mkv" && subtitleEncoding.isNotEmpty() ->
                                     it.text?.contains("English — हिन्दी — العربية — 日本語") == true
-
-                                bitmap -> it.bitmap != null
 
                                 else -> !it.text.isNullOrEmpty()
                             }

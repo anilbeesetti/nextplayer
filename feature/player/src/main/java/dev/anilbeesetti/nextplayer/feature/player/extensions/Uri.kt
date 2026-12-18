@@ -7,27 +7,18 @@ import android.os.Bundle
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
-import dev.anilbeesetti.nextplayer.core.common.extensions.convertToUTF8
 import dev.anilbeesetti.nextplayer.core.common.extensions.getFilenameFromUri
-import java.nio.charset.Charset
 
-fun Uri.getSubtitleMime(): String = when {
-    path?.endsWith(suffix = ".ssa") == true || path?.endsWith(suffix = ".ass") == true -> {
-        MimeTypes.TEXT_SSA
-    }
-
-    path?.endsWith(suffix = ".vtt") == true -> {
-        MimeTypes.TEXT_VTT
-    }
-
-    path?.endsWith(suffix = ".ttml") == true || path?.endsWith(suffix = ".xml") == true ||
-        path?.endsWith(suffix = ".dfxp") == true -> {
-        MimeTypes.APPLICATION_TTML
-    }
-
-    else -> {
-        MimeTypes.APPLICATION_SUBRIP
-    }
+private fun String.getSubtitleMime(): String = when (
+    substringAfterLast(
+        '.',
+        "",
+    ).lowercase()
+) {
+    "ssa", "ass" -> MimeTypes.TEXT_SSA
+    "vtt" -> MimeTypes.TEXT_VTT
+    "ttml", "xml", "dfxp" -> MimeTypes.APPLICATION_TTML
+    else -> MimeTypes.APPLICATION_SUBRIP
 }
 
 val Uri.isSchemaContent: Boolean
@@ -36,35 +27,17 @@ val Uri.isSchemaContent: Boolean
         ignoreCase = true,
     )
 
-suspend fun Context.uriToSubtitleConfiguration(
+fun Context.uriToSubtitleConfiguration(
     uri: Uri,
-    subtitleEncoding: String = "",
     isSelected: Boolean = false,
     label: String? = null,
     filename: String? = null,
-    useMediaSourceForNetwork: Boolean = false,
 ): MediaItem.SubtitleConfiguration {
-    val charset = if (subtitleEncoding.isNotEmpty() && Charset.isSupported(subtitleEncoding)) {
-        Charset.forName(subtitleEncoding)
-    } else {
-        null
-    }
-    val subtitleLabel = label ?: filename ?: getFilenameFromUri(uri)
-    val mimeType = (filename?.let(Uri::parse) ?: uri).getSubtitleMime()
-    val subtitleUri = if (mimeType == MimeTypes.APPLICATION_SUBRIP ||
-        (useMediaSourceForNetwork && (uri.scheme == "http" || uri.scheme == "https"))
-    ) {
-        uri
-    } else {
-        convertToUTF8(
-            uri = uri,
-            charset = charset,
-        )
-    }
-    return MediaItem.SubtitleConfiguration.Builder(subtitleUri).apply {
+    val subtitleFilename = filename ?: getFilenameFromUri(uri)
+    return MediaItem.SubtitleConfiguration.Builder(uri).apply {
         setId(uri.toString())
-        setMimeType(mimeType)
-        setLabel(subtitleLabel)
+        setMimeType(subtitleFilename.getSubtitleMime())
+        setLabel(label ?: subtitleFilename)
         if (isSelected) setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
     }.build()
 }

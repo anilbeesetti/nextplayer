@@ -61,4 +61,55 @@ class SubtitleCharsetTest {
             ),
         )
     }
+
+    @Test
+    fun utf32BomTakesPrecedenceOverTheSelectedCharsetWithinTheSlice() {
+        val text = "WEBVTT\n\n00:01.000 --> 00:04.000\nГЛАДИАТОР"
+        val data = byteArrayOf(
+            0xff.toByte(),
+            0xfe.toByte(),
+            0,
+            0,
+        ) +
+            text.toByteArray(Charset.forName("UTF-32LE"))
+        val buffer = byteArrayOf(
+            16,
+            17,
+        ) + data + byteArrayOf(18)
+
+        val utf8 = normalizeSubtitleToUtf8(
+            data = buffer,
+            offset = 2,
+            length = data.size,
+            preferredCharset = Charset.forName("windows-1251"),
+        )
+
+        assertEquals(
+            text,
+            requireNotNull(utf8).decodeToString(),
+        )
+    }
+
+    @Test
+    fun xmlDeclaredEncodingIsUsedAndReplacedWhenTranscoded() {
+        val declaration = "<?xml version='1.0' encoding='windows-1251'?>"
+        val text = "<tt><body><div><p>Да</p></div></body></tt>"
+        val data = (declaration + text).toByteArray(Charset.forName("windows-1251"))
+
+        val utf8 = normalizeSubtitleToUtf8(
+            data = data,
+            offset = 0,
+            length = data.size,
+            preferredCharset = null,
+            isXml = true,
+        )
+
+        assertEquals(
+            declaration.replace(
+                "windows-1251",
+                "UTF-8",
+            ) + text,
+            requireNotNull(utf8).decodeToString(),
+        )
+    }
 }
