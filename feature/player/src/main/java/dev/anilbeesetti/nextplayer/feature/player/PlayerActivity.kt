@@ -17,12 +17,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.core.util.Consumer
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
+import androidx.media3.common.DeviceInfo
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
@@ -45,10 +47,14 @@ import dev.anilbeesetti.nextplayer.feature.player.extensions.OpenDocumentAtIniti
 import dev.anilbeesetti.nextplayer.feature.player.extensions.uriToSubtitleConfiguration
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
+import dev.anilbeesetti.nextplayer.feature.player.service.EXTRA_WATCH_VIDEO
+import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackConnection
+import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackPresentation
 import dev.anilbeesetti.nextplayer.feature.player.service.PlayerService
 import dev.anilbeesetti.nextplayer.feature.player.service.addAudioTrack
 import dev.anilbeesetti.nextplayer.feature.player.service.addSubtitleTrack
 import dev.anilbeesetti.nextplayer.feature.player.service.decoderServiceState
+import dev.anilbeesetti.nextplayer.feature.player.service.expandedPlaybackIntent
 import dev.anilbeesetti.nextplayer.feature.player.service.retainPlaybackUriPermissions
 import dev.anilbeesetti.nextplayer.feature.player.service.setAudioDecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.service.setDolbyVisionConversion
@@ -111,6 +117,8 @@ class PlayerActivity : ComponentActivity() {
     private var playInBackground: Boolean = false
     private var isIntentNew: Boolean = true
     private var backgroundLaunchAccepted = false
+    private var handedOff = false
+    private var pendingControlsIntent: Intent? = null
     private var activityCreated = false
     private var backgroundControllerFuture: ListenableFuture<MediaController>? = null
 
@@ -164,7 +172,9 @@ class PlayerActivity : ComponentActivity() {
                         }
                 }
             }
-            if (playbackState == Player.STATE_ENDED) {
+            if (playbackState == Player.STATE_ENDED &&
+                mediaController?.deviceInfo?.playbackType != DeviceInfo.PLAYBACK_TYPE_REMOTE
+            ) {
                 isPlaybackFinished = mediaController?.playbackState == Player.STATE_ENDED
                 finishAndStopPlayerSession()
             }
@@ -191,6 +201,7 @@ class PlayerActivity : ComponentActivity() {
         if (request.launchInBackground) setTheme(R.style.NextPlayer_Background)
         super.onCreate(savedInstanceState)
         activityCreated = true
+        activePlayers.add(this)
         playerApi = request
         if (request.launchInBackground && intent.data == null) {
             playbackFailed = true
@@ -229,9 +240,16 @@ class PlayerActivity : ComponentActivity() {
         mediaOperations.initialize(activity = this)
         setContent {
             val playbackDisplay = rememberPlaybackDisplay()
+            var sessionExtras by remember { mutableStateOf(Bundle.EMPTY) }
             val player = rememberMediaController(
                 onBeforeRelease = ::onControllerStopped,
                 onExtrasChanged = { extras ->
+                    sessionExtras = extras
+                    if (PlaybackPresentation.from(extras).connection ==
+                        PlaybackConnection.CONNECTING
+                    ) {
+                        openExpandedPlayback()
+                    }
                     viewModel.onAction(
                         PlayerAction.UpdateDecoderServiceState(extras.decoderServiceState()),
                     )
@@ -246,6 +264,7 @@ class PlayerActivity : ComponentActivity() {
             LaunchedEffect(key1 = player) {
                 if (player == null || !player.isConnected) return@LaunchedEffect
                 mediaController = player
+                sessionExtras = player.sessionExtras
                 player.setPlaybackDisplay(playbackDisplay.id)
                 viewModel.onAction(
                     PlayerAction.UpdateDecoderServiceState(
@@ -268,6 +287,7 @@ class PlayerActivity : ComponentActivity() {
                         viewModel = viewModel,
                         player = player,
                         api = playerApi,
+                        sessionExtras = sessionExtras,
                     )
                     videoToRename?.let { video ->
                         RenameDialog(
@@ -317,7 +337,11 @@ class PlayerActivity : ComponentActivity() {
             mediaController = null
         }
         backgroundControllerFuture = null
+        activePlayers.remove(this)
         super.onDestroy()
+        // Finish first so an external caller receives its result before controls take focus.
+        pendingControlsIntent?.let(applicationContext::startActivity)
+        pendingControlsIntent = null
     }
 
     private fun playerOutput() = PlayerViewModel.Output(
@@ -415,11 +439,22 @@ class PlayerActivity : ComponentActivity() {
                     initialUri = currentMediaDirectory(),
                 ),
             ) ?: return@launch
-            contentResolver.takePersistableUriPermission(
-                uri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION,
-            )
-            snapshotFlow { mediaController }.filterNotNull().first().addSubtitleTrack(uri = uri)
+            val added = try {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+                snapshotFlow { mediaController }.filterNotNull().first().addSubtitleTrack(uri = uri)
+            } catch (_: SecurityException) {
+                false
+            }
+            if (!added) {
+                Toast.makeText(
+                    this@PlayerActivity,
+                    coreUiR.string.error_opening_subtitle,
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
         }
     }
 
@@ -467,16 +502,24 @@ class PlayerActivity : ComponentActivity() {
             viewModel.onAction(PlayerAction.UpdatePlayWhenReady(playWhenReady))
             removeListener(playbackStateListener)
             val shouldPlayInBackground =
-                playInBackground || (playerApi.sticky ?: playerPreferences.autoBackgroundPlay)
+                deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE ||
+                    playInBackground || (playerApi.sticky ?: playerPreferences.autoBackgroundPlay)
             if (subtitleFileSuspendLauncher.isAwaitingResult ||
                 audioFileSuspendLauncher.isAwaitingResult ||
-                !shouldPlayInBackground
+                (
+                    !shouldPlayInBackground &&
+                        deviceInfo.playbackType != DeviceInfo.PLAYBACK_TYPE_REMOTE
+                    )
             ) {
                 pause()
             }
             if (isInPictureInPictureMode) {
                 finish()
-                if (!shouldPlayInBackground) stopPlayerSession()
+                if (!shouldPlayInBackground &&
+                    deviceInfo.playbackType != DeviceInfo.PLAYBACK_TYPE_REMOTE
+                ) {
+                    stopPlayerSession()
+                }
             }
         }
         mediaController = null
@@ -485,6 +528,31 @@ class PlayerActivity : ComponentActivity() {
 
     private fun startPlayback() {
         val controller = mediaController ?: return
+        if (intent.getBooleanExtra(
+                EXTRA_WATCH_VIDEO,
+                false,
+            )
+        ) {
+            if (!isIntentNew &&
+                controller.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_LOCAL
+            ) {
+                if (controller.currentMediaItem == null ||
+                    controller.playbackState == Player.STATE_ENDED
+                ) {
+                    finishAndStopPlayerSession()
+                    return
+                }
+                controller.playWhenReady = viewModel.state.value.playWhenReady
+            }
+            isIntentNew = false
+            intent.data = controller.currentMediaItem?.localConfiguration?.uri
+            return
+        }
+        if (!isIntentNew &&
+            controller.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
+        ) {
+            return
+        }
         if (!isIntentNew &&
             (controller.currentMediaItem == null || controller.playbackState == Player.STATE_ENDED)
         ) {
@@ -613,6 +681,13 @@ class PlayerActivity : ComponentActivity() {
     ) {
         val controller = mediaController ?: return
         if (!request.launchInBackground) {
+            if (controller.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE) {
+                val result = controller.sendCustomCommand(
+                    CustomCommands.PLAY_ON_PHONE.sessionCommand,
+                    Bundle.EMPTY,
+                ).await()
+                if (result.resultCode != SessionResult.RESULT_SUCCESS) return
+            }
             // Wait until the service has accepted the queue before handing it the grants.
             pendingGrantItems = items
             controller.setMediaItems(
@@ -678,19 +753,19 @@ class PlayerActivity : ComponentActivity() {
         if (playerApi.shouldReturnResult) {
             val result = playerApi.getResult(
                 isPlaybackFinished = isPlaybackFinished,
-                duration = if (playerApi.launchInBackground) {
+                duration = if (playerApi.launchInBackground || handedOff) {
                     lastDuration
                 } else {
                     mediaController?.duration
                         ?: lastDuration
                 },
-                position = if (playerApi.launchInBackground) {
+                position = if (playerApi.launchInBackground || handedOff) {
                     lastPosition
                 } else {
                     mediaController?.currentPosition
                         ?: lastPosition
                 },
-                uri = if (playerApi.launchInBackground) {
+                uri = if (playerApi.launchInBackground || handedOff) {
                     lastMediaUri ?: intent.data
                 } else {
                     mediaController?.currentMediaItem?.localConfiguration?.uri ?: lastMediaUri
@@ -736,6 +811,7 @@ class PlayerActivity : ComponentActivity() {
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             playInBackground = false
             backgroundLaunchAccepted = false
+            handedOff = false
             isIntentNew = true
             if (activityCreated && previousBackgroundMode != playerApi.launchInBackground) {
                 recreate()
@@ -791,9 +867,81 @@ class PlayerActivity : ComponentActivity() {
         }
     }
 
+    private fun openExpandedPlayback() {
+        if (isFinishing) return
+        val controller = mediaController ?: return
+        try {
+            val grants = pendingGrantItems + (0 until controller.mediaItemCount)
+                .map(controller::getMediaItemAt)
+            retainPlaybackUriPermissions(
+                intent,
+                grants.distinctBy { it.mediaId },
+            )
+        } catch (error: Exception) {
+            Log.w(
+                "PlayerActivity",
+                "Unable to retain handoff grants",
+                error,
+            )
+            controller.sendCustomCommand(
+                CustomCommands.CANCEL_CAST.sessionCommand,
+                Bundle.EMPTY,
+            )
+            return
+        }
+        playInBackground = true
+        handedOff = true
+        val retained = PlaybackPresentation.from(controller.sessionExtras)
+        hasPlaybackStarted = hasPlaybackStarted || controller.currentMediaItem != null ||
+            pendingGrantItems.isNotEmpty() || retained.mediaItem != null
+        val handoffItem = retained.mediaItem.takeIf {
+            retained.connection == PlaybackConnection.CONNECTING
+        }
+        lastPosition = if (handoffItem != null) retained.position else controller.currentPosition
+        lastDuration = controller.duration.takeIf { it >= 0 }
+            ?: handoffItem?.mediaMetadata?.durationMs ?: C.TIME_UNSET
+        lastMediaUri = handoffItem?.localConfiguration?.uri
+            ?: controller.currentMediaItem?.localConfiguration?.uri ?: lastMediaUri
+        lastDecoder = controller.sessionExtras.decoderServiceState().videoMode
+        pendingControlsIntent = expandedPlaybackIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        finish()
+    }
+
     private fun finishAndStopPlayerSession() {
         finish()
-        mediaController?.stopPlayerSession()
+        if (mediaController?.deviceInfo?.playbackType != DeviceInfo.PLAYBACK_TYPE_REMOTE) {
+            mediaController?.stopPlayerSession()
+        }
+    }
+
+    companion object {
+        private val activePlayers = java.util.Collections.newSetFromMap(
+            java.util.WeakHashMap<PlayerActivity, Boolean>(),
+        )
+
+        /**
+         * PiP moves the player into its own task, where a launch from elsewhere starts a second
+         * player; relaunching from inside that task reuses it and expands PiP instead.
+         * False when no player is in PiP.
+         */
+        fun expandPictureInPicture(): Boolean {
+            val player = activePlayers.firstOrNull {
+                it.isInPictureInPictureMode && !it.isFinishing
+            } ?: return false
+            player.startActivity(
+                Intent(
+                    player,
+                    PlayerActivity::class.java,
+                )
+                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            )
+            return true
+        }
+
+        fun prepareForExpandedControls() {
+            // MainActivity can cover an external player's task without destroying that activity.
+            activePlayers.forEach { it.playInBackground = true }
+        }
     }
 
     override fun onWindowAttributesChanged(params: WindowManager.LayoutParams?) {

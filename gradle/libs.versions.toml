@@ -11,7 +11,7 @@ androidxActivity = "1.13.0"
 androidxAppCompat = "1.8.0"
 androidxBiometric = "1.1.0"
 androidxComposeBom = "2026.09.00"
-androidxMaterial3 = "1.5.0-alpha15"
+androidxMaterial3 = "1.5.0-rc01"
 androidxMaterial3Adaptive = "1.3.0"
 androidxCore = "1.19.1"
 androidxCorePip = "1.0.0-alpha04"
@@ -52,6 +52,8 @@ sardineAndroid = "0.9"
 
 
 [libraries]
+protobuf-javalite = { module = "com.google.protobuf:protobuf-javalite", version = "3.25.5" }
+nanohttpd = { module = "org.nanohttpd:nanohttpd", version = "2.3.1" }
 ktlint-ruleset-core = { module = "com.pinterest.ktlint:ktlint-cli-ruleset-core", version.ref = "ktlintCli" }
 ktlint-rule-engine = { module = "com.pinterest.ktlint:ktlint-rule-engine", version.ref = "ktlintCli" }
 ktlint-ruleset-standard = { module = "com.pinterest.ktlint:ktlint-ruleset-standard", version.ref = "ktlintCli" }

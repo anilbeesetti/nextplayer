@@ -5,6 +5,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.hardware.display.DisplayManager
+import android.media.AudioManager
 import android.media.audiofx.LoudnessEnhancer
 import android.net.Uri
 import android.os.Build
@@ -27,6 +28,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.Player.DISCONTINUITY_REASON_AUTO_TRANSITION
 import androidx.media3.common.Player.DISCONTINUITY_REASON_REMOVE
 import androidx.media3.common.Player.DISCONTINUITY_REASON_SEEK
+import androidx.media3.common.PlayerTransferState
 import androidx.media3.common.Timeline
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
@@ -72,8 +74,9 @@ import dev.anilbeesetti.nextplayer.core.model.LoopMode
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.Resume
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
-import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 import dev.anilbeesetti.nextplayer.feature.player.R
+import dev.anilbeesetti.nextplayer.feature.player.cast.CastEndpoint
+import dev.anilbeesetti.nextplayer.feature.player.cast.PlaybackOutput
 import dev.anilbeesetti.nextplayer.feature.player.dolbyvision.canConvertDolbyVisionToHdr10Plus
 import dev.anilbeesetti.nextplayer.feature.player.dolbyvision.hasNativeHdr10Plus
 import dev.anilbeesetti.nextplayer.feature.player.extensions.addAdditionalSubtitleConfiguration
@@ -118,6 +121,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
@@ -134,6 +138,10 @@ class PlayerService : MediaSessionService() {
     )
     private val applicationScope: CoroutineScope by inject(named(DiQualifiers.APPLICATION_SCOPE))
     private var mediaSession: MediaSession? = null
+    private var castOutput: PlaybackOutput? = null
+    private var dismissedPlayback: PlayerTransferState? = null
+    private var dismissalExpiry: Job? = null
+    private var dismissalDeadline = 0L
     private var artworkLoadJob: Job? = null
 
     private val preferencesRepository: PreferencesRepository by inject()
@@ -684,6 +692,8 @@ class PlayerService : MediaSessionService() {
             startIndex: Int,
             startPositionMs: Long,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            invalidateDismissal()
+            castOutput?.stop()
             cancelPendingMediaItems()
             playbackRequestGeneration++
             val request = serviceScope.future {
@@ -725,6 +735,48 @@ class PlayerService : MediaSessionService() {
                 ?: return@future SessionResult(SessionError.ERROR_BAD_VALUE)
 
             when (command) {
+                CustomCommands.CONNECT_DIRECT_CAST, CustomCommands.CANCEL_CAST,
+                CustomCommands.RETRY_CAST, CustomCommands.PLAY_ON_PHONE,
+                -> {
+                    if (controller.uid != Process.myUid()) {
+                        return@future SessionResult(SessionError.ERROR_PERMISSION_DENIED)
+                    }
+                    val output =
+                        castOutput ?: return@future SessionResult(SessionError.ERROR_INVALID_STATE)
+                    when (command) {
+                        CustomCommands.CONNECT_DIRECT_CAST -> {
+                            val device = CastEndpoint.from(args)
+                                ?: return@future SessionResult(SessionError.ERROR_BAD_VALUE)
+                            if (!output.connect(device)) {
+                                return@future SessionResult(SessionError.ERROR_INVALID_STATE)
+                            }
+                        }
+
+                        CustomCommands.RETRY_CAST -> output.retry()
+
+                        else -> output.playOnPhone()
+                    }
+                    return@future SessionResult(SessionResult.RESULT_SUCCESS)
+                }
+
+                CustomCommands.DISMISS_PLAYBACK, CustomCommands.UNDO_DISMISSAL,
+                CustomCommands.SET_AUDIO_OUTPUT,
+                -> {
+                    if (controller.uid != Process.myUid()) {
+                        return@future SessionResult(SessionError.ERROR_PERMISSION_DENIED)
+                    }
+                    return@future when (command) {
+                        CustomCommands.DISMISS_PLAYBACK -> dismissPlayback(session)
+
+                        CustomCommands.UNDO_DISMISSAL -> undoDismissal(session)
+
+                        else -> setAudioOutput(
+                            session,
+                            args,
+                        )
+                    }
+                }
+
                 CustomCommands.GET_PLAYBACK_STATS -> {
                     if (controller.uid != Process.myUid()) {
                         return@future SessionResult(SessionError.ERROR_PERMISSION_DENIED)
@@ -744,30 +796,39 @@ class PlayerService : MediaSessionService() {
                     val subtitleUri = args.getString(CustomCommands.SUBTITLE_TRACK_URI_KEY)?.toUri()
                         ?: return@future SessionResult(SessionError.ERROR_BAD_VALUE)
 
+                    val player = session.player as? ExoPlayer
+                        ?: return@future SessionResult(SessionError.ERROR_INVALID_STATE)
+                    val expectedId = args.getString(CustomCommands.SUBTITLE_MEDIA_ID_KEY)
+                    val currentMediaItem = player.currentMediaItem
+                        ?.takeIf { expectedId == null || it.mediaId == expectedId }
+                        ?: return@future SessionResult(SessionError.ERROR_INVALID_STATE)
+                    val generation = playbackRequestGeneration
                     val newSubConfiguration = uriToSubtitleConfiguration(
                         uri = subtitleUri,
                         subtitleEncoding = playerPreferences.subtitleTextEncoding,
                     )
-                    mediaSession?.player?.let { player ->
-                        val currentMediaItem = player.currentMediaItem ?: return@let
-                        val textTracks = player.currentTracks.groups.filter {
-                            it.type == C.TRACK_TYPE_TEXT && it.isSupported
-                        }
-
-                        mediaRepository.updateMediumPosition(
-                            uri = currentMediaItem.mediaId,
-                            position = player.currentPosition,
-                        )
-                        mediaRepository.updateMediumSubtitleTrack(
-                            uri = currentMediaItem.mediaId,
-                            subtitleTrackIndex = textTracks.size,
-                        )
-                        mediaRepository.addExternalSubtitleToMedium(
-                            uri = currentMediaItem.mediaId,
-                            subtitleUri = subtitleUri,
-                        )
-                        player.addAdditionalSubtitleConfiguration(subtitle = newSubConfiguration)
+                    val subtitleTrackIndex = player.currentTracks.groups.count {
+                        it.type == C.TRACK_TYPE_TEXT && it.isSupported
                     }
+                    val position = player.currentPosition
+                    if (generation != playbackRequestGeneration || session.player !== player ||
+                        player.currentMediaItem?.mediaId != currentMediaItem.mediaId
+                    ) {
+                        return@future SessionResult(SessionError.ERROR_INVALID_STATE)
+                    }
+                    player.addAdditionalSubtitleConfiguration(subtitle = newSubConfiguration)
+                    mediaRepository.updateMediumPosition(
+                        currentMediaItem.mediaId,
+                        position,
+                    )
+                    mediaRepository.updateMediumSubtitleTrack(
+                        currentMediaItem.mediaId,
+                        subtitleTrackIndex,
+                    )
+                    mediaRepository.addExternalSubtitleToMedium(
+                        currentMediaItem.mediaId,
+                        subtitleUri,
+                    )
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }
 
@@ -1160,6 +1221,8 @@ class PlayerService : MediaSessionService() {
         if (generation != playbackRequestGeneration || mediaSession !== session) {
             return SessionResult(SessionError.ERROR_INVALID_STATE)
         }
+        invalidateDismissal()
+        castOutput?.stop()
         return session.player.run {
             setMediaItems(
                 updatedItems,
@@ -1195,7 +1258,9 @@ class PlayerService : MediaSessionService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_RETAIN_PLAYBACK_GRANTS) {
             // A stop may arrive between the handoff acknowledgement and grant delivery.
-            if (mediaSession?.player?.currentMediaItem == null) stopSelf(startId)
+            if (mediaSession?.player?.currentMediaItem == null && dismissedPlayback == null) {
+                stopSelf(startId)
+            }
             // Keep the grant-bearing start record until stop so Android can revoke its grants.
             return START_REDELIVER_INTENT
         }
@@ -1307,6 +1372,23 @@ class PlayerService : MediaSessionService() {
                 }
             }
 
+        castOutput = PlaybackOutput(
+            context = this,
+            localPlayer = player,
+            onPlayerChanged = { output ->
+                mediaSession?.let { session ->
+                    session.player.removeListener(playbackStateListener)
+                    session.player = output
+                    output.addListener(playbackStateListener)
+                }
+            },
+            onPresentationChanged = { presentation ->
+                mediaSession?.let { session ->
+                    session.sessionExtras =
+                        Bundle(session.sessionExtras).apply { presentation.writeTo(this) }
+                }
+            },
+        )
         decoderManager.attach(player = player)
         player.addAnalyticsListener(decoderAnalyticsListener)
 
@@ -1329,10 +1411,7 @@ class PlayerService : MediaSessionService() {
                     PendingIntent.getActivity(
                         this@PlayerService,
                         0,
-                        Intent(
-                            this@PlayerService,
-                            PlayerActivity::class.java,
-                        ),
+                        expandedPlaybackIntent(),
                         PendingIntent.FLAG_IMMUTABLE,
                     ),
                 )
@@ -1354,6 +1433,7 @@ class PlayerService : MediaSessionService() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
+        if (dismissedPlayback != null) return
         val player = mediaSession?.player ?: return
         if (!player.playWhenReady || player.mediaItemCount == 0 ||
             player.playbackState == Player.STATE_ENDED
@@ -1362,20 +1442,138 @@ class PlayerService : MediaSessionService() {
         }
     }
 
-    private suspend fun savePositionAndStopSession() {
-        cancelPendingMediaItems()
-        val generation = ++playbackRequestGeneration
-        mediaSession?.run {
-            val mediaItem = player.currentMediaItem
-            val position = player.currentPosition
-            player.clearMediaItems()
-            player.stop()
-            mediaItem?.let {
-                mediaRepository.updateMediumPosition(
-                    uri = mediaItem.mediaId,
-                    position = position,
+    private fun setSessionReleaseBlocked(blocked: Boolean) {
+        mediaSession?.let { session ->
+            session.sessionExtras = Bundle(session.sessionExtras).apply {
+                putBoolean(
+                    CustomCommands.SESSION_RELEASE_BLOCKED_KEY,
+                    blocked,
                 )
             }
+        }
+    }
+
+    private fun invalidateDismissal() {
+        dismissalExpiry?.cancel()
+        dismissalExpiry = null
+        dismissedPlayback = null
+        dismissalDeadline = 0L
+        setSessionReleaseBlocked(false)
+    }
+
+    private fun dismissPlayback(session: MediaSession): SessionResult {
+        if (session.player.currentMediaItem == null) {
+            return SessionResult(SessionError.ERROR_INVALID_STATE)
+        }
+        invalidateDismissal()
+        cancelPendingMediaItems()
+        val generation = ++playbackRequestGeneration
+        val presentation = PlaybackPresentation.from(session.sessionExtras)
+        setSessionReleaseBlocked(true)
+        val wasPlaying = session.player.playWhenReady
+        // Switch to the retained phone queue at the receiver's current position.
+        castOutput?.stop()
+        val saved = playbackTransferState(session.player).buildUpon()
+            .setPlayWhenReady(presentation.connection == PlaybackConnection.LOCAL && wasPlaying)
+            .build()
+        dismissedPlayback = saved
+        val deadline = SystemClock.elapsedRealtime() + 4_000
+        dismissalDeadline = deadline
+        session.player.pause()
+        session.player.clearMediaItems()
+        session.player.stop()
+        dismissalExpiry = serviceScope.launch {
+            try {
+                delay((deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0))
+                val item = saved.mediaItems.getOrNull(saved.currentMediaItemIndex)
+                if (item != null) {
+                    mediaRepository.updateMediumPosition(
+                        item.mediaId,
+                        saved.currentPosition,
+                    )
+                }
+                if (generation == playbackRequestGeneration && session.player.mediaItemCount == 0) {
+                    stopSelf()
+                }
+            } finally {
+                if (generation == playbackRequestGeneration) {
+                    dismissedPlayback = null
+                    dismissalDeadline = 0
+                    dismissalExpiry = null
+                    setSessionReleaseBlocked(false)
+                }
+            }
+        }
+        return SessionResult(
+            SessionResult.RESULT_SUCCESS,
+            Bundle().apply {
+                putLong(
+                    CustomCommands.DISMISSAL_DEADLINE_KEY,
+                    deadline,
+                )
+            },
+        )
+    }
+
+    private fun undoDismissal(session: MediaSession): SessionResult {
+        val saved = dismissedPlayback ?: return SessionResult(SessionError.ERROR_INVALID_STATE)
+        if (SystemClock.elapsedRealtime() >= dismissalDeadline) {
+            return SessionResult(SessionError.ERROR_INVALID_STATE)
+        }
+        playbackRequestGeneration++
+        try {
+            saved.setToPlayer(session.player)
+            session.player.prepare()
+        } finally {
+            invalidateDismissal()
+        }
+        return SessionResult(SessionResult.RESULT_SUCCESS)
+    }
+
+    private fun setAudioOutput(session: MediaSession, args: Bundle): SessionResult {
+        val id = args.getInt(
+            CustomCommands.AUDIO_OUTPUT_KEY,
+            CustomCommands.SYSTEM_AUDIO_OUTPUT,
+        )
+        val device = getSystemService(AudioManager::class.java)
+            ?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.find { it.id == id }
+        if (device == null && id != CustomCommands.SYSTEM_AUDIO_OUTPUT) {
+            return SessionResult(SessionError.ERROR_BAD_VALUE)
+        }
+        castOutput?.playOnPhone()
+        val player = session.player as? ExoPlayer
+            ?: return SessionResult(SessionError.ERROR_INVALID_STATE)
+        player.setPreferredAudioDevice(device)
+        session.sessionExtras = Bundle(session.sessionExtras).apply {
+            putInt(
+                CustomCommands.AUDIO_OUTPUT_KEY,
+                id,
+            )
+        }
+        return SessionResult(SessionResult.RESULT_SUCCESS)
+    }
+
+    private suspend fun savePositionAndStopSession() {
+        invalidateDismissal()
+        cancelPendingMediaItems()
+        val generation = ++playbackRequestGeneration
+        setSessionReleaseBlocked(true)
+        try {
+            mediaSession?.run {
+                val mediaItem = player.currentMediaItem
+                val position = player.currentPosition
+                castOutput?.stop()
+                player.clearMediaItems()
+                player.stop()
+                mediaItem?.let {
+                    mediaRepository.updateMediumPosition(
+                        uri = mediaItem.mediaId,
+                        position = position,
+                    )
+                }
+            }
+        } finally {
+            if (generation == playbackRequestGeneration) setSessionReleaseBlocked(false)
         }
         if (generation == playbackRequestGeneration) stopSelf()
     }
@@ -1390,11 +1588,14 @@ class PlayerService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        dismissalExpiry?.cancel()
         cancelPendingMediaItems()
         super.onDestroy()
         artworkLoadJob?.cancel()
         loudnessEnhancer?.release()
         loudnessEnhancer = null
+        castOutput?.release()
+        castOutput = null
         mediaSession?.run {
             player.clearMediaItems()
             player.stop()
