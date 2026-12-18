@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -68,7 +68,7 @@ fun ControlsTopView(
     onMoreClick: () -> Unit = {},
     dynamicRangeLabelRes: Int? = null,
     onOutputClick: (() -> Unit)? = null,
-    outputIcon: ImageVector = Icons.Rounded.PhoneAndroid,
+    outputIcon: ImageVector = Icons.Rounded.Cast,
 ) {
     val firstControlFocusRequester = remember { FocusRequester() }
     val systemBarsPadding = topControlsInsets.asPaddingValues()
