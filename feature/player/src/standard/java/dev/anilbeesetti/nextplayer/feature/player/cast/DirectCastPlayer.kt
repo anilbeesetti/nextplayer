@@ -48,6 +48,7 @@ internal class DirectCastPlayer(
     fun update(status: CastMediaStatus) {
         status.positionMs?.let { position = it }
         status.durationMs?.let { duration = it }
+        if (status.idleReason == CastIdleReason.FINISHED && duration >= 0) position = duration
         updatedAt = SystemClock.elapsedRealtime()
         playing =
             status.state == CastPlaybackState.PLAYING ||
@@ -110,6 +111,7 @@ internal class DirectCastPlayer(
     }
 
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
+        if (playWhenReady && playbackState == Player.STATE_ENDED) return send { replay() }
         position = currentPosition
         updatedAt = SystemClock.elapsedRealtime()
         playing = playWhenReady

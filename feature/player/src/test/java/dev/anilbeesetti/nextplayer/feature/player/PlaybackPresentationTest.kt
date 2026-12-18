@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.feature.player
 
 import android.os.Bundle
 import androidx.media3.common.C
+import androidx.media3.common.DeviceInfo
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -67,6 +68,47 @@ class PlaybackPresentationTest {
             )
         } finally {
             fake.release()
+        }
+    }
+
+    @Test fun finishedCastKeepsTheItemAndShowsTheReplayState() {
+        val player = MiniPlayerTestPlayer()
+        try {
+            player.update {
+                setDeviceInfo(DeviceInfo.Builder(DeviceInfo.PLAYBACK_TYPE_REMOTE).build())
+                    .setPlayWhenReady(
+                        true,
+                        Player.PLAY_WHEN_READY_CHANGE_REASON_REMOTE,
+                    )
+            }
+            val playing = PlaybackSnapshot.from(player)
+            player.update {
+                setPlaybackState(Player.STATE_ENDED)
+                    .setPlayWhenReady(
+                        false,
+                        Player.PLAY_WHEN_READY_CHANGE_REASON_REMOTE,
+                    )
+            }
+            val finished = PlaybackSnapshot.from(player).retainedFor(
+                PlaybackPresentation(
+                    PlaybackConnection.CAST,
+                    "TV",
+                ),
+                playing,
+            )
+
+            assertTrue(finished.visible)
+            assertFalse(finished.playWhenReady)
+            assertEquals(
+                Player.STATE_ENDED,
+                finished.playbackState,
+            )
+            assertEquals(
+                playing.item,
+                finished.item,
+            )
+        } finally {
+            player.release()
         }
     }
 

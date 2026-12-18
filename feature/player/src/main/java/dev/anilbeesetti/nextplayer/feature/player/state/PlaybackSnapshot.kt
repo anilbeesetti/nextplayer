@@ -30,7 +30,7 @@ internal data class PlaybackSnapshot(
     val shuffle: Boolean,
     val repeatMode: Int,
 ) {
-    val visible: Boolean get() = item != null && playbackState != Player.STATE_ENDED
+    val visible: Boolean get() = item != null && (playbackState != Player.STATE_ENDED || isRemote)
     val isRemote: Boolean get() = deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
     val progress: Float get() = if (duration > 0) {
         (position.toDouble() / duration).toFloat().coerceIn(

@@ -15,6 +15,7 @@ import java.security.cert.X509Certificate
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
 import kotlinx.serialization.json.Json
@@ -40,7 +41,11 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
     private lateinit var input: DataInputStream
     private lateinit var output: DataOutputStream
     private var transportId = PLATFORM
+
+    @Volatile
     private var mediaSessionId: Int? = null
+    private lateinit var loadedMedia: CastMedia
+    private val pendingReplay = AtomicReference<ReplayRequest?>()
 
     @Volatile
     private var receiverSessionId: String? = null
@@ -116,51 +121,11 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
         val result = request(
             MEDIA,
             transportId,
-            message("LOAD") {
-                put(
-                    "media",
-                    buildJsonObject {
-                        put(
-                            "contentId",
-                            media.url,
-                        )
-                        put(
-                            "contentType",
-                            media.mimeType,
-                        )
-                        put(
-                            "streamType",
-                            "BUFFERED",
-                        )
-                        put(
-                            "metadata",
-                            buildJsonObject {
-                                put(
-                                    "metadataType",
-                                    0,
-                                )
-                                media.title?.let {
-                                    put(
-                                        "title",
-                                        it,
-                                    )
-                                }
-                            },
-                        )
-                    },
-                )
-                put(
-                    "currentTime",
-                    positionMs / 1000.0,
-                )
-                put(
-                    "autoplay",
-                    autoplay,
-                )
-            },
+            loadMessage(media, positionMs, autoplay),
         )
         val status =
             result.firstMediaStatus() ?: throw IOException("The receiver could not play this media")
+        loadedMedia = media
         mediaSessionId =
             status.int("mediaSessionId") ?: throw IOException("Missing Cast media session ID")
         heartbeat.scheduleWithFixedDelay(
@@ -183,6 +148,23 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
         return status.toMediaStatus()
     }
 
+    /** Reloads the current media at the start. Observe its acknowledgement through [readStatus]. */
+    fun replay() {
+        checkNotNull(mediaSessionId) { "Load media before replaying it" }
+        val replay = ReplayRequest(
+            requestId.incrementAndGet(),
+            System.nanoTime() + TIMEOUT_MS * 1_000_000L,
+        )
+        if (!pendingReplay.compareAndSet(null, replay)) return
+        try {
+            val load = loadMessage(loadedMedia, positionMs = 0, autoplay = true)
+            send(MEDIA, transportId, JsonObject(load + ("requestId" to JsonPrimitive(replay.id))))
+        } catch (error: Exception) {
+            pendingReplay.compareAndSet(replay, null)
+            throw error
+        }
+    }
+
     fun play() = command("PLAY")
 
     fun pause() = command("PAUSE")
@@ -196,7 +178,7 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
 
     /** Blocks until there is a status for the current media session or the connection fails. */
     fun readStatus(): CastMediaStatus {
-        val sessionId = checkNotNull(mediaSessionId) { "Load media before reading its status" }
+        checkNotNull(mediaSessionId) { "Load media before reading its status" }
         while (true) {
             val (namespace, json) = readJson()
             if (namespace == RECEIVER && json.string("type") == "RECEIVER_STATUS") {
@@ -210,9 +192,28 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
                     throw IOException("Cast receiver stopped")
                 }
             }
+            val replay = pendingReplay.get()
+            if (replay != null) {
+                if (namespace == MEDIA && json.int("requestId") == replay.id) {
+                    val status = json.firstMediaStatus()
+                        ?: throw IOException("The receiver could not replay this media")
+                    mediaSessionId = status.int("mediaSessionId")
+                        ?: throw IOException("Missing Cast media session ID")
+                    pendingReplay.compareAndSet(replay, null)
+                    return status.toMediaStatus()
+                }
+                if (System.nanoTime() >= replay.deadline) {
+                    throw IOException("The Cast receiver did not acknowledge replay")
+                }
+                continue
+            }
             if (namespace == MEDIA && json.string("type") == "MEDIA_STATUS") {
                 val status = json.firstMediaStatus()
-                if (status?.int("mediaSessionId") == sessionId) return status.toMediaStatus()
+                if (status != null &&
+                    status.int("mediaSessionId") == mediaSessionId
+                ) {
+                    return status.toMediaStatus()
+                }
             }
         }
     }
@@ -421,6 +422,52 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
         }
         throw IOException("Timed out authenticating Cast receiver")
     }
+
+    private fun loadMessage(media: CastMedia, positionMs: Long, autoplay: Boolean): JsonObject =
+        message("LOAD") {
+            put(
+                "media",
+                buildJsonObject {
+                    put(
+                        "contentId",
+                        media.url,
+                    )
+                    put(
+                        "contentType",
+                        media.mimeType,
+                    )
+                    put(
+                        "streamType",
+                        "BUFFERED",
+                    )
+                    put(
+                        "metadata",
+                        buildJsonObject {
+                            put(
+                                "metadataType",
+                                0,
+                            )
+                            media.title?.let {
+                                put(
+                                    "title",
+                                    it,
+                                )
+                            }
+                        },
+                    )
+                },
+            )
+            put(
+                "currentTime",
+                positionMs / 1000.0,
+            )
+            put(
+                "autoplay",
+                autoplay,
+            )
+        }
+
+    private data class ReplayRequest(val id: Int, val deadline: Long)
 
     private data class Frame(val source: String, val namespace: String, val payload: ByteArray)
 
