@@ -71,7 +71,8 @@ dependencies {
     implementation(libs.reorderable)
 
     "playImplementation"(libs.androidx.media3.cast)
-    "playImplementation"(libs.nanohttpd)
+    implementation(libs.nanohttpd)
+    "standardImplementation"(libs.protobuf.javalite)
 
     // Media3
     implementation(libs.androidx.media3.common)

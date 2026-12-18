@@ -57,6 +57,7 @@ import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.Resume
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.feature.player.R
+import dev.anilbeesetti.nextplayer.feature.player.cast.CastEndpoint
 import dev.anilbeesetti.nextplayer.feature.player.cast.PlaybackOutput
 import dev.anilbeesetti.nextplayer.feature.player.extensions.addAdditionalSubtitleConfiguration
 import dev.anilbeesetti.nextplayer.feature.player.extensions.audioDecoderMode
@@ -1027,6 +1028,18 @@ class PlayerService : MediaSessionService() {
                         }
                     } finally {
                         setSessionReleaseBlocked(false)
+                    }
+                    return@future SessionResult(SessionResult.RESULT_SUCCESS)
+                }
+
+                CustomCommands.CONNECT_DIRECT_CAST -> {
+                    if (controller.packageName != packageName) {
+                        return@future SessionResult(SessionError.ERROR_PERMISSION_DENIED)
+                    }
+                    val device = CastEndpoint.from(args)
+                        ?: return@future SessionResult(SessionError.ERROR_BAD_VALUE)
+                    if (playbackOutput?.connect(device) != true) {
+                        return@future SessionResult(SessionError.ERROR_INVALID_STATE)
                     }
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }

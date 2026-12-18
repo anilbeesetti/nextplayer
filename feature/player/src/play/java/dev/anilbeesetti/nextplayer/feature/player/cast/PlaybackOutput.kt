@@ -38,6 +38,8 @@ internal class PlaybackOutput(
     autoplay: () -> Boolean,
     private val onPresentationChanged: (PlaybackPresentation) -> Unit,
 ) {
+    fun connect(device: CastEndpoint): Boolean = false
+
     private val server = LocalCastServer(
         context,
         DefaultDataSource.Factory(context),

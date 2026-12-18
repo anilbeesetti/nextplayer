@@ -24,6 +24,7 @@ enum class CustomCommands(val customAction: String) {
     SET_SUBTITLE_SPEED(customAction = "SET_SUBTITLE_SPEED"),
     DISMISS_PLAYBACK(customAction = "DISMISS_PLAYBACK"),
     UNDO_DISMISSAL(customAction = "UNDO_DISMISSAL"),
+    CONNECT_DIRECT_CAST(customAction = "CONNECT_DIRECT_CAST"),
     CANCEL_CAST(customAction = "CANCEL_CAST"),
     RETRY_CAST(customAction = "RETRY_CAST"),
     PLAY_ON_PHONE(customAction = "PLAY_ON_PHONE"),
