@@ -2,9 +2,11 @@ package dev.anilbeesetti.nextplayer
 
 import android.content.ComponentName
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
+import androidx.core.content.FileProvider
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -40,6 +42,7 @@ import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
@@ -132,17 +135,19 @@ class FfmpegSubtitlePlaybackTest {
             00:00:08,000 --> 00:00:14,000
             $bulgarianText
         """.trimIndent().toByteArray(Charset.forName("windows-1251"))
+        val assScript = File(
+            directory,
+            "styled.ass",
+        ).readText().substringBefore("[Events]") + """
+            [Events]
+            Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+            Dialogue: 0,0:00:01.00,0:00:07.00,Default,,0,0,0,,$bulgarianText
+            Dialogue: 0,0:00:08.00,0:00:14.00,Default,,0,0,0,,$bulgarianText
+        """.trimIndent()
         val legacySidecars = mapOf(
             "bulgarian.srt" to windows1251SubRip,
-            "legacy.ass" to File(
-                directory,
-                "styled.ass",
-            ).readText()
-                .replace(
-                    "ASS positioned green",
-                    bulgarianText,
-                )
-                .toByteArray(Charset.forName("windows-1251")),
+            "legacy.ass" to assScript.toByteArray(Charset.forName("windows-1251")),
+            "reference.ass" to "\uFEFF$assScript".encodeToByteArray(),
             "legacy.vtt" to """
                 WEBVTT
 
@@ -204,6 +209,7 @@ class FfmpegSubtitlePlaybackTest {
         activePlayer = player
         val scope = CoroutineScope(Dispatchers.Main)
         val cues = main { CuesState(player).also { scope.launch { it.observe() } } }
+        var referenceAssBitmap: Bitmap? = null
         try {
             runBlocking {
                 preferences.updatePlayerPreferences {
@@ -329,9 +335,20 @@ class FfmpegSubtitlePlaybackTest {
                     false,
                 ),
             )
+            val nativeAssReference = if (applyEmbeddedStyles) {
+                listOf(
+                    Triple(
+                        "reference.ass",
+                        MimeTypes.TEXT_SSA,
+                        true,
+                    ),
+                )
+            } else {
+                emptyList()
+            }
             val selectedCases = when {
                 subtitleEncoding.isNotEmpty() ->
-                    legacySubRipCases +
+                    legacySubRipCases + nativeAssReference +
                         listOf(
                             Triple(
                                 "http-legacy.ass",
@@ -392,6 +409,15 @@ class FfmpegSubtitlePlaybackTest {
                 if (sidecarFilename in legacySidecars) {
                     val uri = if (file.startsWith("http-")) {
                         Uri.parse(server.url("/$sidecarFilename").toString())
+                    } else if (sidecarFilename == "bulgarian.srt") {
+                        FileProvider.getUriForFile(
+                            context,
+                            "${context.packageName}.fileprovider",
+                            File(
+                                directory,
+                                file,
+                            ),
+                        )
                     } else {
                         Uri.fromFile(
                             File(
@@ -492,6 +518,25 @@ class FfmpegSubtitlePlaybackTest {
                             }
                         }
                 }
+                if (file == "reference.ass") {
+                    referenceAssBitmap = main {
+                        player.currentCues.cues.firstNotNullOf {
+                            it.bitmap
+                        }.copy(
+                            Bitmap.Config.ARGB_8888,
+                            false,
+                        )
+                    }
+                }
+                if (file == "http-legacy.ass" && bitmap) {
+                    main {
+                        val rendered = player.currentCues.cues.firstNotNullOf { it.bitmap }
+                        assertTrue(
+                            "Legacy ASS must match the UTF-8 reference",
+                            rendered.sameAs(referenceAssBitmap),
+                        )
+                    }
+                }
                 main {
                     player.pause()
                     if (applyEmbeddedStyles) {
@@ -546,6 +591,7 @@ class FfmpegSubtitlePlaybackTest {
                 println("PASS $file: render, seek, disable, reselect, movement eligibility")
             }
         } finally {
+            referenceAssBitmap?.recycle()
             main {
                 scope.cancel()
                 player.stop()
