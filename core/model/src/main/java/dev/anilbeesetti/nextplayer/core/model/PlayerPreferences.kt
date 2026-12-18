@@ -55,7 +55,8 @@ data class PlayerPreferences(
     val useSystemCaptionStyle: Boolean = false,
     val preferredSubtitleLanguage: String = "",
     val subtitleTextEncoding: String = "",
-    val subtitleTextSize: Int = DEFAULT_SUBTITLE_TEXT_SIZE,
+    // Subtitle size as a percentage of the default size; 100 keeps the built-in look.
+    val subtitleScalePercent: Int = DEFAULT_SUBTITLE_SCALE_PERCENT,
     val subtitleBackground: Boolean = false,
     val subtitleFont: Font = Font.DEFAULT,
     val subtitleTextBold: Boolean = true,
@@ -69,7 +70,9 @@ data class PlayerPreferences(
         const val DEFAULT_SEEK_SENSITIVITY = 0.50f
         const val DEFAULT_VOLUME_GESTURE_SENSITIVITY = 0.50f
         const val DEFAULT_BRIGHTNESS_GESTURE_SENSITIVITY = 0.50f
-        const val DEFAULT_SUBTITLE_TEXT_SIZE = 20
+        const val DEFAULT_SUBTITLE_SCALE_PERCENT = 100
+        const val MIN_SUBTITLE_SCALE_PERCENT = 50
+        const val MAX_SUBTITLE_SCALE_PERCENT = 300
         const val DEFAULT_CONTROLLER_AUTO_HIDE_TIMEOUT = 4
     }
 }

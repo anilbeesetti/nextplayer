@@ -74,7 +74,7 @@ class PictureInPictureFrameTest {
                     useSystemCaptionStyle = false,
                     showBackground = false,
                     font = Font.DEFAULT,
-                    textSize = 16,
+                    scalePercent = 100,
                     textBold = false,
                     applyEmbeddedStyles = false,
                     useMaterialYouControls = false,
