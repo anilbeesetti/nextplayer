@@ -22,10 +22,12 @@ allprojects {
         ignoreFailures.set(false)
     }
 
-    dependencies.add(
-        "ktlintRuleset",
-        project(":ktlint-rules"),
-    )
+    if (path != ":cast") {
+        dependencies.add(
+            "ktlintRuleset",
+            project(":ktlint-rules"),
+        )
+    }
 }
 
 subprojects {

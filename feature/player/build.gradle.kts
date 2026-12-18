@@ -72,7 +72,7 @@ dependencies {
 
     "playImplementation"(libs.androidx.media3.cast)
     implementation(libs.nanohttpd)
-    "standardImplementation"(libs.protobuf.javalite)
+    "standardImplementation"(project(":cast"))
 
     // Media3
     implementation(libs.androidx.media3.common)

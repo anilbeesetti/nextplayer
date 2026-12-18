@@ -1,7 +1,5 @@
-package dev.anilbeesetti.nextplayer.feature.player.cast
+package dev.anilbeesetti.cast
 
-import android.content.Context
-import android.content.res.Resources
 import com.google.protobuf.CodedOutputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -12,13 +10,9 @@ import java.util.Base64
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
-import org.mockito.Mockito.anyInt
-import org.mockito.Mockito.mock
-import org.mockito.Mockito.`when`
 
 class CastReceiverAuthenticationTest {
-    private val context = mock(Context::class.java)
-    private val peer = mock(X509Certificate::class.java)
+    private val peer = certificate(fixture()[2])
     private val nonce = ByteArray(16) { it.toByte() }
 
     @Test
@@ -29,10 +23,10 @@ class CastReceiverAuthenticationTest {
         )
         val failure = assertThrows(IOException::class.java) {
             verifyCastReceiver(
-                context,
                 peer,
                 nonce,
                 response,
+                emptyList(),
             )
         }
 
@@ -50,10 +44,10 @@ class CastReceiverAuthenticationTest {
         )
         val failure = assertThrows(IOException::class.java) {
             verifyCastReceiver(
-                context,
                 peer,
                 nonce,
                 response,
+                emptyList(),
             )
         }
 
@@ -71,10 +65,10 @@ class CastReceiverAuthenticationTest {
         )
         val failure = assertThrows(IOException::class.java) {
             verifyCastReceiver(
-                context,
                 peer,
                 nonce,
                 response,
+                emptyList(),
             )
         }
 
@@ -87,10 +81,7 @@ class CastReceiverAuthenticationTest {
     @Test
     fun verifiesTrustedDeviceCertificateAndSignature() {
         val (root, device, tls, signature) = fixture()
-        trust(root)
-
         verifyCastReceiver(
-            context,
             certificate(tls),
             nonce,
             authResponse(
@@ -99,18 +90,16 @@ class CastReceiverAuthenticationTest {
                 device,
                 signature,
             ),
+            listOf(certificate(root)),
         )
     }
 
     @Test
     fun rejectsAlteredSignature() {
         val (root, device, tls, signature) = fixture()
-        trust(root)
         signature[0] = (signature[0].toInt() xor 1).toByte()
-
         assertThrows(IOException::class.java) {
             verifyCastReceiver(
-                context,
                 certificate(tls),
                 nonce,
                 authResponse(
@@ -119,6 +108,7 @@ class CastReceiverAuthenticationTest {
                     device,
                     signature,
                 ),
+                listOf(certificate(root)),
             )
         }
     }
@@ -126,11 +116,8 @@ class CastReceiverAuthenticationTest {
     @Test
     fun rejectsUntrustedDeviceCertificate() {
         val (_, device, tls, signature) = fixture()
-        trust(tls)
-
         assertThrows(CertPathValidatorException::class.java) {
             verifyCastReceiver(
-                context,
                 certificate(tls),
                 nonce,
                 authResponse(
@@ -139,8 +126,17 @@ class CastReceiverAuthenticationTest {
                     device,
                     signature,
                 ),
+                listOf(certificate(tls)),
             )
         }
+    }
+
+    @Test
+    fun bundlesBothCastTrustAnchors() {
+        assertEquals(
+            2,
+            castRoots.size,
+        )
     }
 
     // Test-only public certificates and the device's signature for the nonce and TLS leaf.
@@ -148,12 +144,6 @@ class CastReceiverAuthenticationTest {
         javaClass.getResourceAsStream("/cast-auth-fixture.txt"),
     ).bufferedReader().use { reader ->
         reader.readLines().map(Base64.getDecoder()::decode)
-    }
-
-    private fun trust(root: ByteArray) {
-        val resources = mock(Resources::class.java)
-        `when`(context.resources).thenReturn(resources)
-        `when`(resources.openRawResource(anyInt())).thenAnswer { root.inputStream() }
     }
 
     private fun certificate(bytes: ByteArray) = CertificateFactory.getInstance(

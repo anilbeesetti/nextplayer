@@ -11,12 +11,15 @@ import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.util.UnstableApi
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import dev.anilbeesetti.cast.CastIdleReason
+import dev.anilbeesetti.cast.CastMediaStatus
+import dev.anilbeesetti.cast.CastPlaybackState
+import dev.anilbeesetti.cast.CastSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 
 @UnstableApi
 internal class CastOutputPlayer(localPlayer: Player) : ForwardingSimpleBasePlayer(localPlayer) {
@@ -28,7 +31,7 @@ internal class DirectCastPlayer(
     item: MediaItem,
     private val fallbackDuration: Long,
     startPosition: Long,
-    private val channel: CastV2Channel,
+    private val channel: CastSession,
     private val scope: CoroutineScope,
     private val onFailure: (Exception) -> Unit,
 ) : SimpleBasePlayer(Looper.getMainLooper()) {
@@ -42,21 +45,18 @@ internal class DirectCastPlayer(
     private var released = false
     private val commandDispatcher = Dispatchers.IO.limitedParallelism(1)
 
-    fun update(status: JSONObject) {
-        val playerState = status.optString("playerState")
-        val currentTime = status.optDouble("currentTime")
-        if (currentTime.isFinite()) position = (currentTime * 1000).toLong().coerceAtLeast(0)
-        val mediaDuration = status.optJSONObject("media")?.optDouble("duration")
-        if (mediaDuration != null && mediaDuration.isFinite() && mediaDuration >= 0) {
-            duration = (mediaDuration * 1000).toLong()
-        }
+    fun update(status: CastMediaStatus) {
+        status.positionMs?.let { position = it }
+        status.durationMs?.let { duration = it }
         updatedAt = SystemClock.elapsedRealtime()
-        playing = playerState == "PLAYING" || (playerState == "BUFFERING" && playing)
-        playbackState = when (playerState) {
-            "BUFFERING", "LOADING" -> Player.STATE_BUFFERING
+        playing =
+            status.state == CastPlaybackState.PLAYING ||
+            (status.state == CastPlaybackState.BUFFERING && playing)
+        playbackState = when (status.state) {
+            CastPlaybackState.BUFFERING, CastPlaybackState.LOADING -> Player.STATE_BUFFERING
 
-            "IDLE" -> if (status.optString("idleReason") ==
-                "FINISHED"
+            CastPlaybackState.IDLE -> if (status.idleReason ==
+                CastIdleReason.FINISHED
             ) {
                 Player.STATE_ENDED
             } else {
@@ -65,7 +65,7 @@ internal class DirectCastPlayer(
 
             else -> Player.STATE_READY
         }
-        if (status.optString("idleReason") == "ERROR") {
+        if (status.idleReason == CastIdleReason.ERROR) {
             onFailure(java.io.IOException("The receiver rejected the video"))
             return
         }
@@ -113,7 +113,7 @@ internal class DirectCastPlayer(
         position = currentPosition
         updatedAt = SystemClock.elapsedRealtime()
         playing = playWhenReady
-        return send(if (playWhenReady) "PLAY" else "PAUSE")
+        return send { if (playWhenReady) play() else pause() }
     }
 
     override fun handleSeek(
@@ -123,29 +123,22 @@ internal class DirectCastPlayer(
     ): ListenableFuture<*> {
         position = positionMs.coerceAtLeast(0)
         updatedAt = SystemClock.elapsedRealtime()
-        return send(
-            "SEEK",
-            position,
-        )
+        val requestedPosition = position
+        return send { seekTo(requestedPosition) }
     }
 
-    override fun handleStop(): ListenableFuture<*> = send("STOP")
+    override fun handleStop(): ListenableFuture<*> = send { stop() }
 
     override fun handleRelease(): ListenableFuture<*> {
         released = true
         return Futures.immediateVoidFuture()
     }
 
-    private fun send(command: String, position: Long? = null): ListenableFuture<*> {
+    private fun send(command: CastSession.() -> Unit): ListenableFuture<*> {
         scope.launch {
             try {
                 if (!released) {
-                    withContext(commandDispatcher) {
-                        channel.command(
-                            command,
-                            position,
-                        )
-                    }
+                    withContext(commandDispatcher) { command(channel) }
                 }
             } catch (error: Exception) {
                 if (error is CancellationException) throw error

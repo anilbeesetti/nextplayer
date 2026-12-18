@@ -9,6 +9,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import com.google.common.net.InetAddresses
+import dev.anilbeesetti.cast.CastMedia
+import dev.anilbeesetti.cast.CastSession
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackConnection
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackPresentation
 import dev.anilbeesetti.nextplayer.feature.player.service.playbackTransferState
@@ -19,7 +21,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -49,8 +50,7 @@ internal class PlaybackOutput(
                 ?.takeIf { it.startsWith("video/") }
             ?: "video/mp4"
         val address = InetAddresses.forString(device.host)
-        val channel = CastV2Channel(
-            context,
+        val channel = CastSession(
             address,
             device.port,
         )
@@ -79,19 +79,24 @@ internal class PlaybackOutput(
         transfer.reader = scope.launch {
             try {
                 val status = withContext(Dispatchers.IO) {
-                    channel.open()
+                    val localAddress = channel.open()
+                    val host = checkNotNull(localAddress.hostAddress).substringBefore('%').let {
+                        if (':' in it) "[$it]" else it
+                    }
                     ensureActive()
                     val url = server.register(
                         configuration.uri,
                         mime,
-                        channel.localHost,
+                        host,
                     )
                     ensureActive()
                     channel.load(
-                        url,
-                        mime,
-                        item.mediaMetadata.title?.toString(),
-                        position,
+                        CastMedia(
+                            url,
+                            mime,
+                            item.mediaMetadata.title?.toString(),
+                        ),
+                        positionMs = position,
                         autoplay = false,
                     )
                 }
@@ -124,28 +129,9 @@ internal class PlaybackOutput(
                     ),
                 )
                 if (transfer.wasPlaying) remote.play()
-                transfer.heartbeat = scope.launch(Dispatchers.IO) {
-                    try {
-                        while (true) {
-                            delay(5_000)
-                            channel.ping()
-                            channel.command("GET_STATUS")
-                        }
-                    } catch (error: Exception) {
-                        if (error is CancellationException) throw error
-                        withContext(Dispatchers.Main.immediate) {
-                            if (active === transfer) {
-                                fail(
-                                    transfer,
-                                    error,
-                                )
-                            }
-                        }
-                    }
-                }
                 while (active === transfer) {
                     val next = withContext(Dispatchers.IO) { channel.readStatus() }
-                    if (active === transfer && next != null) remote.update(next)
+                    if (active === transfer) remote.update(next)
                 }
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
@@ -240,7 +226,6 @@ internal class PlaybackOutput(
         val transfer = active ?: return
         active = null
         transfer.reader?.cancel()
-        transfer.heartbeat?.cancel()
         val remote = transfer.player
         val shouldPlay = remote?.playWhenReady ?: transfer.wasPlaying
         if (remote != null) {
@@ -251,20 +236,15 @@ internal class PlaybackOutput(
         localPlayer.playWhenReady = resume && shouldPlay
         // Close even if the service scope is released immediately afterwards.
         scope.launch(Dispatchers.IO + NonCancellable) {
-            try {
-                runCatching { transfer.channel.stopReceiver() }
-            } finally {
-                runCatching { transfer.channel.close() }
-            }
+            runCatching { transfer.channel.disconnect() }
         }
     }
 
     private class Transfer(
         val device: CastEndpoint,
-        val channel: CastV2Channel,
+        val channel: CastSession,
         val wasPlaying: Boolean,
         var reader: Job? = null,
-        var heartbeat: Job? = null,
         var player: DirectCastPlayer? = null,
     )
 }
