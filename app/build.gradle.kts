@@ -15,6 +15,7 @@ android {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         applicationId = "dev.anilbeesetti.nextplayer"
+        manifestPlaceholders["appLabel"] = "@string/app_name"
         versionCode = 77
         versionName = "0.20.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -25,6 +26,12 @@ android {
     productFlavors {
         create("standard") { dimension = "distribution" }
         create("play") { dimension = "distribution" }
+        create("libreCast") {
+            dimension = "distribution"
+            applicationIdSuffix = ".librecast"
+            matchingFallbacks += "standard"
+            manifestPlaceholders["appLabel"] = "@string/app_name_libre_cast"
+        }
     }
 
     buildFeatures {
