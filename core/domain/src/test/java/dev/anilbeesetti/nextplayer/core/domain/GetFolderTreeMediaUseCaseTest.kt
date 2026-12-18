@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.core.domain
 import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakeMediaRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakePreferencesRepository
 import dev.anilbeesetti.nextplayer.core.model.Folder
+import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.model.Video
 import java.util.Date
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +45,67 @@ class GetFolderTreeMediaUseCaseTest {
         dateAdded = (now - addedDaysAgo * oneDayMillis) / 1000L,
         lastPlayedAt = if (watched) Date(now) else null,
     )
+
+    @Test
+    fun playbackFollowsFolderOrderAndSortsVideosWithinEachFolder() = runTest {
+        preferencesRepository.updateApplicationPreferences {
+            it.copy(
+                sortBy = Sort.By.LENGTH,
+                sortOrder = Sort.Order.DESCENDING,
+            )
+        }
+        val firstFolder = "$folderPath/Zebra"
+        val secondFolder = "$folderPath/Action"
+        val first = video(
+            id = 1,
+            addedDaysAgo = 1,
+            watched = false,
+            parent = firstFolder,
+        ).copy(duration = 6)
+        val second = video(
+            id = 2,
+            addedDaysAgo = 1,
+            watched = false,
+            parent = firstFolder,
+        ).copy(duration = 5)
+        val third = video(
+            id = 3,
+            addedDaysAgo = 1,
+            watched = false,
+            parent = "$secondFolder/Nested",
+        ).copy(duration = 8)
+        val fourth = video(
+            id = 4,
+            addedDaysAgo = 1,
+            watched = false,
+            parent = secondFolder,
+        ).copy(duration = 1)
+        val last = video(
+            id = 5,
+            addedDaysAgo = 1,
+            watched = false,
+        ).copy(duration = 9)
+        mediaRepository.videos += listOf(
+            fourth,
+            second,
+            last,
+            third,
+            first,
+        )
+
+        val queue = getFolderTreeMediaUseCase.getPlaybackVideos(folderPath)
+
+        assertEquals(
+            listOf(
+                first,
+                second,
+                third,
+                fourth,
+                last,
+            ),
+            queue,
+        )
+    }
 
     @Test
     fun folderNewVideosCount_onlyCountsUnwatchedVideosAddedWithinLast7Days() = runTest {

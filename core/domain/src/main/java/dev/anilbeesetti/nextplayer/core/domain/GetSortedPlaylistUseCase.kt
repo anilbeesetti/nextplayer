@@ -29,13 +29,9 @@ class GetSortedPlaylistUseCase(
 
         // The playlist must match the order of the list the video was launched from.
         when (preferences.mediaViewMode) {
-            MediaViewMode.FOLDER_TREE -> {
-                // Tree mode: the folder and its subfolders.
-                getSortedVideosUseCase(parent).first()
-            }
-
-            MediaViewMode.FOLDERS -> {
-                // Folders mode: only videos directly in the same folder.
+            MediaViewMode.FOLDER_TREE,
+            MediaViewMode.FOLDERS,
+            -> {
                 getSortedVideosUseCase(parent).first().filter { it.parentPath == parent }
             }
 

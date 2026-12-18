@@ -16,6 +16,7 @@ import dev.anilbeesetti.nextplayer.core.data.repository.PlaylistRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.VaultPinRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.VaultRepository
+import dev.anilbeesetti.nextplayer.core.domain.GetFolderTreeMediaUseCase
 import dev.anilbeesetti.nextplayer.core.domain.GetRecentlyPlayedVideoUseCase
 import dev.anilbeesetti.nextplayer.core.domain.GetSortedMediaUseCase
 import dev.anilbeesetti.nextplayer.core.domain.GetSortedVideosUseCase
@@ -57,6 +58,7 @@ class MediaPickerViewModel(
     private val getSortedMediaUseCase: GetSortedMediaUseCase,
     private val getRecentlyPlayedVideoUseCase: GetRecentlyPlayedVideoUseCase,
     private val getSortedVideosUseCase: GetSortedVideosUseCase,
+    private val getFolderTreeMediaUseCase: GetFolderTreeMediaUseCase,
     private val mediaOperationsService: MediaOperationsService,
     private val mediaRepository: MediaRepository,
     private val playlistRepository: PlaylistRepository,
@@ -356,7 +358,9 @@ class MediaPickerViewModel(
 
     private fun playSelectedItems(selectedItems: Set<SelectionItem>) {
         viewModelScope.launch {
-            val videoUris = selectedItems.toVideoUris()
+            val videoUris = selectedItems.toVideos(inTreePlaybackOrder = true).map {
+                it.uriString.toUri()
+            }
             output.playVideos(videoUris)
         }
     }
@@ -564,7 +568,9 @@ class MediaPickerViewModel(
         stateInternal.update { it.copy(hideFlow = HideFlowState.Idle) }
     }
 
-    private suspend fun Set<SelectionItem>.toVideos(): List<Video> {
+    private suspend fun Set<SelectionItem>.toVideos(
+        inTreePlaybackOrder: Boolean = false,
+    ): List<Video> {
         val preferences = stateInternal.value.preferences
         return flatMap { selectionItem ->
             when (selectionItem) {
@@ -573,6 +579,13 @@ class MediaPickerViewModel(
                 )
 
                 is SelectionItem.Folder -> {
+                    if (inTreePlaybackOrder &&
+                        preferences.mediaViewMode == MediaViewMode.FOLDER_TREE
+                    ) {
+                        return@flatMap getFolderTreeMediaUseCase.getPlaybackVideos(
+                            folderPath = selectionItem.path,
+                        )
+                    }
                     val videos = getSortedVideosUseCase(selectionItem.path).first()
                     val filteredVideos = if (preferences.mediaViewMode == MediaViewMode.FOLDERS) {
                         videos.filter { it.parentPath == selectionItem.path }
