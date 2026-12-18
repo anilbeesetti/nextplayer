@@ -37,6 +37,8 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":cast"))
+    implementation(libs.nanohttpd)
 
     implementation(project(":core:common"))
     implementation(project(":core:ui"))

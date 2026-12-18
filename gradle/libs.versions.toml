@@ -52,6 +52,8 @@ sardineAndroid = "0.9"
 
 
 [libraries]
+protobuf-javalite = { module = "com.google.protobuf:protobuf-javalite", version = "3.25.5" }
+nanohttpd = { module = "org.nanohttpd:nanohttpd", version = "2.3.1" }
 ktlint-ruleset-core = { module = "com.pinterest.ktlint:ktlint-cli-ruleset-core", version.ref = "ktlintCli" }
 ktlint-rule-engine = { module = "com.pinterest.ktlint:ktlint-rule-engine", version.ref = "ktlintCli" }
 ktlint-ruleset-standard = { module = "com.pinterest.ktlint:ktlint-ruleset-standard", version.ref = "ktlintCli" }

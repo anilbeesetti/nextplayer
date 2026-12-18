@@ -74,6 +74,8 @@ import dev.anilbeesetti.nextplayer.core.model.Resume
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 import dev.anilbeesetti.nextplayer.feature.player.R
+import dev.anilbeesetti.nextplayer.feature.player.cast.CastEndpoint
+import dev.anilbeesetti.nextplayer.feature.player.cast.PlaybackOutput
 import dev.anilbeesetti.nextplayer.feature.player.dolbyvision.canConvertDolbyVisionToHdr10Plus
 import dev.anilbeesetti.nextplayer.feature.player.dolbyvision.hasNativeHdr10Plus
 import dev.anilbeesetti.nextplayer.feature.player.extensions.addAdditionalSubtitleConfiguration
@@ -134,6 +136,7 @@ class PlayerService : MediaSessionService() {
     )
     private val applicationScope: CoroutineScope by inject(named(DiQualifiers.APPLICATION_SCOPE))
     private var mediaSession: MediaSession? = null
+    private var castOutput: PlaybackOutput? = null
     private var artworkLoadJob: Job? = null
 
     private val preferencesRepository: PreferencesRepository by inject()
@@ -684,6 +687,7 @@ class PlayerService : MediaSessionService() {
             startIndex: Int,
             startPositionMs: Long,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            castOutput?.stop()
             cancelPendingMediaItems()
             playbackRequestGeneration++
             val request = serviceScope.future {
@@ -725,6 +729,30 @@ class PlayerService : MediaSessionService() {
                 ?: return@future SessionResult(SessionError.ERROR_BAD_VALUE)
 
             when (command) {
+                CustomCommands.CONNECT_DIRECT_CAST, CustomCommands.CANCEL_CAST,
+                CustomCommands.RETRY_CAST, CustomCommands.PLAY_ON_PHONE,
+                -> {
+                    if (controller.uid != Process.myUid()) {
+                        return@future SessionResult(SessionError.ERROR_PERMISSION_DENIED)
+                    }
+                    val output =
+                        castOutput ?: return@future SessionResult(SessionError.ERROR_INVALID_STATE)
+                    when (command) {
+                        CustomCommands.CONNECT_DIRECT_CAST -> {
+                            val device = CastEndpoint.from(args)
+                                ?: return@future SessionResult(SessionError.ERROR_BAD_VALUE)
+                            if (!output.connect(device)) {
+                                return@future SessionResult(SessionError.ERROR_INVALID_STATE)
+                            }
+                        }
+
+                        CustomCommands.RETRY_CAST -> output.retry()
+
+                        else -> output.playOnPhone()
+                    }
+                    return@future SessionResult(SessionResult.RESULT_SUCCESS)
+                }
+
                 CustomCommands.GET_PLAYBACK_STATS -> {
                     if (controller.uid != Process.myUid()) {
                         return@future SessionResult(SessionError.ERROR_PERMISSION_DENIED)
@@ -1160,6 +1188,7 @@ class PlayerService : MediaSessionService() {
         if (generation != playbackRequestGeneration || mediaSession !== session) {
             return SessionResult(SessionError.ERROR_INVALID_STATE)
         }
+        castOutput?.stop()
         return session.player.run {
             setMediaItems(
                 updatedItems,
@@ -1307,6 +1336,23 @@ class PlayerService : MediaSessionService() {
                 }
             }
 
+        castOutput = PlaybackOutput(
+            context = this,
+            localPlayer = player,
+            onPlayerChanged = { output ->
+                mediaSession?.let { session ->
+                    session.player.removeListener(playbackStateListener)
+                    session.player = output
+                    output.addListener(playbackStateListener)
+                }
+            },
+            onPresentationChanged = { presentation ->
+                mediaSession?.let { session ->
+                    session.sessionExtras =
+                        Bundle(session.sessionExtras).apply { presentation.writeTo(this) }
+                }
+            },
+        )
         decoderManager.attach(player = player)
         player.addAnalyticsListener(decoderAnalyticsListener)
 
@@ -1368,6 +1414,7 @@ class PlayerService : MediaSessionService() {
         mediaSession?.run {
             val mediaItem = player.currentMediaItem
             val position = player.currentPosition
+            castOutput?.stop()
             player.clearMediaItems()
             player.stop()
             mediaItem?.let {
@@ -1395,6 +1442,8 @@ class PlayerService : MediaSessionService() {
         artworkLoadJob?.cancel()
         loudnessEnhancer?.release()
         loudnessEnhancer = null
+        castOutput?.release()
+        castOutput = null
         mediaSession?.run {
             player.clearMediaItems()
             player.stop()

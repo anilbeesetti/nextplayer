@@ -27,6 +27,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.cast.PlaybackPresentation
 import dev.anilbeesetti.nextplayer.feature.player.model.playbackDynamicRangeLabel
 import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.PlayerOrientationEffect
@@ -55,7 +56,12 @@ val LocalUseMaterialYouControls = compositionLocalOf { false }
 
 @OptIn(UnstableApi::class)
 @Composable
-fun MediaPlayerScreen(viewModel: PlayerViewModel, player: Player?, api: PlayerApi? = null) {
+internal fun MediaPlayerScreen(
+    viewModel: PlayerViewModel,
+    player: Player?,
+    api: PlayerApi? = null,
+    castPresentation: PlaybackPresentation = PlaybackPresentation(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     MediaPlayerContent(
@@ -63,6 +69,7 @@ fun MediaPlayerScreen(viewModel: PlayerViewModel, player: Player?, api: PlayerAp
         state = state,
         onAction = viewModel::onAction,
         api = api,
+        castPresentation = castPresentation,
     )
 }
 
@@ -73,6 +80,7 @@ internal fun MediaPlayerContent(
     state: PlayerUiState,
     onAction: (PlayerAction) -> Unit,
     api: PlayerApi? = null,
+    castPresentation: PlaybackPresentation = PlaybackPresentation(),
 ) {
     val playerPreferences = state.playerPreferences
     val isPreview = LocalInspectionMode.current
@@ -229,6 +237,7 @@ internal fun MediaPlayerContent(
         }
         MediaPlayerControls(
             player = player,
+            castPresentation = castPresentation,
             state = state,
             onAction = onAction,
             controlsVisibilityState = controlsVisibilityState,

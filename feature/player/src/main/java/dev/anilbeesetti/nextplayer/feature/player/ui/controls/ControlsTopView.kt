@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -63,6 +66,8 @@ fun ControlsTopView(
     onPlaylistClick: () -> Unit = {},
     onMoreClick: () -> Unit = {},
     dynamicRangeLabelRes: Int? = null,
+    onCastClick: (() -> Unit)? = null,
+    casting: Boolean = false,
 ) {
     val firstControlFocusRequester = remember { FocusRequester() }
     val systemBarsPadding = topControlsInsets.asPaddingValues()
@@ -127,6 +132,15 @@ fun ControlsTopView(
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
                 )
+            }
+            if (onCastClick != null) {
+                val castIcon = if (casting) Icons.Rounded.CastConnected else Icons.Rounded.Cast
+                PlayerButton(onClick = onCastClick) {
+                    Icon(
+                        imageVector = castIcon,
+                        contentDescription = stringResource(R.string.play_on),
+                    )
+                }
             }
             for (action in PlayerTopAction.entries.take(inlineActionCount.coerceAtLeast(0))) {
                 PlayerButton(

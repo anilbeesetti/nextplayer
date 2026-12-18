@@ -609,4 +609,13 @@
     <string name="hlg" translatable="false">HLG</string>
     <string name="sdr">SDR</string>
     <string name="hdr_playback">HDR playback</string>
+    <string name="play_on">Play on</string>
+    <string name="play_on_phone">Play on phone</string>
+    <string name="cast_to_device">Cast to device</string>
+    <string name="allow_nearby_devices">Allow access to find devices on your network</string>
+    <string name="cast_transfer_failed">Could not cast this video. Check your local network and the device’s supported formats.</string>
+    <string name="searching_for_cast_devices">Searching for Chromecast devices…</string>
+    <string name="connecting_to_cast_device">Connecting to %1$s…</string>
+    <string name="casting_on_device">Casting to %1$s</string>
+    <string name="cast_connection_lost">Connection to %1$s lost</string>
 </resources>

@@ -17,12 +17,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.core.util.Consumer
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
+import androidx.media3.common.DeviceInfo
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
@@ -41,6 +43,7 @@ import dev.anilbeesetti.nextplayer.core.media.services.LocalMediaOperationsServi
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.core.ui.components.RenameDialog
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.cast.PlaybackPresentation
 import dev.anilbeesetti.nextplayer.feature.player.extensions.OpenDocumentAtInitialUri
 import dev.anilbeesetti.nextplayer.feature.player.extensions.uriToSubtitleConfiguration
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
@@ -164,7 +167,9 @@ class PlayerActivity : ComponentActivity() {
                         }
                 }
             }
-            if (playbackState == Player.STATE_ENDED) {
+            if (playbackState == Player.STATE_ENDED &&
+                mediaController?.deviceInfo?.playbackType != DeviceInfo.PLAYBACK_TYPE_REMOTE
+            ) {
                 isPlaybackFinished = mediaController?.playbackState == Player.STATE_ENDED
                 finishAndStopPlayerSession()
             }
@@ -229,9 +234,11 @@ class PlayerActivity : ComponentActivity() {
         mediaOperations.initialize(activity = this)
         setContent {
             val playbackDisplay = rememberPlaybackDisplay()
+            var castPresentation by remember { mutableStateOf(PlaybackPresentation()) }
             val player = rememberMediaController(
                 onBeforeRelease = ::onControllerStopped,
                 onExtrasChanged = { extras ->
+                    castPresentation = PlaybackPresentation.from(extras)
                     viewModel.onAction(
                         PlayerAction.UpdateDecoderServiceState(extras.decoderServiceState()),
                     )
@@ -246,6 +253,7 @@ class PlayerActivity : ComponentActivity() {
             LaunchedEffect(key1 = player) {
                 if (player == null || !player.isConnected) return@LaunchedEffect
                 mediaController = player
+                castPresentation = PlaybackPresentation.from(player.sessionExtras)
                 player.setPlaybackDisplay(playbackDisplay.id)
                 viewModel.onAction(
                     PlayerAction.UpdateDecoderServiceState(
@@ -268,6 +276,7 @@ class PlayerActivity : ComponentActivity() {
                         viewModel = viewModel,
                         player = player,
                         api = playerApi,
+                        castPresentation = castPresentation,
                     )
                     videoToRename?.let { video ->
                         RenameDialog(
@@ -470,13 +479,20 @@ class PlayerActivity : ComponentActivity() {
                 playInBackground || (playerApi.sticky ?: playerPreferences.autoBackgroundPlay)
             if (subtitleFileSuspendLauncher.isAwaitingResult ||
                 audioFileSuspendLauncher.isAwaitingResult ||
-                !shouldPlayInBackground
+                (
+                    !shouldPlayInBackground &&
+                        deviceInfo.playbackType != DeviceInfo.PLAYBACK_TYPE_REMOTE
+                    )
             ) {
                 pause()
             }
             if (isInPictureInPictureMode) {
                 finish()
-                if (!shouldPlayInBackground) stopPlayerSession()
+                if (!shouldPlayInBackground &&
+                    deviceInfo.playbackType != DeviceInfo.PLAYBACK_TYPE_REMOTE
+                ) {
+                    stopPlayerSession()
+                }
             }
         }
         mediaController = null
@@ -485,6 +501,11 @@ class PlayerActivity : ComponentActivity() {
 
     private fun startPlayback() {
         val controller = mediaController ?: return
+        if (!isIntentNew &&
+            controller.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
+        ) {
+            return
+        }
         if (!isIntentNew &&
             (controller.currentMediaItem == null || controller.playbackState == Player.STATE_ENDED)
         ) {
@@ -613,6 +634,13 @@ class PlayerActivity : ComponentActivity() {
     ) {
         val controller = mediaController ?: return
         if (!request.launchInBackground) {
+            if (controller.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE) {
+                val result = controller.sendCustomCommand(
+                    CustomCommands.PLAY_ON_PHONE.sessionCommand,
+                    Bundle.EMPTY,
+                ).await()
+                if (result.resultCode != SessionResult.RESULT_SUCCESS) return
+            }
             // Wait until the service has accepted the queue before handing it the grants.
             pendingGrantItems = items
             controller.setMediaItems(

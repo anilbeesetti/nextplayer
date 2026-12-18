@@ -29,11 +29,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.common.extensions.getMediaContentUri
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.requestFocusUntilLanded
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
+import dev.anilbeesetti.nextplayer.feature.player.cast.CastOutputDialog
+import dev.anilbeesetti.nextplayer.feature.player.cast.PlaybackPresentation
 import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.SeekGestureState
 import dev.anilbeesetti.nextplayer.feature.player.state.TapGestureState
@@ -74,10 +77,19 @@ internal fun MediaPlayerControls(
     dynamicRangeLabelRes: Int? = null,
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
     canConvertDolbyVision: Boolean = false,
+    castPresentation: PlaybackPresentation = PlaybackPresentation(),
 ) {
     val playerPreferences = state.playerPreferences
     val metadataState = rememberMetadataState(player = player)
     val mediaPresentationState = rememberMediaPresentationState(player = player)
+    var castPickerOpen by remember { mutableStateOf(false) }
+    val controller = player as? MediaController
+    if (castPickerOpen && controller != null && !isInPictureInPicture) {
+        CastOutputDialog(
+            controller,
+            castPresentation,
+        ) { castPickerOpen = false }
+    }
     var overlayView by remember { mutableStateOf<OverlayView?>(value = null) }
     val progressState = rememberVisiblePlaybackProgress(
         player = player,
@@ -192,7 +204,8 @@ internal fun MediaPlayerControls(
                         }
                 },
         ) {
-            val inlineActionCount = inlineTopActionCount(maxWidth)
+            val castSlots = if (controller != null) 1 else 0
+            val inlineActionCount = (inlineTopActionCount(maxWidth) - castSlots).coerceAtLeast(0)
             if (mediaPresentationState.showBufferingIndicator) {
                 CircularProgressIndicator(
                     Modifier
@@ -230,6 +243,8 @@ internal fun MediaPlayerControls(
                     chaptersState = chaptersState,
                     isPipSupported = isPipSupported,
                     onShowOverlay = ::showOverlay,
+                    onCastClick = controller?.let { { castPickerOpen = true } },
+                    casting = castPresentation.deviceName != null,
                     onBackClick = { onAction(PlayerAction.NavigateUp) },
                     onPlayInBackgroundClick = { onAction(PlayerAction.PlayInBackground) },
                     onToggleTimeDisplay = { onAction(PlayerAction.ToggleTimeDisplay) },

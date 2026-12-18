@@ -14,6 +14,10 @@ import dev.anilbeesetti.nextplayer.feature.player.model.VideoDynamicRange
 import kotlinx.coroutines.guava.await
 
 enum class CustomCommands(val customAction: String) {
+    CONNECT_DIRECT_CAST(customAction = "CONNECT_DIRECT_CAST"),
+    CANCEL_CAST(customAction = "CANCEL_CAST"),
+    RETRY_CAST(customAction = "RETRY_CAST"),
+    PLAY_ON_PHONE(customAction = "PLAY_ON_PHONE"),
     ADD_SUBTITLE_TRACK(customAction = "ADD_SUBTITLE_TRACK"),
     ADD_AUDIO_TRACK(customAction = "ADD_AUDIO_TRACK"),
     SET_SKIP_SILENCE_ENABLED(customAction = "SET_SKIP_SILENCE_ENABLED"),

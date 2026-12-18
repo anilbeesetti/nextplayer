@@ -53,6 +53,8 @@ fun PlayerControls(
     modifier: Modifier = Modifier,
     middleControlsModifier: Modifier = Modifier,
     dynamicRangeLabelRes: Int? = null,
+    onCastClick: (() -> Unit)? = null,
+    casting: Boolean = false,
 ) {
     Box(
         modifier = modifier.fillMaxSize(),
@@ -73,6 +75,8 @@ fun PlayerControls(
                     onAudioClick = { onShowOverlay(OverlayView.AUDIO_SELECTOR) },
                     onSubtitleClick = { onShowOverlay(OverlayView.SUBTITLE_SELECTOR) },
                     onPlaylistClick = { onShowOverlay(OverlayView.PLAYLIST) },
+                    onCastClick = onCastClick,
+                    casting = casting,
                     onMoreClick = { onShowOverlay(OverlayView.MORE_OPTIONS) },
                     onBackClick = onBackClick,
                 )

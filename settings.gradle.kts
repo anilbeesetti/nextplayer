@@ -30,6 +30,7 @@ providers.gradleProperty("nextlibPath").orNull?.let { nextlibPath ->
 
 rootProject.name = "NextPlayer"
 include(":app")
+include(":cast")
 include(":core:common")
 include(":core:data")
 include(":core:database")
