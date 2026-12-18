@@ -1,17 +1,22 @@
 package dev.anilbeesetti.nextplayer.feature.player.service
 
 import android.content.Context
+import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.ParserException
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
+import androidx.media3.datasource.ByteArrayDataSource
 import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSourceInputStream
 import androidx.media3.datasource.DataSpec
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
+import dev.anilbeesetti.nextplayer.core.common.extensions.subtitleToUtf8
 import dev.anilbeesetti.nextplayer.feature.player.dolbyvision.DolbyVisionExtractorsFactory
 import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudio
@@ -23,6 +28,7 @@ import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegMediaSourceFacto
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegSubtitleExtractorsFactory
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.SubtitleRenderingMode
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.withFfmpegSubtitles
+import java.nio.charset.Charset
 
 /** Creates independent sources so headers follow an item, including manifests, segments and subtitles. */
 @UnstableApi
@@ -30,6 +36,7 @@ internal class ApiMediaSourceFactory(
     private val context: Context,
     private val dataSourceFactory: DataSource.Factory,
     private val applyEmbeddedStyles: () -> Boolean,
+    private val subtitleTextEncoding: () -> String,
     private val convertDolbyVision: () -> Boolean,
     private val probeDolbyVision: () -> Boolean,
     private val onNativeHdr10PlusDetected: () -> Unit,
@@ -37,10 +44,28 @@ internal class ApiMediaSourceFactory(
     context,
 ).setDataSourceFactory(dataSourceFactory) {
     override fun createMediaSource(mediaItem: MediaItem): MediaSource {
-        val sources = RequestHeadersDataSourceFactory(
+        val requestSources = RequestHeadersDataSourceFactory(
             dataSourceFactory,
             mediaItem.apiHeaders,
         )
+        val configuration = mediaItem.localConfiguration
+        val remoteSubRipUris = configuration?.subtitleConfigurations.orEmpty()
+            .filter {
+                it.mimeType == MimeTypes.APPLICATION_SUBRIP && it.uri.isHttp &&
+                    it.uri != configuration?.uri
+            }
+            .mapTo(mutableSetOf()) { it.uri }
+        val sources = if (remoteSubRipUris.isEmpty()) {
+            requestSources
+        } else {
+            RemoteSubRipDataSourceFactory(
+                requestSources,
+                remoteSubRipUris,
+                subtitleTextEncoding().takeIf {
+                    it.isNotEmpty() && Charset.isSupported(it)
+                }?.let(Charset::forName),
+            )
+        }
         val useEmbeddedStyles = applyEmbeddedStyles()
         if (mediaItem.usesFfmpegExtractor) {
             return FfmpegMediaSourceFactory(sources).createMediaSource(
@@ -75,6 +100,55 @@ internal class ApiMediaSourceFactory(
     }
 }
 
+/** Normalizes remote SubRip before either extractor parses it. The upstream source supplies the request headers. */
+@UnstableApi
+internal class RemoteSubRipDataSourceFactory(
+    private val delegate: DataSource.Factory,
+    private val subtitleUris: Set<Uri>,
+    private val charset: Charset?,
+) : DataSource.Factory {
+    override fun createDataSource(): DataSource {
+        val upstream = delegate.createDataSource()
+        return object : DataSource by upstream {
+            private var subtitle: ByteArrayDataSource? = null
+
+            override fun open(dataSpec: DataSpec): Long {
+                if (dataSpec.uri !in subtitleUris) return upstream.open(dataSpec)
+                val fullRequest = dataSpec.buildUpon().setPosition(
+                    0L,
+                ).setLength(C.LENGTH_UNSET.toLong()).build()
+                val source = ByteArrayDataSource {
+                    DataSourceInputStream(
+                        upstream,
+                        fullRequest,
+                    ).use {
+                        it.readBytes().subtitleToUtf8(charset)
+                    }
+                }
+                subtitle = source
+                return source.open(dataSpec)
+            }
+
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
+                (subtitle ?: upstream).read(
+                    buffer,
+                    offset,
+                    length,
+                )
+
+            override fun getUri(): Uri? = subtitle?.uri ?: upstream.uri
+
+            override fun close() {
+                val source = subtitle
+                subtitle = null
+                (source ?: upstream).close()
+            }
+        }
+    }
+}
+
+private val Uri.isHttp: Boolean get() = scheme == "http" || scheme == "https"
+
 @UnstableApi
 internal class RequestHeadersDataSourceFactory(
     private val delegate: DataSource.Factory,
@@ -84,11 +158,7 @@ internal class RequestHeadersDataSourceFactory(
         val source = delegate.createDataSource()
         return object : DataSource by source {
             override fun open(dataSpec: DataSpec): Long = source.open(
-                if (dataSpec.uri.scheme in listOf(
-                        "http",
-                        "https",
-                    )
-                ) {
+                if (dataSpec.uri.isHttp) {
                     dataSpec.buildUpon().setHttpRequestHeaders(
                         headers + dataSpec.httpRequestHeaders,
                     ).build()

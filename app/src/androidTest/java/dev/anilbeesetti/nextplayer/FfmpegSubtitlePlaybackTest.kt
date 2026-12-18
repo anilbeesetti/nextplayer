@@ -21,6 +21,7 @@ import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
 import dev.anilbeesetti.nextplayer.feature.player.service.PlayerService
 import dev.anilbeesetti.nextplayer.feature.player.state.CuesState
 import java.io.File
+import java.nio.charset.Charset
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
@@ -92,6 +93,17 @@ class FfmpegSubtitlePlaybackTest {
             }
         }
         val server = MockWebServer()
+        val bulgarianText = "Проверка на българските субтитри. " +
+            "Всички букви трябва да се виждат правилно."
+        val windows1251SubRip = """
+            1
+            00:00:01,000 --> 00:00:07,000
+            $bulgarianText
+
+            2
+            00:00:08,000 --> 00:00:14,000
+            $bulgarianText
+        """.trimIndent().toByteArray(Charset.forName("windows-1251"))
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 if (request.getHeader("X-Subtitle-Test") !=
@@ -99,14 +111,17 @@ class FfmpegSubtitlePlaybackTest {
                 ) {
                     return MockResponse().setResponseCode(403)
                 }
-                return MockResponse().setBody(
-                    Buffer().write(
-                        File(
-                            directory,
-                            "styled.ass",
-                        ).readBytes(),
-                    ),
-                )
+                val bytes = when (request.path) {
+                    "/bulgarian.srt" -> windows1251SubRip
+
+                    "/styled.ass" -> File(
+                        directory,
+                        "styled.ass",
+                    ).readBytes()
+
+                    else -> return MockResponse().setResponseCode(404)
+                }
+                return MockResponse().setBody(Buffer().write(bytes))
             }
         }
         server.start()
@@ -132,11 +147,15 @@ class FfmpegSubtitlePlaybackTest {
         try {
             runBlocking {
                 preferences.updatePlayerPreferences {
-                    it.copy(applyEmbeddedStyles = applyEmbeddedStyles)
+                    it.copy(
+                        applyEmbeddedStyles = applyEmbeddedStyles,
+                        subtitleTextEncoding = "",
+                    )
                 }
                 withTimeout(5_000) {
                     preferences.playerPreferences.first {
-                        it.applyEmbeddedStyles == applyEmbeddedStyles
+                        it.applyEmbeddedStyles == applyEmbeddedStyles &&
+                            it.subtitleTextEncoding.isEmpty()
                     }
                 }
             }
@@ -241,10 +260,17 @@ class FfmpegSubtitlePlaybackTest {
             val selectedCases = if (decoderMode == DecoderMode.FFMPEG) {
                 cases.filter { (file) -> file.endsWith(".webm") || file == "tx3g.mp4" }
             } else {
-                playbackCases + Triple(
-                    "http-styled.ass",
-                    MimeTypes.TEXT_SSA,
-                    applyEmbeddedStyles,
+                playbackCases + listOf(
+                    Triple(
+                        "http-styled.ass",
+                        MimeTypes.TEXT_SSA,
+                        applyEmbeddedStyles,
+                    ),
+                    Triple(
+                        "http-bulgarian.srt",
+                        MimeTypes.APPLICATION_SUBRIP,
+                        false,
+                    ),
                 )
             }
             for ((file, mime, bitmap) in selectedCases) {
@@ -277,7 +303,7 @@ class FfmpegSubtitlePlaybackTest {
                                     )
                                 ) {
                                     Uri.parse(
-                                        server.url("/styled.ass").toString(),
+                                        server.url("/${file.removePrefix("http-")}").toString(),
                                     )
                                 } else {
                                     Uri.fromFile(
@@ -338,7 +364,11 @@ class FfmpegSubtitlePlaybackTest {
                     player.playbackState == Player.STATE_READY &&
                         (decoderMode == null || activeDecoder == decoderMode.name) &&
                         player.currentCues.cues.any {
-                            if (bitmap) it.bitmap != null else !it.text.isNullOrEmpty()
+                            when {
+                                file == "http-bulgarian.srt" -> it.text?.toString() == bulgarianText
+                                bitmap -> it.bitmap != null
+                                else -> !it.text.isNullOrEmpty()
+                            }
                         }
                 }
                 main {
@@ -413,6 +443,7 @@ class FfmpegSubtitlePlaybackTest {
                 preferences.updatePlayerPreferences {
                     it.copy(
                         applyEmbeddedStyles = original.applyEmbeddedStyles,
+                        subtitleTextEncoding = original.subtitleTextEncoding,
                     )
                 }
             }

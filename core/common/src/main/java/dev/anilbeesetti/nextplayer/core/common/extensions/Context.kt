@@ -375,6 +375,15 @@ private fun detectCharset(url: URL): Charset = url.openStream().use { inputStrea
     detectCharsetFromStream(inputStream = inputStream)
 }
 
+fun ByteArray.subtitleToUtf8(charset: Charset?): ByteArray {
+    val sourceCharset = charset ?: detectCharsetFromStream(inputStream())
+    return if (sourceCharset == StandardCharsets.UTF_8) {
+        this
+    } else {
+        toString(sourceCharset).toByteArray()
+    }
+}
+
 private fun detectCharsetFromStream(inputStream: InputStream): Charset {
     return BufferedInputStream(inputStream).use { bufferedStream ->
         val maxBytes = 1024 * 100 // 100 KB
@@ -393,7 +402,7 @@ private fun detectCharsetFromStream(inputStream: InputStream): Charset {
             handleData(
                 data,
                 0,
-                data.size,
+                bytesRead,
             )
             dataEnd()
             Charset.forName(detectedCharset ?: StandardCharsets.UTF_8.name())

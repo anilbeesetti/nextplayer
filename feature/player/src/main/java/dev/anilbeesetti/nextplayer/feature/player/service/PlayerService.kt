@@ -1279,6 +1279,7 @@ class PlayerService : MediaSessionService() {
                         context = applicationContext,
                         dataSourceFactory = dataSourceFactory,
                         applyEmbeddedStyles = { playerPreferences.applyEmbeddedStyles },
+                        subtitleTextEncoding = { playerPreferences.subtitleTextEncoding },
                         convertDolbyVision = { convertDolbyVision && supportsHdr10PlusFallback() },
                         probeDolbyVision = { playbackHdrSupport().pq },
                         onNativeHdr10PlusDetected = {
