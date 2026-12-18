@@ -562,7 +562,7 @@
     <string name="playback_stats_buffer_tab">Μνήμη buffer</string>
     <string name="playback_stats_tracks">Κομμάτια</string>
     <string name="playback_stats_no_frame_data">Οι μετρητές καρέ βίντεο δεν είναι διαθέσιμοι.</string>
-    <string name="playback_stats_rendered_frames">Αποδομένα καρέ</string>
+    <string name="playback_stats_rendered_frames">Αποδοθέντα καρέ</string>
     <string name="playback_stats_skipped_frames">Παραλειφθέντα καρέ</string>
     <string name="playback_stats_max_drops">Μεγαλύτερο σερί απορρίψεων</string>
     <string name="playback_stats_frame_offset">Μέση μετατόπιση προγραμματισμού καρέ</string>
