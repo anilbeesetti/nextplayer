@@ -1,10 +1,14 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
+import androidx.core.net.toUri
 import androidx.lifecycle.viewModelScope
 import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakeMediaRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakePreferencesRepository
 import dev.anilbeesetti.nextplayer.core.domain.GetSortedPlaylistUseCase
 import dev.anilbeesetti.nextplayer.core.domain.GetSortedVideosUseCase
+import dev.anilbeesetti.nextplayer.core.model.MediaViewMode
+import dev.anilbeesetti.nextplayer.core.model.Sort
+import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderServiceState
 import kotlinx.coroutines.Dispatchers
@@ -30,12 +34,12 @@ import org.robolectric.RuntimeEnvironment
 class PlayerViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val preferences = FakePreferencesRepository()
+    private val mediaRepository = FakeMediaRepository()
     private lateinit var viewModel: PlayerViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher = dispatcher)
-        val mediaRepository = FakeMediaRepository()
         viewModel = PlayerViewModel(
             mediaRepository = mediaRepository,
             preferencesRepository = preferences,
@@ -69,6 +73,54 @@ class PlayerViewModelTest {
         viewModel.viewModelScope.cancel()
         Dispatchers.resetMain()
     }
+
+    @Test
+    fun `tree playback queues only videos directly in the selected video's folder`() =
+        runTest(context = dispatcher) {
+            preferences.updateApplicationPreferences {
+                it.copy(
+                    mediaViewMode = MediaViewMode.FOLDER_TREE,
+                    sortBy = Sort.By.TITLE,
+                    sortOrder = Sort.Order.ASCENDING,
+                )
+            }
+            val folder = "/storage/emulated/0/Movies"
+            val first = Video.sample.copy(
+                id = 1,
+                nameWithExtension = "A.mp4",
+                path = "$folder/A.mp4",
+                parentPath = folder,
+            )
+            val selected = Video.sample.copy(
+                id = 2,
+                nameWithExtension = "C.mp4",
+                path = "$folder/C.mp4",
+                parentPath = folder,
+            )
+            val nestedFolder = "$folder/Nested"
+            val nested = Video.sample.copy(
+                id = 3,
+                nameWithExtension = "B.mp4",
+                path = "$nestedFolder/B.mp4",
+                parentPath = nestedFolder,
+            )
+            mediaRepository.videos += listOf(
+                selected,
+                nested,
+                first,
+            )
+
+            val queue = viewModel.getPlaylistFromUri(uri = "file://${selected.path}".toUri())
+
+            val expected = listOf(
+                first,
+                selected,
+            )
+            assertEquals(
+                expected,
+                queue,
+            )
+        }
 
     @Test
     fun `preference and decoder updates preserve paused playback without a state subscriber`() =

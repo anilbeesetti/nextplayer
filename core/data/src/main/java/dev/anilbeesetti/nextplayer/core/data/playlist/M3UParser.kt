@@ -315,6 +315,16 @@ private fun String.toUriOrNull(): URI? = runCatching { URI(this) }
             null,
         )
     }
+    .recoverCatching {
+        val uri = URI(
+            replace(
+                oldValue = " ",
+                newValue = "%20",
+            ),
+        )
+        require(uri.isAbsolute)
+        uri
+    }
     .getOrNull()
 
 private fun URI.isValidNetworkUri(schemes: Set<String>): Boolean =
