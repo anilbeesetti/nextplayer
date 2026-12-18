@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
@@ -122,21 +123,11 @@ fun ControlsTopView(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            PlayerButton(
-                modifier = Modifier
-                    .semantics { contentDescription = decoderDescription }
-                    .focusRequester(focusRequester = firstControlFocusRequester),
-                onClick = onDecoderClick,
-            ) {
-                Text(
-                    text = stringResource((videoDecoderMode ?: DecoderMode.HARDWARE).labelRes),
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                )
-            }
             if (onOutputClick != null) {
                 PlayerButton(
-                    modifier = Modifier.testTag("player_output_action"),
+                    modifier = Modifier
+                        .testTag("player_output_action")
+                        .focusRequester(firstControlFocusRequester),
                     onClick = onOutputClick,
                 ) {
                     Icon(
@@ -144,6 +135,18 @@ fun ControlsTopView(
                         contentDescription = stringResource(R.string.playback_output),
                     )
                 }
+            }
+            PlayerButton(
+                modifier = Modifier
+                    .semantics { contentDescription = decoderDescription }
+                    .thenIf(onOutputClick == null) { focusRequester(firstControlFocusRequester) },
+                onClick = onDecoderClick,
+            ) {
+                Text(
+                    text = stringResource((videoDecoderMode ?: DecoderMode.HARDWARE).labelRes),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                )
             }
             for (action in PlayerTopAction.entries.take(inlineActionCount.coerceAtLeast(0))) {
                 PlayerButton(
