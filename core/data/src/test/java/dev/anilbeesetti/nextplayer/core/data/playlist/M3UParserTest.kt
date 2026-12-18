@@ -179,6 +179,33 @@ class M3UParserTest {
     }
 
     @Test
+    fun preservesReservedCharactersInRelativePathsWithSpaces() {
+        val result = parser.parseContent(
+            content = """
+                #EXTM3U
+                #EXTINF:-1 tvg-logo="logos/Match #1.png",Match 1
+                clips/Match #1.mp4
+                clips/Match ?2.mp4
+                clips/Match %20.mp4
+            """.trimIndent(),
+            source = remoteSource(),
+        ).getOrThrow()
+
+        assertEquals(
+            listOf(
+                "https://example.com/lists/clips/Match%20%231.mp4",
+                "https://example.com/lists/clips/Match%20%3F2.mp4",
+                "https://example.com/lists/clips/Match%20%2520.mp4",
+            ),
+            result.items.map { it.uri },
+        )
+        assertEquals(
+            "https://example.com/lists/logos/Match%20%231.png",
+            result.items.first().tvgLogo,
+        )
+    }
+
+    @Test
     fun resolvesFileEntriesButRejectsTraversalAndContentRelativeEntries() {
         val fileResult = parser.parseContent(
             content = "video.mp4\n../outside.mp4",

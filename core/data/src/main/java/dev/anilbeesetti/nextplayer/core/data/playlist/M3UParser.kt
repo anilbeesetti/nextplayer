@@ -305,14 +305,7 @@ private fun URI.validated(acceptedSchemes: Set<String>): String? {
     }
 }
 
-private fun String.toUriOrNull(): URI? = runCatching {
-    URI(
-        replace(
-            oldValue = " ",
-            newValue = "%20",
-        ),
-    )
-}
+private fun String.toUriOrNull(): URI? = runCatching { URI(this) }
     .recoverCatching {
         require(value = ':' !in this && '\\' !in this)
         URI(
@@ -321,6 +314,16 @@ private fun String.toUriOrNull(): URI? = runCatching {
             this,
             null,
         )
+    }
+    .recoverCatching {
+        val uri = URI(
+            replace(
+                oldValue = " ",
+                newValue = "%20",
+            ),
+        )
+        require(uri.isAbsolute)
+        uri
     }
     .getOrNull()
 
