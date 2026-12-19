@@ -23,9 +23,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat.getSystemService
@@ -53,11 +55,13 @@ fun SubtitleView(
     positionState: SubtitlePositionState,
     isInPictureInPictureMode: Boolean,
     configuration: SubtitleConfiguration,
+    bottomControlsTop: Float? = null,
 ) {
     val canReposition = cuesState.canReposition
     val highlighted = canReposition && positionState.isHighlighted
     // Playback keeps going while the subtitle is moved; the text on screen stays put until release.
     var frozenCues by remember { mutableStateOf<List<Cue>?>(null) }
+    var viewport by remember { mutableStateOf<SubtitleViewport?>(null) }
     LaunchedEffect(highlighted) {
         frozenCues = cuesState.currentCues?.cues.takeIf { highlighted }
     }
@@ -93,6 +97,14 @@ fun SubtitleView(
             }
             )
             .fillMaxSize()
+            .onGloballyPositioned { coordinates ->
+                val height = coordinates.size.height
+                viewport = SubtitleViewport(
+                    top = coordinates.localToWindow(Offset.Zero).y,
+                    bottom = coordinates.localToWindow(Offset(0f, height.toFloat())).y,
+                    height = height,
+                )
+            }
             .graphicsLayer {
                 translationY =
                     if (isInPictureInPictureMode ||
@@ -136,6 +148,13 @@ fun SubtitleView(
             }
         },
         update = { subtitleView ->
+            val controlsTop = bottomControlsTop.takeIf {
+                configuration.controlsVisible && !isInPictureInPictureMode
+            }
+            val bottomPadding = viewport?.bottomPadding(controlsTop) ?: 0
+            if (subtitleView.paddingBottom != bottomPadding) {
+                subtitleView.setPadding(0, 0, 0, bottomPadding)
+            }
             subtitleView.setStyle(
                 createCaptionStyle(
                     context = subtitleView.context,

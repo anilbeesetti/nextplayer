@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -52,6 +54,7 @@ fun PlayerControls(
     onPictureInPictureClick: () -> Unit,
     modifier: Modifier = Modifier,
     middleControlsModifier: Modifier = Modifier,
+    onBottomControlsTopChanged: (Float) -> Unit = {},
     dynamicRangeLabelRes: Int? = null,
 ) {
     Box(
@@ -86,6 +89,9 @@ fun PlayerControls(
                 exit = fadeOut(),
             ) {
                 ControlsBottomView(
+                    modifier = Modifier.onGloballyPositioned {
+                        onBottomControlsTopChanged(it.boundsInWindow().top)
+                    },
                     player = player,
                     progressState = progressState,
                     chaptersState = chaptersState,

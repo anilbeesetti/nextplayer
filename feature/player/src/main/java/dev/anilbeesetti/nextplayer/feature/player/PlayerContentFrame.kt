@@ -44,6 +44,7 @@ fun PlayerContentFrame(
     subtitlePositionState: SubtitlePositionState,
     videoVisible: Boolean = true,
     displayAspectRatio: Float? = null,
+    bottomControlsTop: Float? = null,
 ) {
     val presentationState = rememberPresentationState(player = player)
     val isInPictureInPictureMode = pictureInPictureState.isInPictureInPictureMode
@@ -113,6 +114,7 @@ fun PlayerContentFrame(
             positionState = subtitlePositionState,
             isInPictureInPictureMode = isInPictureInPictureMode,
             configuration = subtitleConfiguration,
+            bottomControlsTop = bottomControlsTop,
         )
 
         if (videoVisible && presentationState.coverSurface) {

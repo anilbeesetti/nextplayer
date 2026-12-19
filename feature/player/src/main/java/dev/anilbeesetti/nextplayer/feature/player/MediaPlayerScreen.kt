@@ -159,6 +159,7 @@ internal fun MediaPlayerContent(
     )
     val hapticFeedback = LocalHapticFeedback.current
     var wasDraggingSubtitle by remember { mutableStateOf(false) }
+    var bottomControlsTop by remember { mutableStateOf<Float?>(null) }
     LaunchedEffect(subtitlePositionState.isDragging) {
         if (subtitlePositionState.isDragging) {
             wasDraggingSubtitle = true
@@ -201,6 +202,7 @@ internal fun MediaPlayerContent(
                 displayAspectRatio = api?.displayAspectRatio,
                 cuesState = cuesState,
                 subtitlePositionState = subtitlePositionState,
+                bottomControlsTop = bottomControlsTop,
                 subtitleConfiguration = SubtitleConfiguration(
                     useSystemCaptionStyle = playerPreferences.useSystemCaptionStyle,
                     showBackground = playerPreferences.subtitleBackground,
@@ -246,6 +248,7 @@ internal fun MediaPlayerContent(
                 HdrCapabilities.HDR_TYPE_DOLBY_VISION !in displayHdrTypes,
             isInPictureInPicture = pictureInPictureState?.isInPictureInPictureMode == true,
             isPipSupported = pictureInPictureState?.isPipSupported == true,
+            onBottomControlsTopChanged = { bottomControlsTop = it },
             onPictureInPictureClick = {
                 pictureInPictureState?.let {
                     if (!it.hasPipPermission) {
