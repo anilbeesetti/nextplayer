@@ -564,7 +564,7 @@
     <string name="playback_stats_idle">闲置</string>
     <string name="playback_stats_loading">正在加载媒体</string>
     <string name="playback_stats_position">播放位置</string>
-    <string name="playback_stats_buffered_position">已缓冲位置</string>
+    <string name="playback_stats_buffered_position">已缓冲到的位置</string>
     <string name="playback_stats_track_id">轨道 ID</string>
     <string name="playback_stats_forced_track">强制</string>
     <string name="playback_stats_unavailable">播放统计信息不可用</string>
