@@ -208,6 +208,7 @@
     <string name="system_caption_style_desc">Click to open system captioning preferences</string>
     <string name="fields">Fields</string>
     <string name="extension">Extension</string>
+    <string name="full_title">Full title</string>
     <string name="path">Path</string>
     <string name="resolution">Resolution</string>
     <string name="thumbnail">Thumbnail</string>
