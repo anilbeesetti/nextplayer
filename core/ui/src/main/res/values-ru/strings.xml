@@ -611,4 +611,7 @@
     <string name="hdr">HDR</string>
     <string name="sdr">SDR</string>
     <string name="hdr_playback">Воспроизведение HDR</string>
+    <string name="network_host_format">Введите имя хоста или IP-адрес без схемы (например, без https://).</string>
+    <string name="smb_guest_access_hint">Оставьте имя пользователя пустым, чтобы подключиться как гость.</string>
+    <string name="dolby_vision_to_hdr10_plus">Преобразовать Dolby Vision в HDR10+</string>
 </resources>
