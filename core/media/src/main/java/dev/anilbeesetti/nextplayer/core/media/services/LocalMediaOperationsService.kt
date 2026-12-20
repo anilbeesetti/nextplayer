@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.core.media.services
 import android.Manifest
 import android.app.Activity
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -13,6 +14,7 @@ import android.os.Environment
 import android.os.Process
 import android.provider.BaseColumns
 import android.provider.DocumentsContract
+import android.provider.Settings
 import android.provider.MediaStore
 import android.system.Os
 import android.webkit.MimeTypeMap
@@ -54,6 +56,8 @@ class LocalMediaOperationsService(private val context: Context) : MediaOperation
     private var mediaRequestLauncher:
         SuspendActivityResultLauncher<IntentSenderRequest, ActivityResult>? = null
     private var storagePermissionLauncher: SuspendActivityResultLauncher<String, Boolean>? = null
+    private var allFilesAccessLauncher:
+        SuspendActivityResultLauncher<Intent, ActivityResult>? = null
 
     override fun initialize(activity: ComponentActivity) {
         this.activity = activity
@@ -62,6 +66,9 @@ class LocalMediaOperationsService(private val context: Context) : MediaOperation
         )
         storagePermissionLauncher = activity.registerForSuspendActivityResult(
             contract = ActivityResultContracts.RequestPermission(),
+        )
+        allFilesAccessLauncher = activity.registerForSuspendActivityResult(
+            contract = ActivityResultContracts.StartActivityForResult(),
         )
     }
 
@@ -73,6 +80,37 @@ class LocalMediaOperationsService(private val context: Context) : MediaOperation
                 deleteMediaBelowR(uris = uris)
             }
         }
+
+    override suspend fun deleteMediaWithoutPrompt(uris: List<Uri>): Boolean? {
+        // Below Android 11 deletion never shows a system dialog, so the normal path is enough.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        if (!hasAllFilesAccess() && !requestAllFilesAccess()) return null
+        return withContext(Dispatchers.IO) {
+            uris.distinct().map { uri -> contentResolver.deleteMedia(uri = uri) }.all { it }
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun hasAllFilesAccess(): Boolean = Environment.isExternalStorageManager()
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    private suspend fun requestAllFilesAccess(): Boolean {
+        val launcher = allFilesAccessLauncher ?: return false
+        val appIntent = Intent(
+            Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+            Uri.fromParts("package", context.packageName, null),
+        )
+        try {
+            launcher.launch(input = appIntent)
+        } catch (_: ActivityNotFoundException) {
+            try {
+                launcher.launch(input = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+            } catch (_: ActivityNotFoundException) {
+                return false
+            }
+        }
+        return hasAllFilesAccess()
+    }
 
     override suspend fun restoreMedia(uris: List<Uri>): Boolean = withContext(Dispatchers.IO) {
         return@withContext Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&

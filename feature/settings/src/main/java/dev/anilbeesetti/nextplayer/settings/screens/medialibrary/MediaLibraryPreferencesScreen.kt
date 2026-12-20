@@ -160,6 +160,27 @@ private fun MediaLibraryPreferencesScreenContent(
                 )
             }
 
+            ListSectionTitle(text = stringResource(id = R.string.delete))
+            Column(
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+            ) {
+                PreferenceSwitch(
+                    modifier = Modifier.restorableFocusItem(
+                        state = focusState,
+                        key = "delete_permanently",
+                    ),
+                    title = stringResource(id = R.string.delete_permanently),
+                    description = stringResource(id = R.string.delete_permanently_pref_desc),
+                    icon = NextIcons.Delete,
+                    isChecked = preferences.deletePermanently,
+                    onClick = {
+                        onAction(MediaLibraryPreferencesUiEvent.ToggleDeletePermanently)
+                    },
+                    isFirstItem = true,
+                    isLastItem = true,
+                )
+            }
+
             ListSectionTitle(text = stringResource(id = R.string.history))
             Column(
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
