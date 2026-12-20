@@ -131,6 +131,14 @@ fun QuickSettingsDialog(
                         },
                     )
                     FieldChip(
+                        label = stringResource(id = R.string.full_title),
+                        selected = preferences.showFullTitle,
+                        onClick = {
+                            preferences =
+                                preferences.copy(showFullTitle = !preferences.showFullTitle)
+                        },
+                    )
+                    FieldChip(
                         label = stringResource(id = R.string.path),
                         selected = preferences.showPathField,
                         onClick = {

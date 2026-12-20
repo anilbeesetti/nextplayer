@@ -160,7 +160,7 @@ fun VideoListItem(
                 } else {
                     video.displayName
                 },
-                maxLines = 2,
+                maxLines = if (preferences.showFullTitle) Int.MAX_VALUE else 2,
                 style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
                 overflow = TextOverflow.Ellipsis,
             )
@@ -250,7 +250,7 @@ fun VideoGridItem(
                     } else {
                         video.displayName
                     },
-                    maxLines = 2,
+                    maxLines = if (preferences.showFullTitle) Int.MAX_VALUE else 2,
                     style = textStyle.copy(lineBreak = LineBreak.Heading),
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
