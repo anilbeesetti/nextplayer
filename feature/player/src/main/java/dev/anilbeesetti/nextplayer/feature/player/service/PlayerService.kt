@@ -87,6 +87,7 @@ import dev.anilbeesetti.nextplayer.feature.player.extensions.ffmpegExtraction
 import dev.anilbeesetti.nextplayer.feature.player.extensions.getManuallySelectedTrackIndex
 import dev.anilbeesetti.nextplayer.feature.player.extensions.positionMs
 import dev.anilbeesetti.nextplayer.feature.player.extensions.reloadCurrentMediaItem
+import dev.anilbeesetti.nextplayer.feature.player.extensions.seekToExactPosition
 import dev.anilbeesetti.nextplayer.feature.player.extensions.setExtras
 import dev.anilbeesetti.nextplayer.feature.player.extensions.setIsScrubbingModeEnabled
 import dev.anilbeesetti.nextplayer.feature.player.extensions.subtitleDelayMilliseconds
@@ -373,7 +374,7 @@ class PlayerService : MediaSessionService() {
                     metadata.positionMs?.takeIf {
                         mediaItem.hasApiPosition || playerPreferences.resume == Resume.YES
                     }?.let {
-                        mediaSession?.player?.seekTo(it)
+                        mediaSession?.player?.seekToExactPosition(positionMs = it)
                     }
                 }
             }
@@ -823,9 +824,9 @@ class PlayerService : MediaSessionService() {
                         index + 1,
                         updatedItem,
                     )
-                    player.seekTo(
-                        index + 1,
-                        player.currentPosition,
+                    player.seekToExactPosition(
+                        mediaItemIndex = index + 1,
+                        positionMs = player.currentPosition,
                     )
                     player.removeMediaItem(index)
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
