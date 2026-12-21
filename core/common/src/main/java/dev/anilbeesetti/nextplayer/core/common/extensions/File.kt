@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.core.net.toUri
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -28,7 +29,14 @@ suspend fun File.getSubtitles(): List<File> = withContext(Dispatchers.IO) {
             parentDir,
             "$mediaName.$extension",
         )
-        file.takeIf { it.exists() && it.isFile }
+        if (!file.isFile) return@mapNotNull null
+
+        // Android shared storage can report a file that the app cannot open.
+        try {
+            file.inputStream().use { file }
+        } catch (_: IOException) {
+            null
+        }
     }
 }
 
