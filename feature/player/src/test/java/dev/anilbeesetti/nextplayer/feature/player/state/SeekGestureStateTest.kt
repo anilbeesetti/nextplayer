@@ -167,10 +167,7 @@ class SeekGestureStateTest {
         val state = SeekGestureState(player = player)
 
         composeRule.runOnIdle {
-            state.onSeek(
-                value = player.durationMs.toFloat().toLong(),
-                snapToKeyframes = true,
-            )
+            state.onSeek(value = player.durationMs.toFloat().toLong())
             assertEquals(
                 player.durationMs,
                 player.currentPosition,

@@ -17,8 +17,6 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.util.Size
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.ScrubbingModeParameters
-import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.session.MediaController
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -78,27 +76,10 @@ class MediaControllerTest {
             val first = composeRule.runOnIdle {
                 requireNotNull(value = controller).also { it.play() }
             }
-            composeRule.runOnIdle {
-                first.setIsScrubbingModeEnabled(
-                    enabled = true,
-                    snapToKeyframes = true,
-                )
-            }
+            composeRule.runOnIdle { first.setIsScrubbingModeEnabled(enabled = true) }
             composeRule.runOnIdle {
                 assertTrue(player.playWhenReady)
                 assertTrue(player.isScrubbingModeEnabled)
-                assertEquals(
-                    0.005,
-                    player.scrubbingModeParameters.fractionalSeekToleranceBefore,
-                )
-                assertEquals(
-                    0.005,
-                    player.scrubbingModeParameters.fractionalSeekToleranceAfter,
-                )
-                assertEquals(
-                    SeekParameters.EXACT,
-                    player.seekParameters,
-                )
                 owner.registry.currentState = Lifecycle.State.CREATED
             }
             composeRule.runOnIdle {
@@ -119,10 +100,6 @@ class MediaControllerTest {
                 )
                 assertTrue(second.isConnected)
                 assertTrue(player.isScrubbingModeEnabled)
-                assertEquals(
-                    ScrubbingModeParameters.DEFAULT,
-                    player.scrubbingModeParameters,
-                )
                 visible.value = false
             }
             composeRule.runOnIdle {
@@ -244,8 +221,7 @@ class MediaControllerTest {
                 args: Bundle,
             ): ListenableFuture<SessionResult> {
                 player.setIsScrubbingModeEnabled(
-                    enabled = args.getBoolean(CustomCommands.IS_SCRUBBING_MODE_ENABLED_KEY),
-                    snapToKeyframes = args.getBoolean(CustomCommands.SNAP_TO_KEYFRAMES_KEY),
+                    args.getBoolean(CustomCommands.IS_SCRUBBING_MODE_ENABLED_KEY),
                 )
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }

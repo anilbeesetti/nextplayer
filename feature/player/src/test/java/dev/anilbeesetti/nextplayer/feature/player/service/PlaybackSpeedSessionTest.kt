@@ -6,6 +6,8 @@ import androidx.media3.common.BundleListRetriever
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
@@ -98,6 +100,32 @@ class PlaybackSpeedSessionTest {
     fun tearDown() {
         applicationScope.cancel()
         stopKoin()
+    }
+
+    @Test
+    fun sessionUsesFastSeekingPreferenceAndAppliesChangesDuringPlayback() = withSession {
+            _,
+            player,
+        ->
+        val exoPlayer = player as ExoPlayer
+        assertEquals(
+            SeekParameters.CLOSEST_SYNC,
+            exoPlayer.seekParameters,
+        )
+
+        runBlocking { preferences.updatePlayerPreferences { it.copy(enableFastSeeking = false) } }
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(
+            SeekParameters.EXACT,
+            exoPlayer.seekParameters,
+        )
+
+        runBlocking { preferences.updatePlayerPreferences { it.copy(enableFastSeeking = true) } }
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(
+            SeekParameters.CLOSEST_SYNC,
+            exoPlayer.seekParameters,
+        )
     }
 
     @Test

@@ -59,7 +59,6 @@ enum class CustomCommands(val customAction: String) {
         const val SUBTITLE_TRACK_URI_KEY = "subtitle_track_uri"
         const val SKIP_SILENCE_ENABLED_KEY = "skip_silence_enabled"
         const val IS_SCRUBBING_MODE_ENABLED_KEY = "is_scrubbing_mode_enabled"
-        internal const val SNAP_TO_KEYFRAMES_KEY = "snap_to_keyframes"
         const val SUBTITLE_DELAY_KEY = "subtitle_delay"
         const val SUBTITLE_SPEED_KEY = "subtitle_speed"
         const val LOUDNESS_GAIN_KEY = "loudness_gain"
@@ -118,18 +117,11 @@ suspend fun MediaController.setSkipSilenceEnabled(enabled: Boolean) {
     ).await()
 }
 
-fun MediaController.setMediaControllerIsScrubbingModeEnabled(
-    enabled: Boolean,
-    snapToKeyframes: Boolean,
-) {
+fun MediaController.setMediaControllerIsScrubbingModeEnabled(enabled: Boolean) {
     val args = Bundle().apply {
         putBoolean(
             CustomCommands.IS_SCRUBBING_MODE_ENABLED_KEY,
             enabled,
-        )
-        putBoolean(
-            CustomCommands.SNAP_TO_KEYFRAMES_KEY,
-            snapToKeyframes,
         )
     }
     sendCustomCommand(
