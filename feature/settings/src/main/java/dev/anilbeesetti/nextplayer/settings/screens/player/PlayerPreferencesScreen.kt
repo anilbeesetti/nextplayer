@@ -202,6 +202,13 @@ private fun PlayerPreferencesScreenContent(
                     onClick = { onAction(PlayerPreferencesUiEvent.ToggleAutoplay) },
                 )
                 PreferenceSwitch(
+                    title = stringResource(id = R.string.fast_seek),
+                    description = stringResource(id = R.string.fast_seek_description),
+                    icon = NextIcons.Fast,
+                    isChecked = state.preferences.enableFastSeeking,
+                    onClick = { onAction(PlayerPreferencesUiEvent.ToggleFastSeeking) },
+                )
+                PreferenceSwitch(
                     title = stringResource(id = R.string.tunneled_playback),
                     description = stringResource(id = R.string.tunneled_playback_description),
                     icon = NextIcons.Decoder,
