@@ -44,6 +44,7 @@ import dev.anilbeesetti.nextplayer.feature.player.extensions.getName
 import dev.anilbeesetti.nextplayer.feature.player.state.SubtitleOptionsEvent
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberSubtitleOptionsState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberTracksState
+import java.util.Locale
 import kotlin.math.roundToLong
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -113,18 +114,20 @@ fun BoxScope.SubtitleSelectorView(
             DelayInput(
                 value = subtitleOptionsState.delayMilliseconds,
                 onValueChange = { subtitleOptionsState.setDelay(delayMillis = it) },
+                onStep = subtitleOptionsState::stepDelay,
             )
             Spacer(modifier = Modifier.size(16.dp))
             SpeedInput(
                 value = subtitleOptionsState.speedMultiplier,
                 onValueChange = { subtitleOptionsState.setSpeed(speed = it) },
+                onStep = subtitleOptionsState::stepSpeed,
             )
         }
     }
 }
 
 @Composable
-private fun DelayInput(value: Long, onValueChange: (Long) -> Unit) {
+private fun DelayInput(value: Long, onValueChange: (Long) -> Unit, onStep: (Long) -> Unit) {
     var valueString by remember {
         mutableStateOf(value = if (value == 0L) "0" else "%.2f".format(value / 1000.0))
     }
@@ -166,21 +169,21 @@ private fun DelayInput(value: Long, onValueChange: (Long) -> Unit) {
                 onValueChange(milliseconds)
             }
         },
-        onIncrement = { onValueChange(value + 100) },
-        onDecrement = { onValueChange(value - 100) },
+        onIncrement = { onStep(100) },
+        onDecrement = { onStep(-100) },
     )
 }
 
 @Composable
-private fun SpeedInput(value: Float, onValueChange: (Float) -> Unit) {
+private fun SpeedInput(value: Float, onValueChange: (Float) -> Unit, onStep: (Int) -> Unit) {
     var valueString by remember {
-        mutableStateOf(value = if (value == 1f) "1" else "%.2f".format(value))
+        mutableStateOf(value = formatSubtitleSpeed(value))
     }
 
     LaunchedEffect(key1 = value) {
-        val currentValue = valueString.toFloatOrNull() ?: 0.0
+        val currentValue = valueString.toFloatOrNull()
         if (currentValue == value) return@LaunchedEffect
-        valueString = if (value == 1f) "1" else "%.2f".format(value)
+        valueString = formatSubtitleSpeed(value)
     }
 
     NumberChooserInput(
@@ -201,7 +204,7 @@ private fun SpeedInput(value: Float, onValueChange: (Float) -> Unit) {
                 return@NumberChooserInput
             }
 
-            val decimalPattern = "^\\d*\\.?\\d{0,2}$".toRegex()
+            val decimalPattern = "^\\d*\\.?\\d{0,3}$".toRegex()
             if (!cleanedValue.matches(regex = decimalPattern)) {
                 return@NumberChooserInput
             }
@@ -213,10 +216,17 @@ private fun SpeedInput(value: Float, onValueChange: (Float) -> Unit) {
                 onValueChange(floatValue)
             }
         },
-        onIncrement = { onValueChange(value + 0.1f) },
-        onDecrement = { onValueChange(value - 0.1f) },
+        onIncrement = { onStep(1) },
+        onDecrement = { onStep(-1) },
     )
 }
+
+private fun formatSubtitleSpeed(value: Float): String = "%.3f".format(
+    Locale.ROOT,
+    value,
+)
+    .trimEnd('0')
+    .trimEnd('.')
 
 @Composable
 private fun NumberChooserInput(
@@ -268,7 +278,7 @@ private fun NumberChooserInput(
 private fun Modifier.repeatingClickable(
     enabled: Boolean = true,
     maxDelayMillis: Long = 200,
-    minDelayMillis: Long = 5,
+    minDelayMillis: Long = 20,
     delayDecayFactor: Float = .20f,
     onClick: () -> Unit,
 ): Modifier = composed {

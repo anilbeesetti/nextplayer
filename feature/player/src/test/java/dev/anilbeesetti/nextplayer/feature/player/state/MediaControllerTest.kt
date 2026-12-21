@@ -15,6 +15,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.MediaItem
 import androidx.media3.common.util.Size
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaController
@@ -24,6 +25,7 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.player.extensions.setIsScrubbingModeEnabled
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
 import dev.anilbeesetti.nextplayer.feature.player.service.PlayerService
@@ -263,6 +265,107 @@ class MediaControllerTest {
             composeRule.runOnIdle {
                 owner.registry.currentState = Lifecycle.State.DESTROYED
                 service.destroy()
+                session.release()
+                player.release()
+            }
+        }
+    }
+
+    @Test
+    fun repeatedSubtitleStepsUseLatestValueAndRestoreTimingOnItemChange() {
+        val commands = mutableListOf<CustomCommands>()
+        val player = composeRule.runOnIdle {
+            ExoPlayer.Builder(composeRule.activity).build().apply {
+                setMediaItems(
+                    listOf(
+                        MediaItem.fromUri("file:///first.mp4"),
+                        MediaItem.fromUri("file:///second.mp4").copy(
+                            subtitleDelayMilliseconds = -500,
+                            subtitleSpeed = 0.5f,
+                        ),
+                    ),
+                )
+            }
+        }
+        val session = composeRule.runOnIdle {
+            MediaSession.Builder(
+                composeRule.activity,
+                player,
+            ).setCallback(object : MediaSession.Callback {
+                override fun onConnect(
+                    session: MediaSession,
+                    controller: MediaSession.ControllerInfo,
+                ): MediaSession.ConnectionResult =
+                    MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                        .setAvailableSessionCommands(
+                            MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+                                .addSessionCommands(CustomCommands.asSessionCommands())
+                                .build(),
+                        )
+                        .build()
+
+                override fun onCustomCommand(
+                    session: MediaSession,
+                    controller: MediaSession.ControllerInfo,
+                    customCommand: SessionCommand,
+                    args: Bundle,
+                ): ListenableFuture<SessionResult> {
+                    commands.add(requireNotNull(CustomCommands.fromSessionCommand(customCommand)))
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+            }).build()
+        }
+        val future = composeRule.runOnIdle {
+            MediaController.Builder(
+                composeRule.activity,
+                session.token,
+            ).buildAsync()
+        }
+        try {
+            composeRule.waitUntil { future.isDone }
+            val controller = future.get()
+            lateinit var options: SubtitleOptionsState
+            composeRule.setContent {
+                val state = rememberSubtitleOptionsState(controller)
+                SideEffect { options = state }
+            }
+            composeRule.runOnIdle {
+                repeat(3) { options.stepDelay(100) }
+                assertEquals(
+                    300L,
+                    options.delayMilliseconds,
+                )
+                repeat(3) { options.stepSpeed(1) }
+                assertEquals(
+                    1.003f,
+                    options.speedMultiplier,
+                )
+                options.setSpeed(0f)
+                options.stepSpeed(-1)
+                assertEquals(
+                    0.1f,
+                    options.speedMultiplier,
+                )
+                controller.seekToNextMediaItem()
+            }
+            composeRule.runOnIdle {
+                assertEquals(
+                    -500L,
+                    options.delayMilliseconds,
+                )
+                assertEquals(
+                    0.5f,
+                    options.speedMultiplier,
+                )
+                assertEquals(
+                    List(3) { CustomCommands.SET_SUBTITLE_DELAY } +
+                        List(4) { CustomCommands.SET_SUBTITLE_SPEED },
+                    commands,
+                )
+            }
+        } finally {
+            composeRule.runOnIdle {
+                MediaController.releaseFuture(future)
                 session.release()
                 player.release()
             }
