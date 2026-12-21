@@ -55,23 +55,33 @@ class SeekGestureState(
         private set
 
     private var seekStartX = 0f
+    private var snapsToKeyframes = false
 
-    fun onSeek(value: Long) {
+    fun onSeek(value: Long, snapToKeyframes: Boolean = false) {
         val duration = player.duration
         if (duration <= 0 || player.currentPosition < 0) {
             reset()
             return
         }
+        // The slider represents its maximum as a Float, which can round down for long videos.
+        val position = if (value >= duration.toFloat().toLong()) {
+            duration
+        } else {
+            value.coerceAtLeast(0L)
+        }
+        val shouldSnap = snapToKeyframes && position < duration
+        if (!isSeeking || shouldSnap != snapsToKeyframes) {
+            player.setIsScrubbingModeEnabled(
+                enabled = true,
+                snapToKeyframes = shouldSnap,
+            )
+            snapsToKeyframes = shouldSnap
+        }
         if (!isSeeking) {
             isSeeking = true
             seekStartPosition = player.currentPosition
-            player.setIsScrubbingModeEnabled(enabled = true)
         }
 
-        val position = value.coerceIn(
-            minimumValue = 0L,
-            maximumValue = duration,
-        )
         seekAmount = position - seekStartPosition!!
         player.seekTo(position)
     }
@@ -87,6 +97,7 @@ class SeekGestureState(
         if (!player.isCurrentMediaItemSeekable) return
 
         isSeeking = true
+        snapsToKeyframes = false
         seekStartX = offset.x
         seekStartPosition = player.currentPosition
 

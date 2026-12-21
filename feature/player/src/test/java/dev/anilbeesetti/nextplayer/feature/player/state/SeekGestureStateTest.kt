@@ -162,6 +162,23 @@ class SeekGestureStateTest {
     }
 
     @Test
+    fun seekbarReachesTheEndWhenSliderDurationRoundsDown() {
+        val player = DurationPlayer().apply { durationMs = 18_000_001L }
+        val state = SeekGestureState(player = player)
+
+        composeRule.runOnIdle {
+            state.onSeek(
+                value = player.durationMs.toFloat().toLong(),
+                snapToKeyframes = true,
+            )
+            assertEquals(
+                player.durationMs,
+                player.currentPosition,
+            )
+        }
+    }
+
+    @Test
     fun horizontalDragRejectsInvalidDurationEvenWhenItChangesDuringSeek() {
         val player = DurationPlayer()
         val state = SeekGestureState(player = player)

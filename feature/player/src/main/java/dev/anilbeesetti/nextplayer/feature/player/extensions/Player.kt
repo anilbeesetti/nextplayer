@@ -7,6 +7,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.ScrubbingModeParameters
 import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.common.Logger
 import dev.anilbeesetti.nextplayer.feature.player.service.setMediaControllerIsScrubbingModeEnabled
@@ -127,9 +128,31 @@ fun Player.reloadCurrentMediaItem(item: MediaItem) {
 }
 
 @OptIn(UnstableApi::class)
-fun Player.setIsScrubbingModeEnabled(enabled: Boolean) {
+fun Player.setIsScrubbingModeEnabled(enabled: Boolean, snapToKeyframes: Boolean = false) {
     when (this) {
-        is MediaController -> this.setMediaControllerIsScrubbingModeEnabled(enabled = enabled)
-        is ExoPlayer -> this.isScrubbingModeEnabled = enabled
+        is MediaController -> setMediaControllerIsScrubbingModeEnabled(
+            enabled,
+            snapToKeyframes,
+        )
+
+        is ExoPlayer -> {
+            if (enabled) {
+                scrubbingModeParameters = if (snapToKeyframes) {
+                    keyframeScrubbingParameters
+                } else {
+                    ScrubbingModeParameters.DEFAULT
+                }
+            }
+            isScrubbingModeEnabled = enabled
+        }
     }
 }
+
+@OptIn(UnstableApi::class)
+private val keyframeScrubbingParameters = ScrubbingModeParameters.DEFAULT.buildUpon()
+    // Allow up to half a percent of the timeline on either side of the selected position.
+    .setFractionalSeekTolerance(
+        0.005,
+        0.005,
+    )
+    .build()

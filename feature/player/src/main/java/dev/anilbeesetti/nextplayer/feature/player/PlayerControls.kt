@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -54,6 +56,7 @@ fun PlayerControls(
     middleControlsModifier: Modifier = Modifier,
     dynamicRangeLabelRes: Int? = null,
 ) {
+    val inputModeManager = LocalInputModeManager.current
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
@@ -98,7 +101,14 @@ fun PlayerControls(
                     isPipSupported = isPipSupported,
                     showRemainingTime = playerPreferences.showRemainingTime,
                     onToggleTimeDisplay = onToggleTimeDisplay,
-                    onSeek = seekGestureState::onSeek,
+                    onSeek = { position ->
+                        seekGestureState.onSeek(
+                            value = position,
+                            snapToKeyframes =
+                                inputModeManager.inputMode == InputMode.Touch &&
+                                    player?.playWhenReady == true,
+                        )
+                    },
                     onSeekEnd = seekGestureState::onSeekEnd,
                     onPlaybackSpeedClick = { onShowOverlay(OverlayView.PLAYBACK_SPEED) },
                     onPlayInBackgroundClick = onPlayInBackgroundClick,

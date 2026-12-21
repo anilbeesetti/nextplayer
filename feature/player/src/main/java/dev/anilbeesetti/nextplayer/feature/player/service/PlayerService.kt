@@ -856,7 +856,10 @@ class PlayerService : MediaSessionService() {
 
                 CustomCommands.SET_IS_SCRUBBING_MODE_ENABLED -> {
                     val enabled = args.getBoolean(CustomCommands.IS_SCRUBBING_MODE_ENABLED_KEY)
-                    mediaSession?.player?.setIsScrubbingModeEnabled(enabled = enabled)
+                    mediaSession?.player?.setIsScrubbingModeEnabled(
+                        enabled = enabled,
+                        snapToKeyframes = args.getBoolean(CustomCommands.SNAP_TO_KEYFRAMES_KEY),
+                    )
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }
 
