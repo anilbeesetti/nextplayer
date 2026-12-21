@@ -132,11 +132,14 @@ class FfmpegSubtitlePlaybackTest {
         try {
             runBlocking {
                 preferences.updatePlayerPreferences {
-                    it.copy(applyEmbeddedStyles = applyEmbeddedStyles)
+                    it.copy(
+                        applyEmbeddedStyles = applyEmbeddedStyles,
+                        enableFastSeeking = false,
+                    )
                 }
                 withTimeout(5_000) {
                     preferences.playerPreferences.first {
-                        it.applyEmbeddedStyles == applyEmbeddedStyles
+                        it.applyEmbeddedStyles == applyEmbeddedStyles && !it.enableFastSeeking
                     }
                 }
             }
@@ -413,6 +416,7 @@ class FfmpegSubtitlePlaybackTest {
                 preferences.updatePlayerPreferences {
                     it.copy(
                         applyEmbeddedStyles = original.applyEmbeddedStyles,
+                        enableFastSeeking = original.enableFastSeeking,
                     )
                 }
             }

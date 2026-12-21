@@ -159,12 +159,14 @@ class LegacyVideoCompatibilityTest {
                 selectSoftware = true,
                 expectedAudioMime = "audio/opus",
             )
-            playThroughService(
-                uri,
-                selectSoftware = true,
-                expectedAudioMime = "audio/opus",
-                switchPositionMs = 700,
-            )
+            withExactSeeking {
+                playThroughService(
+                    uri,
+                    selectSoftware = true,
+                    expectedAudioMime = "audio/opus",
+                    switchPositionMs = 700,
+                )
+            }
         }
     }
 
