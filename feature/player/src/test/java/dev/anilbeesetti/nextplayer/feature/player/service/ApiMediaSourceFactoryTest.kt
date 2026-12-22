@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.feature.player.service
 import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
 import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
@@ -16,6 +17,21 @@ import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
 class ApiMediaSourceFactoryTest {
+    @Test
+    fun codecRecoveryKeepsTheStandardReaderForAnExtensionlessHttpMatroska() {
+        val item = MediaItem.fromUri("https://example.test/download")
+        assertTrue(item.keepsStreamingMatroskaReader(MimeTypes.VIDEO_MATROSKA))
+        assertFalse(item.keepsStreamingMatroskaReader(MimeTypes.VIDEO_MP4))
+        assertFalse(
+            item.copy(ffmpegExtraction = true)
+                .keepsStreamingMatroskaReader(MimeTypes.VIDEO_MATROSKA),
+        )
+        assertFalse(
+            MediaItem.fromUri("file:///video.mkv")
+                .keepsStreamingMatroskaReader(MimeTypes.VIDEO_MATROSKA),
+        )
+    }
+
     @Test
     fun automaticProgramStreamExtractionLeavesOtherContainersOnStandardReaders() {
         val context = RuntimeEnvironment.getApplication()

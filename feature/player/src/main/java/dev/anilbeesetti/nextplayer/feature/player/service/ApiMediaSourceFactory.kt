@@ -1,9 +1,11 @@
 package dev.anilbeesetti.nextplayer.feature.player.service
 
 import android.content.Context
+import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.ParserException
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
@@ -36,12 +38,21 @@ internal class ApiMediaSourceFactory(
     context,
 ).setDataSourceFactory(dataSourceFactory) {
     override fun createMediaSource(mediaItem: MediaItem): MediaSource {
+        val config = mediaItem.localConfiguration
+        val useFfmpegExtractor = mediaItem.usesFfmpegExtractor
+        val rangeProbeUri = config?.takeIf {
+            !useFfmpegExtractor && Util.inferContentType(
+                it.uri,
+                it.mimeType,
+            ) == C.CONTENT_TYPE_OTHER
+        }?.uri
         val sources = RequestHeadersDataSourceFactory(
             dataSourceFactory,
             mediaItem.apiHeaders,
+            rangeProbeUri,
         )
         val useEmbeddedStyles = applyEmbeddedStyles()
-        if (mediaItem.usesFfmpegExtractor) {
+        if (useFfmpegExtractor) {
             return FfmpegMediaSourceFactory(sources).createMediaSource(
                 item = mediaItem,
                 subtitleRenderingMode = if (useEmbeddedStyles) {
@@ -51,7 +62,7 @@ internal class ApiMediaSourceFactory(
                 },
             )
         }
-        val extractors = ProgressiveExtractorsFactory()
+        val extractors = ProgressiveExtractorsFactory(sources::didProbeRanges)
         val factory = DefaultMediaSourceFactory(
             context,
             if (mediaItem.supportsDolbyVisionConversion) {
@@ -78,26 +89,37 @@ internal class ApiMediaSourceFactory(
 internal class RequestHeadersDataSourceFactory(
     private val delegate: DataSource.Factory,
     private val headers: Map<String, String>,
+    private val rangeProbeUri: Uri? = null,
 ) : DataSource.Factory {
+    @Volatile
+    private var rangeProbeSent = false
+
+    fun didProbeRanges(uri: Uri): Boolean = uri == rangeProbeUri && rangeProbeSent
+
     override fun createDataSource(): DataSource {
         val source = delegate.createDataSource()
         return object : DataSource by source {
             // Kotlin delegation leaves the Java default implementation, which returns no headers.
             override fun getResponseHeaders(): Map<String, List<String>> = source.responseHeaders
 
-            override fun open(dataSpec: DataSpec): Long = source.open(
-                if (dataSpec.uri.scheme in listOf(
-                        "http",
-                        "https",
-                    )
-                ) {
-                    dataSpec.buildUpon().setHttpRequestHeaders(
-                        headers + dataSpec.httpRequestHeaders,
-                    ).build()
+            override fun open(dataSpec: DataSpec): Long {
+                val scheme = dataSpec.uri.scheme?.lowercase()
+                if (scheme != "http" && scheme != "https") return source.open(dataSpec)
+
+                val requestHeaders = headers + dataSpec.httpRequestHeaders
+                val probeRanges = dataSpec.uri == rangeProbeUri &&
+                    dataSpec.httpMethod == DataSpec.HTTP_METHOD_GET &&
+                    dataSpec.position == 0L && dataSpec.length == C.LENGTH_UNSET.toLong() &&
+                    requestHeaders.keys.none { it.lowercase() == "range" }
+                if (dataSpec.uri == rangeProbeUri) rangeProbeSent = probeRanges
+
+                val httpHeaders = if (probeRanges) {
+                    requestHeaders + ("Range" to "bytes=0-")
                 } else {
-                    dataSpec
-                },
-            )
+                    requestHeaders
+                }
+                return source.open(dataSpec.buildUpon().setHttpRequestHeaders(httpHeaders).build())
+            }
         }
     }
 }
@@ -181,4 +203,10 @@ private fun MediaItem.containerMimeType(context: Context): String? {
     } else {
         MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
     }
+}
+
+internal fun MediaItem.keepsStreamingMatroskaReader(containerMimeType: String?): Boolean {
+    val scheme = localConfiguration?.uri?.scheme?.lowercase()
+    return !usesFfmpegExtractor && containerMimeType == MimeTypes.VIDEO_MATROSKA &&
+        (scheme == "http" || scheme == "https")
 }

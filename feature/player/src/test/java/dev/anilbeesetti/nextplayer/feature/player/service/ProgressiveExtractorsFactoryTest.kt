@@ -51,8 +51,36 @@ class ProgressiveExtractorsFactoryTest {
         )
     }
 
-    private fun firstExtractorAction(uri: String, headers: Map<String, List<String>>): Int {
-        val extractor = ProgressiveExtractorsFactory().createExtractors(
+    @Test
+    fun matroskaReadsSequentiallyWhenServerIgnoresTheRangeProbe() {
+        assertEquals(
+            Extractor.RESULT_END_OF_INPUT,
+            firstExtractorAction(
+                "https://example.test/download",
+                emptyMap(),
+                probed = true,
+            ),
+        )
+    }
+
+    @Test
+    fun partialResponseKeepsCueSeekingWithoutAcceptRanges() {
+        assertEquals(
+            Extractor.RESULT_SEEK,
+            firstExtractorAction(
+                "https://example.test/download",
+                mapOf("Content-Range" to listOf("bytes 0-1173/1174")),
+                probed = true,
+            ),
+        )
+    }
+
+    private fun firstExtractorAction(
+        uri: String,
+        headers: Map<String, List<String>>,
+        probed: Boolean = false,
+    ): Int {
+        val extractor = ProgressiveExtractorsFactory { probed }.createExtractors(
             Uri.parse(uri),
             headers,
         ).first { it.underlyingImplementation is MatroskaExtractor }

@@ -9,7 +9,9 @@ import androidx.media3.extractor.text.SubtitleParser
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegSubtitleExtractorsFactory
 
 @UnstableApi
-internal class ProgressiveExtractorsFactory : ExtractorsFactory {
+internal class ProgressiveExtractorsFactory(
+    private val didProbeRanges: (Uri) -> Boolean = { false },
+) : ExtractorsFactory {
     private val standard = FfmpegSubtitleExtractorsFactory()
     private val sequentialMatroska = FfmpegSubtitleExtractorsFactory(
         matroskaFlags = MatroskaExtractor.FLAG_DISABLE_SEEK_FOR_CUES,
@@ -23,10 +25,7 @@ internal class ProgressiveExtractorsFactory : ExtractorsFactory {
     ): Array<Extractor> {
         val scheme = uri.scheme?.lowercase()
         val rangesDisabled = (scheme == "http" || scheme == "https") &&
-            responseHeaders.any { (name, values) ->
-                name.lowercase() == "accept-ranges" &&
-                    values.any { it.trim().lowercase() == "none" }
-            }
+            responseHeaders.cannotSeek(didProbeRanges(uri))
 
         // Seeking to the Matroska index can read the whole file on a sequential HTTP response.
         val factory = if (rangesDisabled) sequentialMatroska else standard
@@ -54,4 +53,13 @@ internal class ProgressiveExtractorsFactory : ExtractorsFactory {
         standard.experimentalSetTextTrackTranscodingEnabled(enabled)
         sequentialMatroska.experimentalSetTextTrackTranscodingEnabled(enabled)
     }
+}
+
+private fun Map<String, List<String>>.cannotSeek(probed: Boolean): Boolean {
+    val acceptRanges = entries.firstOrNull {
+        it.key.lowercase() == "accept-ranges"
+    }?.value.orEmpty()
+    val rangesSupported = acceptRanges.any { it.trim().lowercase() == "bytes" } ||
+        keys.any { it.lowercase() == "content-range" }
+    return !rangesSupported && (probed || acceptRanges.any { it.trim().lowercase() == "none" })
 }

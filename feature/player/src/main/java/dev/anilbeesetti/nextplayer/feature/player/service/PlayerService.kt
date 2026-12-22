@@ -193,6 +193,7 @@ class PlayerService : MediaSessionService() {
     )
     private var videoDecoderSelectionTimeMs: Long? = null
     private var ffmpegReaderFailed = false
+    private var keepStreamingMatroskaReader = false
 
     private val decoderAnalyticsListener = object : AnalyticsListener {
         override fun onEvents(player: Player, events: AnalyticsListener.Events) {
@@ -359,6 +360,7 @@ class PlayerService : MediaSessionService() {
                 )
                 videoDecoderSelectionTimeMs = null
                 ffmpegReaderFailed = false
+                keepStreamingMatroskaReader = false
             }
             restoreDecoderChoices(mediaItem)
             isMediaItemReady = false
@@ -537,6 +539,7 @@ class PlayerService : MediaSessionService() {
             if (primaryParserError && item != null && !item.usesFfmpegExtractor &&
                 !ffmpegReaderFailed && item.mediaMetadata.videoDecoderMode == DecoderMode.FFMPEG
             ) {
+                keepStreamingMatroskaReader = false
                 reloadSource(item.copy(ffmpegExtraction = true))
                 player.prepare()
                 return
@@ -555,6 +558,8 @@ class PlayerService : MediaSessionService() {
             }
             handleDecoderFailure(
                 trackType = trackType,
+                containerMimeType = (error as? ExoPlaybackException)
+                    ?.rendererFormat?.containerMimeType?.takeIf { error.isDecoderFailure },
                 retrySoftwareReader =
                     rejectedFfmpegReader && item?.videoDecoderBackend == DecoderMode.FFMPEG,
                 initializing =
@@ -1728,16 +1733,26 @@ class PlayerService : MediaSessionService() {
             groups.isNotEmpty() || trackSelector.unmappedTrackCount(trackType = mediaTrackType) > 0
         if (!hasTrack || groups.any { it.isSupported(true) }) return
 
-        handleDecoderFailure(trackType = trackType)
+        handleDecoderFailure(
+            trackType = trackType,
+            containerMimeType = groups.firstOrNull()?.getTrackFormat(0)?.containerMimeType,
+        )
     }
 
     private fun handleDecoderFailure(
         trackType: DecoderTrackType,
+        containerMimeType: String? = null,
         initializing: Boolean = false,
         retrySoftwareReader: Boolean = false,
     ) {
         val item = mediaSession?.player?.currentMediaItem ?: return
-        if (trackType == DecoderTrackType.VIDEO) pendingHdrSwitch = null
+        if (trackType == DecoderTrackType.VIDEO) {
+            pendingHdrSwitch = null
+            // A codec failure does not require replacing a reader that has already parsed the stream.
+            if (item.keepsStreamingMatroskaReader(containerMimeType)) {
+                keepStreamingMatroskaReader = true
+            }
+        }
         val mode = when (trackType) {
             DecoderTrackType.VIDEO -> item.videoDecoderBackend
             DecoderTrackType.AUDIO -> item.mediaMetadata.audioDecoderMode ?: DecoderMode.AUTO
@@ -1759,7 +1774,8 @@ class PlayerService : MediaSessionService() {
             retrySoftwareReader = retrySoftwareReader,
             preferSoftware = trackType == DecoderTrackType.VIDEO && mode == DecoderMode.HW_PLUS &&
                 !ffmpegReaderFailed && item.prefersProgramStreamReader(),
-            canTryHwPlus = trackType == DecoderTrackType.VIDEO && !ffmpegReaderFailed &&
+            canTryHwPlus = trackType == DecoderTrackType.VIDEO &&
+                !ffmpegReaderFailed && !keepStreamingMatroskaReader &&
                 item.copy(videoDecoderMode = DecoderMode.HW_PLUS).usesFfmpegExtractor,
             showConfirmation =
                 trackType == DecoderTrackType.AUDIO || initializing || recentVideoSelection,
@@ -1827,7 +1843,7 @@ class PlayerService : MediaSessionService() {
 
     private fun MediaItem.withServiceVideoDecoder(mode: DecoderMode): MediaItem = withVideoDecoder(
         mode,
-        useFfmpegForSoftware = !ffmpegReaderFailed &&
+        useFfmpegForSoftware = !ffmpegReaderFailed && !keepStreamingMatroskaReader &&
             (usesFfmpegExtractor || !requiresStandardReaderForSoftware(this@PlayerService)),
         // The standard PS reader can misidentify DVD LPCM as AC-3.
         useFfmpegForAuto = !ffmpegReaderFailed &&

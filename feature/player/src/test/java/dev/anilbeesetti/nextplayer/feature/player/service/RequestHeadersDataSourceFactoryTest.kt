@@ -6,6 +6,7 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.TransferListener
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -94,6 +95,46 @@ class RequestHeadersDataSourceFactoryTest {
             responseHeaders,
             source.responseHeaders,
         )
+        source.close()
+    }
+
+    @Test
+    fun probesOnlyAnUnboundedInitialRequestToThePrimaryUri() {
+        val uri = Uri.parse("https://host/video.mkv")
+        val opened = mutableListOf<DataSpec>()
+        val factory = RequestHeadersDataSourceFactory(
+            recordingFactory(opened),
+            emptyMap(),
+            rangeProbeUri = uri,
+        )
+        val source = factory.createDataSource()
+        source.open(DataSpec(uri))
+        assertEquals(
+            "bytes=0-",
+            opened.last().httpRequestHeaders["Range"],
+        )
+        assertTrue(factory.didProbeRanges(uri))
+        source.close()
+
+        source.open(DataSpec(Uri.parse("https://host/subtitles.srt")))
+        assertTrue(opened.last().httpRequestHeaders.isEmpty())
+        assertTrue(factory.didProbeRanges(uri))
+        source.close()
+
+        source.open(DataSpec.Builder().setUri(uri).setPosition(40).build())
+        assertTrue(opened.last().httpRequestHeaders.isEmpty())
+        assertFalse(factory.didProbeRanges(uri))
+        source.close()
+
+        source.open(
+            DataSpec.Builder().setUri(uri)
+                .setHttpRequestHeaders(mapOf("range" to "bytes=0-63")).build(),
+        )
+        assertEquals(
+            mapOf("range" to "bytes=0-63"),
+            opened.last().httpRequestHeaders,
+        )
+        assertFalse(factory.didProbeRanges(uri))
         source.close()
     }
 
