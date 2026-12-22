@@ -106,6 +106,7 @@ import dev.anilbeesetti.nextplayer.feature.player.model.videoDynamicRange
 import dev.anilbeesetti.nextplayer.feature.player.utils.hasApiPosition
 import dev.anilbeesetti.nextplayer.feature.player.utils.isExplicitPlaylistItem
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderManager
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegLibrary
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory
 import io.github.anilbeesetti.nextlib.media3ext.renderer.subtitleDelayMilliseconds
 import io.github.anilbeesetti.nextlib.media3ext.renderer.subtitleSpeed
@@ -193,6 +194,7 @@ class PlayerService : MediaSessionService() {
     )
     private var videoDecoderSelectionTimeMs: Long? = null
     private var ffmpegReaderFailed = false
+    private val progressivePlaybackStart = ProgressivePlaybackStart()
     private var keepStreamingMatroskaReader = false
 
     private val decoderAnalyticsListener = object : AnalyticsListener {
@@ -340,6 +342,7 @@ class PlayerService : MediaSessionService() {
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
             val player = mediaSession?.player as? ExoPlayer ?: return
             // Autoplay controls the implicit folder queue; explicitly chosen playlists play in full.
+            progressivePlaybackStart.resolve(player)
             player.pauseAtEndOfMediaItems = !playerPreferences.autoplay &&
                 player.currentMediaItem?.isExplicitPlaylistItem != true
         }
@@ -364,6 +367,7 @@ class PlayerService : MediaSessionService() {
             }
             restoreDecoderChoices(mediaItem)
             isMediaItemReady = false
+            mediaSession?.player?.let(progressivePlaybackStart::resolve)
             loadArtworkForCurrentMediaItem()
             mediaItem?.mediaMetadata?.let { metadata ->
                 mediaSession?.player?.run {
@@ -376,7 +380,12 @@ class PlayerService : MediaSessionService() {
                     metadata.positionMs?.takeIf {
                         mediaItem.hasApiPosition || playerPreferences.resume == Resume.YES
                     }?.let {
-                        mediaSession?.player?.seekToExactPosition(positionMs = it)
+                        val player = mediaSession?.player ?: return@let
+                        if (mediaItem.rangeProbeUri() == null ||
+                            player.resolvedWindowIsSeekable() != false
+                        ) {
+                            player.seekToExactPosition(positionMs = it)
+                        }
                     }
                 }
             }
@@ -558,8 +567,8 @@ class PlayerService : MediaSessionService() {
             }
             handleDecoderFailure(
                 trackType = trackType,
-                containerMimeType = (error as? ExoPlaybackException)
-                    ?.rendererFormat?.containerMimeType?.takeIf { error.isDecoderFailure },
+                failedFormat = (error as? ExoPlaybackException)
+                    ?.rendererFormat?.takeIf { error.isDecoderFailure },
                 retrySoftwareReader =
                     rejectedFfmpegReader && item?.videoDecoderBackend == DecoderMode.FFMPEG,
                 initializing =
@@ -1025,7 +1034,10 @@ class PlayerService : MediaSessionService() {
                         DecoderTrackType.VIDEO,
                         mode = mode,
                     )
-                    if (shouldPrepare) player.prepare()
+                    if (shouldPrepare) {
+                        player.resetUnseekableProgressivePosition()
+                        player.prepare()
+                    }
                     serviceScope.launch {
                         handleUnsupportedTrack(
                             player.currentTracks,
@@ -1049,7 +1061,10 @@ class PlayerService : MediaSessionService() {
                         DecoderTrackType.AUDIO,
                         mode = mode,
                     )
-                    if (shouldPrepare) player.prepare()
+                    if (shouldPrepare) {
+                        player.resetUnseekableProgressivePosition()
+                        player.prepare()
+                    }
                     serviceScope.launch {
                         handleUnsupportedTrack(
                             player.currentTracks,
@@ -1542,6 +1557,7 @@ class PlayerService : MediaSessionService() {
             !player.isCurrentMediaItemSeekable ||
             !player.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO)
         ) {
+            player.resetUnseekableProgressivePosition()
             player.stop()
             player.prepare()
             return
@@ -1694,6 +1710,7 @@ class PlayerService : MediaSessionService() {
             return false
         }
         val shouldPrepare = player.playerError != null
+        if (shouldPrepare) player.resetUnseekableProgressivePosition()
         // An in-place seek can interrupt the FFmpeg reader during decoder recovery.
         val restartFfmpegReader = retry.trackType == DecoderTrackType.VIDEO &&
             retry.mode == DecoderMode.FFMPEG &&
@@ -1735,21 +1752,27 @@ class PlayerService : MediaSessionService() {
 
         handleDecoderFailure(
             trackType = trackType,
-            containerMimeType = groups.firstOrNull()?.getTrackFormat(0)?.containerMimeType,
+            failedFormat = groups.firstOrNull()?.getTrackFormat(0),
         )
     }
 
     private fun handleDecoderFailure(
         trackType: DecoderTrackType,
-        containerMimeType: String? = null,
+        failedFormat: Format? = null,
         initializing: Boolean = false,
         retrySoftwareReader: Boolean = false,
     ) {
-        val item = mediaSession?.player?.currentMediaItem ?: return
+        val player = mediaSession?.player ?: return
+        val item = player.currentMediaItem ?: return
         if (trackType == DecoderTrackType.VIDEO) {
             pendingHdrSwitch = null
-            // A codec failure does not require replacing a reader that has already parsed the stream.
-            if (item.keepsStreamingMatroskaReader(containerMimeType)) {
+            val sampleMimeType = failedFormat?.sampleMimeType
+            // Reopening a sequential Matroska stream with FFmpeg can read its tail before playback.
+            if (item.keepsStreamingMatroskaReader(failedFormat?.containerMimeType) &&
+                player.resolvedWindowIsSeekable() == false &&
+                failedFormat?.cryptoType == C.CRYPTO_TYPE_NONE &&
+                sampleMimeType != null && FfmpegLibrary.supportsFormat(sampleMimeType)
+            ) {
                 keepStreamingMatroskaReader = true
             }
         }

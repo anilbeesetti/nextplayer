@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.TransferListener
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -133,6 +134,72 @@ class RequestHeadersDataSourceFactoryTest {
         assertEquals(
             mapOf("range" to "bytes=0-63"),
             opened.last().httpRequestHeaders,
+        )
+        assertFalse(factory.didProbeRanges(uri))
+        source.close()
+    }
+
+    @Test
+    fun rejectedRangeReopensTheOriginalRequest() {
+        assertProbeFallsBack(reject = true)
+    }
+
+    @Test
+    fun cappedPartialResponseReopensTheOriginalRequest() {
+        assertProbeFallsBack(reject = false)
+    }
+
+    private fun assertProbeFallsBack(reject: Boolean) {
+        val uri = Uri.parse("https://host/download")
+        val opened = mutableListOf<DataSpec>()
+        var closes = 0
+        val delegate = DataSource.Factory {
+            object : DataSource by recordingFactory(opened).createDataSource() {
+                override fun open(dataSpec: DataSpec): Long {
+                    opened.add(dataSpec)
+                    if ("Range" !in dataSpec.httpRequestHeaders) return 2_000L
+                    if (reject) {
+                        throw HttpDataSource.InvalidResponseCodeException(
+                            416,
+                            "Range Not Satisfiable",
+                            null,
+                            emptyMap(),
+                            dataSpec,
+                            byteArrayOf(),
+                        )
+                    }
+                    return 1_000L
+                }
+
+                override fun getResponseHeaders(): Map<String, List<String>> =
+                    mapOf("content-range" to listOf("bytes 0-999/2000"))
+
+                override fun close() {
+                    closes++
+                }
+            }
+        }
+        val factory = RequestHeadersDataSourceFactory(
+            delegate,
+            mapOf("Authorization" to "Bearer test"),
+            rangeProbeUri = uri,
+        )
+        val source = factory.createDataSource()
+        assertEquals(
+            2_000L,
+            source.open(DataSpec(uri)),
+        )
+        assertEquals(
+            listOf(
+                "bytes=0-",
+                null,
+            ),
+            opened.map { it.httpRequestHeaders["Range"] },
+        )
+        assertTrue(opened.all { it.httpRequestHeaders["Authorization"] == "Bearer test" })
+        assertEquals(
+            1,
+            closes,
         )
         assertFalse(factory.didProbeRanges(uri))
         source.close()

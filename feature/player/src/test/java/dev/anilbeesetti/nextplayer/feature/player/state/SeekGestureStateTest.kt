@@ -162,6 +162,18 @@ class SeekGestureStateTest {
     }
 
     @Test
+    fun seekbarDoesNotRestartAnUnseekableStream() {
+        val player = DurationPlayer().apply { seekable = false }
+        val state = SeekGestureState(player = player)
+        state.onSeek(5_000)
+        assertFalse(state.isSeeking)
+        assertEquals(
+            0,
+            player.seekCount,
+        )
+    }
+
+    @Test
     fun seekbarReachesTheEndWhenSliderDurationRoundsDown() {
         val player = DurationPlayer().apply { durationMs = 18_000_001L }
         val state = SeekGestureState(player = player)
@@ -238,9 +250,12 @@ class SeekGestureStateTest {
 
     private class DurationPlayer : ForwardingPlayer(TestPlayer()) {
         var durationMs = 60_000L
+        var seekable = true
         var seekCount = 0
 
         override fun getDuration(): Long = durationMs
+
+        override fun isCurrentMediaItemSeekable(): Boolean = seekable
 
         override fun seekTo(positionMs: Long) {
             seekCount++

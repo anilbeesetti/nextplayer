@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.media3.common.C
+import androidx.media3.common.FileTypes
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.ParserException
@@ -11,6 +12,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.datasource.HttpUtil
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
@@ -38,14 +41,8 @@ internal class ApiMediaSourceFactory(
     context,
 ).setDataSourceFactory(dataSourceFactory) {
     override fun createMediaSource(mediaItem: MediaItem): MediaSource {
-        val config = mediaItem.localConfiguration
         val useFfmpegExtractor = mediaItem.usesFfmpegExtractor
-        val rangeProbeUri = config?.takeIf {
-            !useFfmpegExtractor && Util.inferContentType(
-                it.uri,
-                it.mimeType,
-            ) == C.CONTENT_TYPE_OTHER
-        }?.uri
+        val rangeProbeUri = mediaItem.rangeProbeUri()
         val sources = RequestHeadersDataSourceFactory(
             dataSourceFactory,
             mediaItem.apiHeaders,
@@ -113,12 +110,32 @@ internal class RequestHeadersDataSourceFactory(
                     requestHeaders.keys.none { it.lowercase() == "range" }
                 if (dataSpec.uri == rangeProbeUri) rangeProbeSent = probeRanges
 
-                val httpHeaders = if (probeRanges) {
-                    requestHeaders + ("Range" to "bytes=0-")
-                } else {
-                    requestHeaders
+                val request = dataSpec.buildUpon().setHttpRequestHeaders(requestHeaders).build()
+                if (!probeRanges) return source.open(request)
+
+                val length = try {
+                    source.open(
+                        request.buildUpon()
+                            .setHttpRequestHeaders(requestHeaders + ("Range" to "bytes=0-"))
+                            .build(),
+                    )
+                } catch (error: HttpDataSource.InvalidResponseCodeException) {
+                    if (error.responseCode != 416 && error.responseCode != 400) throw error
+                    rangeProbeSent = false
+                    source.close()
+                    return source.open(request)
                 }
-                return source.open(dataSpec.buildUpon().setHttpRequestHeaders(httpHeaders).build())
+                val contentRange = source.responseHeaders.entries
+                    .firstOrNull { it.key.lowercase() == "content-range" }
+                    ?.value?.firstOrNull()
+                val documentSize = HttpUtil.getDocumentSize(contentRange)
+                // A rejected probe or a capped 206 should not replace the normal full response.
+                if (length >= 0 && documentSize > length) {
+                    rangeProbeSent = false
+                    source.close()
+                    return source.open(request)
+                }
+                return length
             }
         }
     }
@@ -205,8 +222,27 @@ private fun MediaItem.containerMimeType(context: Context): String? {
     }
 }
 
-internal fun MediaItem.keepsStreamingMatroskaReader(containerMimeType: String?): Boolean {
-    val scheme = localConfiguration?.uri?.scheme?.lowercase()
-    return !usesFfmpegExtractor && containerMimeType == MimeTypes.VIDEO_MATROSKA &&
-        (scheme == "http" || scheme == "https")
+internal fun MediaItem.keepsStreamingMatroskaReader(containerMimeType: String?): Boolean =
+    containerMimeType == MimeTypes.VIDEO_MATROSKA && rangeProbeUri() != null
+
+@UnstableApi
+internal fun MediaItem.rangeProbeUri(): Uri? {
+    val config = localConfiguration ?: return null
+    val scheme = config.uri.scheme?.lowercase()
+    if ((scheme != "http" && scheme != "https") || usesFfmpegExtractor ||
+        Util.inferContentType(
+            config.uri,
+            config.mimeType,
+        ) != C.CONTENT_TYPE_OTHER
+    ) {
+        return null
+    }
+
+    val mimeType = FileTypes.inferFileTypeFromMimeType(config.mimeType)
+    val fileType = if (mimeType == FileTypes.UNKNOWN) {
+        FileTypes.inferFileTypeFromUri(config.uri)
+    } else {
+        mimeType
+    }
+    return config.uri.takeIf { fileType == FileTypes.MATROSKA || fileType == FileTypes.UNKNOWN }
 }
