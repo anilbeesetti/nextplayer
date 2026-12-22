@@ -8,13 +8,19 @@ import androidx.media3.common.util.UnstableApi
 internal class ProgressivePlaybackStart {
     private val window = Timeline.Window()
     private var resolvedWindowUid: Any? = null
+    private var previousPlaybackState = Player.STATE_IDLE
 
-    fun resolve(player: Player) {
+    fun resolve(player: Player, automaticTransition: Boolean = false) {
         if (player.currentMediaItem?.rangeProbeUri() == null) {
             resolvedWindowUid = null
             return
         }
-        val current = player.currentResolvedWindow(window) ?: return
+        val current = player.currentWindow(window) ?: return
+        if (automaticTransition) {
+            resolvedWindowUid = current.uid
+            return
+        }
+        if (current.isPlaceholder) return
         if (current.uid == resolvedWindowUid) return
         resolvedWindowUid = current.uid
 
@@ -23,6 +29,13 @@ internal class ProgressivePlaybackStart {
         if (!current.isSeekable && player.currentPosition > 0L) {
             player.seekToDefaultPosition()
         }
+    }
+
+    fun onPlaybackStateChanged(player: Player, playbackState: Int) {
+        val preparing = previousPlaybackState == Player.STATE_IDLE &&
+            playbackState == Player.STATE_BUFFERING
+        previousPlaybackState = playbackState
+        if (preparing) player.resetUnseekableProgressivePosition()
     }
 }
 
@@ -37,15 +50,15 @@ internal fun Player.resetUnseekableProgressivePosition() {
 
 @UnstableApi
 internal fun Player.resolvedWindowIsSeekable(): Boolean? =
-    currentResolvedWindow(Timeline.Window())?.isSeekable
+    currentWindow(Timeline.Window())?.takeUnless { it.isPlaceholder }?.isSeekable
 
 @UnstableApi
-private fun Player.currentResolvedWindow(window: Timeline.Window): Timeline.Window? {
+private fun Player.currentWindow(window: Timeline.Window): Timeline.Window? {
     val timeline = currentTimeline
     val index = currentMediaItemIndex
     if (index !in 0 until timeline.windowCount) return null
     return timeline.getWindow(
         index,
         window,
-    ).takeUnless { it.isPlaceholder }
+    )
 }

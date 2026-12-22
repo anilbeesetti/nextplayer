@@ -70,6 +70,58 @@ class ProgressivePlaybackStartTest {
         verify(player).seekToDefaultPosition()
     }
 
+    @Test
+    fun retryingTheSameWindowResetsOnlyWhenPreparingFromIdle() {
+        val start = ProgressivePlaybackStart()
+        val player = mock(Player::class.java)
+        `when`(player.currentMediaItem).thenReturn(item)
+        `when`(player.currentTimeline).thenReturn(timeline())
+        start.resolve(player)
+        start.onPlaybackStateChanged(
+            player,
+            Player.STATE_READY,
+        )
+        `when`(player.currentPosition).thenReturn(9_000L)
+        start.onPlaybackStateChanged(
+            player,
+            Player.STATE_BUFFERING,
+        )
+        verify(
+            player,
+            never(),
+        ).seekToDefaultPosition()
+
+        start.onPlaybackStateChanged(
+            player,
+            Player.STATE_IDLE,
+        )
+        start.onPlaybackStateChanged(
+            player,
+            Player.STATE_BUFFERING,
+        )
+        verify(player).seekToDefaultPosition()
+    }
+
+    @Test
+    fun automaticTransitionDoesNotRestartTheNextStreamWhenItsTimelineUpdates() {
+        val start = ProgressivePlaybackStart()
+        val player = mock(Player::class.java)
+        `when`(player.currentMediaItem).thenReturn(item)
+        `when`(player.currentPosition).thenReturn(37L)
+        `when`(player.currentTimeline).thenReturn(timeline(placeholder = true))
+        start.resolve(
+            player,
+            automaticTransition = true,
+        )
+        `when`(player.currentTimeline).thenReturn(timeline())
+        start.resolve(player)
+
+        verify(
+            player,
+            never(),
+        ).seekToDefaultPosition()
+    }
+
     private fun timeline(
         uid: Any = "source",
         seekable: Boolean = false,

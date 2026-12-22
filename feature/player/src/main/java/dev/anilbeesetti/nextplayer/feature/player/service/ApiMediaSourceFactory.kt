@@ -223,7 +223,8 @@ private fun MediaItem.containerMimeType(context: Context): String? {
 }
 
 internal fun MediaItem.keepsStreamingMatroskaReader(containerMimeType: String?): Boolean =
-    containerMimeType == MimeTypes.VIDEO_MATROSKA && rangeProbeUri() != null
+    (containerMimeType == MimeTypes.VIDEO_MATROSKA || containerMimeType == MimeTypes.VIDEO_WEBM) &&
+        rangeProbeUri() != null
 
 @UnstableApi
 internal fun MediaItem.rangeProbeUri(): Uri? {

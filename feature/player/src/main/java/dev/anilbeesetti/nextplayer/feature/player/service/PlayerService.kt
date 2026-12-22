@@ -342,7 +342,6 @@ class PlayerService : MediaSessionService() {
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
             val player = mediaSession?.player as? ExoPlayer ?: return
             // Autoplay controls the implicit folder queue; explicitly chosen playlists play in full.
-            progressivePlaybackStart.resolve(player)
             player.pauseAtEndOfMediaItems = !playerPreferences.autoplay &&
                 player.currentMediaItem?.isExplicitPlaylistItem != true
         }
@@ -365,9 +364,16 @@ class PlayerService : MediaSessionService() {
                 ffmpegReaderFailed = false
                 keepStreamingMatroskaReader = false
             }
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+                mediaSession?.player?.let { player ->
+                    progressivePlaybackStart.resolve(
+                        player,
+                        automaticTransition = true,
+                    )
+                }
+            }
             restoreDecoderChoices(mediaItem)
             isMediaItemReady = false
-            mediaSession?.player?.let(progressivePlaybackStart::resolve)
             loadArtworkForCurrentMediaItem()
             mediaItem?.mediaMetadata?.let { metadata ->
                 mediaSession?.player?.run {
@@ -524,6 +530,12 @@ class PlayerService : MediaSessionService() {
             super.onPlaybackStateChanged(playbackState)
 
             val player = mediaSession?.player
+            player?.let {
+                progressivePlaybackStart.onPlaybackStateChanged(
+                    it,
+                    playbackState,
+                )
+            }
             val shouldResetTrackSelectionParameters = playbackState == Player.STATE_ENDED ||
                 (
                     playbackState == Player.STATE_IDLE &&
@@ -598,6 +610,13 @@ class PlayerService : MediaSessionService() {
         }
 
         override fun onEvents(player: Player, events: Player.Events) {
+            if (events.containsAny(
+                    Player.EVENT_TIMELINE_CHANGED,
+                    Player.EVENT_MEDIA_ITEM_TRANSITION,
+                )
+            ) {
+                progressivePlaybackStart.resolve(player)
+            }
             // Consecutive items can reuse the renderer without another first-frame callback.
             if (player.playbackState != Player.STATE_READY ||
                 !events.containsAny(

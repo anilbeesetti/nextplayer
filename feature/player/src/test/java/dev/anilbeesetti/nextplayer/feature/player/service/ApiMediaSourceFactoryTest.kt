@@ -33,6 +33,7 @@ class ApiMediaSourceFactoryTest {
     fun codecRecoveryKeepsTheStandardReaderForAnExtensionlessHttpMatroska() {
         val item = MediaItem.fromUri("https://example.test/download")
         assertTrue(item.keepsStreamingMatroskaReader(MimeTypes.VIDEO_MATROSKA))
+        assertTrue(item.keepsStreamingMatroskaReader(MimeTypes.VIDEO_WEBM))
         assertFalse(item.keepsStreamingMatroskaReader(MimeTypes.VIDEO_MP4))
         assertFalse(
             item.copy(ffmpegExtraction = true)
