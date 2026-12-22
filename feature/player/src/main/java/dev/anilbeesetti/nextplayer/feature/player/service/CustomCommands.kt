@@ -59,6 +59,8 @@ enum class CustomCommands(val customAction: String) {
         const val SUBTITLE_TRACK_URI_KEY = "subtitle_track_uri"
         const val SKIP_SILENCE_ENABLED_KEY = "skip_silence_enabled"
         const val IS_SCRUBBING_MODE_ENABLED_KEY = "is_scrubbing_mode_enabled"
+        const val SAVE_SUBTITLE_DELAY_KEY = "save_subtitle_delay"
+        const val SUBTITLE_TIMING_ITEM_ID_KEY = "subtitle_timing_item_id"
         const val SUBTITLE_DELAY_KEY = "subtitle_delay"
         const val SUBTITLE_SPEED_KEY = "subtitle_speed"
         const val LOUDNESS_GAIN_KEY = "loudness_gain"
@@ -141,11 +143,23 @@ suspend fun MediaController.getSkipSilenceEnabled(): Boolean {
     )
 }
 
-fun MediaController.setSubtitleDelayMilliseconds(delayMillis: Long) {
+fun MediaController.setSubtitleDelayMilliseconds(
+    delayMillis: Long,
+    save: Boolean = true,
+    mediaId: String? = currentMediaItem?.mediaId,
+) {
     val args = Bundle().apply {
         putLong(
             CustomCommands.SUBTITLE_DELAY_KEY,
             delayMillis,
+        )
+        putBoolean(
+            CustomCommands.SAVE_SUBTITLE_DELAY_KEY,
+            save,
+        )
+        putString(
+            CustomCommands.SUBTITLE_TIMING_ITEM_ID_KEY,
+            mediaId,
         )
     }
     sendCustomCommand(
@@ -170,6 +184,10 @@ fun MediaController.setSubtitleSpeed(speed: Float) {
         putFloat(
             CustomCommands.SUBTITLE_SPEED_KEY,
             speed,
+        )
+        putString(
+            CustomCommands.SUBTITLE_TIMING_ITEM_ID_KEY,
+            currentMediaItem?.mediaId,
         )
     }
     sendCustomCommand(

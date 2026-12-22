@@ -1078,8 +1078,37 @@ class PlayerService : MediaSessionService() {
                 }
 
                 CustomCommands.SET_SUBTITLE_DELAY -> {
+                    val player = session.player
+                    val item = player.currentMediaItem
+                    val itemId = args.getString(CustomCommands.SUBTITLE_TIMING_ITEM_ID_KEY)
                     val subtitleDelay = args.getLong(CustomCommands.SUBTITLE_DELAY_KEY)
-                    mediaSession?.player?.playerSpecificSubtitleDelayMilliseconds = subtitleDelay
+                    val save = args.getBoolean(
+                        CustomCommands.SAVE_SUBTITLE_DELAY_KEY,
+                        true,
+                    )
+                    val active = itemId == null || itemId == item?.mediaId
+                    if (active) player.playerSpecificSubtitleDelayMilliseconds = subtitleDelay
+                    if (!active && !save) {
+                        return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
+                    }
+                    if (save) {
+                        val index = if (active) {
+                            player.currentMediaItemIndex.takeIf { item != null }
+                        } else {
+                            (0 until player.mediaItemCount).firstOrNull {
+                                player.getMediaItemAt(it).mediaId == itemId
+                            }
+                        }
+                        if (index != null) {
+                            val updatedItem = player.getMediaItemAt(index).copy(
+                                subtitleDelayMilliseconds = subtitleDelay,
+                            )
+                            player.replaceMediaItem(
+                                index,
+                                updatedItem,
+                            )
+                        }
+                    }
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }
 
@@ -1097,8 +1126,20 @@ class PlayerService : MediaSessionService() {
                 }
 
                 CustomCommands.SET_SUBTITLE_SPEED -> {
+                    val player = session.player
+                    val item = player.currentMediaItem
+                    val itemId = args.getString(CustomCommands.SUBTITLE_TIMING_ITEM_ID_KEY)
+                    if (itemId != null && itemId != item?.mediaId) {
+                        return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
+                    }
                     val subtitleSpeed = args.getFloat(CustomCommands.SUBTITLE_SPEED_KEY)
-                    mediaSession?.player?.playerSpecificSubtitleSpeed = subtitleSpeed
+                    player.playerSpecificSubtitleSpeed = subtitleSpeed
+                    if (item != null) {
+                        player.replaceMediaItem(
+                            player.currentMediaItemIndex,
+                            item.copy(subtitleSpeed = subtitleSpeed),
+                        )
+                    }
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }
 

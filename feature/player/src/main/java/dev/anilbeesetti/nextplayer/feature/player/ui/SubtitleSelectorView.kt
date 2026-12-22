@@ -115,6 +115,7 @@ fun BoxScope.SubtitleSelectorView(
                 value = subtitleOptionsState.delayMilliseconds,
                 onValueChange = { subtitleOptionsState.setDelay(delayMillis = it) },
                 onStep = subtitleOptionsState::stepDelay,
+                onStepFinished = subtitleOptionsState::finishDelayAdjustment,
             )
             Spacer(modifier = Modifier.size(16.dp))
             SpeedInput(
@@ -127,7 +128,12 @@ fun BoxScope.SubtitleSelectorView(
 }
 
 @Composable
-private fun DelayInput(value: Long, onValueChange: (Long) -> Unit, onStep: (Long) -> Unit) {
+private fun DelayInput(
+    value: Long,
+    onValueChange: (Long) -> Unit,
+    onStep: (Long) -> Unit,
+    onStepFinished: () -> Unit,
+) {
     var valueString by remember {
         mutableStateOf(value = if (value == 0L) "0" else "%.2f".format(value / 1000.0))
     }
@@ -171,6 +177,7 @@ private fun DelayInput(value: Long, onValueChange: (Long) -> Unit, onStep: (Long
         },
         onIncrement = { onStep(100) },
         onDecrement = { onStep(-100) },
+        onStepFinished = onStepFinished,
     )
 }
 
@@ -236,6 +243,7 @@ private fun NumberChooserInput(
     onValueChange: (String) -> Unit,
     onIncrement: () -> Unit = {},
     onDecrement: () -> Unit = {},
+    onStepFinished: () -> Unit = {},
     suffix: @Composable (() -> Unit)? = null,
 ) {
     Row(
@@ -245,7 +253,10 @@ private fun NumberChooserInput(
     ) {
         FilledTonalIconButton(
             onClick = {},
-            modifier = Modifier.repeatingClickable(onClick = onDecrement),
+            modifier = Modifier.repeatingClickable(
+                onClick = onDecrement,
+                onFinished = onStepFinished,
+            ),
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_remove),
@@ -265,7 +276,10 @@ private fun NumberChooserInput(
         )
         FilledTonalIconButton(
             onClick = {},
-            modifier = Modifier.repeatingClickable(onClick = onIncrement),
+            modifier = Modifier.repeatingClickable(
+                onClick = onIncrement,
+                onFinished = onStepFinished,
+            ),
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_add),
@@ -281,8 +295,10 @@ private fun Modifier.repeatingClickable(
     minDelayMillis: Long = 20,
     delayDecayFactor: Float = .20f,
     onClick: () -> Unit,
+    onFinished: () -> Unit,
 ): Modifier = composed {
     val updatedOnClick by rememberUpdatedState(newValue = onClick)
+    val updatedOnFinished by rememberUpdatedState(newValue = onFinished)
 
     this.pointerInput(key1 = enabled) {
         coroutineScope {
@@ -299,8 +315,12 @@ private fun Modifier.repeatingClickable(
                             nextMillis.toLong().coerceAtLeast(minimumValue = minDelayMillis)
                     }
                 }
-                waitForUpOrCancellation()
-                heldButtonJob.cancel()
+                try {
+                    waitForUpOrCancellation()
+                } finally {
+                    heldButtonJob.cancel()
+                    updatedOnFinished()
+                }
             }
         }
     }

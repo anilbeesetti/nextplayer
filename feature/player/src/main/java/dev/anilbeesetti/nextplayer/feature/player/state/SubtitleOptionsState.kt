@@ -53,7 +53,50 @@ class SubtitleOptionsState(
     var speedMultiplier: Float by mutableFloatStateOf(value = 1f)
         private set
 
-    fun stepDelay(amountMillis: Long) = setDelay(delayMilliseconds + amountMillis)
+    private var pendingDelay: SubtitleOptionsEvent.DelayChanged? = null
+
+    fun stepDelay(amountMillis: Long) {
+        val item = player.currentMediaItem ?: return
+        val delay = delayMilliseconds + amountMillis
+        val applied = applyDelay(
+            delayMillis = delay,
+            save = false,
+        )
+        if (applied) {
+            pendingDelay = SubtitleOptionsEvent.DelayChanged(
+                mediaItem = item,
+                delay = delay,
+            )
+        }
+    }
+
+    fun finishDelayAdjustment() {
+        val pending = pendingDelay ?: return
+        pendingDelay = null
+        when (player) {
+            is MediaController -> player.setSubtitleDelayMilliseconds(
+                delayMillis = pending.delay,
+                save = true,
+                mediaId = pending.mediaItem.mediaId,
+            )
+
+            is ExoPlayer -> {
+                val index = (0 until player.mediaItemCount).firstOrNull {
+                    player.getMediaItemAt(it).mediaId == pending.mediaItem.mediaId
+                }
+                if (index != null) {
+                    val updatedItem = player.getMediaItemAt(index).copy(
+                        subtitleDelayMilliseconds = pending.delay,
+                    )
+                    player.replaceMediaItem(
+                        index,
+                        updatedItem,
+                    )
+                }
+            }
+        }
+        onEvent(pending)
+    }
 
     fun stepSpeed(steps: Int) {
         val speedInThousandths = (speedMultiplier * 1_000).roundToInt()
@@ -61,14 +104,44 @@ class SubtitleOptionsState(
     }
 
     fun setDelay(delayMillis: Long) {
+        finishDelayAdjustment()
         if (delayMilliseconds == delayMillis) return
+        val applied = applyDelay(
+            delayMillis = delayMillis,
+            save = true,
+        )
+        if (!applied) return
+        val item = player.currentMediaItem ?: return
+        onEvent(
+            SubtitleOptionsEvent.DelayChanged(
+                mediaItem = item,
+                delay = delayMillis,
+            ),
+        )
+    }
+
+    private fun applyDelay(delayMillis: Long, save: Boolean): Boolean {
         when (player) {
-            is MediaController -> player.setSubtitleDelayMilliseconds(delayMillis = delayMillis)
-            is ExoPlayer -> player.subtitleDelayMilliseconds = delayMillis
-            else -> return
+            is MediaController -> player.setSubtitleDelayMilliseconds(
+                delayMillis = delayMillis,
+                save = save,
+            )
+
+            is ExoPlayer -> {
+                player.subtitleDelayMilliseconds = delayMillis
+                val item = player.currentMediaItem
+                if (save && item != null) {
+                    player.replaceMediaItem(
+                        player.currentMediaItemIndex,
+                        item.copy(subtitleDelayMilliseconds = delayMillis),
+                    )
+                }
+            }
+
+            else -> return false
         }
         delayMilliseconds = delayMillis
-        updateDelayMetadataAndSendEvent(delayMillis)
+        return true
     }
 
     fun setSpeed(speed: Float) {
@@ -89,7 +162,10 @@ class SubtitleOptionsState(
     suspend fun observe() {
         updateFromPlayer()
         player.listen { events ->
-            if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) updateFromPlayer()
+            if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
+                finishDelayAdjustment()
+                updateFromPlayer()
+            }
         }
     }
 
@@ -109,26 +185,14 @@ class SubtitleOptionsState(
         }
     }
 
-    private fun updateDelayMetadataAndSendEvent(delay: Long) {
-        val currentMediaItem = player.currentMediaItem ?: return
-        player.replaceMediaItem(
-            player.currentMediaItemIndex,
-            currentMediaItem.copy(subtitleDelayMilliseconds = delay),
-        )
-        onEvent(
-            SubtitleOptionsEvent.DelayChanged(
-                mediaItem = currentMediaItem,
-                delay = delay,
-            ),
-        )
-    }
-
     private fun updateSpeedMetadataAndSendEvent(speed: Float) {
         val currentMediaItem = player.currentMediaItem ?: return
-        player.replaceMediaItem(
-            player.currentMediaItemIndex,
-            currentMediaItem.copy(subtitleSpeed = speed),
-        )
+        if (player is ExoPlayer) {
+            player.replaceMediaItem(
+                player.currentMediaItemIndex,
+                currentMediaItem.copy(subtitleSpeed = speed),
+            )
+        }
         onEvent(
             SubtitleOptionsEvent.SpeedChanged(
                 mediaItem = currentMediaItem,

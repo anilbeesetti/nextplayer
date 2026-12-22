@@ -16,8 +16,10 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.common.util.Size
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.SilenceMediaSource
 import androidx.media3.session.MediaController
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -274,17 +276,22 @@ class MediaControllerTest {
     @Test
     fun repeatedSubtitleStepsUseLatestValueAndRestoreTimingOnItemChange() {
         val commands = mutableListOf<CustomCommands>()
+        val savedDelays = mutableListOf<Long>()
+        val savedDelayItemIds = mutableListOf<String?>()
+        var playlistEdits = 0
         val player = composeRule.runOnIdle {
             ExoPlayer.Builder(composeRule.activity).build().apply {
-                setMediaItems(
-                    listOf(
-                        MediaItem.fromUri("file:///first.mp4"),
-                        MediaItem.fromUri("file:///second.mp4").copy(
-                            subtitleDelayMilliseconds = -500,
-                            subtitleSpeed = 0.5f,
-                        ),
+                val source = SilenceMediaSource.Factory()
+                    .setDurationUs(280_000_000)
+                    .createMediaSource()
+                setMediaSource(source)
+                addMediaItem(
+                    MediaItem.fromUri("file:///second.mp4").copy(
+                        subtitleDelayMilliseconds = -500,
+                        subtitleSpeed = 0.5f,
                     ),
                 )
+                prepare()
             }
         }
         val session = composeRule.runOnIdle {
@@ -310,8 +317,26 @@ class MediaControllerTest {
                     customCommand: SessionCommand,
                     args: Bundle,
                 ): ListenableFuture<SessionResult> {
-                    commands.add(requireNotNull(CustomCommands.fromSessionCommand(customCommand)))
+                    val command = requireNotNull(CustomCommands.fromSessionCommand(customCommand))
+                    commands.add(command)
+                    if (command == CustomCommands.SET_SUBTITLE_DELAY &&
+                        args.getBoolean(CustomCommands.SAVE_SUBTITLE_DELAY_KEY)
+                    ) {
+                        savedDelays.add(args.getLong(CustomCommands.SUBTITLE_DELAY_KEY))
+                        val itemId = args.getString(CustomCommands.SUBTITLE_TIMING_ITEM_ID_KEY)
+                        savedDelayItemIds.add(itemId)
+                    }
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+
+                @Deprecated("Counts playlist commands sent by the controller")
+                override fun onPlayerCommandRequest(
+                    session: MediaSession,
+                    controller: MediaSession.ControllerInfo,
+                    playerCommand: Int,
+                ): Int {
+                    if (playerCommand == Player.COMMAND_CHANGE_MEDIA_ITEMS) playlistEdits++
+                    return SessionResult.RESULT_SUCCESS
                 }
             }).build()
         }
@@ -329,8 +354,27 @@ class MediaControllerTest {
                 val state = rememberSubtitleOptionsState(controller)
                 SideEffect { options = state }
             }
+            composeRule.waitUntil { controller.duration == 280_000L }
+            val originalItemId = composeRule.runOnIdle { controller.currentMediaItem?.mediaId }
             composeRule.runOnIdle {
-                repeat(3) { options.stepDelay(100) }
+                repeat(3) {
+                    options.stepDelay(100)
+                    assertEquals(
+                        280_000L,
+                        controller.duration,
+                    )
+                }
+                options.finishDelayAdjustment()
+                assertEquals(
+                    280_000L,
+                    controller.duration,
+                )
+                assertTrue(controller.isCurrentMediaItemSeekable)
+                controller.seekTo(120_000L)
+                assertEquals(
+                    120_000L,
+                    controller.currentPosition,
+                )
                 assertEquals(
                     300L,
                     options.delayMilliseconds,
@@ -346,9 +390,14 @@ class MediaControllerTest {
                     0.1f,
                     options.speedMultiplier,
                 )
+                options.stepDelay(100)
                 controller.seekToNextMediaItem()
             }
             composeRule.runOnIdle {
+                assertEquals(
+                    0,
+                    playlistEdits,
+                )
                 assertEquals(
                     -500L,
                     options.delayMilliseconds,
@@ -358,9 +407,24 @@ class MediaControllerTest {
                     options.speedMultiplier,
                 )
                 assertEquals(
-                    List(3) { CustomCommands.SET_SUBTITLE_DELAY } +
-                        List(4) { CustomCommands.SET_SUBTITLE_SPEED },
+                    List(4) { CustomCommands.SET_SUBTITLE_DELAY } +
+                        List(4) { CustomCommands.SET_SUBTITLE_SPEED } +
+                        List(2) { CustomCommands.SET_SUBTITLE_DELAY },
                     commands,
+                )
+                assertEquals(
+                    listOf(
+                        300L,
+                        400L,
+                    ),
+                    savedDelays,
+                )
+                assertEquals(
+                    listOf(
+                        originalItemId,
+                        originalItemId,
+                    ),
+                    savedDelayItemIds,
                 )
             }
         } finally {
