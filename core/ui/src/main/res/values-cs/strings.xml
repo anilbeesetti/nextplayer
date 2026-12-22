@@ -603,4 +603,5 @@
     <string name="remove_from_history">Odebrat ze historie</string>
     <string name="smb_guest_access_hint">Nechte uživatelské jméno prázdné pro připojení jako návštěvník.</string>
     <string name="network_host_format">Zadejte jméno hostitele nebo IP adresu (ale bez schéma jako např. https://).</string>
+    <string name="dolby_vision_to_hdr10_plus">Převést Dolby Vision na HDR10+</string>
 </resources>
