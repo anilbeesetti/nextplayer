@@ -78,7 +78,29 @@ class RequestHeadersDataSourceFactoryTest {
         assertTrue(opened.all { it.httpRequestHeaders.isEmpty() })
     }
 
-    private fun recordingFactory(opened: MutableList<DataSpec>) = DataSource.Factory {
+    @Test
+    fun exposesServerResponseHeadersToTheExtractor() {
+        val responseHeaders = mapOf("Accept-Ranges" to listOf("none"))
+        val factory = RequestHeadersDataSourceFactory(
+            recordingFactory(
+                mutableListOf(),
+                responseHeaders,
+            ),
+            emptyMap(),
+        )
+        val source = factory.createDataSource()
+        source.open(DataSpec(Uri.parse("https://host/video.mkv")))
+        assertEquals(
+            responseHeaders,
+            source.responseHeaders,
+        )
+        source.close()
+    }
+
+    private fun recordingFactory(
+        opened: MutableList<DataSpec>,
+        responseHeaders: Map<String, List<String>> = emptyMap(),
+    ) = DataSource.Factory {
         object : DataSource {
             override fun open(dataSpec: DataSpec): Long {
                 opened.add(dataSpec)
@@ -86,6 +108,7 @@ class RequestHeadersDataSourceFactoryTest {
             }
             override fun read(buffer: ByteArray, offset: Int, length: Int): Int = -1
             override fun getUri(): Uri? = null
+            override fun getResponseHeaders(): Map<String, List<String>> = responseHeaders
             override fun close() = Unit
             override fun addTransferListener(transferListener: TransferListener) = Unit
         }

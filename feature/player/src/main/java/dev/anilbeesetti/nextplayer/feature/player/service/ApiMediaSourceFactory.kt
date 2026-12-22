@@ -20,7 +20,6 @@ import dev.anilbeesetti.nextplayer.feature.player.extensions.videoDecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.utils.apiHeaders
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegMediaSourceFactory
-import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegSubtitleExtractorsFactory
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.SubtitleRenderingMode
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.withFfmpegSubtitles
 
@@ -52,7 +51,7 @@ internal class ApiMediaSourceFactory(
                 },
             )
         }
-        val extractors = FfmpegSubtitleExtractorsFactory()
+        val extractors = ProgressiveExtractorsFactory()
         val factory = DefaultMediaSourceFactory(
             context,
             if (mediaItem.supportsDolbyVisionConversion) {
@@ -83,6 +82,9 @@ internal class RequestHeadersDataSourceFactory(
     override fun createDataSource(): DataSource {
         val source = delegate.createDataSource()
         return object : DataSource by source {
+            // Kotlin delegation leaves the Java default implementation, which returns no headers.
+            override fun getResponseHeaders(): Map<String, List<String>> = source.responseHeaders
+
             override fun open(dataSpec: DataSpec): Long = source.open(
                 if (dataSpec.uri.scheme in listOf(
                         "http",
