@@ -3,12 +3,16 @@ package dev.anilbeesetti.nextplayer.feature.player.service
 import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
 import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -16,6 +20,41 @@ import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
 class ApiMediaSourceFactoryTest {
+    @Test
+    fun stylesOffUsesTheSeekableSidecarSourceWhenAvailable() {
+        val hasSeekableSidecars = runCatching {
+            Class.forName(
+                "io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegSubtitleSourceKt",
+            )
+                .methods.any { it.name == "withSeekableSubtitles" }
+        }.getOrDefault(false)
+        assumeTrue(hasSeekableSidecars)
+        val context = RuntimeEnvironment.getApplication()
+        val dataSources = DefaultDataSource.Factory(context)
+        val item = MediaItem.Builder().setUri("file:///video.mp4")
+            .setSubtitleConfigurations(
+                listOf(
+                    MediaItem.SubtitleConfiguration.Builder(Uri.parse("file:///video.srt"))
+                        .setMimeType(MimeTypes.APPLICATION_SUBRIP)
+                        .build(),
+                ),
+            ).build()
+        val source = ApiMediaSourceFactory(
+            context = context,
+            dataSourceFactory = dataSources,
+            applyEmbeddedStyles = { false },
+            convertDolbyVision = { false },
+            probeDolbyVision = { false },
+            onNativeHdr10PlusDetected = {},
+        ).createMediaSource(item)
+        val defaultSource = DefaultMediaSourceFactory(context).createMediaSource(item)
+        assertFalse(source.javaClass == defaultSource.javaClass)
+        assertEquals(
+            item,
+            source.mediaItem,
+        )
+    }
+
     @Test
     fun automaticProgramStreamExtractionLeavesOtherContainersOnStandardReaders() {
         val context = RuntimeEnvironment.getApplication()

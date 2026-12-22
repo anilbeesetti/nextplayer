@@ -49,3 +49,8 @@
 -dontwarn org.ietf.jgss.**
 -dontwarn org.openjsse.**
 -dontwarn java.rmi.UnmarshalException
+
+# ApiMediaSourceFactory calls the optional Media3-styled sidecar API by name.
+-keep class io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegSubtitleSourceKt {
+    public static androidx.media3.exoplayer.source.MediaSource$Factory withSeekableSubtitles(androidx.media3.exoplayer.source.DefaultMediaSourceFactory, androidx.media3.datasource.DataSource$Factory);
+}

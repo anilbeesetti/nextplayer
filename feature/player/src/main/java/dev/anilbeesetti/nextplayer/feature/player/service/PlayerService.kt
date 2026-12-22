@@ -1064,82 +1064,127 @@ class PlayerService : MediaSessionService() {
                 }
 
                 CustomCommands.GET_SUBTITLE_DELAY -> {
-                    val subtitleDelay =
-                        mediaSession?.player?.playerSpecificSubtitleDelayMilliseconds ?: 0
+                    val player = session.player
+                    val index = player.findItemIndex(args)
+                        ?: return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
+                    val metadata = player.getMediaItemAt(index).mediaMetadata
+                    val active = index == player.currentMediaItemIndex
+                    val timing = Bundle().apply {
+                        val delay = if (active) {
+                            player.playerSpecificSubtitleDelayMilliseconds
+                        } else {
+                            metadata.subtitleDelayMilliseconds ?: 0L
+                        }
+                        val speed = if (active) {
+                            player.playerSpecificSubtitleSpeed
+                        } else {
+                            metadata.subtitleSpeed ?: 1f
+                        }
+                        putLong(
+                            CustomCommands.SUBTITLE_DELAY_KEY,
+                            delay,
+                        )
+                        putFloat(
+                            CustomCommands.SUBTITLE_SPEED_KEY,
+                            speed,
+                        )
+                    }
                     return@future SessionResult(
                         SessionResult.RESULT_SUCCESS,
-                        Bundle().apply {
-                            putLong(
-                                CustomCommands.SUBTITLE_DELAY_KEY,
-                                subtitleDelay,
-                            )
-                        },
+                        timing,
                     )
                 }
 
-                CustomCommands.SET_SUBTITLE_DELAY -> {
+                CustomCommands.GET_SUBTITLE_SPEED -> {
+                    val timing = Bundle().apply {
+                        putFloat(
+                            CustomCommands.SUBTITLE_SPEED_KEY,
+                            session.player.playerSpecificSubtitleSpeed,
+                        )
+                    }
+                    return@future SessionResult(
+                        SessionResult.RESULT_SUCCESS,
+                        timing,
+                    )
+                }
+
+                CustomCommands.SET_SUBTITLE_DELAY, CustomCommands.SET_SUBTITLE_SPEED -> {
                     val player = session.player
-                    val item = player.currentMediaItem
                     val itemId = args.getString(CustomCommands.SUBTITLE_TIMING_ITEM_ID_KEY)
-                    val subtitleDelay = args.getLong(CustomCommands.SUBTITLE_DELAY_KEY)
+                    val active = itemId == null || itemId == player.currentMediaItem?.mediaId
+                    val isDelay = command == CustomCommands.SET_SUBTITLE_DELAY
+                    val saveKey = if (isDelay) {
+                        CustomCommands.SAVE_SUBTITLE_DELAY_KEY
+                    } else {
+                        CustomCommands.SAVE_SUBTITLE_SPEED_KEY
+                    }
                     val save = args.getBoolean(
-                        CustomCommands.SAVE_SUBTITLE_DELAY_KEY,
+                        saveKey,
                         true,
                     )
-                    val active = itemId == null || itemId == item?.mediaId
-                    if (active) player.playerSpecificSubtitleDelayMilliseconds = subtitleDelay
-                    if (!active && !save) {
+                    if (!active &&
+                        !save
+                    ) {
                         return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
                     }
-                    if (save) {
-                        val index = if (active) {
-                            player.currentMediaItemIndex.takeIf { item != null }
+                    val delay = args.getLong(CustomCommands.SUBTITLE_DELAY_KEY)
+                    val speed = args.getFloat(
+                        CustomCommands.SUBTITLE_SPEED_KEY,
+                        1f,
+                    ).coerceIn(
+                        0.1f,
+                        10f,
+                    )
+                    if (active) {
+                        if (isDelay) {
+                            player.playerSpecificSubtitleDelayMilliseconds = delay
                         } else {
-                            (0 until player.mediaItemCount).firstOrNull {
-                                player.getMediaItemAt(it).mediaId == itemId
-                            }
+                            player.playerSpecificSubtitleSpeed = speed
                         }
-                        if (index != null) {
-                            val updatedItem = player.getMediaItemAt(index).copy(
-                                subtitleDelayMilliseconds = subtitleDelay,
-                            )
-                            player.replaceMediaItem(
-                                index,
-                                updatedItem,
-                            )
+                    }
+                    if (save) {
+                        player.updateItemMetadata(itemId) { item ->
+                            if (isDelay) {
+                                item.copy(
+                                    subtitleDelayMilliseconds = delay,
+                                )
+                            } else {
+                                item.copy(subtitleSpeed = speed)
+                            }
                         }
                     }
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }
 
-                CustomCommands.GET_SUBTITLE_SPEED -> {
-                    val subtitleSpeed = mediaSession?.player?.playerSpecificSubtitleSpeed ?: 0f
+                CustomCommands.GET_VIDEO_ZOOM -> {
+                    val player = session.player
+                    val index = player.findItemIndex(args)
+                        ?: return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
+                    val metadata = player.getMediaItemAt(index).mediaMetadata
+                    val data = Bundle().apply {
+                        putFloat(
+                            CustomCommands.VIDEO_ZOOM_KEY,
+                            metadata.videoZoom ?: 1f,
+                        )
+                    }
                     return@future SessionResult(
                         SessionResult.RESULT_SUCCESS,
-                        Bundle().apply {
-                            putFloat(
-                                CustomCommands.SUBTITLE_SPEED_KEY,
-                                subtitleSpeed,
-                            )
-                        },
+                        data,
                     )
                 }
 
-                CustomCommands.SET_SUBTITLE_SPEED -> {
+                CustomCommands.SET_VIDEO_ZOOM -> {
                     val player = session.player
-                    val item = player.currentMediaItem
-                    val itemId = args.getString(CustomCommands.SUBTITLE_TIMING_ITEM_ID_KEY)
-                    if (itemId != null && itemId != item?.mediaId) {
-                        return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
-                    }
-                    val subtitleSpeed = args.getFloat(CustomCommands.SUBTITLE_SPEED_KEY)
-                    player.playerSpecificSubtitleSpeed = subtitleSpeed
-                    if (item != null) {
-                        player.replaceMediaItem(
-                            player.currentMediaItemIndex,
-                            item.copy(subtitleSpeed = subtitleSpeed),
-                        )
-                    }
+                    val index = player.findItemIndex(args)
+                        ?: return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
+                    val zoom = args.getFloat(
+                        CustomCommands.VIDEO_ZOOM_KEY,
+                        1f,
+                    )
+                    player.replaceMediaItem(
+                        index,
+                        player.getMediaItemAt(index).copy(videoZoom = zoom),
+                    )
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }
 
@@ -2005,6 +2050,34 @@ private val DecoderTrackType.mediaTrackType: Int
         DecoderTrackType.VIDEO -> C.TRACK_TYPE_VIDEO
         DecoderTrackType.AUDIO -> C.TRACK_TYPE_AUDIO
     }
+
+private fun Player.findItemIndex(args: Bundle): Int? = findItemIndex(
+    mediaId = args.getString(CustomCommands.SUBTITLE_TIMING_ITEM_ID_KEY),
+    preferredIndex = args.getInt(
+        CustomCommands.MEDIA_ITEM_INDEX_KEY,
+        currentMediaItemIndex,
+    ),
+)
+
+private fun Player.findItemIndex(mediaId: String?, preferredIndex: Int): Int? {
+    if (preferredIndex in 0 until mediaItemCount &&
+        (mediaId == null || getMediaItemAt(preferredIndex).mediaId == mediaId)
+    ) {
+        return preferredIndex
+    }
+    return (0 until mediaItemCount).firstOrNull { getMediaItemAt(it).mediaId == mediaId }
+}
+
+internal fun Player.updateItemMetadata(mediaId: String?, update: (MediaItem) -> MediaItem) {
+    val index = findItemIndex(
+        mediaId,
+        currentMediaItemIndex,
+    ) ?: return
+    replaceMediaItem(
+        index,
+        update(getMediaItemAt(index)),
+    )
+}
 
 private const val DECODER_RESTART_WINDOW_MS = 5_000L
 private const val DECODER_LOG_TAG = "Decoder"

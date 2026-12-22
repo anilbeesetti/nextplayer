@@ -113,6 +113,7 @@ fun BoxScope.SubtitleSelectorView(
             Spacer(modifier = Modifier.size(16.dp))
             DelayInput(
                 value = subtitleOptionsState.delayMilliseconds,
+                enabled = subtitleOptionsState.isTimingReady,
                 onValueChange = { subtitleOptionsState.setDelay(delayMillis = it) },
                 onStep = subtitleOptionsState::stepDelay,
                 onStepFinished = subtitleOptionsState::finishDelayAdjustment,
@@ -120,8 +121,10 @@ fun BoxScope.SubtitleSelectorView(
             Spacer(modifier = Modifier.size(16.dp))
             SpeedInput(
                 value = subtitleOptionsState.speedMultiplier,
+                enabled = subtitleOptionsState.isTimingReady,
                 onValueChange = { subtitleOptionsState.setSpeed(speed = it) },
                 onStep = subtitleOptionsState::stepSpeed,
+                onStepFinished = subtitleOptionsState::finishSpeedAdjustment,
             )
         }
     }
@@ -130,6 +133,7 @@ fun BoxScope.SubtitleSelectorView(
 @Composable
 private fun DelayInput(
     value: Long,
+    enabled: Boolean,
     onValueChange: (Long) -> Unit,
     onStep: (Long) -> Unit,
     onStepFinished: () -> Unit,
@@ -147,6 +151,7 @@ private fun DelayInput(
     NumberChooserInput(
         title = stringResource(R.string.delay),
         value = valueString,
+        enabled = enabled,
         suffix = { Text(text = "sec") },
         onValueChange = { newValue ->
             if (newValue.isBlank()) {
@@ -182,7 +187,13 @@ private fun DelayInput(
 }
 
 @Composable
-private fun SpeedInput(value: Float, onValueChange: (Float) -> Unit, onStep: (Int) -> Unit) {
+private fun SpeedInput(
+    value: Float,
+    enabled: Boolean,
+    onValueChange: (Float) -> Unit,
+    onStep: (Int) -> Unit,
+    onStepFinished: () -> Unit,
+) {
     var valueString by remember {
         mutableStateOf(value = formatSubtitleSpeed(value))
     }
@@ -196,6 +207,7 @@ private fun SpeedInput(value: Float, onValueChange: (Float) -> Unit, onStep: (In
     NumberChooserInput(
         title = stringResource(R.string.speed),
         value = valueString,
+        enabled = enabled,
         suffix = { Text(text = "x") },
         onValueChange = { newValue ->
             if (newValue.isBlank()) {
@@ -225,6 +237,7 @@ private fun SpeedInput(value: Float, onValueChange: (Float) -> Unit, onStep: (In
         },
         onIncrement = { onStep(1) },
         onDecrement = { onStep(-1) },
+        onStepFinished = onStepFinished,
     )
 }
 
@@ -240,6 +253,7 @@ private fun NumberChooserInput(
     modifier: Modifier = Modifier,
     title: String,
     value: String,
+    enabled: Boolean,
     onValueChange: (String) -> Unit,
     onIncrement: () -> Unit = {},
     onDecrement: () -> Unit = {},
@@ -252,8 +266,10 @@ private fun NumberChooserInput(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         FilledTonalIconButton(
+            enabled = enabled,
             onClick = {},
             modifier = Modifier.repeatingClickable(
+                enabled = enabled,
                 onClick = onDecrement,
                 onFinished = onStepFinished,
             ),
@@ -265,6 +281,7 @@ private fun NumberChooserInput(
         }
         NextOutlinedTextField(
             label = { Text(text = title) },
+            enabled = enabled,
             value = value,
             onValueChange = onValueChange,
             modifier = Modifier.weight(weight = 1f),
@@ -275,8 +292,10 @@ private fun NumberChooserInput(
             ),
         )
         FilledTonalIconButton(
+            enabled = enabled,
             onClick = {},
             modifier = Modifier.repeatingClickable(
+                enabled = enabled,
                 onClick = onIncrement,
                 onFinished = onStepFinished,
             ),
