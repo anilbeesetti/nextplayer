@@ -141,8 +141,10 @@ internal fun PlaybackOutputContent(
             }
         }
         Column(
-            Modifier.clip(RoundedCornerShape(20.dp)).testTag("playback_output_devices"),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            Modifier.testTag("playback_output_devices").then(
+                if (isTv) Modifier else Modifier.clip(RoundedCornerShape(20.dp)),
+            ),
+            verticalArrangement = Arrangement.spacedBy(if (isTv) 6.dp else 2.dp),
         ) {
             outputs.forEach { device ->
                 PlaybackOutputRow(
@@ -241,10 +243,14 @@ internal fun PlaybackOutputRow(
         MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "output_container",
     )
-    val shape = RoundedCornerShape(if (isShortcut) 20.dp else 4.dp)
+    val isTv = LocalContext.current.isTelevision
+    val shape = RoundedCornerShape(if (isShortcut || isTv) 20.dp else 4.dp)
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().tvFocusRing(shape).semantics {
+        modifier = modifier.fillMaxWidth().tvFocusRing(
+            isTv,
+            shape,
+        ).semantics {
             role = if (isShortcut) Role.Button else Role.RadioButton
             if (!isShortcut) this.selected = selected
         },

@@ -297,6 +297,7 @@ internal fun PlaybackCompactTransport(
         width = 44.dp,
         height = 48.dp,
     )
+    val skipColors = playbackSkipColors()
     Box(
         buttonSlot,
         contentAlignment = Alignment.Center,
@@ -306,8 +307,11 @@ internal fun PlaybackCompactTransport(
             enabled =
                 controlsEnabled &&
                     snapshot.commands.contains(Player.COMMAND_SEEK_TO_PREVIOUS),
-            modifier = Modifier.size(36.dp).tvFocusRing(CircleShape),
-            colors = playbackSkipColors(),
+            modifier = Modifier.size(36.dp).tvFocusRing(
+                CircleShape,
+                color = skipColors.contentColor,
+            ),
+            colors = skipColors,
         ) {
             Icon(
                 Icons.Rounded.SkipPrevious,
@@ -338,8 +342,11 @@ internal fun PlaybackCompactTransport(
             enabled =
                 controlsEnabled &&
                     snapshot.commands.contains(Player.COMMAND_SEEK_TO_NEXT),
-            modifier = Modifier.size(36.dp).tvFocusRing(CircleShape),
-            colors = playbackSkipColors(),
+            modifier = Modifier.size(36.dp).tvFocusRing(
+                CircleShape,
+                color = skipColors.contentColor,
+            ),
+            colors = skipColors,
         ) {
             Icon(
                 Icons.Rounded.SkipNext,
@@ -375,7 +382,10 @@ internal fun PlaybackPlayPauseButton(
             }
         },
         enabled = enabled && snapshot.commands.contains(Player.COMMAND_PLAY_PAUSE),
-        modifier = modifier.tvFocusRing(shape),
+        modifier = modifier.tvFocusRing(
+            shape,
+            color = colors.contentColor,
+        ),
         shape = shape,
         interactionSource = interactionSource,
         colors = colors,

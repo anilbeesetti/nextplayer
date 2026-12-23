@@ -1010,7 +1010,7 @@ private fun PlaybackHeaderActions(
                 shape = outputShape,
                 color = if (enabled) colors.containerColor else colors.disabledContainerColor,
                 contentColor = if (enabled) colors.contentColor else colors.disabledContentColor,
-                modifier = Modifier.animateContentSize(
+                modifier = Modifier.tvFocusRing(outputShape).animateContentSize(
                     animationSpec = spring(
                         dampingRatio = Spring.DampingRatioMediumBouncy,
                         stiffness = Spring.StiffnessLow,
@@ -1021,7 +1021,7 @@ private fun PlaybackHeaderActions(
                 )
                     .testTag("playback_output_action").semantics {
                         role = Role.Button
-                    }.tvFocusRing(outputShape),
+                    },
             ) {
                 Row(
                     Modifier.padding(
@@ -1237,7 +1237,11 @@ private fun PlaybackTransportControls(
                         snapshot.commands.contains(Player.COMMAND_SEEK_TO_PREVIOUS),
                     modifier = Modifier.weight(
                         1f,
-                    ).fillMaxHeight().animateWidth(previous).tvFocusRing(CircleShape),
+                    ).fillMaxHeight().animateWidth(previous)
+                        .tvFocusRing(
+                            CircleShape,
+                            color = skipColors.contentColor,
+                        ),
                     shape = CircleShape,
                     colors = skipColors,
                     interactionSource = previous,
@@ -1272,7 +1276,11 @@ private fun PlaybackTransportControls(
                     enabled = enabled && snapshot.commands.contains(Player.COMMAND_SEEK_TO_NEXT),
                     modifier = Modifier.weight(
                         1f,
-                    ).fillMaxHeight().animateWidth(next).tvFocusRing(CircleShape),
+                    ).fillMaxHeight().animateWidth(next)
+                        .tvFocusRing(
+                            CircleShape,
+                            color = skipColors.contentColor,
+                        ),
                     shape = CircleShape,
                     colors = skipColors,
                     interactionSource = next,
@@ -1309,6 +1317,9 @@ private fun PlaybackModeControls(
         checkedContainerColor = MaterialTheme.colorScheme.primary,
         checkedContentColor = MaterialTheme.colorScheme.onPrimary,
     )
+    val checkedShape = ButtonGroupDefaults.connectedButtonCheckedShape
+    val repeatEnabled = snapshot.repeatMode != Player.REPEAT_MODE_OFF
+    val focusColor = MaterialTheme.colorScheme.primary
     Surface(
         Modifier.padding(horizontal = 26.dp).padding(bottom = 6.dp).testTag("playback_modes"),
         shape = CircleShape,
@@ -1325,11 +1336,14 @@ private fun PlaybackModeControls(
                     player.shuffleModeEnabled = it
                 },
                 enabled = enabled && snapshot.commands.contains(Player.COMMAND_SET_SHUFFLE_MODE),
-                modifier = Modifier.weight(1f).height(48.dp).tvFocusRing(first),
+                modifier = Modifier.weight(1f).height(48.dp).tvFocusRing(
+                    if (snapshot.shuffle) checkedShape else first,
+                    color = if (snapshot.shuffle) colors.checkedContentColor else focusColor,
+                ),
                 shapes = IconToggleButtonShapes(
                     shape = first,
                     pressedShape = ButtonGroupDefaults.connectedLeadingButtonPressShape,
-                    checkedShape = ButtonGroupDefaults.connectedButtonCheckedShape,
+                    checkedShape = checkedShape,
                 ),
                 colors = colors,
             ) {
@@ -1340,16 +1354,19 @@ private fun PlaybackModeControls(
             }
             val middle = ShapeDefaults.Small
             FilledIconToggleButton(
-                checked = snapshot.repeatMode != Player.REPEAT_MODE_OFF,
+                checked = repeatEnabled,
                 onCheckedChange = { player.repeatMode = (player.repeatMode + 1) % 3 },
                 enabled = enabled && snapshot.commands.contains(Player.COMMAND_SET_REPEAT_MODE),
                 modifier = Modifier.weight(1f).height(48.dp).semantics {
                     stateDescription = repeatDescription
-                }.tvFocusRing(middle),
+                }.tvFocusRing(
+                    if (repeatEnabled) checkedShape else middle,
+                    color = if (repeatEnabled) colors.checkedContentColor else focusColor,
+                ),
                 shapes = IconToggleButtonShapes(
                     shape = middle,
                     pressedShape = ButtonGroupDefaults.connectedMiddleButtonPressShape,
-                    checkedShape = ButtonGroupDefaults.connectedButtonCheckedShape,
+                    checkedShape = checkedShape,
                 ),
                 colors = colors,
             ) {
