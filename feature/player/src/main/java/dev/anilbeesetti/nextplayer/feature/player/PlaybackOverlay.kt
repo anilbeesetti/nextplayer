@@ -73,7 +73,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -94,6 +96,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
+import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
 import dev.anilbeesetti.nextplayer.feature.player.service.EXTRA_WATCH_VIDEO
@@ -189,14 +192,22 @@ fun PlaybackOverlay(
         }
     }
     LaunchedEffect(snapshot.visible) { if (snapshot.visible) showUndo = false }
+    val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     LaunchedEffect(
         snapshot.visible,
         hidden,
         showExpanded,
         undoVisible,
     ) {
+        val expandedVisible = snapshot.visible && !hidden && showExpanded
+        if (expandedVisible && !context.isTelevision) {
+            focusManager.clearFocus()
+            keyboardController?.hide()
+        }
         onVisibilityChanged(!hidden && (undoVisible || (snapshot.visible && !showExpanded)))
-        onExpandedChanged(snapshot.visible && !hidden && showExpanded)
+        onExpandedChanged(expandedVisible)
     }
     LaunchedEffect(
         contentHeight,
@@ -214,7 +225,6 @@ fun PlaybackOverlay(
             },
         )
     }
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     fun dismiss() {
         expanded = false
