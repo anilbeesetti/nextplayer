@@ -196,6 +196,7 @@ internal suspend fun PointerInputScope.detectPlaybackSpeedGesture(
     canStart: () -> Boolean,
     shouldStartAt: (Offset) -> Boolean,
     onStart: () -> Unit,
+    onSwipe: () -> Unit,
     onHorizontalMove: (Float) -> Unit,
     onEnd: () -> Unit,
 ) {
@@ -224,6 +225,7 @@ internal suspend fun PointerInputScope.detectPlaybackSpeedGesture(
 
         try {
             onStart()
+            var hasSwiped = false
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
@@ -233,7 +235,12 @@ internal suspend fun PointerInputScope.detectPlaybackSpeedGesture(
 
                 val delta = change.position - change.previousPosition
                 if (abs(delta.x) > abs(delta.y)) {
-                    onHorizontalMove((change.position.x - holdPosition.x) / size.width)
+                    val displacement = change.position.x - holdPosition.x
+                    if (!hasSwiped && abs(displacement) > viewConfiguration.touchSlop) {
+                        hasSwiped = true
+                        onSwipe()
+                    }
+                    onHorizontalMove(displacement / size.width)
                 }
             }
         } finally {

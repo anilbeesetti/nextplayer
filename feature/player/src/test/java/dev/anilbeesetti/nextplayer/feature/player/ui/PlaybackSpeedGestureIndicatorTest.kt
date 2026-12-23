@@ -23,9 +23,10 @@ class PlaybackSpeedGestureIndicatorTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun hintDisappearsDuringTheHoldAndReturnsForTheNextHold() {
+    fun hintDisappearsAfterTheTimeoutOrAsSoonAsTheUserSwipes() {
         val visible = mutableStateOf(false)
         val speed = mutableStateOf(2f)
+        val hasSwiped = mutableStateOf(false)
         val hint = composeRule.activity.getString(R.string.swipe_to_adjust_playback_speed)
 
         composeRule.mainClock.autoAdvance = false
@@ -34,6 +35,7 @@ class PlaybackSpeedGestureIndicatorTest {
                 PlaybackSpeedGestureIndicator(
                     visible = visible.value,
                     speed = speed.value,
+                    hasSwiped = hasSwiped.value,
                 )
             }
         }
@@ -71,5 +73,18 @@ class PlaybackSpeedGestureIndicatorTest {
         composeRule.mainClock.advanceTimeBy(500)
 
         composeRule.onNodeWithText(hint).assertExists()
+        composeRule.runOnIdle {
+            hasSwiped.value = true
+            Snapshot.sendApplyNotifications()
+        }
+        composeRule.mainClock.advanceTimeBy(500)
+
+        composeRule.onNodeWithText(hint).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(
+                R.string.fast_playback_speed,
+                2.5f,
+            ),
+        ).assertExists()
     }
 }
