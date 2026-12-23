@@ -390,9 +390,10 @@ val actualDecoder = payload?.takeIf { it.hasExtra("decode_mode") }
 ## New requests and saved preferences
 
 The player activity uses `singleTask`. Android can deliver a new VIEW intent to
-an existing player activity. Opening a video from the library closes any
-picture-in-picture player and sets its requested playback result before starting
-the new video. Android delivers the result when the original caller resumes.
+an existing player activity. Opening a video from the library, or opening one
+for a result from another app, closes any picture-in-picture player and sets
+its requested playback result before starting the new video. Android delivers
+the result when the original caller resumes.
 A new API request with a data URI replaces the request options and requested queue.
 Omitted titles, subtitles, headers, orientation overrides, DPAD overrides, and
 `return_result` opt-in are not inherited from the preceding request. Playback
