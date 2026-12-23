@@ -133,7 +133,7 @@ class TapGestureState(
         player.setPlaybackSpeed(longPressSpeed)
     }
 
-    fun updateLongPressSpeed(horizontalFraction: Float) {
+    fun updateLongPressSpeed(horizontalFraction: Float): Boolean {
         val minimumSpeed = minOf(
             0.5f,
             longPressSpeed,
@@ -143,10 +143,11 @@ class TapGestureState(
             5f,
         )
         val roundedSpeed = (speed * 10).roundToInt() / 10f
-        if (roundedSpeed == activeLongPressSpeed) return
+        if (roundedSpeed == activeLongPressSpeed) return false
 
         activeLongPressSpeed = roundedSpeed
         player.setPlaybackSpeed(roundedSpeed)
+        return true
     }
 
     fun handleOnLongPressRelease() {

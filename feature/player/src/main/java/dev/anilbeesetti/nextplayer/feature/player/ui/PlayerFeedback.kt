@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.feature.player.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -157,11 +158,12 @@ internal fun PlaybackSpeedGestureIndicator(
     LaunchedEffect(visible) {
         if (visible) {
             showHint = true
-            delay(5.seconds)
+            delay(3.seconds)
             showHint = false
         }
     }
 
+    val cornerPercent by animateIntAsState(targetValue = if (showHint) 30 else 50)
     AnimatedVisibility(
         modifier = modifier,
         visible = visible,
@@ -169,7 +171,7 @@ internal fun PlaybackSpeedGestureIndicator(
         exit = fadeOut(),
     ) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(percent = cornerPercent),
             color = Color.Black.copy(alpha = 0.56f),
             contentColor = Color.White,
         ) {
@@ -219,9 +221,10 @@ private fun RollingPlaybackSpeed(speed: Float) {
         speed,
     )
     val style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum")
+    val multiplierStyle = MaterialTheme.typography.labelSmall
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Row {
+        Row(verticalAlignment = Alignment.Bottom) {
             label.forEach { character ->
                 if (character.isDigit()) {
                     AnimatedContent(
@@ -248,7 +251,7 @@ private fun RollingPlaybackSpeed(speed: Float) {
                 } else {
                     Text(
                         text = character.toString(),
-                        style = style,
+                        style = if (character == '×') multiplierStyle else style,
                     )
                 }
             }

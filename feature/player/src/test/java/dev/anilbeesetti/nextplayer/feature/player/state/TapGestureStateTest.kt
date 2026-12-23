@@ -27,9 +27,11 @@ class TapGestureStateTest {
 
         assertTrue(gestures.canStartLongPress())
         gestures.handleLongPress()
-        gestures.updateLongPressSpeed(0.1f)
-        gestures.updateLongPressSpeed(0.5f)
-        gestures.updateLongPressSpeed(-0.5f)
+        assertFalse(gestures.updateLongPressSpeed(0.001f))
+        assertTrue(gestures.updateLongPressSpeed(0.1f))
+        assertTrue(gestures.updateLongPressSpeed(0.5f))
+        assertFalse(gestures.updateLongPressSpeed(0.6f))
+        assertTrue(gestures.updateLongPressSpeed(-0.5f))
         gestures.handleOnLongPressRelease()
         assertFalse(gestures.isLongPressGestureInAction)
 

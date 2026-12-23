@@ -42,7 +42,7 @@ class PlaybackSpeedGestureIndicatorTest {
             visible.value = true
             Snapshot.sendApplyNotifications()
         }
-        composeRule.mainClock.advanceTimeBy(4_800)
+        composeRule.mainClock.advanceTimeBy(2_800)
         composeRule.onNodeWithText(hint).assertExists()
 
         composeRule.runOnIdle {
