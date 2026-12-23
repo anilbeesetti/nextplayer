@@ -54,6 +54,7 @@ import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
+import dev.anilbeesetti.nextplayer.feature.player.extensions.noRippleClickable
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackConnection
 import dev.anilbeesetti.nextplayer.feature.player.state.PlaybackSnapshot
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlaybackSnapshot
@@ -96,7 +97,6 @@ internal fun MiniPlayer(
     val stopLabel = stringResource(R.string.stop_player_session)
     val shape = RoundedCornerShape(24.dp)
     Surface(
-        onClick = onOpenPlayer,
         modifier = modifier
             .testTag("mini_player")
             .semantics {
@@ -107,7 +107,8 @@ internal fun MiniPlayer(
                     },
                 )
             }
-            .tvFocusRing(shape),
+            .tvFocusRing(shape)
+            .noRippleClickable(onClick = onOpenPlayer),
         shape = shape,
         shadowElevation = if (showContainer) 3.dp else 0.dp,
         color = if (showContainer) {
