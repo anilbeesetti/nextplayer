@@ -152,6 +152,7 @@ internal class PlaybackOutput(
                     position,
                     channel,
                     scope,
+                    startPlaying = transfer.wasPlaying,
                 ) {
                     if (active === transfer) {
                         fail(
@@ -308,8 +309,17 @@ internal fun MediaItem.canCastDirectly(mimeType: String? = localConfiguration?.m
     ) {
         return false
     }
+    if (mimeType?.substringBefore(';')?.trim()?.lowercase() in manifestMimeTypes) return false
     return Util.inferContentTypeForUriAndMimeType(
         config.uri,
         mimeType,
     ) == C.CONTENT_TYPE_OTHER
 }
+
+private val manifestMimeTypes = setOf(
+    "application/vnd.apple.mpegurl",
+    "application/x-mpegurl",
+    "audio/mpegurl",
+    "audio/x-mpegurl",
+    "application/dash+xml",
+)

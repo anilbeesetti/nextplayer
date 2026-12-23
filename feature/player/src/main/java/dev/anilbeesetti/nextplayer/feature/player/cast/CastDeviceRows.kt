@@ -26,6 +26,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
+import androidx.media3.session.SessionResult
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.feature.player.PlaybackOutputRow
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
@@ -70,18 +71,42 @@ internal fun CastDeviceRows(
     }
 
     val manager = remember(context) { context.getSystemService(NsdManager::class.java) } ?: return
-    val names = remember(manager) { mutableStateMapOf<String, String>() }
-    val devices = remember(manager) { mutableStateMapOf<String, NsdServiceInfo>() }
+    val devices = remember(manager) { mutableStateMapOf<String, CastEndpoint>() }
     val main = remember { Handler(Looper.getMainLooper()) }
     var failed by remember { mutableStateOf(false) }
-    var resolving by remember { mutableStateOf(false) }
     var discoveryToken by remember(manager) { mutableStateOf<Any?>(null) }
     LifecycleStartEffect(manager) {
         val token = Any()
         discoveryToken = token
-        resolving = false
         failed = false
         devices.clear()
+        val discovered = mutableMapOf<String, NsdServiceInfo>()
+        val pending = linkedSetOf<String>()
+        var resolving = false
+        fun resolveNext() {
+            if (resolving || discoveryToken !== token) return
+            val id = pending.firstOrNull() ?: return
+            pending.remove(id)
+            val service = discovered.getValue(id)
+            resolving = true
+            resolveCastDevice(
+                manager,
+                service,
+                main,
+            ) { device ->
+                if (discoveryToken !== token) return@resolveCastDevice
+                resolving = false
+                if (discovered[id] === service) {
+                    if (device != null) {
+                        devices[id] = device
+                        failed = false
+                    } else if (devices.isEmpty() && pending.isEmpty()) {
+                        failed = true
+                    }
+                }
+                resolveNext()
+            }
+        }
         val multicastLock = runCatching {
             context.applicationContext.getSystemService(WifiManager::class.java)
                 ?.createMulticastLock("NextPlayer:CastDiscovery")
@@ -99,11 +124,25 @@ internal fun CastDeviceRows(
             }
 
             override fun onServiceFound(service: NsdServiceInfo) {
-                main.post { if (discoveryToken === token) devices[service.serviceName] = service }
+                main.post {
+                    if (discoveryToken !== token) return@post
+                    val id = service.serviceName
+                    if (id !in discovered) {
+                        discovered[id] = service
+                        pending.add(id)
+                        resolveNext()
+                    }
+                }
             }
 
             override fun onServiceLost(service: NsdServiceInfo) {
-                main.post { if (discoveryToken === token) devices.remove(service.serviceName) }
+                main.post {
+                    if (discoveryToken !== token) return@post
+                    val id = service.serviceName
+                    discovered.remove(id)
+                    pending.remove(id)
+                    devices.remove(id)
+                }
             }
         }
         val started = runCatching {
@@ -128,10 +167,9 @@ internal fun CastDeviceRows(
             ),
         )
     }
-    devices.values.sortedBy { it.serviceName }.forEach { service ->
-        val isCurrentReceiver = receiverId == service.serviceName
-        val name = deviceName.takeIf { isCurrentReceiver } ?: names[service.serviceName]
-            ?: service.friendlyName()
+    devices.values.sortedBy { it.name }.forEach { device ->
+        val isCurrentReceiver = receiverId == device.serviceName
+        val name = deviceName.takeIf { isCurrentReceiver } ?: device.name
         PlaybackOutputRow(
             icon = Icons.Rounded.Cast,
             title = name,
@@ -144,25 +182,22 @@ internal fun CastDeviceRows(
                     ),
             onClick = {
                 val token = discoveryToken
-                if (!resolving && token != null) {
-                    resolving = true
+                if (token != null) {
                     failed = false
-                    resolveCastDevice(
-                        manager,
-                        service,
-                        main,
-                    ) { device ->
-                        if (discoveryToken !== token) return@resolveCastDevice
-                        resolving = false
-                        failed = device == null
-                        if (device != null) {
-                            names[service.serviceName] = device.name
-                            controller.sendCustomCommand(
-                                CustomCommands.CONNECT_DIRECT_CAST.sessionCommand,
-                                device.toBundle(),
-                            )
-                        }
-                    }
+                    val result = controller.sendCustomCommand(
+                        CustomCommands.CONNECT_DIRECT_CAST.sessionCommand,
+                        device.toBundle(),
+                    )
+                    result.addListener(
+                        {
+                            if (discoveryToken === token) {
+                                failed = runCatching {
+                                    result.get().resultCode != SessionResult.RESULT_SUCCESS
+                                }.getOrDefault(true)
+                            }
+                        },
+                        ContextCompat.getMainExecutor(context),
+                    )
                 }
             },
         )
@@ -216,6 +251,6 @@ private fun resolveCastDevice(
             "Could not resolve Cast device",
             error,
         )
-        onResult(null)
+        main.post { onResult(null) }
     }
 }

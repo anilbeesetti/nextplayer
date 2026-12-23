@@ -5,18 +5,57 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.io.FilterInputStream
 import java.io.IOException
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.ServerSocket
+import java.net.Socket
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CastSessionTest {
+    @Test
+    fun disconnectReadsPendingReplayAcknowledgement() {
+        val m =
+            replayTeardown(
+                """{"type":"MEDIA_STATUS","requestId":1,"status":[{"mediaSessionId":2,"playerState":"PLAYING"}]}""",
+            )
+        assertTrue(m, m.contains("\"type\":\"STOP\"") && m.contains("\"mediaSessionId\":2"))
+    }
+
+    @Test
+    fun disconnectHandlesExtendedLoadingStatus() {
+        val m = replayTeardown(
+            """{"type":"MEDIA_STATUS","requestId":0,"status":[{"mediaSessionId":2,"playerState":"IDLE","extendedStatus":{"playerState":"LOADING","mediaSessionId":2,"media":{"contentId":"http://localhost/video.mp4"}}}]}""",
+            """{"type":"MEDIA_STATUS","requestId":1,"status":[{"mediaSessionId":2,"playerState":"PLAYING"}]}""",
+        )
+        assertTrue(
+            "STOP sent: [" + m + "]",
+            m.contains("\"type\":\"STOP\"") && m.contains("\"mediaSessionId\":2"),
+        )
+    }
+
+    @Test
+    fun takeoverAfterCompletionIsNotAFailure() {
+        CastSession(InetAddress.getLoopbackAddress()).use { session ->
+            session.installMediaStatusFrames(
+                ByteArrayOutputStream(),
+                """{"type":"MEDIA_STATUS","status":[{"mediaSessionId":1,"playerState":"IDLE","idleReason":"FINISHED"}]}""",
+                """{"type":"MEDIA_STATUS","status":[{"mediaSessionId":2,"playerState":"PLAYING"}]}""",
+            )
+            session.readStatus()
+            assertThrows(CastReceiverFinishedException::class.java) { session.readStatus() }
+        }
+    }
+
     @Test
     fun replacedMediaReleasesSenderWithoutStoppingReceiver() {
         val output = ByteArrayOutputStream()
@@ -122,18 +161,79 @@ class CastSessionTest {
     }
 
     @Test
-    fun disconnectDuringUnacknowledgedReplayStopsOnlyItsMediaSession() {
+    fun disconnectWaitsForReplayAcknowledgedAfterTheOldTimeout() {
+        val loopback = InetAddress.getLoopbackAddress()
         val output = ByteArrayOutputStream()
-        CastSession(InetAddress.getLoopbackAddress()).use { session ->
-            session.installMediaStatusFrames(output)
+        val workers = Executors.newFixedThreadPool(2)
+        try {
+            ServerSocket(0, 1, loopback).use { server ->
+                CastSession(loopback, server.localPort).use { session ->
+                    val socket = CastSession::class.java.getDeclaredField(
+                        "rawSocket",
+                    ).let { field ->
+                        field.isAccessible = true
+                        field.get(session) as Socket
+                    }
+                    socket.connect(InetSocketAddress(loopback, server.localPort))
+                    server.accept().use { receiver ->
+                        session.installMediaStatusFrames(
+                            output,
+                            """{"type":"MEDIA_STATUS","requestId":1,"status":[{"mediaSessionId":1,"playerState":"PAUSED"}]}""",
+                        )
+                        session.setField("mediaSessionId", null)
+                        session.load(CastMedia("http://localhost/video.mp4", "video/mp4"))
+                        val reading = CountDownLatch(2)
+                        val input = object : FilterInputStream(socket.getInputStream()) {
+                            override fun read(bytes: ByteArray, offset: Int, length: Int): Int {
+                                reading.countDown()
+                                return super.read(bytes, offset, length)
+                            }
+                        }
+                        session.setField("input", DataInputStream(input))
+                        val ack = statusFrames(
+                            """{"type":"MEDIA_STATUS","requestId":2,"status":[{"mediaSessionId":2,"playerState":"PLAYING"}]}""",
+                        )
+                        val receiverOutput = receiver.getOutputStream()
+                        receiverOutput.write(ack, 0, 2)
+                        val status = workers.submit<CastMediaStatus> { session.readStatus() }
+                        assertTrue(reading.await(2, TimeUnit.SECONDS))
+                        session.replay()
+                        val stop = workers.submit { session.disconnect() }
+                        assertThrows(TimeoutException::class.java) {
+                            stop.get(16, TimeUnit.SECONDS)
+                        }
+
+                        receiverOutput.write(ack, 2, ack.size - 2)
+                        assertEquals(
+                            CastPlaybackState.PLAYING,
+                            status.get(3, TimeUnit.SECONDS).state,
+                        )
+                        stop.get(3, TimeUnit.SECONDS)
+                        val sent = output.toString(Charsets.UTF_8)
+                        assertTrue(sent.contains("\"type\":\"STOP\""))
+                        assertTrue(sent.contains("\"mediaSessionId\":2"))
+                    }
+                }
+            }
+        } finally {
+            workers.shutdownNow()
+        }
+    }
+
+    @Test
+    fun disconnectWithoutReplayAcknowledgementDoesNotStopTheOldMediaId() {
+        assertEquals("", replayTeardown())
+    }
+
+    private fun replayTeardown(vararg frames: String): String {
+        val output = ByteArrayOutputStream()
+        return CastSession(InetAddress.getLoopbackAddress()).use { session ->
+            session.installMediaStatusFrames(output, *frames)
             session.setField("loadedMedia", CastMedia("http://localhost/video.mp4", "video/mp4"))
             session.replay()
             output.reset()
             session.disconnect()
-            val message = output.toString(Charsets.UTF_8)
-            assertTrue(message.contains("urn:x-cast:com.google.cast.media"))
-            assertTrue(message.contains("\"type\":\"STOP\""))
-            assertTrue(message.contains("\"mediaSessionId\":1"))
+            output.toString(Charsets.UTF_8)
         }
     }
 
@@ -175,6 +275,13 @@ class CastSessionTest {
         output: ByteArrayOutputStream,
         vararg frames: String,
     ) {
+        setField("input", DataInputStream(ByteArrayInputStream(statusFrames(*frames))))
+        setField("output", DataOutputStream(output))
+        setField("receiverSessionId", "receiver-session")
+        setField("mediaSessionId", 1)
+    }
+
+    private fun statusFrames(vararg frames: String): ByteArray {
         val input = ByteArrayOutputStream()
         DataOutputStream(input).use { stream ->
             for (json in frames) {
@@ -190,13 +297,10 @@ class CastSessionTest {
                 frame.writeTo(stream)
             }
         }
-        setField("input", DataInputStream(ByteArrayInputStream(input.toByteArray())))
-        setField("output", DataOutputStream(output))
-        setField("receiverSessionId", "receiver-session")
-        setField("mediaSessionId", 1)
+        return input.toByteArray()
     }
 
-    private fun CastSession.setField(name: String, value: Any) {
+    private fun CastSession.setField(name: String, value: Any?) {
         CastSession::class.java.getDeclaredField(name).apply {
             isAccessible = true
         }.set(this, value)

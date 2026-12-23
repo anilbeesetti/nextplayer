@@ -633,13 +633,18 @@ class PlayerService : MediaSessionService() {
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             super.onIsPlayingChanged(isPlaying)
-            mediaSession?.run {
-                serviceScope.launch {
-                    mediaRepository.updateMediumPosition(
-                        uri = player.currentMediaItem?.mediaId ?: return@launch,
-                        position = player.currentPosition,
-                    )
-                }
+            val player = mediaSession?.player ?: return
+            val mediaId = player.currentMediaItem?.mediaId ?: return
+            val position = if (player.playbackState == Player.STATE_ENDED) {
+                C.TIME_UNSET
+            } else {
+                player.currentPosition
+            }
+            serviceScope.launch {
+                mediaRepository.updateMediumPosition(
+                    mediaId,
+                    position,
+                )
             }
         }
 
@@ -1544,6 +1549,7 @@ class PlayerService : MediaSessionService() {
             .setPlayWhenReady(presentation.connection == PlaybackConnection.LOCAL && wasPlaying)
             .build()
         dismissedPlayback = saved
+        sessionAdjustmentsNeedReset = true
         val deadline = SystemClock.elapsedRealtime() + 4_000
         dismissalDeadline = deadline
         session.player.pause()
@@ -1553,7 +1559,6 @@ class PlayerService : MediaSessionService() {
             try {
                 delay((deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0))
                 if (generation == playbackRequestGeneration && session.player.mediaItemCount == 0) {
-                    sessionAdjustmentsNeedReset = true
                     stopSelf()
                 }
             } finally {
@@ -1584,6 +1589,7 @@ class PlayerService : MediaSessionService() {
         playbackRequestGeneration++
         try {
             saved.setToPlayer(session.player)
+            sessionAdjustmentsNeedReset = false
             session.player.prepare()
         } finally {
             invalidateDismissal()

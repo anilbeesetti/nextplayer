@@ -36,6 +36,7 @@ fun rememberMediaController(
     onExtrasChanged: (Bundle) -> Unit = {},
     ownsVideoSurface: Boolean = true,
     keepConnectedInBackground: Boolean = false,
+    canConnect: () -> Boolean = { true },
 ): MediaController? {
     val context = LocalContext.current.applicationContext
     val token = remember(context) {
@@ -50,6 +51,7 @@ fun rememberMediaController(
     val scope = rememberCoroutineScope()
     var mediaController by remember(context) { mutableStateOf<MediaController?>(value = null) }
     val currentOnBeforeRelease by rememberUpdatedState(newValue = onBeforeRelease)
+    val currentCanConnect by rememberUpdatedState(canConnect)
     val currentOnExtrasChanged by rememberUpdatedState(newValue = onExtrasChanged)
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -110,7 +112,7 @@ fun rememberMediaController(
         }
 
         fun connect() {
-            if (future != null) return
+            if (future != null || !currentCanConnect()) return
             val request = MediaController.Builder(
                 context,
                 token,

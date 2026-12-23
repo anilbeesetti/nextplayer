@@ -27,11 +27,12 @@ internal class DirectCastPlayer(
     startPosition: Long,
     private val channel: CastSession,
     private val scope: CoroutineScope,
+    startPlaying: Boolean,
     private val onFailure: (Exception) -> Unit,
 ) : SimpleBasePlayer(Looper.getMainLooper()) {
     private val uid = Any()
     private var playbackState = Player.STATE_BUFFERING
-    private var playing = false
+    private var playing = startPlaying
     private var position = startPosition
     private var updatedAt = SystemClock.elapsedRealtime()
     private var duration = fallbackDuration
@@ -49,7 +50,13 @@ internal class DirectCastPlayer(
         updatedAt = SystemClock.elapsedRealtime()
         playing =
             status.state == CastPlaybackState.PLAYING ||
-            (status.state == CastPlaybackState.BUFFERING && playing)
+            (
+                status.state in setOf(
+                    CastPlaybackState.BUFFERING,
+                    CastPlaybackState.LOADING,
+                ) &&
+                    playing
+                )
         playbackState = when (status.state) {
             CastPlaybackState.BUFFERING, CastPlaybackState.LOADING -> Player.STATE_BUFFERING
 
@@ -110,6 +117,7 @@ internal class DirectCastPlayer(
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
         if (playWhenReady && playbackState == Player.STATE_ENDED) {
             val requestedPosition = replayPosition ?: 0L
+            playing = true
             return send { replay(requestedPosition) }
         }
         position = currentPosition
@@ -160,7 +168,6 @@ internal class DirectCastPlayer(
         private val COMMANDS = Player.Commands.Builder().addAll(
             Player.COMMAND_PLAY_PAUSE,
             Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
-            Player.COMMAND_SEEK_TO_DEFAULT_POSITION,
             Player.COMMAND_GET_CURRENT_MEDIA_ITEM,
             Player.COMMAND_GET_TIMELINE,
             Player.COMMAND_GET_METADATA,

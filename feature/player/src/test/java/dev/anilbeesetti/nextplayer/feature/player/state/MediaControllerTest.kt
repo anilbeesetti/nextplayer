@@ -118,6 +118,50 @@ class MediaControllerTest {
     }
 
     @Test
+    fun foregroundRestartSkipsBindingWhenPlaybackBecameUnavailable() {
+        val player = composeRule.runOnIdle { ExoPlayer.Builder(composeRule.activity).build() }
+        val session = composeRule.runOnIdle { scrubbingSession(player) }
+        val service = composeRule.runOnIdle { bindSessionService(session) }
+        val owner = TestLifecycleOwner()
+        var available = true
+        var connectionAttempts = 0
+        var controller: MediaController? = null
+        try {
+            composeRule.setContent {
+                CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                    val connected = rememberMediaController(canConnect = {
+                        connectionAttempts++
+                        available
+                    })
+                    SideEffect { controller = connected }
+                }
+            }
+            composeRule.runOnIdle { owner.registry.currentState = Lifecycle.State.STARTED }
+            composeRule.waitForIdle()
+            composeRule.waitUntil { controller != null }
+            composeRule.runOnIdle {
+                owner.registry.currentState = Lifecycle.State.CREATED
+                available = false
+                owner.registry.currentState = Lifecycle.State.STARTED
+            }
+            composeRule.runOnIdle {
+                assertEquals(
+                    2,
+                    connectionAttempts,
+                )
+                assertNull(controller)
+            }
+        } finally {
+            composeRule.runOnIdle {
+                owner.registry.currentState = Lifecycle.State.DESTROYED
+                service.destroy()
+                session.release()
+                player.release()
+            }
+        }
+    }
+
+    @Test
     fun controllerClearsVideoSurfaceOnStopOrCompositionDisposalWithoutPausingPlayback() {
         val player = composeRule.runOnIdle { ExoPlayer.Builder(composeRule.activity).build() }
         val session = composeRule.runOnIdle {

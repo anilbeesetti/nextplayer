@@ -81,6 +81,19 @@ internal class LocalCastServer(
         }
     }
 
+    private val lengthLock = Any()
+    private var cachedLength: Long? = null
+
+    private fun resourceLength(): Long = synchronized(lengthLock) {
+        cachedLength ?: dataSourceFactory.createDataSource().let { source ->
+            try {
+                source.open(DataSpec(uri)).also { cachedLength = it }
+            } finally {
+                source.close()
+            }
+        }
+    }
+
     override fun serve(session: IHTTPSession): Response {
         if (session.uri != path) return error(Response.Status.NOT_FOUND)
         if (session.method != Method.GET && session.method != Method.HEAD) {
@@ -93,12 +106,7 @@ internal class LocalCastServer(
         }
         var input: DataSourceInputStream? = null
         return try {
-            val source = dataSourceFactory.createDataSource()
-            val total = try {
-                source.open(DataSpec(uri))
-            } finally {
-                source.close()
-            }
+            val total = resourceLength()
             val rangeHeader = session.headers["range"]
             val range = if (rangeHeader == null || total == C.LENGTH_UNSET.toLong()) {
                 null

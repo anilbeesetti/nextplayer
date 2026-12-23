@@ -8,6 +8,7 @@ import androidx.media3.datasource.DataSpec
 import dev.anilbeesetti.nextplayer.feature.player.service.RequestHeadersDataSourceFactory
 import java.net.HttpURLConnection
 import java.net.URI
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -27,11 +28,15 @@ class LocalCastServerTest {
             3,
             4,
         )
+        val sourceCount = AtomicInteger()
         val server = LocalCastServer(
             context = RuntimeEnvironment.getApplication(),
             uri = Uri.parse("file:///video.mp4"),
             mimeType = "video/mp4",
-            dataSourceFactory = { ByteArrayDataSource(bytes) },
+            dataSourceFactory = {
+                sourceCount.incrementAndGet()
+                ByteArrayDataSource(bytes)
+            },
         )
         try {
             val url = URI(server.startServing("127.0.0.1"))
@@ -104,6 +109,10 @@ class LocalCastServerTest {
                     responseCode,
                 )
             }
+            assertEquals(
+                4,
+                sourceCount.get(),
+            )
         } finally {
             server.stop()
         }

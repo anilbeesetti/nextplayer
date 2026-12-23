@@ -140,6 +140,7 @@ fun PlaybackOverlay(
         rememberMediaController(
             ownsVideoSurface = false,
             keepConnectedInBackground = true,
+            canConnect = { PlayerService.playbackOverlayAvailable.value },
             onExtrasChanged = { extras = it },
         )
     } else {

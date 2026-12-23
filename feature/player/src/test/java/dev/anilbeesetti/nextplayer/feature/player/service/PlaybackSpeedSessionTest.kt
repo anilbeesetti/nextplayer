@@ -105,6 +105,43 @@ class PlaybackSpeedSessionTest {
     }
 
     @Test
+    fun dismissThenNewVideoResetsSpeed() = withSession { service, player ->
+        player.setMediaItem(
+            video(
+                "first",
+                1f,
+            ),
+        )
+        player.setPlaybackSpeed(2f)
+        awaitResult(
+            command(
+                service,
+                CustomCommands.DISMISS_PLAYBACK,
+                Bundle.EMPTY,
+            ),
+        )
+        val start = backgroundCommand(
+            service,
+            backgroundArgs(
+                listOf(
+                    video(
+                        "second",
+                        1f,
+                    ),
+                ),
+                0,
+                0,
+                null,
+            ),
+        )
+        awaitResult(start)
+        assertEquals(
+            1.25f,
+            player.playbackParameters.speed,
+        )
+    }
+
+    @Test
     fun sessionUsesFastSeekingPreferenceAndAppliesChangesDuringPlayback() = withSession {
             _,
             player,
