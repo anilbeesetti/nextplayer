@@ -35,13 +35,17 @@ internal class DirectCastPlayer(
     private var position = startPosition
     private var updatedAt = SystemClock.elapsedRealtime()
     private var duration = fallbackDuration
+    private var replayPosition: Long? = null
     private var released = false
     private val commandDispatcher = Dispatchers.IO.limitedParallelism(1)
 
     fun update(status: CastMediaStatus) {
         status.positionMs?.let { position = it }
         status.durationMs?.let { duration = it }
-        if (status.idleReason == CastIdleReason.FINISHED && duration >= 0) position = duration
+        if (status.idleReason == CastIdleReason.FINISHED) {
+            if (playbackState != Player.STATE_ENDED) replayPosition = null
+            if (duration >= 0) position = replayPosition ?: duration
+        }
         updatedAt = SystemClock.elapsedRealtime()
         playing =
             status.state == CastPlaybackState.PLAYING ||
@@ -104,7 +108,10 @@ internal class DirectCastPlayer(
     }
 
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
-        if (playWhenReady && playbackState == Player.STATE_ENDED) return send { replay() }
+        if (playWhenReady && playbackState == Player.STATE_ENDED) {
+            val requestedPosition = replayPosition ?: 0L
+            return send { replay(requestedPosition) }
+        }
         position = currentPosition
         updatedAt = SystemClock.elapsedRealtime()
         playing = playWhenReady
@@ -119,6 +126,11 @@ internal class DirectCastPlayer(
         position = positionMs.coerceAtLeast(0)
         updatedAt = SystemClock.elapsedRealtime()
         val requestedPosition = position
+        if (playbackState == Player.STATE_ENDED) {
+            replayPosition = requestedPosition
+            invalidateState()
+            return Futures.immediateVoidFuture()
+        }
         return send { seekTo(requestedPosition) }
     }
 

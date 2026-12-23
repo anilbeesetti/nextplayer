@@ -684,7 +684,12 @@ class PlayerActivity : ComponentActivity() {
             if (controller.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE) {
                 val result = controller.sendCustomCommand(
                     CustomCommands.PLAY_ON_PHONE.sessionCommand,
-                    Bundle.EMPTY,
+                    Bundle().apply {
+                        putBoolean(
+                            CustomCommands.REPLACE_CAST_QUEUE_KEY,
+                            true,
+                        )
+                    },
                 ).await()
                 if (result.resultCode != SessionResult.RESULT_SUCCESS) return
             }

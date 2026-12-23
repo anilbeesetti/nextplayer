@@ -89,6 +89,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
@@ -98,6 +99,7 @@ import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
 import dev.anilbeesetti.nextplayer.feature.player.service.EXTRA_WATCH_VIDEO
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackConnection
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackPresentation
+import dev.anilbeesetti.nextplayer.feature.player.service.PlayerService
 import dev.anilbeesetti.nextplayer.feature.player.service.playbackCommand
 import dev.anilbeesetti.nextplayer.feature.player.service.setAudioOutput
 import dev.anilbeesetti.nextplayer.feature.player.service.stopPlayerSession
@@ -133,15 +135,21 @@ fun PlaybackOverlay(
     // Queue position is UI state and survives the controller reconnecting on foreground.
     val queueSheet = rememberPlaybackQueueSheet()
     var extras by remember { mutableStateOf(Bundle.EMPTY) }
-    val controller = rememberMediaController(
-        ownsVideoSurface = false,
-        keepConnectedInBackground = true,
-        onExtrasChanged = { extras = it },
-    )
+    val available by PlayerService.playbackOverlayAvailable.collectAsStateWithLifecycle()
+    val controller = if (available) {
+        rememberMediaController(
+            ownsVideoSurface = false,
+            keepConnectedInBackground = true,
+            onExtrasChanged = { extras = it },
+        )
+    } else {
+        null
+    }
     LaunchedEffect(controller) { extras = controller?.sessionExtras ?: Bundle.EMPTY }
     val intentExpansionPending = expansionRequest > lastIntentExpansion
     if (controller == null) {
-        LaunchedEffect(Unit) {
+        LaunchedEffect(available) {
+            if (!available) expanded = false
             onVisibilityChanged(false)
             onExpandedChanged(false)
             onCompactHeightChanged(0.dp)
@@ -389,6 +397,10 @@ internal fun PlaybackOverlayContent(
         val isFullyOpen by remember { derivedStateOf { expansion.value == 1f } }
         val interactive by remember { derivedStateOf { expansion.value >= .99f } }
         val currentlyExpanded by rememberUpdatedState(expanded)
+        val queueEnabled by rememberUpdatedState(controlsEnabled)
+        LaunchedEffect(controlsEnabled) {
+            if (!controlsEnabled) queueSheet.snapTo(QueueStage.PLAYER)
+        }
         // Pulling the open player up raises its queue; the gesture keeps that target.
         var queueGesture by remember { mutableStateOf<Boolean?>(null) }
         // Collapsing flies the artwork straight from where the queue left it; the queue resets
@@ -403,7 +415,7 @@ internal fun PlaybackOverlayContent(
         }
         val dragState = rememberDraggableState { delta ->
             val toQueue = queueGesture ?: (
-                currentlyExpanded && expansion.value >= .99f &&
+                queueEnabled && currentlyExpanded && expansion.value >= .99f &&
                     (queueSheet.engaged || delta < 0f)
                 ).also { queueGesture = it }
             if (toQueue) {

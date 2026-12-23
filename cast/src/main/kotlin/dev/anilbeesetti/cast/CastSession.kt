@@ -12,6 +12,7 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -149,8 +150,8 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
         return observeMediaStatus(status)
     }
 
-    /** Reloads the current media at the start. Observe its acknowledgement through [readStatus]. */
-    fun replay() {
+    /** Reloads the current media at the requested position. Observe its acknowledgement through [readStatus]. */
+    fun replay(positionMs: Long = 0) {
         checkNotNull(mediaSessionId) { "Load media before replaying it" }
         val replay = ReplayRequest(
             requestId.incrementAndGet(),
@@ -158,7 +159,7 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
         )
         if (!pendingReplay.compareAndSet(null, replay)) return
         try {
-            val load = loadMessage(loadedMedia, positionMs = 0, autoplay = true)
+            val load = loadMessage(loadedMedia, positionMs = positionMs, autoplay = true)
             send(MEDIA, transportId, JsonObject(load + ("requestId" to JsonPrimitive(replay.id))))
         } catch (error: Exception) {
             pendingReplay.compareAndSet(replay, null)
@@ -190,18 +191,40 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
                     } !=
                     false
                 ) {
+                    receiverSessionId = null
+                    if (mediaFinished && pendingReplay.get() == null) {
+                        throw CastReceiverFinishedException()
+                    }
                     throw IOException("Cast receiver stopped")
                 }
             }
             val replay = pendingReplay.get()
             if (replay != null) {
                 if (namespace == MEDIA && json.int("requestId") == replay.id) {
-                    val status = json.firstMediaStatus()
-                        ?: throw IOException("The receiver could not replay this media")
-                    mediaSessionId = status.int("mediaSessionId")
-                        ?: throw IOException("Missing Cast media session ID")
-                    pendingReplay.compareAndSet(replay, null)
-                    return observeMediaStatus(status)
+                    try {
+                        val status = json.firstMediaStatus()
+                            ?: throw IOException("The receiver could not replay this media")
+                        val id = status.int("mediaSessionId")
+                            ?: throw IOException("Missing Cast media session ID")
+                        replay.ownedMediaId = id
+                        mediaSessionId = id
+                        pendingReplay.compareAndSet(replay, null)
+                        return observeMediaStatus(status)
+                    } finally {
+                        replay.acknowledged.countDown()
+                    }
+                }
+                if (namespace == MEDIA && json.string("type") == "MEDIA_STATUS") {
+                    json.firstMediaStatus()?.let { status ->
+                        val id = status.int("mediaSessionId")
+                        if (id != null && id != mediaSessionId) {
+                            if (status.obj("media")?.string("contentId") == loadedMedia.url) {
+                                replay.ownedMediaId = id
+                            } else {
+                                replay.competingMedia = true
+                            }
+                        }
+                    }
                 }
                 if (System.nanoTime() >= replay.deadline) {
                     throw IOException("The Cast receiver did not acknowledge replay")
@@ -212,13 +235,14 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
                 val statuses = json.array("status") ?: continue
                 val status = statuses.filterIsInstance<JsonObject>()
                     .firstOrNull { it.int("mediaSessionId") == mediaSessionId }
-                if (status != null) return observeMediaStatus(status)
+                if (status != null && status.string("idleReason") != "INTERRUPTED") {
+                    return observeMediaStatus(status)
+                }
                 // Some receivers clear status after natural completion. Keep the item replayable.
                 if (statuses.isEmpty() && mediaFinished) continue
 
                 // The receiver app may still be playing for another sender. Disconnect only this socket.
-                receiverSessionId = null
-                mediaSessionId = null
+                relinquishMedia()
                 throw IOException("Cast media was replaced or cleared")
             }
         }
@@ -227,11 +251,27 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
     private fun observeMediaStatus(status: JsonObject): CastMediaStatus =
         status.toMediaStatus().also { mediaFinished = it.idleReason == CastIdleReason.FINISHED }
 
+    private fun relinquishMedia() {
+        receiverSessionId = null
+        mediaSessionId = null
+    }
+
     /** Requests that the receiver close its app session, then closes the socket. */
     fun disconnect() {
         try {
-            // An unacknowledged replay may already have changed who controls the receiver.
-            receiverSessionId?.takeIf { pendingReplay.get() == null }?.let { sessionId ->
+            val replay = pendingReplay.get()
+            if (replay != null) {
+                // The status reader may still be receiving the LOAD reply. Prefer the replay's
+                // new media ID and bound the wait so a slow receiver cannot hold teardown open.
+                replay.acknowledged.await(REPLAY_STOP_WAIT_MS, TimeUnit.MILLISECONDS)
+                if (!replay.competingMedia) {
+                    (replay.ownedMediaId ?: mediaSessionId)?.let { mediaId ->
+                        command("STOP", sessionId = mediaId)
+                    }
+                }
+                return
+            }
+            receiverSessionId?.let { sessionId ->
                 send(
                     RECEIVER,
                     PLATFORM,
@@ -258,9 +298,12 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
         rawSocket.close()
     }
 
-    private fun command(type: String, position: Long? = null) {
-        val sessionId =
-            checkNotNull(mediaSessionId) { "Load media before sending playback commands" }
+    private fun command(
+        type: String,
+        position: Long? = null,
+        sessionId: Int =
+            checkNotNull(mediaSessionId) { "Load media before sending playback commands" },
+    ) {
         send(
             MEDIA,
             transportId,
@@ -290,12 +333,17 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
             destination,
             JsonObject(payload + ("requestId" to JsonPrimitive(id))),
         )
-        val deadline = System.nanoTime() + TIMEOUT_MS * 1_000_000L
-        while (System.nanoTime() < deadline) {
-            val (incomingNamespace, json) = readJson()
-            if (incomingNamespace == namespace && json.int("requestId") == id) return json
+        val deadline = System.nanoTime() + RESPONSE_TIMEOUT_MS * 1_000_000L
+        rawSocket.soTimeout = RESPONSE_TIMEOUT_MS
+        try {
+            while (System.nanoTime() < deadline) {
+                val (incomingNamespace, json) = readJson()
+                if (incomingNamespace == namespace && json.int("requestId") == id) return json
+            }
+            throw IOException("The Cast receiver did not answer")
+        } finally {
+            if (!rawSocket.isClosed) rawSocket.soTimeout = TIMEOUT_MS
         }
-        throw IOException("The Cast receiver did not answer")
     }
 
     private fun readJson(): Pair<String, JsonObject> = readJson(readFrame())
@@ -311,6 +359,8 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
             )
         }
         if (frame.namespace == CONNECTION && json.string("type") == "CLOSE") {
+            receiverSessionId = null
+            if (mediaFinished && pendingReplay.get() == null) throw CastReceiverFinishedException()
             throw IOException("The TV closed the Cast connection")
         }
         return frame.namespace to json
@@ -477,7 +527,13 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
             )
         }
 
-    private data class ReplayRequest(val id: Int, val deadline: Long)
+    private class ReplayRequest(val id: Int, val deadline: Long) {
+        val acknowledged = CountDownLatch(1)
+
+        @Volatile var ownedMediaId: Int? = null
+
+        @Volatile var competingMedia = false
+    }
 
     private data class Frame(val source: String, val namespace: String, val payload: ByteArray)
 
@@ -490,6 +546,8 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
         private const val RECEIVER = "urn:x-cast:com.google.cast.receiver"
         private const val MEDIA = "urn:x-cast:com.google.cast.media"
         private const val TIMEOUT_MS = 15_000
+        private const val RESPONSE_TIMEOUT_MS = 30_000
+        private const val REPLAY_STOP_WAIT_MS = 1_500L
         private const val MAX_FRAME_BYTES = 1024 * 1024
 
         private fun message(type: String, body: JsonObjectBuilder.() -> Unit = {}) =
@@ -542,3 +600,6 @@ internal fun JsonObject.toMediaStatus() = CastMediaStatus(
 
 private fun JsonObject.milliseconds(key: String): Long? = (get(key) as? JsonPrimitive)?.doubleOrNull
     ?.takeIf { it.isFinite() && it >= 0 }?.let { (it * 1000).toLong() }
+
+/** The receiver closed its app after the video reached the end. */
+class CastReceiverFinishedException : IOException("Cast receiver closed after playback finished")

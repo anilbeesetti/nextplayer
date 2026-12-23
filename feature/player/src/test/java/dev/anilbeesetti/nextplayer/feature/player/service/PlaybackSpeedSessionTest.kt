@@ -131,6 +131,66 @@ class PlaybackSpeedSessionTest {
     }
 
     @Test
+    fun stoppedSessionUsesUpdatedPreferencesAndOnlyPublishesActivePlayback() = withSession {
+            service,
+            player,
+        ->
+        assertFalse(PlayerService.playbackOverlayAvailable.value)
+        player.setMediaItem(
+            video(
+                "first",
+                1f,
+            ),
+        )
+        assertTrue(PlayerService.playbackOverlayAvailable.value)
+        player.setPlaybackSpeed(2f)
+        val stop = command(
+            service,
+            CustomCommands.STOP_PLAYER_SESSION,
+            Bundle.EMPTY,
+        )
+        awaitResult(stop)
+        assertFalse(PlayerService.playbackOverlayAvailable.value)
+
+        runBlocking {
+            preferences.updatePlayerPreferences {
+                it.copy(
+                    defaultPlaybackSpeed = 1.5f,
+                    preferredAudioLanguage = "fr",
+                )
+            }
+        }
+        val start = backgroundCommand(
+            service,
+            backgroundArgs(
+                listOf(
+                    video(
+                        "second",
+                        1f,
+                    ),
+                ),
+                0,
+                0,
+                null,
+            ),
+        )
+        awaitResult(start)
+        assertEquals(
+            SessionResult.RESULT_SUCCESS,
+            start.get().resultCode,
+        )
+        assertEquals(
+            1.5f,
+            player.playbackParameters.speed,
+        )
+        assertEquals(
+            listOf("fr"),
+            player.trackSelectionParameters.preferredAudioLanguages,
+        )
+        assertTrue(PlayerService.playbackOverlayAvailable.value)
+    }
+
+    @Test
     fun sessionStartsAtPreferenceAndIgnoresLegacyVideoSpeed() = withSession { _, player ->
         assertEquals(
             1.25f,

@@ -50,6 +50,7 @@ enum class CustomCommands(val customAction: String) {
     )
 
     companion object {
+        internal const val REPLACE_CAST_QUEUE_KEY = "replace_cast_queue"
         fun fromSessionCommand(sessionCommand: SessionCommand): CustomCommands? =
             entries.find { it.customAction == sessionCommand.customAction }
 

@@ -124,6 +124,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.guava.future
@@ -135,6 +137,10 @@ import org.koin.core.qualifier.named
 
 @OptIn(UnstableApi::class)
 class PlayerService : MediaSessionService() {
+    companion object {
+        private val overlayAvailable = MutableStateFlow(false)
+        internal val playbackOverlayAvailable = overlayAvailable.asStateFlow()
+    }
 
     private val serviceScope: CoroutineScope = CoroutineScope(
         context =
@@ -170,6 +176,8 @@ class PlayerService : MediaSessionService() {
 
     private var loudnessEnhancer: LoudnessEnhancer? = null
     private var currentVolumeGain: Int = 0
+    private var defaultSessionSpeed = 1f
+    private var sessionAdjustmentsNeedReset = false
 
     private lateinit var decoderManager: DecoderManager
     private lateinit var trackSelector: DefaultTrackSelector
@@ -345,6 +353,11 @@ class PlayerService : MediaSessionService() {
 
     private val playbackStateListener = object : Player.Listener {
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+            overlayAvailable.value = !timeline.isEmpty ||
+                mediaSession?.sessionExtras?.getBoolean(
+                    CustomCommands.SESSION_RELEASE_BLOCKED_KEY,
+                ) ==
+                true
             val player = mediaSession?.player as? ExoPlayer ?: return
             // Autoplay controls the implicit folder queue; explicitly chosen playlists play in full.
             player.pauseAtEndOfMediaItems = !playerPreferences.autoplay &&
@@ -675,6 +688,39 @@ class PlayerService : MediaSessionService() {
         }
     }
 
+    private val playbackAudioAttributes = AudioAttributes.Builder()
+        .setUsage(C.USAGE_MEDIA)
+        .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+        .build()
+
+    private fun applyQueuePreferences(player: ExoPlayer) {
+        val preferences = playerPreferences
+        player.setAudioAttributes(
+            playbackAudioAttributes,
+            preferences.requireAudioFocus,
+        )
+        player.setHandleAudioBecomingNoisy(preferences.pauseOnHeadsetDisconnect)
+        trackSelector.setParameters(
+            trackSelector.buildUponParameters()
+                .setTunnelingEnabled(preferences.enableTunneledPlayback)
+                .setPreferredAudioLanguage(preferences.preferredAudioLanguage)
+                .setPreferredTextLanguage(preferences.preferredSubtitleLanguage),
+        )
+        if (player.mediaItemCount == 0 &&
+            (sessionAdjustmentsNeedReset || player.playbackParameters.speed == defaultSessionSpeed)
+        ) {
+            resetSessionAdjustments(player)
+        }
+    }
+
+    private fun resetSessionAdjustments(player: ExoPlayer) {
+        sessionAdjustmentsNeedReset = false
+        defaultSessionSpeed = playerPreferences.defaultPlaybackSpeed
+        player.setPlaybackSpeed(defaultSessionSpeed)
+        setEnhancerTargetGain(0)
+        currentVolumeGain = 0
+    }
+
     private val mediaSessionCallback = object : MediaSession.Callback {
         override fun onConnectAsync(
             session: MediaSession,
@@ -698,6 +744,11 @@ class PlayerService : MediaSessionService() {
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
             invalidateDismissal()
             castOutput?.stop()
+            if (mediaItems.isNotEmpty()) {
+                (mediaSession.player as? ExoPlayer)?.let(
+                    ::applyQueuePreferences,
+                )
+            }
             cancelPendingMediaItems()
             playbackRequestGeneration++
             val request = serviceScope.future {
@@ -758,7 +809,11 @@ class PlayerService : MediaSessionService() {
 
                         CustomCommands.RETRY_CAST -> output.retry()
 
-                        else -> output.playOnPhone()
+                        else -> if (args.getBoolean(CustomCommands.REPLACE_CAST_QUEUE_KEY)) {
+                            output.stop()
+                        } else {
+                            output.playOnPhone()
+                        }
                     }
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }
@@ -1227,6 +1282,7 @@ class PlayerService : MediaSessionService() {
         }
         invalidateDismissal()
         castOutput?.stop()
+        (session.player as? ExoPlayer)?.let(::applyQueuePreferences)
         return session.player.run {
             setMediaItems(
                 updatedItems,
@@ -1358,16 +1414,13 @@ class PlayerService : MediaSessionService() {
                 ),
             )
             .setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(C.USAGE_MEDIA)
-                    .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-                    .build(),
+                playbackAudioAttributes,
                 playerPreferences.requireAudioFocus,
             )
             .setHandleAudioBecomingNoisy(playerPreferences.pauseOnHeadsetDisconnect)
             .build()
             .also {
-                it.setPlaybackSpeed(playerPreferences.defaultPlaybackSpeed)
+                resetSessionAdjustments(it)
                 it.addListener(playbackStateListener)
                 it.pauseAtEndOfMediaItems = !playerPreferences.autoplay
                 it.repeatMode = when (playerPreferences.loopMode) {
@@ -1379,6 +1432,7 @@ class PlayerService : MediaSessionService() {
 
         castOutput = PlaybackOutput(
             context = this,
+            dataSourceFactory = dataSourceFactory,
             localPlayer = player,
             onPlayerChanged = { output ->
                 mediaSession?.let { session ->
@@ -1462,6 +1516,7 @@ class PlayerService : MediaSessionService() {
                     blocked,
                 )
             }
+            overlayAvailable.value = blocked || session.player.mediaItemCount > 0
         }
     }
 
@@ -1497,14 +1552,8 @@ class PlayerService : MediaSessionService() {
         dismissalExpiry = serviceScope.launch {
             try {
                 delay((deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0))
-                val item = saved.mediaItems.getOrNull(saved.currentMediaItemIndex)
-                if (item != null) {
-                    mediaRepository.updateMediumPosition(
-                        item.mediaId,
-                        saved.currentPosition,
-                    )
-                }
                 if (generation == playbackRequestGeneration && session.player.mediaItemCount == 0) {
+                    sessionAdjustmentsNeedReset = true
                     stopSelf()
                 }
             } finally {
@@ -1573,10 +1622,15 @@ class PlayerService : MediaSessionService() {
         try {
             mediaSession?.run {
                 val mediaItem = player.currentMediaItem
-                val position = player.currentPosition
+                val position = if (player.playbackState == Player.STATE_ENDED) {
+                    C.TIME_UNSET
+                } else {
+                    player.currentPosition
+                }
                 castOutput?.stop()
                 player.clearMediaItems()
                 player.stop()
+                sessionAdjustmentsNeedReset = true
                 mediaItem?.let {
                     mediaRepository.updateMediumPosition(
                         uri = mediaItem.mediaId,
@@ -1620,6 +1674,7 @@ class PlayerService : MediaSessionService() {
         // Queue release before a new service can open another connection.
         applicationScope.launch(start = CoroutineStart.UNDISPATCHED) { dataSourceFactory.release() }
         serviceScope.cancel()
+        overlayAvailable.value = false
     }
 
     private fun seekParameters(fastSeeking: Boolean): SeekParameters =

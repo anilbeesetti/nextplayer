@@ -53,8 +53,7 @@ internal class LocalCastServer(
                 SOCKET_READ_TIMEOUT,
                 true,
             )
-            wakeLock?.acquire()
-            wifiLock?.acquire()
+            setPlaybackActive(true)
         } catch (error: Exception) {
             stop()
             throw error
@@ -63,12 +62,22 @@ internal class LocalCastServer(
     }
 
     @Synchronized
+    fun setPlaybackActive(active: Boolean) {
+        if (active) {
+            if (wakeLock?.isHeld == false) wakeLock.acquire()
+            if (wifiLock?.isHeld == false) wifiLock.acquire()
+        } else {
+            if (wifiLock?.isHeld == true) wifiLock.release()
+            if (wakeLock?.isHeld == true) wakeLock.release()
+        }
+    }
+
+    @Synchronized
     override fun stop() {
         try {
             super.stop()
         } finally {
-            if (wifiLock?.isHeld == true) wifiLock.release()
-            if (wakeLock?.isHeld == true) wakeLock.release()
+            setPlaybackActive(false)
         }
     }
 
@@ -91,7 +100,7 @@ internal class LocalCastServer(
                 source.close()
             }
             val rangeHeader = session.headers["range"]
-            val range = if (rangeHeader == null) {
+            val range = if (rangeHeader == null || total == C.LENGTH_UNSET.toLong()) {
                 null
             } else {
                 byteRange(

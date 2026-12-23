@@ -1,7 +1,11 @@
 package dev.anilbeesetti.nextplayer.feature.player.cast
 
 import android.net.Uri
+import androidx.media3.common.C
 import androidx.media3.datasource.ByteArrayDataSource
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
+import dev.anilbeesetti.nextplayer.feature.player.service.RequestHeadersDataSourceFactory
 import java.net.HttpURLConnection
 import java.net.URI
 import org.junit.Assert.assertArrayEquals
@@ -66,10 +70,95 @@ class LocalCastServerTest {
                     inputStream.use { it.readBytes() },
                 )
             }
+            url.request {
+                requestMethod = "HEAD"
+                assertEquals(
+                    200,
+                    responseCode,
+                )
+                assertEquals(
+                    "4",
+                    getHeaderField("Content-Length"),
+                )
+            }
+            url.request {
+                setRequestProperty(
+                    "Range",
+                    "bytes=-2",
+                )
+                assertEquals(
+                    206,
+                    responseCode,
+                )
+                assertArrayEquals(
+                    byteArrayOf(
+                        3,
+                        4,
+                    ),
+                    inputStream.use { it.readBytes() },
+                )
+            }
             url.resolve("/other").request {
                 assertEquals(
                     404,
                     responseCode,
+                )
+            }
+        } finally {
+            server.stop()
+        }
+    }
+
+    @Test
+    fun unknownLengthIgnoresRangeAndKeepsItemHeaders() {
+        val server = LocalCastServer(
+            context = RuntimeEnvironment.getApplication(),
+            uri = Uri.parse("https://example.test/video.mp4"),
+            mimeType = "video/mp4",
+            dataSourceFactory = RequestHeadersDataSourceFactory(
+                delegate = {
+                    val source = ByteArrayDataSource(
+                        byteArrayOf(
+                            1,
+                            2,
+                            3,
+                        ),
+                    )
+                    object : DataSource by source {
+                        override fun open(dataSpec: DataSpec): Long {
+                            assertEquals(
+                                "PlaybackTest",
+                                dataSpec.httpRequestHeaders["User-Agent"],
+                            )
+                            source.open(dataSpec)
+                            return C.LENGTH_UNSET.toLong()
+                        }
+                    }
+                },
+                headers = mapOf("User-Agent" to "PlaybackTest"),
+            ),
+        )
+        try {
+            URI(server.startServing("127.0.0.1")).request {
+                setRequestProperty(
+                    "Range",
+                    "bytes=0-",
+                )
+                assertEquals(
+                    200,
+                    responseCode,
+                )
+                assertEquals(
+                    "none",
+                    getHeaderField("Accept-Ranges"),
+                )
+                assertArrayEquals(
+                    byteArrayOf(
+                        1,
+                        2,
+                        3,
+                    ),
+                    inputStream.use { it.readBytes() },
                 )
             }
         } finally {

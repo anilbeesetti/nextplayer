@@ -16,8 +16,13 @@ internal data class PlaybackPresentation(
     val deviceName: String? = null,
     val mediaItem: MediaItem? = null,
     val position: Long = 0,
+    val receiverId: String? = null,
 ) {
     fun writeTo(bundle: Bundle) {
+        bundle.putString(
+            RECEIVER_ID,
+            receiverId,
+        )
         bundle.putBundle(
             MEDIA_ITEM,
             mediaItem?.toBundleIncludeLocalConfiguration(),
@@ -38,6 +43,7 @@ internal data class PlaybackPresentation(
 
     companion object {
         private const val MEDIA_ITEM = "playback_retained_media_item"
+        private const val RECEIVER_ID = "playback_receiver_id"
         private const val POSITION = "playback_retained_position"
         private const val CONNECTION = "playback_connection"
         private const val DEVICE_NAME = "playback_device_name"
@@ -47,6 +53,7 @@ internal data class PlaybackPresentation(
             deviceName = bundle.getString(DEVICE_NAME),
             mediaItem = bundle.getBundle(MEDIA_ITEM)?.let(MediaItem::fromBundle),
             position = bundle.getLong(POSITION),
+            receiverId = bundle.getString(RECEIVER_ID),
         )
     }
 }

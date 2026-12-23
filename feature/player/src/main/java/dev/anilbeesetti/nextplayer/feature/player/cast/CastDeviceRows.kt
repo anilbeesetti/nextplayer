@@ -15,7 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -37,9 +37,11 @@ import java.net.Inet4Address
 internal fun CastDeviceRows(
     connection: PlaybackConnection,
     deviceName: String?,
+    receiverId: String?,
     controller: MediaController?,
 ) {
     if (controller == null) return
+    if (controller.currentMediaItem?.canCastDirectly() != true) return
     val context = LocalContext.current
     var permitted by remember {
         mutableStateOf(
@@ -68,13 +70,18 @@ internal fun CastDeviceRows(
     }
 
     val manager = remember(context) { context.getSystemService(NsdManager::class.java) } ?: return
+    val names = remember(manager) { mutableStateMapOf<String, String>() }
     val devices = remember(manager) { mutableStateMapOf<String, NsdServiceInfo>() }
     val main = remember { Handler(Looper.getMainLooper()) }
     var failed by remember { mutableStateOf(false) }
     var resolving by remember { mutableStateOf(false) }
-    var acceptingResults by remember(manager) { mutableStateOf(false) }
-    DisposableEffect(manager) {
-        acceptingResults = true
+    var discoveryToken by remember(manager) { mutableStateOf<Any?>(null) }
+    LifecycleStartEffect(manager) {
+        val token = Any()
+        discoveryToken = token
+        resolving = false
+        failed = false
+        devices.clear()
         val multicastLock = runCatching {
             context.applicationContext.getSystemService(WifiManager::class.java)
                 ?.createMulticastLock("NextPlayer:CastDiscovery")
@@ -88,15 +95,15 @@ internal fun CastDeviceRows(
             override fun onDiscoveryStopped(type: String) = Unit
             override fun onStopDiscoveryFailed(type: String, error: Int) = Unit
             override fun onStartDiscoveryFailed(type: String, error: Int) {
-                main.post { if (acceptingResults) failed = true }
+                main.post { if (discoveryToken === token) failed = true }
             }
 
             override fun onServiceFound(service: NsdServiceInfo) {
-                main.post { if (acceptingResults) devices[service.serviceName] = service }
+                main.post { if (discoveryToken === token) devices[service.serviceName] = service }
             }
 
             override fun onServiceLost(service: NsdServiceInfo) {
-                main.post { if (acceptingResults) devices.remove(service.serviceName) }
+                main.post { if (discoveryToken === token) devices.remove(service.serviceName) }
             }
         }
         val started = runCatching {
@@ -107,8 +114,8 @@ internal fun CastDeviceRows(
             )
         }
             .onFailure { failed = true }.isSuccess
-        onDispose {
-            acceptingResults = false
+        onStopOrDispose {
+            discoveryToken = null
             if (started) runCatching { manager.stopServiceDiscovery(listener) }
             if (multicastLock?.isHeld == true) multicastLock.release()
         }
@@ -122,19 +129,22 @@ internal fun CastDeviceRows(
         )
     }
     devices.values.sortedBy { it.serviceName }.forEach { service ->
-        val name = service.friendlyName()
+        val isCurrentReceiver = receiverId == service.serviceName
+        val name = deviceName.takeIf { isCurrentReceiver } ?: names[service.serviceName]
+            ?: service.friendlyName()
         PlaybackOutputRow(
             icon = Icons.Rounded.Cast,
             title = name,
             summary = null,
             selected =
-                deviceName == name &&
+                isCurrentReceiver &&
                     connection in setOf(
                         PlaybackConnection.CONNECTING,
                         PlaybackConnection.CAST,
                     ),
             onClick = {
-                if (!resolving) {
+                val token = discoveryToken
+                if (!resolving && token != null) {
                     resolving = true
                     failed = false
                     resolveCastDevice(
@@ -142,10 +152,11 @@ internal fun CastDeviceRows(
                         service,
                         main,
                     ) { device ->
-                        if (!acceptingResults) return@resolveCastDevice
+                        if (discoveryToken !== token) return@resolveCastDevice
                         resolving = false
                         failed = device == null
                         if (device != null) {
+                            names[service.serviceName] = device.name
                             controller.sendCustomCommand(
                                 CustomCommands.CONNECT_DIRECT_CAST.sessionCommand,
                                 device.toBundle(),
@@ -192,6 +203,7 @@ private fun resolveCastDevice(
                             it,
                             resolved.port,
                             resolved.friendlyName(),
+                            service.serviceName,
                         )
                     }
                     main.post { onResult(device) }

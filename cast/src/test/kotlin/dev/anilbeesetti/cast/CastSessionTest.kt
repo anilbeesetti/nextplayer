@@ -89,6 +89,55 @@ class CastSessionTest {
     }
 
     @Test
+    fun receiverClosingAfterCompletionIsNotAPlaybackFailure() {
+        val output = ByteArrayOutputStream()
+        CastSession(InetAddress.getLoopbackAddress()).use { session ->
+            session.installMediaStatusFrames(
+                output,
+                """{"type":"MEDIA_STATUS","status":[{"mediaSessionId":1,"playerState":"IDLE","idleReason":"FINISHED"}]}""",
+                """{"type":"RECEIVER_STATUS","status":{"applications":[]}}""",
+            )
+            assertEquals(CastIdleReason.FINISHED, session.readStatus().idleReason)
+            assertThrows(CastReceiverFinishedException::class.java) { session.readStatus() }
+            session.disconnect()
+            assertEquals(0, output.size())
+        }
+    }
+
+    @Test
+    fun replayLoadsAtRequestedPositionAndAcceptsTheNewMediaSession() {
+        val output = ByteArrayOutputStream()
+        CastSession(InetAddress.getLoopbackAddress()).use { session ->
+            session.installMediaStatusFrames(
+                output,
+                """{"type":"MEDIA_STATUS","requestId":1,"status":[{"mediaSessionId":2,"playerState":"PLAYING"}]}""",
+                """{"type":"MEDIA_STATUS","status":[{"mediaSessionId":2,"playerState":"PAUSED"}]}""",
+            )
+            session.setField("loadedMedia", CastMedia("http://localhost/video.mp4", "video/mp4"))
+            session.replay(9_000)
+            assertTrue(output.toString(Charsets.UTF_8).contains("\"currentTime\":9.0"))
+            assertEquals(CastPlaybackState.PLAYING, session.readStatus().state)
+            assertEquals(CastPlaybackState.PAUSED, session.readStatus().state)
+        }
+    }
+
+    @Test
+    fun disconnectDuringUnacknowledgedReplayStopsOnlyItsMediaSession() {
+        val output = ByteArrayOutputStream()
+        CastSession(InetAddress.getLoopbackAddress()).use { session ->
+            session.installMediaStatusFrames(output)
+            session.setField("loadedMedia", CastMedia("http://localhost/video.mp4", "video/mp4"))
+            session.replay()
+            output.reset()
+            session.disconnect()
+            val message = output.toString(Charsets.UTF_8)
+            assertTrue(message.contains("urn:x-cast:com.google.cast.media"))
+            assertTrue(message.contains("\"type\":\"STOP\""))
+            assertTrue(message.contains("\"mediaSessionId\":1"))
+        }
+    }
+
+    @Test
     fun closingUnblocksAnInProgressHandshake() {
         val loopback = InetAddress.getLoopbackAddress()
         ServerSocket(
@@ -132,7 +181,8 @@ class CastSessionTest {
                 val frame = ByteArrayOutputStream()
                 CodedOutputStream.newInstance(frame).apply {
                     writeString(2, "receiver-0")
-                    writeString(4, "urn:x-cast:com.google.cast.media")
+                    val namespace = if (json.contains("RECEIVER_STATUS")) "receiver" else "media"
+                    writeString(4, "urn:x-cast:com.google.cast.$namespace")
                     writeString(6, json)
                     flush()
                 }

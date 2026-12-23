@@ -148,6 +148,7 @@ internal fun PlaybackOutputContent(
             CastDeviceRows(
                 presentation.connection,
                 presentation.deviceName,
+                presentation.receiverId,
                 controller,
             )
         }
