@@ -3,9 +3,7 @@ package dev.anilbeesetti.nextplayer.feature.player
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
@@ -38,7 +36,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -92,19 +89,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import androidx.media3.common.C
-import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
-import dev.anilbeesetti.nextplayer.feature.player.extensions.OpenDocumentAtInitialUri
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
 import dev.anilbeesetti.nextplayer.feature.player.service.EXTRA_WATCH_VIDEO
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackConnection
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackPresentation
-import dev.anilbeesetti.nextplayer.feature.player.service.addSubtitleTrack
 import dev.anilbeesetti.nextplayer.feature.player.service.playbackCommand
 import dev.anilbeesetti.nextplayer.feature.player.service.setAudioOutput
 import dev.anilbeesetti.nextplayer.feature.player.service.stopPlayerSession
@@ -136,7 +129,6 @@ fun PlaybackOverlay(
     playerPreferences: PlayerPreferences = PlayerPreferences(),
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    var lastExpansion by rememberSaveable { mutableStateOf(0L) }
     var lastIntentExpansion by rememberSaveable { mutableStateOf(0L) }
     // Queue position is UI state and survives the controller reconnecting on foreground.
     val queueSheet = rememberPlaybackQueueSheet()
@@ -149,21 +141,10 @@ fun PlaybackOverlay(
     LaunchedEffect(controller) { extras = controller?.sessionExtras ?: Bundle.EMPTY }
     val intentExpansionPending = expansionRequest > lastIntentExpansion
     if (controller == null) {
-        val coverBrowsing = !hidden && (expanded || intentExpansionPending)
-        LaunchedEffect(coverBrowsing) {
+        LaunchedEffect(Unit) {
             onVisibilityChanged(false)
-            onExpandedChanged(coverBrowsing)
+            onExpandedChanged(false)
             onCompactHeightChanged(0.dp)
-        }
-        if (coverBrowsing) {
-            Box(
-                modifier.fillMaxSize().background(MaterialTheme.colorScheme.primaryContainer)
-                    .pointerInput(Unit) { detectTapGestures {} }
-                    .testTag("playback_reconnecting"),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator(color = MaterialTheme.colorScheme.onPrimaryContainer)
-            }
         }
         return
     }
@@ -175,8 +156,7 @@ fun PlaybackOverlay(
         }
     }
     val presentation = PlaybackPresentation.from(extras)
-    val showExpanded = expanded || intentExpansionPending ||
-        presentation.expansionRequest > lastExpansion
+    val showExpanded = expanded || intentExpansionPending
     val snapshot = currentSnapshot.retainedFor(
         presentation,
         lastSnapshot,
@@ -185,12 +165,6 @@ fun PlaybackOverlay(
         if (expansionRequest > lastIntentExpansion) {
             expanded = true
             lastIntentExpansion = expansionRequest
-        }
-    }
-    LaunchedEffect(presentation.expansionRequest) {
-        if (presentation.expansionRequest > lastExpansion) {
-            expanded = true
-            lastExpansion = presentation.expansionRequest
         }
     }
     LaunchedEffect(snapshot.visible) { if (!snapshot.visible) expanded = false }
@@ -233,30 +207,6 @@ fun PlaybackOverlay(
     }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var subtitleTarget by rememberSaveable { mutableStateOf<String?>(null) }
-    val subtitlePicker = rememberLauncherForActivityResult(OpenDocumentAtInitialUri()) { uri ->
-        if (uri != null) {
-            scope.launch {
-                val added = try {
-                    context.contentResolver.takePersistableUriPermission(
-                        uri,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                    )
-                    controller.currentMediaItem?.mediaId == subtitleTarget &&
-                        controller.addSubtitleTrack(uri)
-                } catch (_: SecurityException) {
-                    false
-                }
-                if (!added) {
-                    Toast.makeText(
-                        context,
-                        dev.anilbeesetti.nextplayer.core.ui.R.string.error_opening_subtitle,
-                        Toast.LENGTH_LONG,
-                    ).show()
-                }
-            }
-        }
-    }
     fun dismiss() {
         expanded = false
         scope.launch {
@@ -295,21 +245,6 @@ fun PlaybackOverlay(
                     CustomCommands.SYSTEM_AUDIO_OUTPUT,
                 ),
                 onAudioOutput = { controller.setAudioOutput(it) },
-                onSelectSubtitle = {
-                    subtitleTarget = controller.currentMediaItem?.mediaId
-                    subtitlePicker.launch(
-                        OpenDocumentAtInitialUri.Input(
-                            mimeTypes = arrayOf(
-                                MimeTypes.APPLICATION_SUBRIP,
-                                MimeTypes.APPLICATION_TTML,
-                                MimeTypes.TEXT_VTT,
-                                MimeTypes.TEXT_SSA,
-                                "application/octet-stream",
-                                "text/*",
-                            ),
-                        ),
-                    )
-                },
                 onWatchVideo = {
                     if (!PlayerActivity.expandPictureInPicture()) {
                         context.startActivity(
@@ -378,7 +313,6 @@ internal fun PlaybackOverlayContent(
     audioOutput: Int = CustomCommands.SYSTEM_AUDIO_OUTPUT,
     onAudioOutput: (Int) -> Unit = {},
     queueSheet: PlaybackQueueSheet = rememberPlaybackQueueSheet(),
-    onSelectSubtitle: () -> Unit = {},
 ) {
     val density = LocalDensity.current
     val compactHeight = compactPlaybackHeight(density.fontScale)
@@ -390,14 +324,14 @@ internal fun PlaybackOverlayContent(
         onCompactHeightChanged(if (snapshot.visible && !hidden) compactHeight + 8.dp else 0.dp)
     }
     var output by rememberSaveable { mutableStateOf(false) }
-    var trackType by rememberSaveable { mutableStateOf<Int?>(null) }
+    var showAudioTracks by rememberSaveable { mutableStateOf(false) }
     queueSheet.settleSpec =
         MaterialTheme.motionScheme.defaultSpatialSpec<Float>() as SpringSpec<Float>
     queueSheet.flingThreshold = with(density) { 400.dp.toPx() }
     BackHandler(expanded && !hidden && snapshot.visible) {
         when {
             queueSheet.engaged -> queueSheet.stepBack()
-            trackType != null -> trackType = null
+            showAudioTracks -> showAudioTracks = false
             output -> output = false
             else -> onExpandedChanged(false)
         }
@@ -742,7 +676,7 @@ internal fun PlaybackOverlayContent(
                     queueSheet.animateTo(QueueStage.QUEUE)
                 },
                 onOutput = { output = true },
-                onTracks = { trackType = it },
+                onAudioTracks = { showAudioTracks = true },
                 onStop = onStop,
                 onWatchVideo = onWatchVideo,
                 onCommand = onCommand,
@@ -842,22 +776,16 @@ internal fun PlaybackOverlayContent(
         snapshot.isRemote,
         snapshot.item?.mediaId,
     ) {
-        trackType = null
+        showAudioTracks = false
         if (!controlsEnabled) {
             output = false
         }
     }
-    trackType?.takeIf {
-        controlsEnabled && expanded && (snapshot.isRemote || it == C.TRACK_TYPE_AUDIO)
-    }?.let { type ->
-        key(type) {
-            PlaybackTracksSheet(
-                player = player,
-                trackType = type,
-                onSelectSubtitle = onSelectSubtitle,
-                onDismiss = { trackType = null },
-            )
-        }
+    if (showAudioTracks && controlsEnabled && expanded && !snapshot.isRemote) {
+        PlaybackAudioTracksSheet(
+            player = player,
+            onDismiss = { showAudioTracks = false },
+        )
     }
     if (output && controlsEnabled) {
         PlaybackOutputSheet(

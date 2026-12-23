@@ -22,15 +22,14 @@ import kotlinx.coroutines.withContext
 
 @UnstableApi
 internal class DirectCastPlayer(
-    item: MediaItem,
-    private val fallbackDuration: Long,
+    private val mediaItem: MediaItem,
+    fallbackDuration: Long,
     startPosition: Long,
     private val channel: CastSession,
     private val scope: CoroutineScope,
     private val onFailure: (Exception) -> Unit,
 ) : SimpleBasePlayer(Looper.getMainLooper()) {
     private val uid = Any()
-    private val mediaItem = item
     private var playbackState = Player.STATE_BUFFERING
     private var playing = false
     private var position = startPosition

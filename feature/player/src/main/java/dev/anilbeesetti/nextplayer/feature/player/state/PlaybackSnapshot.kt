@@ -25,8 +25,6 @@ internal data class PlaybackSnapshot(
     val duration: Long,
     val position: Long,
     val commands: Player.Commands,
-    val deviceVolume: Int,
-    val volume: Float,
     val shuffle: Boolean,
     val repeatMode: Int,
 ) {
@@ -47,8 +45,6 @@ internal data class PlaybackSnapshot(
     ): PlaybackSnapshot {
         val casting = presentation.mediaItem
         return when {
-            presentation.connection == PlaybackConnection.STOPPED -> copy(item = null)
-
             // Until it confirms the cast, the receiver can report another entry of the queue.
             presentation.connection == PlaybackConnection.CONNECTING && casting != null &&
                 item?.mediaId != casting.mediaId ->
@@ -90,14 +86,8 @@ internal data class PlaybackSnapshot(
             duration = player.duration,
             position = player.currentPosition.coerceAtLeast(0),
             commands = player.availableCommands,
-            volume = player.volume,
             shuffle = player.shuffleModeEnabled,
             repeatMode = player.repeatMode,
-            deviceVolume = if (player.isCommandAvailable(Player.COMMAND_GET_DEVICE_VOLUME)) {
-                player.deviceVolume
-            } else {
-                0
-            },
         )
     }
 }

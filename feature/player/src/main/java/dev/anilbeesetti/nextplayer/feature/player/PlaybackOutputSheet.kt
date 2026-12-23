@@ -116,8 +116,7 @@ internal fun PlaybackOutputContent(
         val context = LocalContext.current
         val audio = remember(context) { context.getSystemService(AudioManager::class.java) }
         val outputs = rememberPhoneOutputs(audio)
-        val onPhone = presentation.connection == PlaybackConnection.LOCAL ||
-            presentation.connection == PlaybackConnection.STOPPED
+        val onPhone = presentation.connection == PlaybackConnection.LOCAL
         val routed = audio.routedOutput(outputs)
         val active = audio.activeOutput(
             outputs,

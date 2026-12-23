@@ -50,8 +50,10 @@ internal class PlaybackOutput(
             device.port,
         )
         val server = LocalCastServer(
-            context,
-            DefaultDataSource.Factory(context),
+            context = context,
+            uri = configuration.uri,
+            mimeType = mime,
+            dataSourceFactory = DefaultDataSource.Factory(context),
         )
         val transfer = Transfer(
             device,
@@ -79,11 +81,7 @@ internal class PlaybackOutput(
                         if (':' in it) "[$it]" else it
                     }
                     ensureActive()
-                    val url = server.register(
-                        configuration.uri,
-                        mime,
-                        host,
-                    )
+                    val url = server.startServing(host)
                     ensureActive()
                     channel.load(
                         CastMedia(
@@ -149,7 +147,7 @@ internal class PlaybackOutput(
         onPresentationChanged(PlaybackPresentation())
     }
 
-    fun cancelConnection() {
+    fun playOnPhone() {
         endTransfer(resume = true)
         if (resumeAfterFailure) localPlayer.play()
         resumeAfterFailure = false
@@ -159,8 +157,6 @@ internal class PlaybackOutput(
     fun retry() {
         lastDevice?.let(::connect)
     }
-
-    fun playOnPhone() = cancelConnection()
 
     fun release() {
         endTransfer(resume = false)

@@ -226,7 +226,7 @@ internal fun playbackSecondaryText(
         deviceName.orEmpty(),
     )
 
-    PlaybackConnection.STOPPED, PlaybackConnection.LOCAL ->
+    PlaybackConnection.LOCAL ->
         snapshot.metadata.subtitle?.toString()
             // A content URI's path names its provider ("media"), not a folder.
             ?: snapshot.item?.localConfiguration?.uri?.takeIf { it.scheme != "content" }

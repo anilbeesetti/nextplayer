@@ -13,12 +13,13 @@ import androidx.media3.datasource.DataSpec
 import fi.iki.elonen.NanoHTTPD
 import java.io.IOException
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 
-/** Only explicitly registered media can be fetched; URLs expire when casting stops. */
+/** Serves one media item at an unguessable URL for the duration of a Cast transfer. */
 @UnstableApi
 internal class LocalCastServer(
     context: Context,
+    private val uri: Uri,
+    private val mimeType: String,
     private val dataSourceFactory: DataSource.Factory,
 ) : NanoHTTPD(0) {
     private val wakeLock = context.getSystemService<PowerManager>()
@@ -35,8 +36,7 @@ internal class LocalCastServer(
             "NextPlayer:LocalCast",
         )
         ?.apply { setReferenceCounted(false) }
-    private data class Resource(val uri: Uri, val mimeType: String)
-    private val resources = ConcurrentHashMap<String, Resource>()
+    private val path = "/${UUID.randomUUID()}"
 
     init {
         setAsyncRunner(object : DefaultAsyncRunner() {
@@ -47,32 +47,23 @@ internal class LocalCastServer(
     }
 
     @Synchronized
-    fun register(uri: Uri, mimeType: String, host: String): String {
-        if (!isAlive) {
-            try {
-                start(
-                    SOCKET_READ_TIMEOUT,
-                    true,
-                )
-                wakeLock?.acquire()
-                wifiLock?.acquire()
-            } catch (error: Exception) {
-                stop()
-                throw error
-            }
+    fun startServing(host: String): String {
+        try {
+            start(
+                SOCKET_READ_TIMEOUT,
+                true,
+            )
+            wakeLock?.acquire()
+            wifiLock?.acquire()
+        } catch (error: Exception) {
+            stop()
+            throw error
         }
-        val resource = Resource(
-            uri,
-            mimeType,
-        )
-        val path = resources.entries.firstOrNull { it.value == resource }?.key
-            ?: "/${UUID.randomUUID()}".also { resources[it] = resource }
         return "http://$host:$listeningPort$path"
     }
 
     @Synchronized
     override fun stop() {
-        resources.clear()
         try {
             super.stop()
         } finally {
@@ -82,8 +73,7 @@ internal class LocalCastServer(
     }
 
     override fun serve(session: IHTTPSession): Response {
-        val resource = resources[session.uri]
-            ?: return error(Response.Status.NOT_FOUND)
+        if (session.uri != path) return error(Response.Status.NOT_FOUND)
         if (session.method != Method.GET && session.method != Method.HEAD) {
             return error(Response.Status.METHOD_NOT_ALLOWED).apply {
                 addHeader(
@@ -96,7 +86,7 @@ internal class LocalCastServer(
         return try {
             val source = dataSourceFactory.createDataSource()
             val total = try {
-                source.open(DataSpec(resource.uri))
+                source.open(DataSpec(uri))
             } finally {
                 source.close()
             }
@@ -123,7 +113,7 @@ internal class LocalCastServer(
             } else {
                 DataSourceInputStream(
                     dataSourceFactory.createDataSource(),
-                    DataSpec.Builder().setUri(resource.uri).setPosition(start).build(),
+                    DataSpec.Builder().setUri(uri).setPosition(start).build(),
                 ).also {
                     input = it
                     it.open()
@@ -132,13 +122,13 @@ internal class LocalCastServer(
             val response = if (length == C.LENGTH_UNSET.toLong()) {
                 newChunkedResponse(
                     status,
-                    resource.mimeType,
+                    mimeType,
                     stream,
                 )
             } else {
                 newFixedLengthResponse(
                     status,
-                    resource.mimeType,
+                    mimeType,
                     stream,
                     length,
                 )
@@ -185,7 +175,7 @@ internal class LocalCastServer(
 }
 
 /** RFC 9110 single byte ranges, including open-ended and suffix ranges. */
-internal fun byteRange(header: String, size: Long): LongRange? {
+private fun byteRange(header: String, size: Long): LongRange? {
     if (size <= 0 || !header.startsWith("bytes=")) return null
     val parts = header.removePrefix("bytes=").split('-')
     if (parts.size != 2 || parts.any { part -> part.any { it !in '0'..'9' } }) return null

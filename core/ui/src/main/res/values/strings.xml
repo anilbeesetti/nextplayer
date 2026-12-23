@@ -22,7 +22,6 @@
     <string name="settings_import_failed">Could not finish importing settings. Please try again.</string>
     <string name="settings_import_invalid">Could not read this file, or it contains no supported JSON settings</string>
     <string name="app_name" translatable="false">Next Player</string>
-    <string name="app_name_libre_cast" translatable="false">Next Player Libre Cast</string>
     <string name="about_description">Version, support, credits</string>
     <string name="about_name">About</string>
     <string name="appearance_description">Adjust the app to your liking</string>
@@ -625,7 +624,6 @@
     <string name="allow_nearby_devices">Allow access to find devices on your network</string>
     <string name="cast_transfer_failed">Could not cast this video. Check your local network and the device’s supported formats.</string>
     <string name="searching_for_cast_devices">Searching for Chromecast devices…</string>
-    <string name="connecting_to_cast_device">Connecting to %1$s…</string>
     <string name="casting_on_device">Casting to %1$s</string>
     <string name="cast_connection_lost">Connection to %1$s lost</string>
     <string name="pause_playback">Pause</string>
@@ -643,8 +641,6 @@
     <string name="headphones">Headphones</string>
     <string name="more_devices">More devices</string>
     <string name="more_devices_summary">Connect or switch using the system output picker</string>
-    <string name="available">Available</string>
-    <string name="connected">Connected</string>
     <string name="queue_move_up">Move earlier in queue</string>
     <string name="queue_move_down">Move later in queue</string>
     <plurals name="queue_videos_count">

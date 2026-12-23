@@ -72,14 +72,11 @@ private fun previewSnapshot(
         duration = 120_000,
         position = 30_000,
         commands = commands,
-        deviceVolume = 40,
-        volume = 1f,
         shuffle = shuffle,
         repeatMode = repeatMode,
     )
 }
 
-// STOPPED is left out: the overlay renders nothing once the session has stopped.
 internal val playbackPreviewCases = listOf(
     PlaybackPreviewCase(
         "Playing",

@@ -27,9 +27,8 @@ class PlaybackPresentationTest {
         PlaybackPresentation(
             PlaybackConnection.CONNECTING,
             "TV",
-            1,
-            item,
-            31_000,
+            mediaItem = item,
+            position = 31_000,
         ).writeTo(extras)
         val presentation = PlaybackPresentation.from(extras)
         val fake = MiniPlayerTestPlayer()
@@ -56,13 +55,9 @@ class PlaybackPresentationTest {
                 60_000,
                 connecting.duration,
             )
-            assertEquals(
-                1,
-                presentation.expansionRequest,
-            )
             assertFalse(
-                connecting.retainedFor(
-                    presentation.copy(connection = PlaybackConnection.STOPPED),
+                empty.retainedFor(
+                    PlaybackPresentation(),
                     connecting,
                 ).visible,
             )
