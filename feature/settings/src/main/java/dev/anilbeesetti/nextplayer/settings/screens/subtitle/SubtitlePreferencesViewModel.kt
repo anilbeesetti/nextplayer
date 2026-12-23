@@ -53,9 +53,8 @@ class SubtitlePreferencesViewModel(
 
             is SubtitlePreferencesUiEvent.ToggleSubtitleTextBold -> toggleSubtitleTextBold()
 
-            is SubtitlePreferencesUiEvent.UpdateSubtitleFontSize -> updateSubtitleFontSize(
-                action.value,
-            )
+            is SubtitlePreferencesUiEvent.UpdateSubtitleScalePercent ->
+                updateSubtitleScalePercent(action.value)
 
             is SubtitlePreferencesUiEvent.ToggleSubtitleBackground -> toggleSubtitleBackground()
 
@@ -98,9 +97,16 @@ class SubtitlePreferencesViewModel(
         }
     }
 
-    private fun updateSubtitleFontSize(value: Int) {
+    private fun updateSubtitleScalePercent(value: Int) {
         viewModelScope.launch {
-            preferencesRepository.updatePlayerPreferences { it.copy(subtitleTextSize = value) }
+            preferencesRepository.updatePlayerPreferences {
+                it.copy(
+                    subtitleScalePercent = value.coerceIn(
+                        PlayerPreferences.MIN_SUBTITLE_SCALE_PERCENT,
+                        PlayerPreferences.MAX_SUBTITLE_SCALE_PERCENT,
+                    ),
+                )
+            }
         }
     }
 
@@ -160,7 +166,7 @@ sealed interface SubtitlePreferencesUiEvent {
     data class UpdateSubtitleLanguage(val value: String) : SubtitlePreferencesUiEvent
     data class UpdateSubtitleFont(val value: Font) : SubtitlePreferencesUiEvent
     data object ToggleSubtitleTextBold : SubtitlePreferencesUiEvent
-    data class UpdateSubtitleFontSize(val value: Int) : SubtitlePreferencesUiEvent
+    data class UpdateSubtitleScalePercent(val value: Int) : SubtitlePreferencesUiEvent
     data object ToggleSubtitleBackground : SubtitlePreferencesUiEvent
     data object ToggleApplyEmbeddedStyles : SubtitlePreferencesUiEvent
     data class UpdateSubtitleEncoding(val value: String) : SubtitlePreferencesUiEvent

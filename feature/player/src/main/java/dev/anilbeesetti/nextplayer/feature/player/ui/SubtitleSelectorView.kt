@@ -19,6 +19,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,12 +40,14 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.feature.player.extensions.getName
 import dev.anilbeesetti.nextplayer.feature.player.state.SubtitleOptionsEvent
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberSubtitleOptionsState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberTracksState
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -56,6 +60,9 @@ fun BoxScope.SubtitleSelectorView(
     show: Boolean,
     player: Player,
     onSelectSubtitleClick: () -> Unit,
+    onSelectDualSubtitleClick: () -> Unit,
+    subtitleScalePercent: Int,
+    onSubtitleScaleChanged: (Int) -> Unit,
     onEvent: (SubtitleOptionsEvent) -> Unit = {},
     onDismiss: () -> Unit,
 ) {
@@ -80,6 +87,11 @@ fun BoxScope.SubtitleSelectorView(
                 .padding(horizontal = 24.dp)
                 .selectableGroup(),
         ) {
+            SubtitleScaleSlider(
+                percent = subtitleScalePercent,
+                onPercentChanged = onSubtitleScaleChanged,
+            )
+            Spacer(modifier = Modifier.size(16.dp))
             subtitleTracksState.tracks.forEachIndexed { index, track ->
                 RadioButtonRow(
                     selected = track.isSelected,
@@ -109,6 +121,20 @@ fun BoxScope.SubtitleSelectorView(
                     onDismiss()
                 },
             ) { Text(text = stringResource(R.string.open_subtitle)) }
+            Spacer(modifier = Modifier.size(8.dp))
+            FilledTonalButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    onSelectDualSubtitleClick()
+                    onDismiss()
+                },
+            ) { Text(text = stringResource(R.string.open_dual_subtitles)) }
+            Text(
+                text = stringResource(R.string.open_dual_subtitles_description),
+                modifier = Modifier.padding(top = 4.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Spacer(modifier = Modifier.size(16.dp))
             DelayInput(
                 value = subtitleOptionsState.delayMilliseconds,
@@ -120,6 +146,37 @@ fun BoxScope.SubtitleSelectorView(
                 onValueChange = { subtitleOptionsState.setSpeed(speed = it) },
             )
         }
+    }
+}
+
+@Composable
+private fun SubtitleScaleSlider(percent: Int, onPercentChanged: (Int) -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.subtitle_text_size),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Spacer(modifier = Modifier.weight(weight = 1f))
+            Text(
+                text = "$percent%",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        val minScale = PlayerPreferences.MIN_SUBTITLE_SCALE_PERCENT.toFloat()
+        val maxScale = PlayerPreferences.MAX_SUBTITLE_SCALE_PERCENT.toFloat()
+        Slider(
+            value = percent.toFloat(),
+            onValueChange = { scale ->
+                val rounded = scale.roundToInt()
+                if (rounded != percent) onPercentChanged(rounded)
+            },
+            valueRange = minScale..maxScale,
+        )
     }
 }
 

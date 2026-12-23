@@ -36,6 +36,12 @@ val Uri.isSchemaContent: Boolean
         ignoreCase = true,
     )
 
+/**
+ * Suffix of the subtitles that the app generates itself. They are always UTF-8, so the suffix lets
+ * the player skip the user's subtitle text encoding preference instead of transcoding them.
+ */
+const val UTF8_SUBTITLE_FILE_SUFFIX = ".utf8.srt"
+
 suspend fun Context.uriToSubtitleConfiguration(
     uri: Uri,
     subtitleEncoding: String = "",
@@ -44,10 +50,14 @@ suspend fun Context.uriToSubtitleConfiguration(
     filename: String? = null,
     useMediaSourceForNetwork: Boolean = false,
 ): MediaItem.SubtitleConfiguration {
-    val charset = if (subtitleEncoding.isNotEmpty() && Charset.isSupported(subtitleEncoding)) {
-        Charset.forName(subtitleEncoding)
-    } else {
-        null
+    val charset = when {
+        uri.path?.endsWith(UTF8_SUBTITLE_FILE_SUFFIX) == true -> Charsets.UTF_8
+
+        subtitleEncoding.isNotEmpty() && Charset.isSupported(subtitleEncoding) -> {
+            Charset.forName(subtitleEncoding)
+        }
+
+        else -> null
     }
     val subtitleLabel = label ?: filename ?: getFilenameFromUri(uri)
     val mimeType = (filename?.let(Uri::parse) ?: uri).getSubtitleMime()

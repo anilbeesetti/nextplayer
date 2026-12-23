@@ -185,23 +185,23 @@ private fun SubtitlePreferencesScreenContent(
                     isChecked = state.preferences.subtitleTextBold,
                     onClick = { onAction(SubtitlePreferencesUiEvent.ToggleSubtitleTextBold) },
                 )
+                val minSubtitleScale = PlayerPreferences.MIN_SUBTITLE_SCALE_PERCENT.toFloat()
+                val maxSubtitleScale = PlayerPreferences.MAX_SUBTITLE_SCALE_PERCENT.toFloat()
                 PreferenceSlider(
                     title = stringResource(id = R.string.subtitle_text_size),
-                    description = state.preferences.subtitleTextSize.toString(),
+                    description = "${state.preferences.subtitleScalePercent}%",
                     icon = NextIcons.FontSize,
-                    enabled = state.preferences.useSystemCaptionStyle.not(),
-                    value = state.preferences.subtitleTextSize.toFloat(),
-                    valueRange = 10f..60f,
+                    value = state.preferences.subtitleScalePercent.toFloat(),
+                    valueRange = minSubtitleScale..maxSubtitleScale,
                     onValueChange = {
-                        onAction(SubtitlePreferencesUiEvent.UpdateSubtitleFontSize(it.toInt()))
+                        onAction(SubtitlePreferencesUiEvent.UpdateSubtitleScalePercent(it.toInt()))
                     },
                     trailingContent = {
                         FilledIconButton(
-                            enabled = state.preferences.useSystemCaptionStyle.not(),
                             onClick = {
                                 onAction(
-                                    SubtitlePreferencesUiEvent.UpdateSubtitleFontSize(
-                                        PlayerPreferences.DEFAULT_SUBTITLE_TEXT_SIZE,
+                                    SubtitlePreferencesUiEvent.UpdateSubtitleScalePercent(
+                                        PlayerPreferences.DEFAULT_SUBTITLE_SCALE_PERCENT,
                                     ),
                                 )
                             },

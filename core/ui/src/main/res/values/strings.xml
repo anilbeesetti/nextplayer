@@ -262,6 +262,11 @@
     <string name="open_audio">Open local audio</string>
     <string name="error_opening_audio">Can’t open this audio file</string>
     <string name="open_subtitle">Open local subtitle</string>
+    <string name="open_dual_subtitles">Dual subtitles (two files)</string>
+    <string name="open_dual_subtitles_description">Pick two subtitle files: the first is drawn on top, the second below. Drag the subtitles in the player to move them.</string>
+    <string name="dual_subtitles_need_two_files">Select exactly two subtitle files</string>
+    <string name="dual_subtitles_added">Dual subtitles added: %1$s</string>
+    <string name="dual_subtitles_failed">Could not merge these subtitle files</string>
     <string name="no_subtitle_tracks_found">Subtitle tracks for this video are either unavailable or not supported.</string>
     <string name="no_audio_tracks_found">Audio tracks for this video are either unavailable or not supported.</string>
     <string name="rename">Rename</string>
