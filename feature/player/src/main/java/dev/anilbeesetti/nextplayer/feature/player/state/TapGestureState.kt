@@ -12,6 +12,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.model.DoubleTapGesture
@@ -32,7 +33,7 @@ fun rememberTapGestureState(
     longPressSpeed: Float,
 ): TapGestureState {
     val coroutineScope = rememberCoroutineScope()
-    return remember(
+    val state = remember(
         player,
         doubleTapGesture,
         seekIncrementMillis,
@@ -48,6 +49,11 @@ fun rememberTapGestureState(
             coroutineScope = coroutineScope,
         )
     }
+    LifecycleResumeEffect(key1 = state) {
+        // Restore speed before the activity stops and releases the media controller.
+        onPauseOrDispose { state.handleOnLongPressRelease() }
+    }
+    return state
 }
 
 @Stable
@@ -137,10 +143,12 @@ class TapGestureState(
     }
 
     fun handleLongPressSwipe() {
-        hasSwipedDuringLongPress = true
+        if (isLongPressGestureInAction) hasSwipedDuringLongPress = true
     }
 
     fun updateLongPressSpeed(horizontalFraction: Float): Boolean {
+        if (!isLongPressGestureInAction) return false
+
         val minimumSpeed = minOf(
             0.5f,
             longPressSpeed,
@@ -158,6 +166,8 @@ class TapGestureState(
     }
 
     fun handleOnLongPressRelease() {
+        if (!isLongPressGestureInAction) return
+
         isLongPressGestureInAction = false
         player.setPlaybackSpeed(previousPlaybackSpeed)
     }

@@ -9,6 +9,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.Mockito.inOrder
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.times
+import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 
 class TapGestureStateTest {
@@ -37,6 +39,8 @@ class TapGestureStateTest {
 
         gestures.handleLongPress()
         gestures.handleOnLongPressRelease()
+        gestures.handleOnLongPressRelease()
+        assertFalse(gestures.updateLongPressSpeed(0.2f))
 
         val calls = inOrder(player)
         calls.verify(player).setPlaybackSpeed(2.5f)
@@ -46,6 +50,10 @@ class TapGestureStateTest {
         calls.verify(player).setPlaybackSpeed(1.25f)
         calls.verify(player).setPlaybackSpeed(2.5f)
         calls.verify(player).setPlaybackSpeed(1.25f)
+        verify(
+            player,
+            times(2),
+        ).setPlaybackSpeed(1.25f)
     }
 
     @Test

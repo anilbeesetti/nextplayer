@@ -524,6 +524,37 @@ class PlayerDragGesturesTest {
         }
     }
 
+    @Test
+    fun secondFingerEndsAPlaybackSpeedHoldBeforeTheFirstFingerLifts() {
+        setGestureContent(playbackSpeed = true)
+        val player = composeRule.onNodeWithTag("gestures")
+        player.performTouchInput { down(center) }
+        composeRule.mainClock.advanceTimeBy(700)
+        player.performTouchInput {
+            down(
+                1,
+                Offset(
+                    centerX + 50f,
+                    centerY,
+                ),
+            )
+        }
+        composeRule.runOnIdle {
+            assertEquals(
+                1,
+                speedStarts,
+            )
+            assertEquals(
+                1,
+                speedEnds,
+            )
+        }
+        player.performTouchInput {
+            up(1)
+            up()
+        }
+    }
+
     private fun setGestureContent(subtitles: Boolean = false, playbackSpeed: Boolean = false) {
         composeRule.setContent {
             val insets = remember {
