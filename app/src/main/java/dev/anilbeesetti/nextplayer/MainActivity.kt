@@ -137,6 +137,16 @@ class MainActivity : FragmentActivity() {
     @OptIn(ExperimentalPermissionsApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Reveal the existing screen if a launcher adds a duplicate entry to the task.
+        if (!isTaskRoot && intent.action == Intent.ACTION_MAIN &&
+            (
+                intent.hasCategory(Intent.CATEGORY_LAUNCHER) ||
+                    intent.hasCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
+                )
+        ) {
+            finish()
+            return
+        }
         if (intent.action == ACTION_EXPAND_PLAYBACK) PlayerActivity.prepareForExpandedControls()
         if (savedInstanceState == null) {
             pendingPlaylistId = PlaylistShortcut.playlistId(intent = intent)
