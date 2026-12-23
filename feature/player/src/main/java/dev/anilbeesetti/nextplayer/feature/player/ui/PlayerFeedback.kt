@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
+import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.player.extensions.formatted
 import dev.anilbeesetti.nextplayer.feature.player.state.TapGestureState
@@ -127,19 +127,38 @@ internal fun BoxScope.PlayerGestureIndicators(tapGestureState: TapGestureState) 
         enter = fadeIn(),
         exit = fadeOut(),
     ) {
-        Surface(shape = CircleShape) {
-            Row(
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            Column(
                 modifier = Modifier.padding(
                     horizontal = 16.dp,
                     vertical = 8.dp,
                 ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = NextIcons.Speed,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(
+                            coreUiR.string.fast_playback_speed,
+                            tapGestureState.activeLongPressSpeed,
+                        ),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                }
                 Text(
-                    text = stringResource(
-                        coreUiR.string.fast_playback_speed,
-                        tapGestureState.longPressSpeed,
-                    ),
-                    style = MaterialTheme.typography.labelLarge,
+                    text = stringResource(coreUiR.string.swipe_to_adjust_playback_speed),
+                    style = MaterialTheme.typography.labelSmall,
                 )
             }
         }

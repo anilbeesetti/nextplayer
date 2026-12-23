@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.model.DoubleTapGesture
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -31,7 +32,13 @@ fun rememberTapGestureState(
     longPressSpeed: Float,
 ): TapGestureState {
     val coroutineScope = rememberCoroutineScope()
-    val tapGestureState = remember {
+    return remember(
+        player,
+        doubleTapGesture,
+        seekIncrementMillis,
+        useLongPressGesture,
+        longPressSpeed,
+    ) {
         TapGestureState(
             player = player,
             doubleTapGesture = doubleTapGesture,
@@ -41,7 +48,6 @@ fun rememberTapGestureState(
             coroutineScope = coroutineScope,
         )
     }
-    return tapGestureState
 }
 
 @Stable
@@ -50,15 +56,18 @@ class TapGestureState(
     private val seekIncrementMillis: Long,
     private val useLongPressGesture: Boolean = true,
     private val coroutineScope: CoroutineScope,
-    val longPressSpeed: Float = 2.0f,
+    private val longPressSpeed: Float = 2.0f,
     val doubleTapGesture: DoubleTapGesture,
     val interactionSource: MutableInteractionSource = MutableInteractionSource(),
 ) {
     var seekMillis by mutableLongStateOf(value = 0L)
     var isLongPressGestureInAction by mutableStateOf(value = false)
+        private set
+    var activeLongPressSpeed by mutableStateOf(longPressSpeed)
+        private set
 
     private var resetJob: Job? = null
-    private var currentSpeed: Float = player.playbackParameters.speed
+    private var previousPlaybackSpeed = 1f
 
     fun handleDoubleTap(offset: Offset, size: IntSize) {
         if (!player.isCurrentMediaItemSeekable) return
@@ -115,20 +124,34 @@ class TapGestureState(
         resetDoubleTapSeekState()
     }
 
-    fun handleLongPress(offset: Offset) {
-        if (!useLongPressGesture) return
-        if (!player.isPlaying) return
+    fun canStartLongPress(): Boolean = useLongPressGesture && player.isPlaying
 
+    fun handleLongPress() {
+        previousPlaybackSpeed = player.playbackParameters.speed
+        activeLongPressSpeed = longPressSpeed
         isLongPressGestureInAction = true
-        currentSpeed = player.playbackParameters.speed
         player.setPlaybackSpeed(longPressSpeed)
     }
 
+    fun updateLongPressSpeed(horizontalFraction: Float) {
+        val minimumSpeed = minOf(
+            0.5f,
+            longPressSpeed,
+        )
+        val speed = (longPressSpeed + horizontalFraction * 8.1f).coerceIn(
+            minimumSpeed,
+            5f,
+        )
+        val roundedSpeed = (speed * 10).roundToInt() / 10f
+        if (roundedSpeed == activeLongPressSpeed) return
+
+        activeLongPressSpeed = roundedSpeed
+        player.setPlaybackSpeed(roundedSpeed)
+    }
+
     fun handleOnLongPressRelease() {
-        if (isLongPressGestureInAction) {
-            isLongPressGestureInAction = false
-            player.setPlaybackSpeed(currentSpeed)
-        }
+        isLongPressGestureInAction = false
+        player.setPlaybackSpeed(previousPlaybackSpeed)
     }
 
     private fun resetDoubleTapSeekState() {

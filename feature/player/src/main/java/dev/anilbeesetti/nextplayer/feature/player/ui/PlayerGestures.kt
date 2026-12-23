@@ -14,9 +14,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
@@ -25,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.feature.player.extensions.detectCustomHorizontalDragGestures
 import dev.anilbeesetti.nextplayer.feature.player.extensions.detectCustomTransformGestures
 import dev.anilbeesetti.nextplayer.feature.player.extensions.detectCustomVerticalDragGestures
+import dev.anilbeesetti.nextplayer.feature.player.extensions.detectPlaybackSpeedGesture
 import dev.anilbeesetti.nextplayer.feature.player.extensions.detectSubtitleDragGestures
 import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.PictureInPictureState
@@ -58,6 +61,7 @@ fun PlayerGestures(
     // Keep the system's swipe-to-reveal areas reserved even while the bars are hidden.
     val gestureInsets = WindowInsets.systemGestures.union(WindowInsets.systemBarsIgnoringVisibility)
     val density = LocalDensity.current
+    val hapticFeedback = LocalHapticFeedback.current
     val subtitleTouchPaddingPx = with(density) { SUBTITLE_TOUCH_PADDING.toPx() }
 
     fun isOnSubtitle(position: Offset) = currentCanReposition && currentHasSubtitles &&
@@ -89,7 +93,10 @@ fun PlayerGestures(
                         onDragCancel = subtitlePositionState::onDragCancel,
                     )
                 }
-                .pointerInput(pictureInPictureState.isInPictureInPictureMode) {
+                .pointerInput(
+                    tapGestureState,
+                    pictureInPictureState.isInPictureInPictureMode,
+                ) {
                     if (pictureInPictureState.isInPictureInPictureMode) return@pointerInput
 
                     detectTapGestures(
@@ -104,15 +111,35 @@ fun PlayerGestures(
                                 size = size,
                             )
                         },
-                        onPress = {
-                            tryAwaitRelease()
-                            tapGestureState.handleOnLongPressRelease()
+                    )
+                }
+                .pointerInput(
+                    tapGestureState,
+                    gestureInsets,
+                    density,
+                    layoutDirection,
+                    controlsVisibilityState.controlsLocked,
+                    pictureInPictureState.isInPictureInPictureMode,
+                ) {
+                    if (controlsVisibilityState.controlsLocked) return@pointerInput
+                    if (pictureInPictureState.isInPictureInPictureMode) return@pointerInput
+
+                    detectPlaybackSpeedGesture(
+                        canStart = tapGestureState::canStartLongPress,
+                        shouldStartAt = {
+                            !isOnSubtitle(it) && gestureInsets.isPlayerGestureStart(
+                                it,
+                                size,
+                                density,
+                                layoutDirection,
+                            )
                         },
-                        onLongPress = {
-                            if (controlsVisibilityState.controlsLocked) return@detectTapGestures
-                            if (isOnSubtitle(it)) return@detectTapGestures
-                            tapGestureState.handleLongPress(offset = it)
+                        onStart = {
+                            tapGestureState.handleLongPress()
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                         },
+                        onHorizontalMove = tapGestureState::updateLongPressSpeed,
+                        onEnd = tapGestureState::handleOnLongPressRelease,
                     )
                 }
                 .pointerInput(
@@ -181,9 +208,6 @@ fun PlayerGestures(
 
                     detectCustomTransformGestures(
                         onGesture = { _, panChange, zoomChange, _ ->
-                            if (tapGestureState.isLongPressGestureInAction) {
-                                return@detectCustomTransformGestures
-                            }
                             videoZoomAndContentScaleState.onZoomPanGesture(
                                 constraints = this@BoxWithConstraints.constraints,
                                 panChange = panChange,
