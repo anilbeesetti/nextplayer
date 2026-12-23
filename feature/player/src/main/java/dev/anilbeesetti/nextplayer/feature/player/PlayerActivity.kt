@@ -14,13 +14,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.ActivityResult
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.core.os.BundleCompat
 import androidx.core.util.Consumer
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -44,6 +42,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.core.ui.components.RenameDialog
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.extensions.OpenDocumentAtInitialUri
+import dev.anilbeesetti.nextplayer.feature.player.extensions.setIsScrubbingModeEnabled
 import dev.anilbeesetti.nextplayer.feature.player.extensions.uriToSubtitleConfiguration
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
@@ -94,7 +93,12 @@ internal fun shouldResumeExistingPlayback(
 class PlayerActivity : ComponentActivity() {
 
     companion object {
-        const val EXTRA_LIBRARY_PLAYBACK = "dev.anilbeesetti.nextplayer.extra.LIBRARY_PLAYBACK"
+        private val playerActivities = mutableSetOf<PlayerActivity>()
+
+        fun finishPinnedPlayback() {
+            playerActivities.firstOrNull { it.isInPictureInPictureMode }
+                ?.finishForLibraryPlayback()
+        }
     }
 
     private val playlistRepository: PlaylistRepository by inject()
@@ -107,7 +111,6 @@ class PlayerActivity : ComponentActivity() {
     private val onWindowAttributesChangedListener =
         CopyOnWriteArrayList<Consumer<WindowManager.LayoutParams?>>()
 
-    private var previousPlaybackResult: ActivityResult? = null
     private var isPlaybackFinished = false
     private var hasPlaybackStarted = false
     private var playbackFailed = false
@@ -208,13 +211,7 @@ class PlayerActivity : ComponentActivity() {
             "isIntentNew",
             true,
         ) ?: true
-        previousPlaybackResult = savedInstanceState?.let {
-            BundleCompat.getParcelable(
-                it,
-                "previousPlaybackResult",
-                ActivityResult::class.java,
-            )
-        }
+        playerActivities.add(this)
         hasPlaybackStarted = savedInstanceState?.getBoolean("hasPlaybackStarted") ?: false
         playbackFailed = savedInstanceState?.getBoolean("playbackFailed") ?: false
         lastDuration = savedInstanceState?.getLong(
@@ -326,6 +323,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        playerActivities.remove(this)
         backgroundControllerFuture?.let {
             MediaController.releaseFuture(it)
             mediaController = null
@@ -689,75 +687,56 @@ class PlayerActivity : ComponentActivity() {
     ).takeUnless { it == Long.MIN_VALUE }
 
     override fun finish() {
-        (playbackResult() ?: previousPlaybackResult)?.let {
+        if (playerApi.shouldReturnResult) {
+            val result = playerApi.getResult(
+                isPlaybackFinished = isPlaybackFinished,
+                duration = if (playerApi.launchInBackground) {
+                    lastDuration
+                } else {
+                    mediaController?.duration
+                        ?: lastDuration
+                },
+                position = if (playerApi.launchInBackground) {
+                    lastPosition
+                } else {
+                    mediaController?.currentPosition
+                        ?: lastPosition
+                },
+                uri = if (playerApi.launchInBackground) {
+                    lastMediaUri ?: intent.data
+                } else {
+                    mediaController?.currentMediaItem?.localConfiguration?.uri ?: lastMediaUri
+                        ?: intent.data
+                },
+                usedDecoder =
+                    if (playerApi.launchInBackground) {
+                        null
+                    } else {
+                        mediaController?.sessionExtras?.decoderServiceState()?.videoMode
+                            ?: lastDecoder
+                    },
+            )
             setResult(
-                it.resultCode,
-                it.data,
+                when {
+                    playbackFailed -> RESULT_FIRST_USER
+                    backgroundLaunchAccepted -> RESULT_OK
+                    mediaController?.playerError != null -> RESULT_FIRST_USER
+                    hasPlaybackStarted || isPlaybackFinished -> RESULT_OK
+                    else -> RESULT_CANCELED
+                },
+                result,
             )
         }
         super.finish()
     }
 
-    private fun playbackResult(): ActivityResult? {
-        if (!playerApi.shouldReturnResult) return null
-        val result = playerApi.getResult(
-            isPlaybackFinished = isPlaybackFinished,
-            duration = if (playerApi.launchInBackground) {
-                lastDuration
-            } else {
-                mediaController?.duration
-                    ?: lastDuration
-            },
-            position = if (playerApi.launchInBackground) {
-                lastPosition
-            } else {
-                mediaController?.currentPosition
-                    ?: lastPosition
-            },
-            uri = if (playerApi.launchInBackground) {
-                lastMediaUri ?: intent.data
-            } else {
-                mediaController?.currentMediaItem?.localConfiguration?.uri ?: lastMediaUri
-                    ?: intent.data
-            },
-            usedDecoder =
-                if (playerApi.launchInBackground) {
-                    null
-                } else {
-                    mediaController?.sessionExtras?.decoderServiceState()?.videoMode
-                        ?: lastDecoder
-                },
-        )
-        return ActivityResult(
-            when {
-                playbackFailed -> RESULT_FIRST_USER
-                backgroundLaunchAccepted -> RESULT_OK
-                mediaController?.playerError != null -> RESULT_FIRST_USER
-                hasPlaybackStarted || isPlaybackFinished -> RESULT_OK
-                else -> RESULT_CANCELED
-            },
-            result,
-        )
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.data != null) {
-            val request = PlayerApi(intent)
-            // A library launch can reuse a player that still owes its original caller a result.
-            previousPlaybackResult = if (intent.getBooleanExtra(
-                    EXTRA_LIBRARY_PLAYBACK,
-                    false,
-                )
-            ) {
-                playbackResult() ?: previousPlaybackResult
-            } else {
-                null
-            }
             val previousBackgroundMode = playerApi.launchInBackground
             playbackRequestJob?.cancel()
             setIntent(intent)
-            playerApi = request
+            playerApi = PlayerApi(intent)
             if (playerApi.launchInBackground) mediaController?.removeListener(playbackStateListener)
             isPlaybackFinished = false
             hasPlaybackStarted = false
@@ -778,11 +757,21 @@ class PlayerActivity : ComponentActivity() {
         }
     }
 
+    private fun finishForLibraryPlayback() {
+        playbackRequestJob?.cancel()
+        // Return the original video's result before the library starts another playback request.
+        if (!isFinishing) finish()
+        // Release the old controller before its lifecycle cleanup can affect the next video.
+        mediaController?.run {
+            removeListener(playbackStateListener)
+            clearVideoSurface()
+            setIsScrubbingModeEnabled(enabled = false)
+            release()
+        }
+        mediaController = null
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
-        outState.putParcelable(
-            "previousPlaybackResult",
-            previousPlaybackResult,
-        )
         outState.putBoolean(
             "isIntentNew",
             isIntentNew,

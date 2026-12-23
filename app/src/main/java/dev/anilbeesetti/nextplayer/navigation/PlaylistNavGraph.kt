@@ -63,7 +63,7 @@ internal fun TopLevelNavState.openPlaylist(playlistId: Long) {
 }
 
 internal fun Context.startPlaylistPlayback(playlistId: Long, startUri: Uri, itemId: Long) {
-    startActivity(
+    launchLibraryPlayback(
         playbackIntent(startUri).apply {
             putExtra(
                 PlaylistPlaybackContract.EXTRA_PLAYLIST_ID,

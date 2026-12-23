@@ -1,10 +1,16 @@
 package dev.anilbeesetti.nextplayer
 
+import android.app.Activity
 import android.app.PictureInPictureParams
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.Process
+import android.os.ResultReceiver
 import android.os.SystemClock
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -13,13 +19,18 @@ import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import dev.anilbeesetti.nextplayer.api.ApiTestCallerActivity
 import dev.anilbeesetti.nextplayer.core.common.extensions.isPipFeatureSupported
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 import dev.anilbeesetti.nextplayer.feature.player.service.PlayerService
 import dev.anilbeesetti.nextplayer.feature.player.service.stopPlayerSession
 import dev.anilbeesetti.nextplayer.navigation.startPlayback
 import java.io.File
+import java.util.UUID
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -32,18 +43,46 @@ class PictureInPicturePlaybackTest {
     private val context = instrumentation.targetContext
 
     @Test
-    fun openingAnotherVideoReusesPinnedPlayerInFullscreen() {
+    fun replacingPinnedVideoReturnsOriginalResultAndPlaysTheLibraryVideo() {
         assumeTrue(context.isPipFeatureSupported)
-        val first = copyVideo(prefix = "pip-first")
+        val result = CompletableFuture<Pair<Int, Bundle>>()
+        val receiver = object : ResultReceiver(Handler(Looper.getMainLooper())) {
+            override fun onReceiveResult(resultCode: Int, resultData: Bundle) {
+                result.complete(resultCode to resultData)
+            }
+        }
+        val testPackage = instrumentation.context.packageName
+        val token = UUID.randomUUID().toString()
+        val callerIntent = Intent()
+            .setClassName(
+                testPackage,
+                ApiTestCallerActivity::class.java.name,
+            )
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(
+                "target_package",
+                context.packageName,
+            )
+            .putExtra(
+                "token",
+                token,
+            )
+            .putExtra(
+                "item",
+                "first.mp4",
+            )
+            .putExtra(
+                "result_receiver",
+                receiver,
+            )
         val second = copyVideo(prefix = "pip-second")
-        val firstUri = Uri.fromFile(first)
+        val firstUri = Uri.parse("content://$testPackage.api-fixtures/$token/first.mp4")
         val secondUri = Uri.fromFile(second)
-        instrumentation.startActivitySync(
-            Intent(
-                context,
-                MainActivity::class.java,
-            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
+        val libraryIntent = Intent(
+            context,
+            MainActivity::class.java,
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        instrumentation.startActivitySync(libraryIntent)
         val controller = onMain {
             MediaController.Builder(
                 context,
@@ -60,7 +99,7 @@ class PictureInPicturePlaybackTest {
             TimeUnit.SECONDS,
         )
         try {
-            onMain { checkNotNull(resumedActivity<MainActivity>()).startPlayback(firstUri) }
+            onMain { context.startActivity(callerIntent) }
             await("first video to play") {
                 controller.isPlaying &&
                     controller.currentMediaItem?.localConfiguration?.uri == firstUri &&
@@ -74,6 +113,7 @@ class PictureInPicturePlaybackTest {
                 }
             }
             val positionBeforePip = onMain { controller.currentPosition }
+            onMain { context.startActivity(libraryIntent) }
             await("the library to resume with playback continuing in PiP") {
                 pinnedPlayer.isInPictureInPictureMode &&
                     resumedActivity<MainActivity>()?.hasWindowFocus() == true &&
@@ -81,13 +121,35 @@ class PictureInPicturePlaybackTest {
             }
 
             onMain { checkNotNull(resumedActivity<MainActivity>()).startPlayback(secondUri) }
-            await("second video to play fullscreen in the same activity") {
-                resumedActivity<PlayerActivity>() === pinnedPlayer &&
-                    !pinnedPlayer.isInPictureInPictureMode &&
+            await("the pinned player to close while the second video plays fullscreen") {
+                pinnedPlayer.isDestroyed && resumedActivity<PlayerActivity>() != null &&
                     controller.isPlaying &&
                     controller.currentMediaItem?.localConfiguration?.uri == secondUri &&
                     controller.currentPosition >= 500
             }
+            onMain { context.startActivity(callerIntent) }
+            val (resultCode, data) = result.get(
+                10,
+                TimeUnit.SECONDS,
+            )
+            assertEquals(
+                Activity.RESULT_OK,
+                resultCode,
+            )
+            assertEquals(
+                firstUri.toString(),
+                data.getString("uri"),
+            )
+            assertEquals(
+                "com.mxtech.intent.result.VIEW",
+                data.getString("action"),
+            )
+            assertTrue(data.getInt("position") > 0)
+            assertTrue(data.getInt("duration") > 0)
+            assertNotEquals(
+                Process.myUid(),
+                data.getInt("callerUid"),
+            )
         } finally {
             onMain {
                 Stage.entries
@@ -100,7 +162,6 @@ class PictureInPicturePlaybackTest {
                 controller.stopPlayerSession()
                 controller.release()
             }
-            first.delete()
             second.delete()
         }
     }

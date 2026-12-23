@@ -14,6 +14,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.os.Process;
+import android.os.ResultReceiver;
 import android.provider.OpenableColumns;
 import android.widget.TextView;
 import java.io.File;
@@ -36,17 +37,20 @@ public final class ApiTestCallerActivity extends Activity {
     private String targetPackage;
     private String authority;
     private File resultFile;
+    private ResultReceiver resultReceiver;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         current = new WeakReference<>(this);
         token = getIntent().getStringExtra("token");
         targetPackage = getIntent().getStringExtra("target_package");
+        resultReceiver = getIntent().getParcelableExtra("result_receiver");
         resultFile = new File(getFilesDir(), "api-result-" + token + ".json");
         resultFile.delete();
         TextView view = new TextView(this);
         view.setText("Player API test caller");
         setContentView(view);
+        if (state != null && resultReceiver != null) return;
         try {
             authority = getPackageManager().getProviderInfo(
                 new ComponentName(this, MediaProvider.class), 0).authority;
@@ -67,9 +71,10 @@ public final class ApiTestCallerActivity extends Activity {
         String item = options.getStringExtra("item");
         if (item == null) item = "first.wav";
         String gate = options.getStringExtra("gate");
+        Uri selected = uri(item, gate);
         Intent request = new Intent(Intent.ACTION_VIEW)
             .setClassName(targetPackage, "dev.anilbeesetti.nextplayer.feature.player.PlayerActivity")
-            .setDataAndType(uri(item, gate), "audio/wav")
+            .setDataAndType(selected, item.endsWith(".mp4") ? "video/mp4" : "audio/wav")
             .putExtra("return_result", true)
             .putExtra("background", options.getBooleanExtra("background", false))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -79,7 +84,8 @@ public final class ApiTestCallerActivity extends Activity {
         items.add(uri("second.wav", null));
         items.add(uri("third.wav", null));
         Uri subtitle = uri("captions.vtt", null);
-        ClipData grants = ClipData.newRawUri("API test media", items.get(0));
+        ClipData grants = ClipData.newRawUri("API test media", selected);
+        if (!selected.equals(items.get(0))) grants.addItem(new ClipData.Item(items.get(0)));
         grants.addItem(new ClipData.Item(items.get(1)));
         grants.addItem(new ClipData.Item(items.get(2)));
         grants.addItem(new ClipData.Item(subtitle));
@@ -96,6 +102,19 @@ public final class ApiTestCallerActivity extends Activity {
 
     @Override public void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (resultReceiver != null) {
+            Bundle result = new Bundle();
+            result.putInt("callerUid", Process.myUid());
+            if (data != null) {
+                result.putString("uri", data.getDataString());
+                result.putString("action", data.getAction());
+                result.putInt("position", data.getIntExtra("position", -1));
+                result.putInt("duration", data.getIntExtra("duration", -1));
+            }
+            resultReceiver.send(resultCode, result);
+            finish();
+            return;
+        }
         JSONObject result = new JSONObject();
         try {
             result.put("code", resultCode).put("callerUid", Process.myUid());
@@ -152,10 +171,12 @@ public final class ApiTestCallerActivity extends Activity {
         private static final ConcurrentHashMap<String, Gate> gates = new ConcurrentHashMap<>();
         private File audio;
         private File subtitle;
+        private File video;
 
         @Override public boolean onCreate() {
             audio = new File(getContext().getFilesDir(), "api-audio.wav");
             subtitle = new File(getContext().getFilesDir(), "api-captions.vtt");
+            video = new File(getContext().getFilesDir(), "api-video.mp4");
             try {
                 if (!audio.exists()) {
                     int size = 16000 * 2 * 120;
@@ -174,6 +195,14 @@ public final class ApiTestCallerActivity extends Activity {
                 try (FileOutputStream stream = new FileOutputStream(subtitle)) {
                     stream.write("WEBVTT\n\n00:00.000 --> 02:00.000\nAPI subtitle\n".getBytes(StandardCharsets.UTF_8));
                 }
+                if (!video.exists()) {
+                    try (java.io.InputStream input = getContext().getAssets().open("subtitles/video.mp4");
+                            FileOutputStream output = new FileOutputStream(video)) {
+                        byte[] buffer = new byte[8192];
+                        int bytesRead;
+                        while ((bytesRead = input.read(buffer)) != -1) output.write(buffer, 0, bytesRead);
+                    }
+                }
                 return true;
             } catch (Exception error) {
                 throw new IllegalStateException(error);
@@ -182,6 +211,7 @@ public final class ApiTestCallerActivity extends Activity {
 
         private File file(Uri uri) throws FileNotFoundException {
             String name = uri.getLastPathSegment();
+            if ("first.mp4".equals(name)) return video;
             if ("captions.vtt".equals(name)) return subtitle;
             if ("first.wav".equals(name) || "second.wav".equals(name) || "third.wav".equals(name)) return audio;
             throw new FileNotFoundException(uri.toString());
@@ -211,12 +241,18 @@ public final class ApiTestCallerActivity extends Activity {
             Object[] row = new Object[columns.length];
             for (int i = 0; i < columns.length; i++) {
                 if (OpenableColumns.DISPLAY_NAME.equals(columns[i])) row[i] = uri.getLastPathSegment();
-                else if (OpenableColumns.SIZE.equals(columns[i])) row[i] = audio.length();
+                else if (OpenableColumns.SIZE.equals(columns[i])) {
+                    row[i] = getType(uri).equals("video/mp4") ? video.length() : audio.length();
+                }
             }
             cursor.addRow(row);
             return cursor;
         }
-        @Override public String getType(Uri uri) { return "captions.vtt".equals(uri.getLastPathSegment()) ? "text/vtt" : "audio/wav"; }
+        @Override public String getType(Uri uri) {
+            String name = uri.getLastPathSegment();
+            if ("first.mp4".equals(name)) return "video/mp4";
+            return "captions.vtt".equals(name) ? "text/vtt" : "audio/wav";
+        }
         @Override public Uri insert(Uri uri, ContentValues values) { throw new UnsupportedOperationException(); }
         @Override public int update(Uri uri, ContentValues values, String selection, String[] args) { throw new UnsupportedOperationException(); }
         @Override public int delete(Uri uri, String selection, String[] args) { throw new UnsupportedOperationException(); }
