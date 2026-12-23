@@ -286,7 +286,10 @@ fun PlaybackOverlay(
             visible = undoVisible && !hidden,
             modifier = Modifier.align(Alignment.BottomCenter)
                 .padding(
-                    start = compactStart + cutout.calculateStartPadding(direction) + 16.dp,
+                    start = maxOf(
+                        compactStart,
+                        cutout.calculateStartPadding(direction),
+                    ) + 16.dp,
                     end = cutout.calculateEndPadding(direction) + 16.dp,
                     bottom = compactBottom + 8.dp,
                 ),
@@ -496,7 +499,10 @@ internal fun PlaybackOverlayContent(
         val direction = LocalLayoutDirection.current
         val cutout = WindowInsets.displayCutout.asPaddingValues()
         val rtl = direction == androidx.compose.ui.unit.LayoutDirection.Rtl
-        val compactStartInset = compactStart + cutout.calculateStartPadding(direction) + 16.dp
+        val compactStartInset = maxOf(
+            compactStart,
+            cutout.calculateStartPadding(direction),
+        ) + 16.dp
         val compactEndInset = cutout.calculateEndPadding(direction) + 16.dp
         val leftInset = if (rtl) compactEndInset else compactStartInset
         val rightInset = if (rtl) compactStartInset else compactEndInset
@@ -635,10 +641,9 @@ internal fun PlaybackOverlayContent(
                             )
                         }
                         .padding(
-                            start = compactStart + cutout.calculateStartPadding(direction),
-                            end = cutout.calculateEndPadding(direction),
+                            start = compactStartInset,
+                            end = compactEndInset,
                         )
-                        .padding(horizontal = 16.dp)
                         .testTag("compact_swipe"),
                 ) {
                     MiniPlayer(
