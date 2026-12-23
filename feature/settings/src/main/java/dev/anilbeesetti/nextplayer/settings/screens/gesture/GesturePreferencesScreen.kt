@@ -254,7 +254,11 @@ private fun GesturePreferencesScreenContent(
                     0f
                 }
                 val resetLongPressSpeed = {
-                    onAction(GesturePreferencesUiEvent.UpdateLongPressControlsSpeed(0f))
+                    onAction(
+                        GesturePreferencesUiEvent.UpdateLongPressControlsSpeed(
+                            PlayerPreferences.DEFAULT_LONG_PRESS_SPEED,
+                        ),
+                    )
                 }
                 PreferenceSlider(
                     title = stringResource(R.string.long_press_gesture),
