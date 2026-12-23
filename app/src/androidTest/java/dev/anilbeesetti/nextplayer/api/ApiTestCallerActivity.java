@@ -41,6 +41,10 @@ public final class ApiTestCallerActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if (getIntent().getBooleanExtra("resume_only", false)) {
+            finish();
+            return;
+        }
         current = new WeakReference<>(this);
         token = getIntent().getStringExtra("token");
         targetPackage = getIntent().getStringExtra("target_package");

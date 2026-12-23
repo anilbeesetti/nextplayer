@@ -34,6 +34,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import dev.anilbeesetti.nextplayer.core.common.extensions.getFilenameFromContentUri
 import dev.anilbeesetti.nextplayer.core.common.extensions.getInitialDirectoryUri
 import dev.anilbeesetti.nextplayer.core.common.extensions.getMediaContentUri
+import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.common.service.registerForSuspendActivityResult
 import dev.anilbeesetti.nextplayer.core.data.repository.PlaylistRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
@@ -93,6 +94,9 @@ internal fun shouldResumeExistingPlayback(
 class PlayerActivity : ComponentActivity() {
 
     companion object {
+        internal const val ACTION_OPEN_FROM_NOTIFICATION =
+            "dev.anilbeesetti.nextplayer.action.OPEN_FROM_NOTIFICATION"
+
         private val playerActivities = mutableSetOf<PlayerActivity>()
 
         fun finishPinnedPlayback() {
@@ -120,6 +124,7 @@ class PlayerActivity : ComponentActivity() {
     private var lastDecoder: DecoderMode? = null
     private var playInBackground: Boolean = false
     private var isIntentNew: Boolean = true
+    private var openedFromNotification = false
     private var backgroundLaunchAccepted = false
     private var activityCreated = false
     private var backgroundControllerFuture: ListenableFuture<MediaController>? = null
@@ -211,6 +216,8 @@ class PlayerActivity : ComponentActivity() {
             "isIntentNew",
             true,
         ) ?: true
+        openedFromNotification = savedInstanceState?.getBoolean("openedFromNotification")
+            ?: intent.isNotificationLaunch()
         if (savedInstanceState == null && intent.data != null) finishPinnedPlayback()
         playerActivities.add(this)
         hasPlaybackStarted = savedInstanceState?.getBoolean("hasPlaybackStarted") ?: false
@@ -334,7 +341,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun playerOutput() = PlayerViewModel.Output(
-        navigateUp = ::finishAndStopPlayerSession,
+        navigateUp = ::navigateBack,
         selectSubtitle = ::selectSubtitle,
         selectAudio = ::selectAudio,
         playInBackground = {
@@ -733,6 +740,7 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        openedFromNotification = intent.isNotificationLaunch()
         if (intent.data != null) {
             val previousBackgroundMode = playerApi.launchInBackground
             playbackRequestJob?.cancel()
@@ -763,6 +771,9 @@ class PlayerActivity : ComponentActivity() {
         }
     }
 
+    private fun Intent.isNotificationLaunch(): Boolean =
+        action == ACTION_OPEN_FROM_NOTIFICATION && data == null
+
     private fun finishForReplacementPlayback() {
         playbackRequestJob?.cancel()
         // Return the pinned video's result before the replacement updates the shared session.
@@ -778,6 +789,10 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean(
+            "openedFromNotification",
+            openedFromNotification,
+        )
         outState.putBoolean(
             "isIntentNew",
             isIntentNew,
@@ -821,6 +836,21 @@ class PlayerActivity : ComponentActivity() {
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
+    }
+
+    private fun navigateBack() {
+        if (openedFromNotification && callingActivity == null) {
+            val libraryIntent = if (isTelevision) {
+                packageManager.getLeanbackLaunchIntentForPackage(packageName)
+                    ?: packageManager.getLaunchIntentForPackage(packageName)
+            } else {
+                packageManager.getLaunchIntentForPackage(packageName)
+            }
+            libraryIntent
+                ?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                ?.let(::startActivity)
+        }
+        finishAndStopPlayerSession()
     }
 
     private fun finishAndStopPlayerSession() {

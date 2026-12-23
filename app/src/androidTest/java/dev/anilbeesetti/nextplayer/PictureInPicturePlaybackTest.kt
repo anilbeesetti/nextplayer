@@ -12,6 +12,7 @@ import android.os.Looper
 import android.os.Process
 import android.os.ResultReceiver
 import android.os.SystemClock
+import androidx.media3.common.MediaItem
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -65,8 +66,21 @@ class PictureInPicturePlaybackTest {
                     pinnedPlayer,
                     secondUri,
                 )
-                onMain { context.startActivity(caller.intent) }
+                onMain {
+                    // Bring a pending result's caller forward without starting another request.
+                    val resumeIntent = Intent(caller.intent).putExtra(
+                        "resume_only",
+                        true,
+                    )
+                    context.startActivity(resumeIntent)
+                }
                 assertPlaybackResult(caller)
+                onMain {
+                    assertEquals(
+                        secondUri,
+                        controller.currentMediaItem?.localConfiguration?.uri,
+                    )
+                }
             } finally {
                 second.delete()
             }
@@ -91,7 +105,11 @@ class PictureInPicturePlaybackTest {
                     pinnedPlayer,
                     caller.uri,
                 )
-                onMain { checkNotNull(resumedActivity<PlayerActivity>()).finish() }
+                onMain {
+                    checkNotNull(
+                        resumedActivity<PlayerActivity>(),
+                    ).onBackPressedDispatcher.onBackPressed()
+                }
                 assertPlaybackResult(caller)
             } finally {
                 first.delete()
@@ -125,6 +143,38 @@ class PictureInPicturePlaybackTest {
         } finally {
             first.delete()
             second.delete()
+        }
+    }
+
+    @Test
+    fun backFromNotificationPlaybackReturnsToTheLibrary() = withPlayer { controller ->
+        val video = copyVideo(prefix = "notification-video")
+        try {
+            val uri = Uri.fromFile(video)
+            onMain {
+                controller.setMediaItem(MediaItem.fromUri(uri))
+                controller.prepare()
+                controller.play()
+                checkNotNull(resumedActivity<MainActivity>()).moveTaskToBack(true)
+            }
+            await("the library to move to the background") {
+                resumedActivity<MainActivity>() == null && controller.isPlaying
+            }
+            onMain { checkNotNull(controller.sessionActivity).send() }
+            await("the media session activity to open from the notification") {
+                resumedActivity<PlayerActivity>()?.hasWindowFocus() == true
+            }
+            onMain {
+                checkNotNull(
+                    resumedActivity<PlayerActivity>(),
+                ).onBackPressedDispatcher.onBackPressed()
+            }
+            await("Back to return to the library and stop playback") {
+                resumedActivity<MainActivity>()?.hasWindowFocus() == true &&
+                    controller.mediaItemCount == 0
+            }
+        } finally {
+            video.delete()
         }
     }
 
