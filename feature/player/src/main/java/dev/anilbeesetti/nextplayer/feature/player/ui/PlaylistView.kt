@@ -53,9 +53,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -73,6 +77,7 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.common.Utils
+import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.feature.player.LocalQueueArtworkAspectRatio
@@ -118,9 +123,13 @@ internal fun PlaybackQueueContent(
     renamedVideoTitles: Map<Uri, String> = emptyMap(),
 ) {
     val artworkAspectRatio = LocalQueueArtworkAspectRatio.current
+    val isTv = LocalContext.current.isTelevision
     val videoArtwork = artworkAspectRatio > 1f
     val queue = rememberPlaylistState(player)
     val list = rememberLazyListState()
+    val listFocus = remember { FocusRequester() }
+    val undoFocus = remember { FocusRequester() }
+    var undoFocused by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
     val dragStartFeedback = HapticFeedbackType.GestureThresholdActivate
     val reorder = rememberReorderableLazyListState(list) { from, to ->
@@ -149,6 +158,7 @@ internal fun PlaybackQueueContent(
     LaunchedEffect(removal?.deadline) {
         removal?.let {
             delay((it.deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0))
+            if (isTv && undoFocused) listFocus.requestFocus()
             queue.clearRemovalUndo()
         }
     }
@@ -184,7 +194,7 @@ internal fun PlaybackQueueContent(
                 )
             } else {
                 LazyColumn(
-                    Modifier.fillMaxSize().testTag("playback_queue_list"),
+                    Modifier.fillMaxSize().focusRequester(listFocus).testTag("playback_queue_list"),
                     state = list,
                     contentPadding = PaddingValues(
                         start = 12.dp,
@@ -211,6 +221,13 @@ internal fun PlaybackQueueContent(
                         val removable = queue.canRemoveItem(index)
                         val remove = { queue.removeItem(queue.indexOfKey(key)) }
                         var rowFocused by remember(key) { mutableStateOf(false) }
+                        val rowFocus = remember { FocusRequester() }
+                        val removeFocus = remember { FocusRequester() }
+                        val rowNavigation = if (isTv && removable) {
+                            Modifier.focusRequester(rowFocus).focusProperties { end = removeFocus }
+                        } else {
+                            Modifier
+                        }
                         ReorderableItem(
                             reorder,
                             key = key,
@@ -232,14 +249,14 @@ internal fun PlaybackQueueContent(
                                         horizontal = 4.dp,
                                         vertical = 12.dp,
                                     ),
-                                    modifier = Modifier.fillMaxWidth().testTag(
+                                    modifier = rowNavigation.fillMaxWidth().testTag(
                                         "queue_item_$index",
                                     ).onFocusChanged { rowFocused = it.hasFocus }.tvFocusRing(shape)
                                         .semantics {
                                             selected = current
                                             if (editable) {
                                                 customActions = buildList {
-                                                    if (removable) {
+                                                    if (removable && !isTv) {
                                                         add(
                                                             CustomAccessibilityAction(removeLabel) {
                                                                 remove()
@@ -274,7 +291,7 @@ internal fun PlaybackQueueContent(
                                         },
                                     leadingContent = {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            if (editable) {
+                                            if (editable && !isTv) {
                                                 val interaction =
                                                     remember { MutableInteractionSource() }
                                                 IconButton(
@@ -347,8 +364,13 @@ internal fun PlaybackQueueContent(
                                         }
                                     },
                                     trailingContent = {
-                                        if (removable && rowFocused) {
-                                            IconButton(onClick = remove) {
+                                        if (removable && (isTv || rowFocused)) {
+                                            IconButton(
+                                                onClick = remove,
+                                                modifier = Modifier.focusRequester(removeFocus)
+                                                    .focusProperties { if (isTv) start = rowFocus }
+                                                    .tvFocusRing(),
+                                            ) {
                                                 Icon(
                                                     painterResource(R.drawable.ic_close),
                                                     stringResource(R.string.remove),
@@ -397,14 +419,22 @@ internal fun PlaybackQueueContent(
             enter = fadeIn() + slideInVertically { it },
             exit = fadeOut() + slideOutVertically { it },
         ) {
+            LaunchedEffect(removal) {
+                if (isTv && removal != null && editable) undoFocus.requestFocus()
+            }
             Snackbar(
                 modifier = Modifier.widthIn(max = 480.dp).testTag("queue_removal_undo"),
                 shape = RoundedCornerShape(16.dp),
                 action = {
                     TextButton(
-                        onClick = { queue.undoRemoval() },
+                        onClick = {
+                            if (isTv) listFocus.requestFocus()
+                            queue.undoRemoval()
+                        },
                         enabled = editable,
-                        modifier = Modifier.tvFocusRing(CircleShape),
+                        modifier = Modifier.focusRequester(undoFocus)
+                            .onFocusChanged { undoFocused = it.isFocused }
+                            .tvFocusRing(CircleShape),
                     ) {
                         Text(
                             stringResource(R.string.undo),

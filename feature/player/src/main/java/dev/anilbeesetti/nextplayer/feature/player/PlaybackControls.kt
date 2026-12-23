@@ -50,6 +50,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.common.Utils
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.feature.player.state.PlaybackSnapshot
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.rememberSliderValueState
 import kotlinx.coroutines.Dispatchers
@@ -203,7 +204,8 @@ internal fun PlaybackSeekControl(
                 },
                 // Native thumb insets must not resize or move the decorative track.
                 track = { Spacer(Modifier.fillMaxWidth().height(24.dp)) },
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
+                modifier = Modifier.fillMaxWidth().tvFocusRing()
+                    .semantics { contentDescription = label },
             )
         }
         Row(

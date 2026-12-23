@@ -412,6 +412,18 @@ internal fun PlaybackOverlayContent(
         val interactive by remember { derivedStateOf { expansion.value >= .99f } }
         val currentlyExpanded by rememberUpdatedState(expanded)
         val queueEnabled by rememberUpdatedState(controlsEnabled)
+        val isTv = LocalContext.current.isTelevision
+        var restoreCompactFocus by remember { mutableStateOf(false) }
+        LaunchedEffect(
+            isCollapsed,
+            interactive,
+        ) {
+            if (isTv && interactive) restoreCompactFocus = true
+            if (isCollapsed && restoreCompactFocus) {
+                restoreCompactFocus = false
+                focusRequester.requestFocus()
+            }
+        }
         LaunchedEffect(controlsEnabled) {
             if (!controlsEnabled) queueSheet.snapTo(QueueStage.PLAYER)
         }

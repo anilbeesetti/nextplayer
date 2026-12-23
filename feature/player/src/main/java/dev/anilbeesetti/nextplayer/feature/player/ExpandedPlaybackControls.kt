@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MarqueeSpacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.DragInteraction
@@ -82,6 +83,7 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
@@ -96,10 +98,12 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -109,6 +113,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
+import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
@@ -148,7 +153,10 @@ internal fun ExpandedPlaybackControls(
 ) {
     val artworkAspectRatio = LocalControlsArtworkAspectRatio.current
     var titleWidth by remember(title) { mutableIntStateOf(0) }
+    val isTv = LocalContext.current.isTelevision
     val collapseFocus = remember { FocusRequester() }
+    val queueButtonFocus = remember { FocusRequester() }
+    val queueMiniRowFocus = remember { FocusRequester() }
     LaunchedEffect(interactive) {
         if (interactive) collapseFocus.requestFocus()
     }
@@ -169,6 +177,7 @@ internal fun ExpandedPlaybackControls(
                 onQueue,
                 showDeviceLabel = !landscape,
                 audioOutput = audioOutput,
+                queueModifier = Modifier.focusRequester(queueButtonFocus),
             )
         }
     }
@@ -365,6 +374,32 @@ internal fun ExpandedPlaybackControls(
     val queueShown by remember(queueSheet) { derivedStateOf { queueSheet.engaged } }
     // The mini row only exists once it shows, so it never takes the header's taps.
     val miniRowShown by remember(queueSheet) { derivedStateOf { queueSheet.progress > 1.35f } }
+    var queueHadFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(
+        isTv,
+        interactive,
+        queueShown,
+        miniRowShown,
+    ) {
+        if (isTv && interactive) {
+            if (miniRowShown) {
+                queueHadFocus = queueMiniRowFocus.requestFocus()
+            } else if (!queueShown && queueHadFocus) {
+                queueHadFocus = false
+                if (!queueButtonFocus.requestFocus()) collapseFocus.requestFocus()
+            }
+        }
+    }
+    val nowPlayingFocus = if (isTv) {
+        Modifier.focusProperties {
+            if (queueShown) onEnter = { cancelFocusChange() }
+        }.focusGroup().semantics {
+            if (queueShown) hideFromAccessibility()
+        }
+    } else {
+        Modifier
+    }
+    val queueMiniRowModifier = Modifier.focusRequester(queueMiniRowFocus)
     BoxWithConstraints(
         modifier.fillMaxSize().testTag("expanded_player")
             .semantics { paneTitle = pane }.safeDrawingPadding(),
@@ -411,7 +446,8 @@ internal fun ExpandedPlaybackControls(
                     )
                 }
                 Row(
-                    Modifier.fillMaxSize().then(dragModifier).padding(end = 24.dp),
+                    Modifier.fillMaxSize().then(nowPlayingFocus).then(dragModifier)
+                        .padding(end = 24.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(9.dp),
                 ) {
@@ -527,7 +563,9 @@ internal fun ExpandedPlaybackControls(
                         controlsEnabled,
                         progress = queueProgress,
                         onClick = { queueSheet.stepBack() },
-                        modifier = Modifier.height(stages.rowHeightDp).then(dragModifier),
+                        modifier = queueMiniRowModifier.height(
+                            stages.rowHeightDp,
+                        ).then(dragModifier),
                     )
                 }
                 if (queueShown) {
@@ -631,7 +669,7 @@ internal fun ExpandedPlaybackControls(
                     )
                 }
                 // A vertical swipe anywhere on the player moves it; the pager and slider keep theirs.
-                Column(Modifier.fillMaxSize().then(dragModifier)) {
+                Column(Modifier.fillMaxSize().then(nowPlayingFocus).then(dragModifier)) {
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("playback_header")
                             .then(headerModifier).graphicsLayer {
@@ -835,7 +873,9 @@ internal fun ExpandedPlaybackControls(
                         controlsEnabled,
                         progress = queueProgress,
                         onClick = { queueSheet.stepBack() },
-                        modifier = Modifier.height(stages.rowHeightDp).then(dragModifier),
+                        modifier = queueMiniRowModifier.height(
+                            stages.rowHeightDp,
+                        ).then(dragModifier),
                     )
                 }
                 if (queueShown) {
@@ -927,6 +967,7 @@ private fun PlaybackHeaderActions(
     onQueue: () -> Unit,
     showDeviceLabel: Boolean,
     audioOutput: Int,
+    queueModifier: Modifier,
 ) {
     val showDevice = showDeviceLabel &&
         (connection == PlaybackConnection.CONNECTING || snapshot.isRemote)
@@ -1032,7 +1073,7 @@ private fun PlaybackHeaderActions(
                 enabled = enabled && snapshot.commands.contains(Player.COMMAND_GET_TIMELINE),
                 colors = colors,
                 shape = queueShape,
-                modifier = Modifier.size(
+                modifier = queueModifier.size(
                     width = 50.dp,
                     height = 42.dp,
                 )

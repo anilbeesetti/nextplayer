@@ -41,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,6 +49,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -63,6 +66,7 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.feature.player.cast.CastDeviceRows
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackConnection
@@ -116,6 +120,8 @@ internal fun PlaybackOutputContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         val context = LocalContext.current
+        val isTv = context.isTelevision
+        val firstOutputFocus = remember { FocusRequester() }
         val audio = remember(context) { context.getSystemService(AudioManager::class.java) }
         val outputs = rememberPhoneOutputs(audio)
         val onPhone = presentation.connection == PlaybackConnection.LOCAL
@@ -124,16 +130,35 @@ internal fun PlaybackOutputContent(
             outputs,
             audioOutput,
         )?.id
+        val initialOutput = active ?: outputs.firstOrNull()?.id
+        val showSystemPicker = Build.VERSION.SDK_INT >= 34
+        LaunchedEffect(
+            isTv,
+            initialOutput,
+        ) {
+            if (isTv && (initialOutput != null || showSystemPicker)) {
+                firstOutputFocus.requestFocus()
+            }
+        }
         Column(
             Modifier.clip(RoundedCornerShape(20.dp)).testTag("playback_output_devices"),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             outputs.forEach { device ->
                 PlaybackOutputRow(
-                    icon = device.icon(),
-                    title = device.label(),
+                    icon = if (isTv && device.kind() == OutputKind.SPEAKER) {
+                        Icons.Rounded.VolumeUp
+                    } else {
+                        device.icon()
+                    },
+                    title = device.label(isTv),
                     summary = null,
                     selected = onPhone && device.id == active,
+                    modifier = if (isTv && device.id == initialOutput) {
+                        Modifier.focusRequester(firstOutputFocus)
+                    } else {
+                        Modifier
+                    },
                     onClick = {
                         onAudioOutput(
                             if (device.id ==
@@ -147,7 +172,7 @@ internal fun PlaybackOutputContent(
                     },
                 )
             }
-            if (!context.isTelevision) {
+            if (!isTv) {
                 CastDeviceRows(
                     presentation.connection,
                     presentation.deviceName,
@@ -162,6 +187,11 @@ internal fun PlaybackOutputContent(
                 title = stringResource(R.string.more_devices),
                 summary = stringResource(R.string.more_devices_summary),
                 selected = false,
+                modifier = if (isTv && initialOutput == null) {
+                    Modifier.focusRequester(firstOutputFocus)
+                } else {
+                    Modifier
+                },
                 onClick = { MediaRouter2.getInstance(context).showSystemOutputSwitcher() },
                 trailing = Icons.AutoMirrored.Rounded.OpenInNew,
                 isShortcut = true,
@@ -211,13 +241,14 @@ internal fun PlaybackOutputRow(
         MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "output_container",
     )
+    val shape = RoundedCornerShape(if (isShortcut) 20.dp else 4.dp)
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().semantics {
+        modifier = modifier.fillMaxWidth().tvFocusRing(shape).semantics {
             role = if (isShortcut) Role.Button else Role.RadioButton
             if (!isShortcut) this.selected = selected
         },
-        shape = RoundedCornerShape(if (isShortcut) 20.dp else 4.dp),
+        shape = shape,
         color = container,
         contentColor = if (selected) colors.onSecondaryContainer else colors.onSurface,
     ) {
@@ -370,8 +401,8 @@ private fun AudioDeviceInfo.icon(): ImageVector = when (kind()) {
 }
 
 @Composable
-private fun AudioDeviceInfo.label(): String = when (kind()) {
-    OutputKind.SPEAKER -> stringResource(R.string.this_phone)
+private fun AudioDeviceInfo.label(isTv: Boolean): String = when (kind()) {
+    OutputKind.SPEAKER -> stringResource(if (isTv) R.string.this_tv else R.string.this_phone)
 
     else -> productName?.toString()?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.headphones)

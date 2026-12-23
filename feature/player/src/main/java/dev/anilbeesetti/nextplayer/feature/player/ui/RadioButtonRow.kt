@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 
 @Composable
 fun RadioButtonRow(
@@ -23,10 +24,12 @@ fun RadioButtonRow(
     text: String,
     onClick: () -> Unit,
 ) {
+    val shape = RoundedCornerShape(4.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape = RoundedCornerShape(4.dp))
+            .tvFocusRing(shape)
+            .clip(shape = shape)
             .selectable(
                 selected = selected,
                 onClick = onClick,

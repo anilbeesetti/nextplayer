@@ -14,7 +14,12 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -22,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.feature.player.extensions.getName
@@ -58,6 +64,15 @@ internal fun PlaybackAudioTracksSheet(player: Player, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
+        val isTv = LocalContext.current.isTelevision
+        val initialFocus = remember { FocusRequester() }
+        val focusedTrack = state.tracks.indexOfFirst { it.isSelected }.coerceAtLeast(0)
+        LaunchedEffect(
+            isTv,
+            state.tracks.isNotEmpty(),
+        ) {
+            if (isTv && state.tracks.isNotEmpty()) initialFocus.requestFocus()
+        }
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp).padding(bottom = 24.dp)
@@ -73,6 +88,11 @@ internal fun PlaybackAudioTracksSheet(player: Player, onDismiss: () -> Unit) {
             }
             state.tracks.forEachIndexed { index, track ->
                 RadioButtonRow(
+                    modifier = if (isTv && index == focusedTrack) {
+                        Modifier.focusRequester(initialFocus)
+                    } else {
+                        Modifier
+                    },
                     selected = track.isSelected,
                     text = track.mediaTrackGroup.getName(
                         C.TRACK_TYPE_AUDIO,

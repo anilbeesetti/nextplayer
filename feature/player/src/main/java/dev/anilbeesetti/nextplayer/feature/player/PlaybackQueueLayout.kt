@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.util.lerp
 import androidx.media3.common.Player
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.feature.player.state.PlaybackSnapshot
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlaylistState
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlaybackQueueContent
@@ -228,7 +229,8 @@ internal fun QueueMiniRow(
                     value,
                 )
                 )
-        }.clickable(onClick = onClick).padding(end = 8.dp).testTag("queue_mini_row"),
+        }.tvFocusRing(RoundedCornerShape(16.dp)).clickable(onClick = onClick)
+            .padding(end = 8.dp).testTag("queue_mini_row"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spacer(Modifier.width(16.dp + 48.dp * LocalControlsArtworkAspectRatio.current + 12.dp))
