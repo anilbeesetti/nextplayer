@@ -44,6 +44,7 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
 
     @Volatile
     private var mediaSessionId: Int? = null
+    private var mediaFinished = false
     private lateinit var loadedMedia: CastMedia
     private val pendingReplay = AtomicReference<ReplayRequest?>()
 
@@ -145,7 +146,7 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
             5,
             TimeUnit.SECONDS,
         )
-        return status.toMediaStatus()
+        return observeMediaStatus(status)
     }
 
     /** Reloads the current media at the start. Observe its acknowledgement through [readStatus]. */
@@ -200,7 +201,7 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
                     mediaSessionId = status.int("mediaSessionId")
                         ?: throw IOException("Missing Cast media session ID")
                     pendingReplay.compareAndSet(replay, null)
-                    return status.toMediaStatus()
+                    return observeMediaStatus(status)
                 }
                 if (System.nanoTime() >= replay.deadline) {
                     throw IOException("The Cast receiver did not acknowledge replay")
@@ -208,20 +209,29 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
                 continue
             }
             if (namespace == MEDIA && json.string("type") == "MEDIA_STATUS") {
-                val status = json.firstMediaStatus()
-                if (status != null &&
-                    status.int("mediaSessionId") == mediaSessionId
-                ) {
-                    return status.toMediaStatus()
-                }
+                val statuses = json.array("status") ?: continue
+                val status = statuses.filterIsInstance<JsonObject>()
+                    .firstOrNull { it.int("mediaSessionId") == mediaSessionId }
+                if (status != null) return observeMediaStatus(status)
+                // Some receivers clear status after natural completion. Keep the item replayable.
+                if (statuses.isEmpty() && mediaFinished) continue
+
+                // The receiver app may still be playing for another sender. Disconnect only this socket.
+                receiverSessionId = null
+                mediaSessionId = null
+                throw IOException("Cast media was replaced or cleared")
             }
         }
     }
 
+    private fun observeMediaStatus(status: JsonObject): CastMediaStatus =
+        status.toMediaStatus().also { mediaFinished = it.idleReason == CastIdleReason.FINISHED }
+
     /** Requests that the receiver close its app session, then closes the socket. */
     fun disconnect() {
         try {
-            receiverSessionId?.let { sessionId ->
+            // An unacknowledged replay may already have changed who controls the receiver.
+            receiverSessionId?.takeIf { pendingReplay.get() == null }?.let { sessionId ->
                 send(
                     RECEIVER,
                     PLATFORM,
