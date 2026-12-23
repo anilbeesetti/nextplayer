@@ -49,6 +49,7 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
     private var mediaSessionId: Int? = null
     private var mediaFinished = false
     private lateinit var loadedMedia: CastMedia
+    private var loadedRecoveryTarget: CastRecoveryTarget? = null
     private val statusReadLock = Any()
     private var closing = false
     private val pendingReplay = AtomicReference<ReplayRequest?>()
@@ -64,7 +65,15 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
     }
 
     /** Connects and authenticates the receiver, returning the sender's routed local address. */
-    fun open(): InetAddress {
+    fun open(): InetAddress = open(recovery = null)
+
+    /** Opens the previous receiver if it is idle or still has our media. */
+    fun openForRecovery(target: CastRecoveryTarget): InetAddress = open(recovery = target)
+
+    /** Returns the ownership information needed after a transport failure. */
+    fun recoveryTarget(): CastRecoveryTarget? = loadedRecoveryTarget.takeUnless { mediaFinished }
+
+    private fun open(recovery: CastRecoveryTarget?): InetAddress {
         rawSocket.connect(
             InetSocketAddress(
                 address,
@@ -94,6 +103,41 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
             PLATFORM,
             message("CONNECT"),
         )
+        val previous = recovery?.let(::findRecoveryReceiver)
+        val app = previous ?: launchDefaultReceiver()
+        val sessionId =
+            app.string("sessionId") ?: throw IOException("Missing Cast receiver session ID")
+        transportId = app.string("transportId") ?: throw IOException("Missing Cast transport ID")
+        send(
+            CONNECTION,
+            transportId,
+            message("CONNECT"),
+        )
+        if (recovery != null) {
+            val status = request(MEDIA, transportId, message("GET_STATUS"))
+            if (!status.canRecoverMedia(recovery.mediaUrl)) {
+                throw IOException("The TV is playing different media")
+            }
+        }
+        receiverSessionId = sessionId
+        return rawSocket.localAddress
+    }
+
+    private fun findRecoveryReceiver(target: CastRecoveryTarget): JsonObject? {
+        val status = request(RECEIVER, PLATFORM, message("GET_STATUS")).obj("status")
+            ?: throw IOException("Missing Cast receiver status")
+        return status.recoveryReceiver(target.receiverSessionId)
+    }
+
+    private fun JsonObject.recoveryReceiver(sessionId: String): JsonObject? {
+        if (hasNoReceiverApps()) return null
+        val apps = array("applications") ?: throw IOException("Invalid Cast receiver applications")
+        return apps.filterIsInstance<JsonObject>().singleOrNull {
+            it.string("appId") == DEFAULT_RECEIVER && it.string("sessionId") == sessionId
+        } ?: throw IOException("The TV is running a different receiver session")
+    }
+
+    private fun launchDefaultReceiver(): JsonObject {
         val launch = request(
             RECEIVER,
             PLATFORM,
@@ -104,24 +148,15 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
                 )
             },
         )
-        val app = launch.obj("status")?.array("applications")
+        return launch.obj("status")?.array("applications")
             ?.filterIsInstance<JsonObject>()?.firstOrNull { it.string("appId") == DEFAULT_RECEIVER }
             ?: throw IOException("The Default Media Receiver did not start")
-        val sessionId =
-            app.string("sessionId") ?: throw IOException("Missing Cast receiver session ID")
-        transportId = app.string("transportId") ?: throw IOException("Missing Cast transport ID")
-        receiverSessionId = sessionId
-        send(
-            CONNECTION,
-            transportId,
-            message("CONNECT"),
-        )
-        return rawSocket.localAddress
     }
 
     /** Loads the initial media item. The receiver acknowledges it before this method returns. */
     fun load(media: CastMedia, positionMs: Long = 0, autoplay: Boolean = true): CastMediaStatus {
-        check(receiverSessionId != null && mediaSessionId == null) {
+        val sessionId = receiverSessionId
+        check(sessionId != null && mediaSessionId == null) {
             "Open the session before loading its initial media"
         }
         val result = request(
@@ -134,6 +169,7 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
         loadedMedia = media
         mediaSessionId =
             status.mediaStatusId() ?: throw IOException("Missing Cast media session ID")
+        loadedRecoveryTarget = CastRecoveryTarget(sessionId, media.url)
         heartbeat.scheduleWithFixedDelay(
             {
                 try {
@@ -200,7 +236,8 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
         while (true) {
             val (namespace, json) = readPlaybackStatusFrame()
             if (namespace == RECEIVER && json.string("type") == "RECEIVER_STATUS") {
-                val apps = json.obj("status")?.array("applications")
+                val status = json.obj("status")
+                val apps = status?.array("applications")
                 if (apps?.filterIsInstance<JsonObject>()?.none {
                         it.string("sessionId") ==
                             receiverSessionId
@@ -211,6 +248,7 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
                     if (mediaFinished && pendingReplay.get() == null) {
                         throw CastReceiverFinishedException()
                     }
+                    if (status?.hasNoReceiverApps() == true) throw CastReceiverIdleException()
                     throw IOException("Cast receiver stopped")
                 }
             }
@@ -397,7 +435,7 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
         if (frame.namespace == CONNECTION && json.string("type") == "CLOSE") {
             receiverSessionId = null
             if (mediaFinished && pendingReplay.get() == null) throw CastReceiverFinishedException()
-            throw IOException("The TV closed the Cast connection")
+            throw CastConnectionClosedException()
         }
         return frame.namespace to json
     }
@@ -659,6 +697,14 @@ private fun JsonObject.string(key: String) = (get(key) as? JsonPrimitive)?.takeI
 private fun JsonObject.int(key: String) = (get(key) as? JsonPrimitive)?.intOrNull
 
 private fun JsonObject.firstMediaStatus() = array("status")?.firstOrNull() as? JsonObject
+
+private fun JsonObject.hasNoReceiverApps(): Boolean =
+    "applications" !in this || array("applications")?.isEmpty() == true
+
+internal fun JsonObject.canRecoverMedia(url: String): Boolean =
+    string("type") == "MEDIA_STATUS" && array("status")?.all {
+        (it as? JsonObject)?.statusMedia()?.string("contentId") == url
+    } == true
 
 private fun JsonObject.statusMedia() = obj("extendedStatus")?.obj("media") ?: obj("media")
 

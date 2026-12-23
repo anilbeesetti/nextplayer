@@ -1,7 +1,11 @@
 package dev.anilbeesetti.nextplayer.feature.player.cast
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -10,9 +14,12 @@ import androidx.media3.common.util.Util
 import androidx.media3.datasource.DataSource
 import androidx.media3.exoplayer.ExoPlayer
 import com.google.common.net.InetAddresses
+import dev.anilbeesetti.cast.CastConnectionClosedException
 import dev.anilbeesetti.cast.CastMedia
 import dev.anilbeesetti.cast.CastPlaybackState
 import dev.anilbeesetti.cast.CastReceiverFinishedException
+import dev.anilbeesetti.cast.CastReceiverIdleException
+import dev.anilbeesetti.cast.CastRecoveryTarget
 import dev.anilbeesetti.cast.CastSession
 import dev.anilbeesetti.nextplayer.feature.player.extensions.seekToExactPosition
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackConnection
@@ -20,6 +27,9 @@ import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackPresentation
 import dev.anilbeesetti.nextplayer.feature.player.service.RequestHeadersDataSourceFactory
 import dev.anilbeesetti.nextplayer.feature.player.service.containerMimeType
 import dev.anilbeesetti.nextplayer.feature.player.utils.apiHeaders
+import java.io.EOFException
+import java.net.SocketException
+import java.net.SocketTimeoutException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -44,6 +54,25 @@ internal class PlaybackOutput(
     private var active: Transfer? = null
     private var lastDevice: CastEndpoint? = null
     private var resumeAfterFailure = false
+    private var recovery: Recovery? = null
+    private val lifecycle = ProcessLifecycleOwner.get().lifecycle
+    private val foregroundObserver = LifecycleEventObserver { _, event ->
+        when (event) {
+            Lifecycle.Event.ON_RESUME -> {
+                active?.pausedRecovery?.onForeground(SystemClock.elapsedRealtime())
+                reconnectIfPossible()
+            }
+
+            Lifecycle.Event.ON_PAUSE -> active?.let { transfer ->
+                transfer.player?.let { player ->
+                    transfer.canRecover = true
+                    transfer.pausedRecovery.onBackground(paused = !player.playWhenReady)
+                }
+            }
+
+            else -> Unit
+        }
+    }
 
     private var lost = false
     private val localListener = object : Player.Listener {
@@ -57,8 +86,9 @@ internal class PlaybackOutput(
                     keepLocalIntent = true,
                 )
                 onPresentationChanged(PlaybackPresentation())
-            } else if (lost && player.playWhenReady) {
+            } else if (lost && (player.playWhenReady || recovery?.matches(player) == false)) {
                 lost = false
+                recovery = null
                 resumeAfterFailure = false
                 onPresentationChanged(PlaybackPresentation())
             }
@@ -67,9 +97,15 @@ internal class PlaybackOutput(
 
     init {
         localPlayer.addListener(localListener)
+        lifecycle.addObserver(foregroundObserver)
     }
 
-    fun connect(device: CastEndpoint): Boolean {
+    fun connect(device: CastEndpoint): Boolean = connect(
+        device,
+        null,
+    )
+
+    private fun connect(device: CastEndpoint, target: CastRecoveryTarget?): Boolean {
         if (device == active?.device) return true
         val item = localPlayer.currentMediaItem ?: return false
         val configuration = item.localConfiguration ?: return false
@@ -100,7 +136,9 @@ internal class PlaybackOutput(
             item.mediaId,
             localPlayer.currentMediaItemIndex,
             wasPlaying,
+            automaticRecovery = target != null,
         )
+        recovery = null
         resumeAfterFailure = false
         lost = false
         active = transfer
@@ -119,7 +157,13 @@ internal class PlaybackOutput(
         transfer.reader = scope.launch {
             try {
                 val status = withContext(Dispatchers.IO) {
-                    val localAddress = channel.open()
+                    val localAddress = if (target ==
+                        null
+                    ) {
+                        channel.open()
+                    } else {
+                        channel.openForRecovery(target)
+                    }
                     val host = checkNotNull(localAddress.hostAddress).substringBefore('%').let {
                         if (':' in it) "[$it]" else it
                     }
@@ -187,6 +231,10 @@ internal class PlaybackOutput(
                             ),
                         )
                         remote.update(next)
+                        transfer.pausedRecovery.onStatus(
+                            paused = !remote.playWhenReady,
+                            foreground = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED),
+                        )
                     }
                 }
             } catch (error: Exception) {
@@ -213,6 +261,7 @@ internal class PlaybackOutput(
 
     fun stop() {
         lost = false
+        recovery = null
         resumeAfterFailure = false
         endTransfer(resume = false)
         onPresentationChanged(PlaybackPresentation())
@@ -220,6 +269,7 @@ internal class PlaybackOutput(
 
     fun playOnPhone() {
         lost = false
+        recovery = null
         endTransfer(resume = true)
         if (resumeAfterFailure) localPlayer.play()
         resumeAfterFailure = false
@@ -231,6 +281,8 @@ internal class PlaybackOutput(
     }
 
     fun release() {
+        lifecycle.removeObserver(foregroundObserver)
+        recovery = null
         localPlayer.removeListener(localListener)
         endTransfer(resume = false)
         scope.cancel()
@@ -243,9 +295,32 @@ internal class PlaybackOutput(
             error,
         )
         val remote = transfer.player
+        val idleWhilePaused = error is CastReceiverIdleException &&
+            remote?.playWhenReady == false &&
+            transfer.pausedRecovery.isEligible(SystemClock.elapsedRealtime())
+        val target = if (remote != null && transfer.canRecover &&
+            (error.canRecoverCast() || idleWhilePaused)
+        ) {
+            transfer.channel.recoveryTarget()
+        } else {
+            null
+        }
         resumeAfterFailure = remote?.playWhenReady ?: transfer.wasPlaying
-        endTransfer(resume = false)
+        endTransfer(
+            resume = false,
+            leaveReceiverRunning =
+                target != null || transfer.automaticRecovery,
+        )
+        recovery = target?.let {
+            Recovery(
+                transfer.device,
+                transfer.mediaId,
+                transfer.mediaIndex,
+                it,
+            )
+        }
         lost = true
+        if (reconnectIfPossible()) return
         onPresentationChanged(
             PlaybackPresentation(
                 PlaybackConnection.LOST,
@@ -255,7 +330,21 @@ internal class PlaybackOutput(
         )
     }
 
-    private fun endTransfer(resume: Boolean, keepLocalIntent: Boolean = false) {
+    private fun reconnectIfPossible(): Boolean {
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return false
+        val pending = recovery ?: return false
+        recovery = null
+        return pending.matches(localPlayer) && connect(
+            pending.device,
+            pending.target,
+        )
+    }
+
+    private fun endTransfer(
+        resume: Boolean,
+        keepLocalIntent: Boolean = false,
+        leaveReceiverRunning: Boolean = false,
+    ) {
         val transfer = active ?: return
         active = null
         transfer.reader?.cancel()
@@ -275,7 +364,13 @@ internal class PlaybackOutput(
         // Close even if the service scope is released immediately afterwards.
         scope.launch(Dispatchers.IO + NonCancellable) {
             try {
-                runCatching { transfer.channel.disconnect() }
+                runCatching {
+                    if (leaveReceiverRunning) {
+                        transfer.channel.close()
+                    } else {
+                        transfer.channel.disconnect()
+                    }
+                }
             } finally {
                 transfer.closed.complete(Unit)
             }
@@ -288,15 +383,32 @@ internal class PlaybackOutput(
         val mediaId: String,
         val mediaIndex: Int,
         val wasPlaying: Boolean,
+        val automaticRecovery: Boolean,
         var reader: Job? = null,
         var player: DirectCastPlayer? = null,
     ) {
+        var canRecover = !automaticRecovery
+        val pausedRecovery = PausedCastRecovery()
         val closed = CompletableDeferred<Unit>()
 
         fun matches(player: Player): Boolean = player.currentMediaItemIndex == mediaIndex &&
             player.currentMediaItem?.mediaId == mediaId
     }
+
+    private data class Recovery(
+        val device: CastEndpoint,
+        val mediaId: String,
+        val mediaIndex: Int,
+        val target: CastRecoveryTarget,
+    ) {
+        fun matches(player: Player): Boolean = player.currentMediaItemIndex == mediaIndex &&
+            player.currentMediaItem?.mediaId == mediaId
+    }
 }
+
+private fun Exception.canRecoverCast(): Boolean =
+    this is SocketException || this is SocketTimeoutException || this is EOFException ||
+        this is CastConnectionClosedException
 
 @UnstableApi
 internal fun MediaItem.canCastDirectly(mimeType: String? = localConfiguration?.mimeType): Boolean {

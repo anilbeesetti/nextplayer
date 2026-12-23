@@ -16,12 +16,60 @@ import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CastSessionTest {
+    @Test
+    fun recoveryAllowsIdleReceiverOrPreviouslyServedMedia() {
+        val previousUrl = "http://localhost/video.mp4"
+        fun canRecover(status: String) =
+            Json.parseToJsonElement(status).jsonObject.canRecoverMedia(previousUrl)
+
+        assertTrue(canRecover("""{"type":"MEDIA_STATUS","status":[]}"""))
+        assertTrue(
+            canRecover(
+                """{"type":"MEDIA_STATUS","status":[{"media":{"contentId":"$previousUrl"}}]}""",
+            ),
+        )
+        assertTrue(
+            canRecover(
+                """{"type":"MEDIA_STATUS","status":[{"extendedStatus":{"media":{"contentId":"$previousUrl"}}}]}""",
+            ),
+        )
+        assertFalse(
+            canRecover(
+                """{"type":"MEDIA_STATUS","status":[{"media":{"contentId":"http://tv/other.mp4"}}]}""",
+            ),
+        )
+        assertFalse(canRecover("""{"type":"MEDIA_STATUS","status":[{"mediaSessionId":2}]}"""))
+        assertFalse(canRecover("""{"type":"INVALID_REQUEST"}"""))
+    }
+
+    @Test
+    fun distinguishesIdleReceiverFromReplacementApp() {
+        CastSession(InetAddress.getLoopbackAddress()).use { session ->
+            session.installMediaStatusFrames(
+                ByteArrayOutputStream(),
+                """{"type":"RECEIVER_STATUS","status":{"volume":{"level":0.3}}}""",
+            )
+            assertThrows(CastReceiverIdleException::class.java) { session.readStatus() }
+        }
+        CastSession(InetAddress.getLoopbackAddress()).use { session ->
+            session.installMediaStatusFrames(
+                ByteArrayOutputStream(),
+                """{"type":"RECEIVER_STATUS","status":{"applications":[{"sessionId":"other-session"}]}}""",
+            )
+            val failure = assertThrows(IOException::class.java) { session.readStatus() }
+            assertFalse(failure is CastReceiverIdleException)
+        }
+    }
+
     @Test
     fun disconnectReadsPendingReplayAcknowledgement() {
         val m =
