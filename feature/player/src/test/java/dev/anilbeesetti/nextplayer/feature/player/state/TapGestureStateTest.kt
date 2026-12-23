@@ -41,7 +41,7 @@ class TapGestureStateTest {
         val calls = inOrder(player)
         calls.verify(player).setPlaybackSpeed(2.5f)
         calls.verify(player).setPlaybackSpeed(3.3f)
-        calls.verify(player).setPlaybackSpeed(5f)
+        calls.verify(player).setPlaybackSpeed(4f)
         calls.verify(player).setPlaybackSpeed(0.5f)
         calls.verify(player).setPlaybackSpeed(1.25f)
         calls.verify(player).setPlaybackSpeed(2.5f)

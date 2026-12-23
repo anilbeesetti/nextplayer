@@ -188,7 +188,7 @@
     <string name="trash_empty_description">Videos you move to trash will show up here. You can restore them or delete them permanently.</string>
     <string name="delete_file">The following file will be deleted permanently</string>
     <string name="subtitle_text_encoding">Subtitle text encoding</string>
-    <string name="playback_speed_multiplier" translatable="false">%.1f×</string>
+    <string name="playback_speed_multiplier" translatable="false">%.1fX</string>
     <string name="fast_playback_speed">%.1fx speed</string>
     <string name="swipe_to_adjust_playback_speed">Slide left or right to adjust speed</string>
     <string name="long_press_gesture">Long press gesture</string>

@@ -221,7 +221,6 @@ private fun RollingPlaybackSpeed(speed: Float) {
         speed,
     )
     val style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum")
-    val multiplierStyle = MaterialTheme.typography.labelSmall
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(verticalAlignment = Alignment.Bottom) {
@@ -251,7 +250,7 @@ private fun RollingPlaybackSpeed(speed: Float) {
                 } else {
                     Text(
                         text = character.toString(),
-                        style = if (character == '×') multiplierStyle else style,
+                        style = style,
                     )
                 }
             }

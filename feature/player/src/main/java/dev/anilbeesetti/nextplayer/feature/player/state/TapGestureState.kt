@@ -140,7 +140,7 @@ class TapGestureState(
         )
         val speed = (longPressSpeed + horizontalFraction * 8.1f).coerceIn(
             minimumSpeed,
-            5f,
+            4f,
         )
         val roundedSpeed = (speed * 10).roundToInt() / 10f
         if (roundedSpeed == activeLongPressSpeed) return false

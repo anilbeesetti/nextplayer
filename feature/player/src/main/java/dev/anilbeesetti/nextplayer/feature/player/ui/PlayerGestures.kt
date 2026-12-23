@@ -141,7 +141,7 @@ fun PlayerGestures(
                         onHorizontalMove = { horizontalFraction ->
                             if (tapGestureState.updateLongPressSpeed(horizontalFraction)) {
                                 hapticFeedback.performHapticFeedback(
-                                    HapticFeedbackType.SegmentFrequentTick,
+                                    HapticFeedbackType.SegmentTick,
                                 )
                             }
                         },
