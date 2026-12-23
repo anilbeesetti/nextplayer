@@ -150,6 +150,50 @@ class PlayerApiLaunchOptionsTest {
     }
 
     @Test
+    fun replacingAResultRequestWithLibraryPlaybackPreservesTheResult() = withPlayer {
+            connectPlayer,
+            uri,
+            _,
+        ->
+        val player = connectPlayer()
+        val intent = request(uri).putExtra(
+            PlayerApi.API_RETURN_RESULT,
+            true,
+        )
+        ActivityScenario.launchActivityForResult<PlayerActivity>(intent).use { scenario ->
+            await("result-bearing playback") { player.isPlaying }
+            lateinit var activity: PlayerActivity
+            scenario.onActivity {
+                activity = it
+                it.startActivity(
+                    request(uri)
+                        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                        .putExtra(
+                            PlayerActivity.EXTRA_LIBRARY_PLAYBACK,
+                            true,
+                        ),
+                )
+            }
+            await("replacement intent") {
+                !activity.intent.getBooleanExtra(
+                    PlayerApi.API_RETURN_RESULT,
+                    false,
+                )
+            }
+            scenario.recreate()
+            scenario.onActivity { it.finish() }
+            assertEquals(
+                Activity.RESULT_OK,
+                scenario.result.resultCode,
+            )
+            assertEquals(
+                uri,
+                scenario.result.resultData.data,
+            )
+        }
+    }
+
+    @Test
     fun backgroundLaunchResumesAPausedSessionWithoutResettingItsSpeed() = withPlayer {
             connectPlayer,
             uri,

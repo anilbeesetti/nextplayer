@@ -65,12 +65,7 @@ private fun Context.startPlayback(uri: Uri, playlist: List<Uri>?, grantReadPermi
             )
         }
     }
-    val intent = Intent(
-        this,
-        PlayerActivity::class.java,
-    ).apply {
-        action = Intent.ACTION_VIEW
-        data = uri
+    val intent = playbackIntent(uri).apply {
         playlist?.let {
             putExtra(
                 "video_list_is_explicit",
@@ -85,3 +80,15 @@ private fun Context.startPlayback(uri: Uri, playlist: List<Uri>?, grantReadPermi
     }
     startActivity(intent)
 }
+
+// PiP can move the player to a different task. Let Android reuse it for library playback.
+internal fun Context.playbackIntent(uri: Uri): Intent = Intent(
+    Intent.ACTION_VIEW,
+    uri,
+    this,
+    PlayerActivity::class.java,
+).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+    .putExtra(
+        PlayerActivity.EXTRA_LIBRARY_PLAYBACK,
+        true,
+    )

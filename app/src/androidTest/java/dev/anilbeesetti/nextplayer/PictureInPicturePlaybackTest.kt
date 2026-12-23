@@ -17,6 +17,7 @@ import dev.anilbeesetti.nextplayer.core.common.extensions.isPipFeatureSupported
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 import dev.anilbeesetti.nextplayer.feature.player.service.PlayerService
 import dev.anilbeesetti.nextplayer.feature.player.service.stopPlayerSession
+import dev.anilbeesetti.nextplayer.navigation.startPlayback
 import java.io.File
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertTrue
@@ -31,10 +32,10 @@ class PictureInPicturePlaybackTest {
     private val context = instrumentation.targetContext
 
     @Test
-    fun openingAnotherVideoClosesPinnedPlayerAndContinuesPlayback() {
+    fun openingAnotherVideoReusesPinnedPlayerInFullscreen() {
         assumeTrue(context.isPipFeatureSupported)
-        val first = copyVideo(name = "pip-first.mp4")
-        val second = copyVideo(name = "pip-second.mp4")
+        val first = copyVideo(prefix = "pip-first")
+        val second = copyVideo(prefix = "pip-second")
         val firstUri = Uri.fromFile(first)
         val secondUri = Uri.fromFile(second)
         instrumentation.startActivitySync(
@@ -59,7 +60,7 @@ class PictureInPicturePlaybackTest {
             TimeUnit.SECONDS,
         )
         try {
-            onMain { checkNotNull(resumedActivity<MainActivity>()).openVideo(firstUri) }
+            onMain { checkNotNull(resumedActivity<MainActivity>()).startPlayback(firstUri) }
             await("first video to play") {
                 controller.isPlaying &&
                     controller.currentMediaItem?.localConfiguration?.uri == firstUri &&
@@ -72,17 +73,17 @@ class PictureInPicturePlaybackTest {
                     )
                 }
             }
-            await("the library to resume under the pinned player") {
-                pinnedPlayer.isInPictureInPictureMode && resumedActivity<MainActivity>() != null
+            val positionBeforePip = onMain { controller.currentPosition }
+            await("the library to resume with playback continuing in PiP") {
+                pinnedPlayer.isInPictureInPictureMode &&
+                    resumedActivity<MainActivity>()?.hasWindowFocus() == true &&
+                    controller.currentPosition >= positionBeforePip + 750
             }
 
-            onMain { checkNotNull(resumedActivity<MainActivity>()).openVideo(secondUri) }
-            await("second video to start") {
-                controller.isPlaying &&
-                    controller.currentMediaItem?.localConfiguration?.uri == secondUri
-            }
-            await("the previous PiP activity to be destroyed while the second video plays") {
-                pinnedPlayer.isDestroyed && resumedActivity<PlayerActivity>() != null &&
+            onMain { checkNotNull(resumedActivity<MainActivity>()).startPlayback(secondUri) }
+            await("second video to play fullscreen in the same activity") {
+                resumedActivity<PlayerActivity>() === pinnedPlayer &&
+                    !pinnedPlayer.isInPictureInPictureMode &&
                     controller.isPlaying &&
                     controller.currentMediaItem?.localConfiguration?.uri == secondUri &&
                     controller.currentPosition >= 500
@@ -104,24 +105,14 @@ class PictureInPicturePlaybackTest {
         }
     }
 
-    private fun copyVideo(name: String): File = File(
+    private fun copyVideo(prefix: String): File = File.createTempFile(
+        prefix,
+        ".mp4",
         context.cacheDir,
-        name,
     ).apply {
         instrumentation.context.assets.open("subtitles/video.mp4").use { source ->
             outputStream().use { source.copyTo(it) }
         }
-    }
-
-    private fun MainActivity.openVideo(uri: Uri) {
-        startActivity(
-            Intent(
-                Intent.ACTION_VIEW,
-                uri,
-                this,
-                PlayerActivity::class.java,
-            ),
-        )
     }
 
     private inline fun <reified T> resumedActivity(): T? =
