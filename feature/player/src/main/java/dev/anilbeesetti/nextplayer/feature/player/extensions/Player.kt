@@ -7,6 +7,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.common.Logger
 import dev.anilbeesetti.nextplayer.feature.player.service.setMediaControllerIsScrubbingModeEnabled
@@ -118,12 +119,31 @@ fun Player.reloadCurrentMediaItem(item: MediaItem) {
         index + 1,
         item.copy(positionMs = position),
     )
-    seekTo(
-        index + 1,
-        position,
+    seekToExactPosition(
+        mediaItemIndex = index + 1,
+        positionMs = position,
     )
     removeMediaItem(index)
     shuffleOrder?.let { exoPlayer.setShuffleOrder(it) }
+}
+
+// Source reloads and restored positions should retain the requested timestamp.
+@OptIn(UnstableApi::class)
+internal fun Player.seekToExactPosition(
+    positionMs: Long,
+    mediaItemIndex: Int = currentMediaItemIndex,
+) {
+    val exoPlayer = this as? ExoPlayer
+    val previousSeekParameters = exoPlayer?.seekParameters
+    exoPlayer?.setSeekParameters(SeekParameters.EXACT)
+    try {
+        seekTo(
+            mediaItemIndex,
+            positionMs,
+        )
+    } finally {
+        exoPlayer?.setSeekParameters(previousSeekParameters)
+    }
 }
 
 @OptIn(UnstableApi::class)

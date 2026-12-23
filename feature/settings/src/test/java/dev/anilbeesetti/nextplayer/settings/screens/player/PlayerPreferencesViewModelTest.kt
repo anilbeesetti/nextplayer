@@ -31,6 +31,21 @@ class PlayerPreferencesViewModelTest {
     }
 
     @Test
+    fun disablingFastSeekingUpdatesRepositoryAndScreenState() = runTest(context = dispatcher) {
+        val viewModel = PlayerPreferencesViewModel(
+            preferencesRepository = repository,
+            PlayerPreferencesViewModel.Output(navigateUp = {}),
+        )
+
+        assertTrue(viewModel.state.value.preferences.enableFastSeeking)
+        viewModel.onAction(action = PlayerPreferencesUiEvent.ToggleFastSeeking)
+        advanceUntilIdle()
+
+        assertFalse(repository.playerPreferences.value.enableFastSeeking)
+        assertFalse(viewModel.state.value.preferences.enableFastSeeking)
+    }
+
+    @Test
     fun toggleTunneledPlaybackUpdatesRepositoryAndScreenState() = runTest(context = dispatcher) {
         repository.updatePlayerPreferences {
             it.copy(

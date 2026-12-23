@@ -30,7 +30,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class CompatibilityServiceTest {
     @Test
-    fun rejectedHdrReaderWaitsForAcknowledgmentThenRestartsPausedInHardware() {
+    fun rejectedHdrReaderWaitsForAcknowledgmentThenRestartsPausedInHardware() = withExactSeeking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val fixture = File(

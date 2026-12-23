@@ -36,7 +36,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -51,6 +50,7 @@ import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.model.isNew
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.MediaTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
@@ -154,15 +154,13 @@ fun VideoListItem(
             )
         },
         content = {
-            Text(
-                text = if (preferences.showExtensionField) {
+            MediaTitle(
+                title = if (preferences.showExtensionField) {
                     video.nameWithExtension
                 } else {
                     video.displayName
                 },
-                maxLines = 2,
-                style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
-                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleMedium,
             )
         },
         supportingContent = if (showPath || showSize || showResolution) {
@@ -244,15 +242,13 @@ fun VideoGridItem(
                     video = video,
                     preferences = preferences,
                 )
-                Text(
-                    text = if (preferences.showExtensionField) {
+                MediaTitle(
+                    title = if (preferences.showExtensionField) {
                         video.nameWithExtension
                     } else {
                         video.displayName
                     },
-                    maxLines = 2,
-                    style = textStyle.copy(lineBreak = LineBreak.Heading),
-                    overflow = TextOverflow.Ellipsis,
+                    style = textStyle,
                     textAlign = TextAlign.Center,
                     color = if (isRecentlyPlayedVideo && preferences.markLastPlayedMedia) {
                         MaterialTheme.colorScheme.primary

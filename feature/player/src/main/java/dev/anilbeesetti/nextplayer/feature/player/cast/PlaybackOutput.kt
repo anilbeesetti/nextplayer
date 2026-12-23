@@ -9,6 +9,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.google.common.net.InetAddresses
 import dev.anilbeesetti.cast.CastMedia
 import dev.anilbeesetti.cast.CastSession
+import dev.anilbeesetti.nextplayer.feature.player.extensions.seekToExactPosition
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackConnection
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackPresentation
 import kotlinx.coroutines.CancellationException
@@ -190,7 +191,7 @@ internal class PlaybackOutput(
         val remote = transfer.player
         val shouldPlay = remote?.playWhenReady ?: transfer.wasPlaying
         if (remote != null) {
-            localPlayer.seekTo(remote.currentPosition)
+            localPlayer.seekToExactPosition(remote.currentPosition)
             onPlayerChanged(localPlayer)
             remote.release()
         }
