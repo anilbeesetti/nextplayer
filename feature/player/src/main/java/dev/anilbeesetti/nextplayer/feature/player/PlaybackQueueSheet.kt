@@ -139,6 +139,11 @@ internal class PlaybackQueueSheet(
             velocity > flingThreshold -> anchors.firstOrNull { it > position + 1f } ?: closed
             else -> anchors.minBy { abs(it - position) }
         }
+        if (target == full && position == full) {
+            // The handle has reached the top, so there is no remaining travel for the fling.
+            snapTo(QueueStage.QUEUE)
+            return
+        }
         animateTo(
             when (target) {
                 full -> QueueStage.QUEUE
