@@ -1,8 +1,14 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -22,15 +28,26 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -40,6 +57,8 @@ import dev.anilbeesetti.nextplayer.feature.player.state.TapGestureState
 import dev.anilbeesetti.nextplayer.feature.player.state.VerticalGesture
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun InfoView(
@@ -119,17 +138,40 @@ internal fun BoxScope.DpadSeekIndicator(visible: Boolean, offsetMs: Long, positi
 internal fun BoxScope.PlayerGestureIndicators(tapGestureState: TapGestureState) {
     DoubleTapIndicator(tapGestureState = tapGestureState)
 
-    AnimatedVisibility(
+    PlaybackSpeedGestureIndicator(
         modifier = Modifier
             .padding(top = 24.dp)
             .align(Alignment.TopCenter),
         visible = tapGestureState.isLongPressGestureInAction,
+        speed = tapGestureState.activeLongPressSpeed,
+    )
+}
+
+@Composable
+internal fun PlaybackSpeedGestureIndicator(
+    visible: Boolean,
+    speed: Float,
+    modifier: Modifier = Modifier,
+) {
+    var showHint by remember { mutableStateOf(false) }
+    LaunchedEffect(visible) {
+        if (visible) {
+            showHint = true
+            delay(5.seconds)
+            showHint = false
+        }
+    }
+
+    AnimatedVisibility(
+        modifier = modifier,
+        visible = visible,
         enter = fadeIn(),
         exit = fadeOut(),
     ) {
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = Color.Black.copy(alpha = 0.56f),
+            contentColor = Color.White,
         ) {
             Column(
                 modifier = Modifier.padding(
@@ -137,29 +179,78 @@ internal fun BoxScope.PlayerGestureIndicators(tapGestureState: TapGestureState) 
                     vertical = 8.dp,
                 ),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
+                val speedLabel = stringResource(
+                    coreUiR.string.fast_playback_speed,
+                    speed,
+                )
                 Row(
+                    modifier = Modifier.clearAndSetSemantics { contentDescription = speedLabel },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    RollingPlaybackSpeed(speed = speed)
                     Icon(
-                        imageVector = NextIcons.Speed,
+                        imageVector = NextIcons.FastForward,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
+                }
+                AnimatedVisibility(
+                    visible = showHint,
+                    enter = fadeIn(),
+                    exit = fadeOut() + shrinkOut(shrinkTowards = Alignment.TopCenter),
+                ) {
                     Text(
-                        text = stringResource(
-                            coreUiR.string.fast_playback_speed,
-                            tapGestureState.activeLongPressSpeed,
-                        ),
-                        style = MaterialTheme.typography.titleSmall,
+                        text = stringResource(coreUiR.string.swipe_to_adjust_playback_speed),
+                        modifier = Modifier.padding(top = 2.dp),
+                        style = MaterialTheme.typography.labelSmall,
                     )
                 }
-                Text(
-                    text = stringResource(coreUiR.string.swipe_to_adjust_playback_speed),
-                    style = MaterialTheme.typography.labelSmall,
-                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RollingPlaybackSpeed(speed: Float) {
+    val label = stringResource(
+        coreUiR.string.playback_speed_multiplier,
+        speed,
+    )
+    val style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum")
+
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row {
+            label.forEach { character ->
+                if (character.isDigit()) {
+                    AnimatedContent(
+                        targetState = character to speed,
+                        modifier = Modifier.clipToBounds(),
+                        contentKey = { it.first },
+                        transitionSpec = {
+                            // Use the whole speed for direction, including when a digit wraps.
+                            val direction = if (targetState.second > initialState.second) 1 else -1
+                            val enter = slideInVertically(animationSpec = tween(160)) {
+                                it * direction
+                            }
+                            val exit = slideOutVertically(animationSpec = tween(160)) {
+                                -it * direction
+                            }
+                            enter togetherWith exit
+                        },
+                    ) { (digit, _) ->
+                        Text(
+                            text = digit.toString(),
+                            style = style,
+                        )
+                    }
+                } else {
+                    Text(
+                        text = character.toString(),
+                        style = style,
+                    )
+                }
             }
         }
     }
