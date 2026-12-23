@@ -18,6 +18,7 @@ import androidx.media3.session.SessionToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleCallback
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import dev.anilbeesetti.nextplayer.api.ApiTestCallerActivity
@@ -175,6 +176,31 @@ class PictureInPicturePlaybackTest {
             }
         } finally {
             video.delete()
+        }
+    }
+
+    @Test
+    fun backBeforeNotificationPlayerControlsLoadReturnsToTheLibrary() = withPlayer { controller ->
+        val monitor = ActivityLifecycleMonitorRegistry.getInstance()
+        val pressBackOnResume = ActivityLifecycleCallback { activity, stage ->
+            if (activity is PlayerActivity && stage == Stage.RESUMED) {
+                activity.onBackPressedDispatcher.onBackPressed()
+            }
+        }
+        onMain {
+            checkNotNull(resumedActivity<MainActivity>()).moveTaskToBack(true)
+            monitor.addLifecycleCallback(pressBackOnResume)
+        }
+        try {
+            await("the library to move to the background") {
+                resumedActivity<MainActivity>() == null
+            }
+            onMain { checkNotNull(controller.sessionActivity).send() }
+            await("Back before the player controls load to return to the library") {
+                resumedActivity<MainActivity>()?.hasWindowFocus() == true
+            }
+        } finally {
+            onMain { monitor.removeLifecycleCallback(pressBackOnResume) }
         }
     }
 

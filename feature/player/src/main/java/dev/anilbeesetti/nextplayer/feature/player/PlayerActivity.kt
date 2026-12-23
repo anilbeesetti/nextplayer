@@ -11,6 +11,7 @@ import android.util.Log
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -124,7 +125,9 @@ class PlayerActivity : ComponentActivity() {
     private var lastDecoder: DecoderMode? = null
     private var playInBackground: Boolean = false
     private var isIntentNew: Boolean = true
-    private var openedFromNotification = false
+    private val notificationBackCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = navigateBack()
+    }
     private var backgroundLaunchAccepted = false
     private var activityCreated = false
     private var backgroundControllerFuture: ListenableFuture<MediaController>? = null
@@ -216,8 +219,14 @@ class PlayerActivity : ComponentActivity() {
             "isIntentNew",
             true,
         ) ?: true
-        openedFromNotification = savedInstanceState?.getBoolean("openedFromNotification")
+        val openedFromNotification = savedInstanceState?.getBoolean("openedFromNotification")
             ?: intent.isNotificationLaunch()
+        notificationBackCallback.isEnabled = openedFromNotification && callingActivity == null
+        // Handle Back while the controls are still waiting for the media controller.
+        onBackPressedDispatcher.addCallback(
+            this,
+            notificationBackCallback,
+        )
         if (savedInstanceState == null && intent.data != null) finishPinnedPlayback()
         playerActivities.add(this)
         hasPlaybackStarted = savedInstanceState?.getBoolean("hasPlaybackStarted") ?: false
@@ -740,7 +749,8 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        openedFromNotification = intent.isNotificationLaunch()
+        notificationBackCallback.isEnabled =
+            callingActivity == null && intent.isNotificationLaunch()
         if (intent.data != null) {
             val previousBackgroundMode = playerApi.launchInBackground
             playbackRequestJob?.cancel()
@@ -791,7 +801,7 @@ class PlayerActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean(
             "openedFromNotification",
-            openedFromNotification,
+            notificationBackCallback.isEnabled,
         )
         outState.putBoolean(
             "isIntentNew",
@@ -839,7 +849,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun navigateBack() {
-        if (openedFromNotification && callingActivity == null) {
+        if (notificationBackCallback.isEnabled) {
             val libraryIntent = if (isTelevision) {
                 packageManager.getLeanbackLaunchIntentForPackage(packageName)
                     ?: packageManager.getLaunchIntentForPackage(packageName)
