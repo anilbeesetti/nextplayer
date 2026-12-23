@@ -250,7 +250,7 @@ internal fun MediaPlayerControls(
                     chaptersState = chaptersState,
                     isPipSupported = isPipSupported,
                     onShowOverlay = ::showOverlay,
-                    showOutputAction = controller != null,
+                    showOutputAction = controller != null && !isTv,
                     onBackClick = { onAction(PlayerAction.NavigateUp) },
                     onPlayInBackgroundClick = { onAction(PlayerAction.PlayInBackground) },
                     onToggleTimeDisplay = { onAction(PlayerAction.ToggleTimeDisplay) },

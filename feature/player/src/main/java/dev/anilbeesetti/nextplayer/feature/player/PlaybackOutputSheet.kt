@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
+import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.feature.player.cast.CastDeviceRows
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
@@ -145,12 +147,14 @@ internal fun PlaybackOutputContent(
                     },
                 )
             }
-            CastDeviceRows(
-                presentation.connection,
-                presentation.deviceName,
-                presentation.receiverId,
-                controller,
-            )
+            if (!context.isTelevision) {
+                CastDeviceRows(
+                    presentation.connection,
+                    presentation.deviceName,
+                    presentation.receiverId,
+                    controller,
+                )
+            }
         }
         if (Build.VERSION.SDK_INT >= 34) {
             PlaybackOutputRow(
@@ -174,6 +178,7 @@ internal fun playbackOutputIcon(
     audioOutput: Int,
 ): ImageVector {
     val context = LocalContext.current
+    if (context.isTelevision) return Icons.Rounded.VolumeUp
     val audio = remember(context) { context.getSystemService(AudioManager::class.java) }
     val outputs = rememberPhoneOutputs(audio)
     return when {
