@@ -42,6 +42,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.core.ui.components.RenameDialog
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.extensions.OpenDocumentAtInitialUri
+import dev.anilbeesetti.nextplayer.feature.player.extensions.setIsScrubbingModeEnabled
 import dev.anilbeesetti.nextplayer.feature.player.extensions.uriToSubtitleConfiguration
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
@@ -90,6 +91,10 @@ internal fun shouldResumeExistingPlayback(
 
 @SuppressLint("UnsafeOptInUsageError")
 class PlayerActivity : ComponentActivity() {
+
+    private companion object {
+        val playerActivities = mutableSetOf<PlayerActivity>()
+    }
 
     private val playlistRepository: PlaylistRepository by inject()
     private val preferencesRepository: PreferencesRepository by inject()
@@ -201,6 +206,8 @@ class PlayerActivity : ComponentActivity() {
             "isIntentNew",
             true,
         ) ?: true
+        if (isIntentNew && intent.data != null) closePreviousPinnedPlayer()
+        playerActivities.add(this)
         hasPlaybackStarted = savedInstanceState?.getBoolean("hasPlaybackStarted") ?: false
         playbackFailed = savedInstanceState?.getBoolean("playbackFailed") ?: false
         lastDuration = savedInstanceState?.getLong(
@@ -312,6 +319,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        playerActivities.remove(this)
         backgroundControllerFuture?.let {
             MediaController.releaseFuture(it)
             mediaController = null
@@ -721,6 +729,7 @@ class PlayerActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.data != null) {
+            closePreviousPinnedPlayer()
             val previousBackgroundMode = playerApi.launchInBackground
             playbackRequestJob?.cancel()
             setIntent(intent)
@@ -743,6 +752,23 @@ class PlayerActivity : ComponentActivity() {
                 startPlayback()
             }
         }
+    }
+
+    private fun closePreviousPinnedPlayer() {
+        val previous = playerActivities.firstOrNull {
+            it !== this && it.isInPictureInPictureMode
+        } ?: return
+        previous.playbackRequestJob?.cancel()
+        // Capture any activity result before releasing the old controller.
+        if (!previous.isFinishing) previous.finish()
+        // Detach now so the later lifecycle cleanup cannot change the replacement's playback.
+        previous.mediaController?.run {
+            removeListener(previous.playbackStateListener)
+            clearVideoSurface()
+            setIsScrubbingModeEnabled(enabled = false)
+            release()
+        }
+        previous.mediaController = null
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
