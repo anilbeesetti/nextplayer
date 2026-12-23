@@ -394,9 +394,9 @@ an existing player activity. Opening a video from the library closes any
 picture-in-picture player and sets its requested playback result before starting
 the new video. Android delivers the result when the original caller resumes.
 A new API request with a data URI replaces the request options and requested queue.
-Omitted titles, subtitles, headers, orientation overrides, and DPAD overrides are
-not inherited from the preceding request. Playback speed has the session-level
-preservation behavior described above.
+Omitted titles, subtitles, headers, orientation overrides, DPAD overrides, and
+`return_result` opt-in are not inherited from the preceding request. Playback
+speed has the session-level preservation behavior described above.
 
 A plain VIEW intent with no recognized API extras can follow the app's normal
 resume and folder-queue behavior instead.

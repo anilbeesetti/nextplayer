@@ -97,7 +97,7 @@ class PlayerActivity : ComponentActivity() {
 
         fun finishPinnedPlayback() {
             playerActivities.firstOrNull { it.isInPictureInPictureMode }
-                ?.finishForLibraryPlayback()
+                ?.finishForReplacementPlayback()
         }
     }
 
@@ -211,6 +211,7 @@ class PlayerActivity : ComponentActivity() {
             "isIntentNew",
             true,
         ) ?: true
+        if (savedInstanceState == null && intent.data != null) finishPinnedPlayback()
         playerActivities.add(this)
         hasPlaybackStarted = savedInstanceState?.getBoolean("hasPlaybackStarted") ?: false
         playbackFailed = savedInstanceState?.getBoolean("playbackFailed") ?: false
@@ -749,6 +750,11 @@ class PlayerActivity : ComponentActivity() {
             playInBackground = false
             backgroundLaunchAccepted = false
             isIntentNew = true
+            if (activityCreated) {
+                viewModel.onAction(
+                    PlayerAction.UpdatePlayWhenReady(playWhenReady = true),
+                )
+            }
             if (activityCreated && previousBackgroundMode != playerApi.launchInBackground) {
                 recreate()
             } else {
@@ -757,9 +763,9 @@ class PlayerActivity : ComponentActivity() {
         }
     }
 
-    private fun finishForLibraryPlayback() {
+    private fun finishForReplacementPlayback() {
         playbackRequestJob?.cancel()
-        // Return the original video's result before the library starts another playback request.
+        // Return the pinned video's result before the replacement updates the shared session.
         if (!isFinishing) finish()
         // Release the old controller before its lifecycle cleanup can affect the next video.
         mediaController?.run {

@@ -42,9 +42,147 @@ class PictureInPicturePlaybackTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
 
+    private val libraryIntent = Intent(
+        context,
+        MainActivity::class.java,
+    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
     @Test
-    fun replacingPinnedVideoReturnsOriginalResultAndPlaysTheLibraryVideo() {
-        assumeTrue(context.isPipFeatureSupported)
+    fun replacingPinnedVideoReturnsOriginalResultAndPlaysTheLibraryVideo() =
+        withPlayer { controller ->
+            val caller = externalCaller()
+            val second = copyVideo(prefix = "pip-second")
+            try {
+                onMain { context.startActivity(caller.intent) }
+                val pinnedPlayer = pinVideo(
+                    controller,
+                    caller.uri,
+                )
+                val secondUri = Uri.fromFile(second)
+                onMain { checkNotNull(resumedActivity<MainActivity>()).startPlayback(secondUri) }
+                awaitReplacement(
+                    controller,
+                    pinnedPlayer,
+                    secondUri,
+                )
+                onMain { context.startActivity(caller.intent) }
+                assertPlaybackResult(caller)
+            } finally {
+                second.delete()
+            }
+        }
+
+    @Test
+    fun externalResultRequestClosesThePinnedPlayerAndPlaysTheRequestedVideo() =
+        withPlayer { controller ->
+            val first = copyVideo(prefix = "pip-first")
+            try {
+                val firstUri = Uri.fromFile(first)
+                onMain { checkNotNull(resumedActivity<MainActivity>()).startPlayback(firstUri) }
+                val pinnedPlayer = pinVideo(
+                    controller,
+                    firstUri,
+                )
+
+                val caller = externalCaller()
+                onMain { context.startActivity(caller.intent) }
+                awaitReplacement(
+                    controller,
+                    pinnedPlayer,
+                    caller.uri,
+                )
+                onMain { checkNotNull(resumedActivity<PlayerActivity>()).finish() }
+                assertPlaybackResult(caller)
+            } finally {
+                first.delete()
+            }
+        }
+
+    @Test
+    fun newLibraryVideoPlaysAfterThePreviousVideoWasPaused() = withPlayer { controller ->
+        val first = copyVideo(prefix = "paused-first")
+        val second = copyVideo(prefix = "paused-second")
+        try {
+            val firstUri = Uri.fromFile(first)
+            val secondUri = Uri.fromFile(second)
+            onMain { checkNotNull(resumedActivity<MainActivity>()).startPlayback(firstUri) }
+            await("the first video to play") {
+                controller.isPlaying &&
+                    controller.currentMediaItem?.localConfiguration?.uri == firstUri &&
+                    resumedActivity<PlayerActivity>()?.hasWindowFocus() == true
+            }
+            onMain { controller.pause() }
+            await("the first video to pause") { !controller.isPlaying }
+            onMain { context.startActivity(libraryIntent) }
+            await("the library to resume") {
+                resumedActivity<MainActivity>()?.hasWindowFocus() == true
+            }
+            onMain { checkNotNull(resumedActivity<MainActivity>()).startPlayback(secondUri) }
+            await("the second video to play") {
+                controller.isPlaying &&
+                    controller.currentMediaItem?.localConfiguration?.uri == secondUri
+            }
+        } finally {
+            first.delete()
+            second.delete()
+        }
+    }
+
+    private fun pinVideo(controller: MediaController, uri: Uri): PlayerActivity {
+        await("the first video to play") {
+            controller.isPlaying && controller.currentMediaItem?.localConfiguration?.uri == uri &&
+                resumedActivity<PlayerActivity>()?.hasWindowFocus() == true
+        }
+        val pinned = onMain {
+            checkNotNull(resumedActivity<PlayerActivity>()).also {
+                assertTrue(it.enterPictureInPictureMode(PictureInPictureParams.Builder().build()))
+            }
+        }
+        val positionBeforePip = onMain { controller.currentPosition }
+        onMain { context.startActivity(libraryIntent) }
+        await("the library to resume with playback continuing in PiP") {
+            pinned.isInPictureInPictureMode &&
+                resumedActivity<MainActivity>()?.hasWindowFocus() == true &&
+                controller.currentPosition >= positionBeforePip + 750
+        }
+        return pinned
+    }
+
+    private fun awaitReplacement(controller: MediaController, pinned: PlayerActivity, uri: Uri) {
+        await("the pinned player to close while the replacement plays fullscreen") {
+            pinned.isDestroyed && resumedActivity<PlayerActivity>() != null &&
+                controller.isPlaying &&
+                controller.currentMediaItem?.localConfiguration?.uri == uri &&
+                controller.currentPosition >= 500
+        }
+    }
+
+    private fun assertPlaybackResult(caller: ExternalCaller) {
+        val (code, data) = caller.result.get(
+            10,
+            TimeUnit.SECONDS,
+        )
+        assertEquals(
+            Activity.RESULT_OK,
+            code,
+        )
+        assertEquals(
+            caller.uri.toString(),
+            data.getString("uri"),
+        )
+        assertEquals(
+            "com.mxtech.intent.result.VIEW",
+            data.getString("action"),
+        )
+        assertTrue(data.getInt("position") > 0)
+        assertTrue(data.getInt("duration") > 0)
+        assertNotEquals(
+            Process.myUid(),
+            data.getInt("callerUid"),
+        )
+    }
+
+    private fun externalCaller(): ExternalCaller {
         val result = CompletableFuture<Pair<Int, Bundle>>()
         val receiver = object : ResultReceiver(Handler(Looper.getMainLooper())) {
             override fun onReceiveResult(resultCode: Int, resultData: Bundle) {
@@ -53,7 +191,7 @@ class PictureInPicturePlaybackTest {
         }
         val testPackage = instrumentation.context.packageName
         val token = UUID.randomUUID().toString()
-        val callerIntent = Intent()
+        val intent = Intent()
             .setClassName(
                 testPackage,
                 ApiTestCallerActivity::class.java.name,
@@ -75,13 +213,21 @@ class PictureInPicturePlaybackTest {
                 "result_receiver",
                 receiver,
             )
-        val second = copyVideo(prefix = "pip-second")
-        val firstUri = Uri.parse("content://$testPackage.api-fixtures/$token/first.mp4")
-        val secondUri = Uri.fromFile(second)
-        val libraryIntent = Intent(
-            context,
-            MainActivity::class.java,
-        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return ExternalCaller(
+            intent,
+            Uri.parse("content://$testPackage.api-fixtures/$token/first.mp4"),
+            result,
+        )
+    }
+
+    private data class ExternalCaller(
+        val intent: Intent,
+        val uri: Uri,
+        val result: CompletableFuture<Pair<Int, Bundle>>,
+    )
+
+    private fun withPlayer(test: (MediaController) -> Unit) {
+        assumeTrue(context.isPipFeatureSupported)
         instrumentation.startActivitySync(libraryIntent)
         val controller = onMain {
             MediaController.Builder(
@@ -99,57 +245,7 @@ class PictureInPicturePlaybackTest {
             TimeUnit.SECONDS,
         )
         try {
-            onMain { context.startActivity(callerIntent) }
-            await("first video to play") {
-                controller.isPlaying &&
-                    controller.currentMediaItem?.localConfiguration?.uri == firstUri &&
-                    resumedActivity<PlayerActivity>()?.hasWindowFocus() == true
-            }
-            val pinnedPlayer = onMain {
-                checkNotNull(resumedActivity<PlayerActivity>()).also {
-                    assertTrue(
-                        it.enterPictureInPictureMode(PictureInPictureParams.Builder().build()),
-                    )
-                }
-            }
-            val positionBeforePip = onMain { controller.currentPosition }
-            onMain { context.startActivity(libraryIntent) }
-            await("the library to resume with playback continuing in PiP") {
-                pinnedPlayer.isInPictureInPictureMode &&
-                    resumedActivity<MainActivity>()?.hasWindowFocus() == true &&
-                    controller.currentPosition >= positionBeforePip + 750
-            }
-
-            onMain { checkNotNull(resumedActivity<MainActivity>()).startPlayback(secondUri) }
-            await("the pinned player to close while the second video plays fullscreen") {
-                pinnedPlayer.isDestroyed && resumedActivity<PlayerActivity>() != null &&
-                    controller.isPlaying &&
-                    controller.currentMediaItem?.localConfiguration?.uri == secondUri &&
-                    controller.currentPosition >= 500
-            }
-            onMain { context.startActivity(callerIntent) }
-            val (resultCode, data) = result.get(
-                10,
-                TimeUnit.SECONDS,
-            )
-            assertEquals(
-                Activity.RESULT_OK,
-                resultCode,
-            )
-            assertEquals(
-                firstUri.toString(),
-                data.getString("uri"),
-            )
-            assertEquals(
-                "com.mxtech.intent.result.VIEW",
-                data.getString("action"),
-            )
-            assertTrue(data.getInt("position") > 0)
-            assertTrue(data.getInt("duration") > 0)
-            assertNotEquals(
-                Process.myUid(),
-                data.getInt("callerUid"),
-            )
+            test(controller)
         } finally {
             onMain {
                 Stage.entries
@@ -162,7 +258,6 @@ class PictureInPicturePlaybackTest {
                 controller.stopPlayerSession()
                 controller.release()
             }
-            second.delete()
         }
     }
 
