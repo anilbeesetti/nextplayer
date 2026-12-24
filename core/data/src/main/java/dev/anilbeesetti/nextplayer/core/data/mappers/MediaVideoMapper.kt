@@ -10,6 +10,7 @@ internal fun MediaVideo.toVideo(mediaState: MediumStateEntity? = null) = Video(
     id = id,
     uriString = uri.toString(),
     duration = duration,
+    isDurationLoading = isDurationLoading,
     height = height,
     width = width,
     path = path,

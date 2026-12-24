@@ -15,4 +15,5 @@ data class MediaVideo(
     val height: Int,
     val dateModified: Long,
     val dateAdded: Long,
+    val isDurationLoading: Boolean = false,
 )
