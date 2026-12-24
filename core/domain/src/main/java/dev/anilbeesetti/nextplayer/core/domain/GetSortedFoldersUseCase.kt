@@ -52,7 +52,6 @@ internal fun sortedFolders(
                 dateModified = folderVideos.maxOfOrNull { it.dateModified } ?: 0L,
                 totalSize = folderVideos.sumOf { it.size },
                 totalDuration = folderVideos.totalDurationOrZero(),
-                isDurationLoading = folderVideos.any(Video::isDurationLoading),
                 videosCount = folderVideos.size,
                 newVideosCount = folderVideos.count {
                     it.isNew(

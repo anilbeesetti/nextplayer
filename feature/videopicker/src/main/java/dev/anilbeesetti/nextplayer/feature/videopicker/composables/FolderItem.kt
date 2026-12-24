@@ -143,16 +143,16 @@ private fun FolderListItem(
                         .aspectRatio(ratio = 20 / 17f),
                 )
 
-                if (preferences.showFolderDurationField &&
-                    (folder.isDurationLoading || folder.totalDuration > 0L)
-                ) {
-                    DurationChip(
+                if (preferences.showFolderDurationField && folder.totalDuration > 0L) {
+                    InfoChip(
                         text = Utils.formatDurationMillis(folder.totalDuration),
-                        isLoading = folder.isDurationLoading,
                         modifier = Modifier
                             .padding(5.dp)
                             .padding(bottom = 3.dp)
                             .align(Alignment.BottomEnd),
+                        backgroundColor = Color.Black.copy(alpha = 0.6f),
+                        contentColor = Color.White,
+                        shape = MaterialTheme.shapes.extraSmall,
                     )
                 }
 
@@ -276,16 +276,16 @@ private fun FolderGridItem(
                             .aspectRatio(ratio = 20 / 17f),
                     )
 
-                    if (preferences.showFolderDurationField &&
-                        (folder.isDurationLoading || folder.totalDuration > 0L)
-                    ) {
-                        DurationChip(
+                    if (preferences.showFolderDurationField && folder.totalDuration > 0L) {
+                        InfoChip(
                             text = Utils.formatDurationMillis(folder.totalDuration),
-                            isLoading = folder.isDurationLoading,
                             modifier = Modifier
                                 .padding(5.dp)
                                 .padding(bottom = 3.dp)
                                 .align(Alignment.BottomEnd),
+                            backgroundColor = Color.Black.copy(alpha = 0.6f),
+                            contentColor = Color.White,
+                            shape = MaterialTheme.shapes.extraSmall,
                         )
                     }
 

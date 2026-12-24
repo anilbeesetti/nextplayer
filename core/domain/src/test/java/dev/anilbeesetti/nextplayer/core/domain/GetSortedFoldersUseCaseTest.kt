@@ -7,8 +7,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GetSortedFoldersUseCaseTest {
@@ -73,26 +71,18 @@ class GetSortedFoldersUseCaseTest {
         val pending = known.copy(
             id = 2,
             duration = 0L,
-            isDurationLoading = true,
         )
         mediaRepository.videos += known
         mediaRepository.videos += pending
-        val loading = useCase().first().single()
-        assertTrue(loading.isDurationLoading)
         assertEquals(
             0L,
-            loading.totalDuration,
+            useCase().first().single().totalDuration,
         )
 
-        mediaRepository.videos[1] = pending.copy(
-            duration = 2_000L,
-            isDurationLoading = false,
-        )
-        val loaded = useCase().first().single()
-        assertFalse(loaded.isDurationLoading)
+        mediaRepository.videos[1] = pending.copy(duration = 2_000L)
         assertEquals(
             3_000L,
-            loaded.totalDuration,
+            useCase().first().single().totalDuration,
         )
     }
 

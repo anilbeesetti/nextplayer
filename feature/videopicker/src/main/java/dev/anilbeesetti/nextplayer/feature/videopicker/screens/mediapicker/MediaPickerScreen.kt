@@ -72,7 +72,6 @@ import dev.anilbeesetti.nextplayer.feature.videopicker.composables.CenterCircula
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.MediaView
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.NoVideosFound
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.QuickSettingsDialog
-import dev.anilbeesetti.nextplayer.feature.videopicker.composables.WithDurationShimmer
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.rememberSelectionManager
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.toSelectedFolder
@@ -288,38 +287,22 @@ internal fun MediaPickerScreenContent(
                         ) {
                             NoVideosFound(contentPadding = updatedScaffoldPadding)
                         } else {
-                            val hasLoadingDuration = remember(
-                                mediaHolder,
-                                state.preferences.showDurationField,
-                                state.preferences.showFolderDurationField,
-                            ) {
-                                (
-                                    state.preferences.showDurationField &&
-                                        mediaHolder.videos.any(Video::isDurationLoading)
-                                    ) ||
-                                    (
-                                        state.preferences.showFolderDurationField &&
-                                            mediaHolder.folders.any(Folder::isDurationLoading)
-                                        )
-                            }
-                            WithDurationShimmer(enabled = hasLoadingDuration) {
-                                MediaView(
-                                    recentlyPlayedVideo = state.recentlyPlayedVideo,
-                                    recentlyPlayedFolder = state.recentlyPlayedFolder,
-                                    mediaHolder = mediaHolder,
-                                    preferences = state.preferences,
-                                    onFolderClick = {
-                                        onAction(MediaPickerAction.OnFolderClick(folderPath = it))
-                                    },
-                                    onVideoClick = {
-                                        onAction(MediaPickerAction.OnPlayVideo(uri = it))
-                                    },
-                                    selectionManager = selectionManager,
-                                    lazyGridState = lazyGridState,
-                                    focusState = focusState,
-                                    contentPadding = updatedScaffoldPadding,
-                                )
-                            }
+                            MediaView(
+                                recentlyPlayedVideo = state.recentlyPlayedVideo,
+                                recentlyPlayedFolder = state.recentlyPlayedFolder,
+                                mediaHolder = mediaHolder,
+                                preferences = state.preferences,
+                                onFolderClick = {
+                                    onAction(MediaPickerAction.OnFolderClick(folderPath = it))
+                                },
+                                onVideoClick = {
+                                    onAction(MediaPickerAction.OnPlayVideo(uri = it))
+                                },
+                                selectionManager = selectionManager,
+                                lazyGridState = lazyGridState,
+                                focusState = focusState,
+                                contentPadding = updatedScaffoldPadding,
+                            )
                         }
                     }
                     if (isTv) {

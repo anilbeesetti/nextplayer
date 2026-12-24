@@ -319,12 +319,17 @@ private fun ThumbnailView(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        val hasDuration = video.duration > 0 && video.formattedDuration.isNotBlank()
-        if (preferences.showDurationField && (hasDuration || video.isDurationLoading)) {
-            DurationChip(
+        if (preferences.showDurationField && video.duration > 0 &&
+            video.formattedDuration.isNotBlank()
+        ) {
+            InfoChip(
                 text = video.formattedDuration,
-                isLoading = video.isDurationLoading,
-                modifier = Modifier.padding(5.dp).align(Alignment.BottomEnd),
+                modifier = Modifier
+                    .padding(5.dp)
+                    .align(Alignment.BottomEnd),
+                backgroundColor = Color.Black.copy(alpha = 0.6f),
+                contentColor = Color.White,
+                shape = MaterialTheme.shapes.extraSmall,
             )
         }
 

@@ -30,10 +30,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -151,14 +149,6 @@ class MediaStoreMediaServiceTest {
             assertEquals(
                 0L,
                 row.duration,
-            )
-            assertTrue(row.isDurationLoading)
-            finishProbe.countDown()
-            val unavailable = withTimeout(2_000) { snapshots.receive() }.single()
-            assertFalse(unavailable.isDurationLoading)
-            assertEquals(
-                0L,
-                unavailable.duration,
             )
         } finally {
             finishProbe.countDown()
