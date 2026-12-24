@@ -10,8 +10,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -25,7 +23,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
@@ -33,28 +30,9 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.feature.player.extensions.getName
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberTracksState
 import dev.anilbeesetti.nextplayer.feature.player.ui.TrackSelectorRow
-
-@Composable
-internal fun PlaybackAudioTrackButton(enabled: Boolean, onClick: () -> Unit) {
-    FilledTonalButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).tvFocusRing(),
-    ) {
-        Icon(
-            painterResource(R.drawable.ic_audio_track),
-            contentDescription = null,
-        )
-        Text(
-            stringResource(R.string.audio),
-            Modifier.padding(start = 8.dp),
-        )
-    }
-}
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(
@@ -62,10 +40,15 @@ internal fun PlaybackAudioTrackButton(enabled: Boolean, onClick: () -> Unit) {
     ExperimentalMaterial3ExpressiveApi::class,
 )
 @Composable
-internal fun PlaybackAudioTracksSheet(player: Player, onDismiss: () -> Unit) {
+internal fun PlaybackTracksSheet(
+    player: Player,
+    trackType: @C.TrackType Int,
+    onDismiss: () -> Unit,
+) {
+    val subtitle = trackType == C.TRACK_TYPE_TEXT
     val state = rememberTracksState(
         player,
-        C.TRACK_TYPE_AUDIO,
+        trackType,
     )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -88,17 +71,24 @@ internal fun PlaybackAudioTracksSheet(player: Player, onDismiss: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
             Text(
-                stringResource(R.string.audio),
+                stringResource(if (subtitle) R.string.subtitle else R.string.audio),
                 Modifier.padding(bottom = 16.dp),
                 style = MaterialTheme.typography.headlineSmallEmphasized,
             )
             if (state.tracks.isEmpty()) {
-                Text(stringResource(R.string.no_audio_tracks_found))
+                Text(
+                    stringResource(
+                        when (trackType) {
+                            C.TRACK_TYPE_TEXT -> R.string.no_subtitle_tracks_found
+                            else -> R.string.no_audio_tracks_found
+                        },
+                    ),
+                )
             }
             state.tracks.forEachIndexed { index, track ->
                 TrackSelectorRow(
                     isFirstItem = index == 0,
-                    isLastItem = index == state.tracks.lastIndex,
+                    isLastItem = !subtitle && index == state.tracks.lastIndex,
                     modifier = if (isTv && index == focusedTrack) {
                         Modifier.focusRequester(initialFocus)
                     } else {
@@ -106,11 +96,23 @@ internal fun PlaybackAudioTracksSheet(player: Player, onDismiss: () -> Unit) {
                     },
                     selected = track.isSelected,
                     text = track.mediaTrackGroup.getName(
-                        C.TRACK_TYPE_AUDIO,
+                        trackType,
                         index,
                     ),
                     onClick = {
                         state.switchTrack(index)
+                        onDismiss()
+                    },
+                )
+            }
+            if (subtitle && state.tracks.isNotEmpty()) {
+                TrackSelectorRow(
+                    isFirstItem = false,
+                    isLastItem = true,
+                    selected = state.tracks.none { it.isSelected },
+                    text = stringResource(R.string.disable),
+                    onClick = {
+                        state.switchTrack(-1)
                         onDismiss()
                     },
                 )

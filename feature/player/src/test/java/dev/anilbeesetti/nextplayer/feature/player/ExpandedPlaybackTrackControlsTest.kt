@@ -1,0 +1,157 @@
+package dev.anilbeesetti.nextplayer.feature.player
+
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.Player
+import androidx.media3.common.TrackGroup
+import androidx.media3.common.Tracks
+import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackPresentation
+import dev.anilbeesetti.nextplayer.feature.player.state.PlaybackSnapshot
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(
+    sdk = [36],
+    qualifiers = "w411dp-h915dp-port",
+)
+class ExpandedPlaybackTrackControlsTest {
+    @get:Rule
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun modeRowOpensAudioAndSubtitleSelection() {
+        val audio = trackGroup(
+            "Main audio",
+            MimeTypes.AUDIO_AAC,
+        )
+        val subtitle = trackGroup(
+            "Captions",
+            MimeTypes.TEXT_VTT,
+        )
+        val unsupported = trackGroup(
+            "Unsupported captions",
+            MimeTypes.TEXT_VTT,
+        )
+        val player = composeRule.runOnIdle {
+            MiniPlayerTestPlayer().apply {
+                val item = item(0).buildUpon().setTracks(
+                    Tracks(
+                        listOf(
+                            track(audio),
+                            track(
+                                unsupported,
+                                supported = false,
+                            ),
+                            track(subtitle),
+                        ),
+                    ),
+                ).build()
+                val commands = availableCommands.buildUpon().addAll(
+                    Player.COMMAND_GET_TRACKS,
+                    Player.COMMAND_SET_TRACK_SELECTION_PARAMETERS,
+                ).build()
+                update {
+                    setAvailableCommands(commands)
+                    setPlaylist(listOf(item))
+                }
+            }
+        }
+
+        try {
+            composeRule.setContent {
+                NextPlayerTheme {
+                    PlaybackOverlayContent(
+                        player = player,
+                        snapshot = PlaybackSnapshot.from(player),
+                        presentation = PlaybackPresentation(),
+                        expanded = true,
+                        onExpandedChanged = {},
+                        compactBottom = 0.dp,
+                        compactStart = 0.dp,
+                        hidden = false,
+                        focusRequester = remember { FocusRequester() },
+                        onCompactHeightChanged = {},
+                        onDismissPlayback = {},
+                        onCommand = {},
+                        onStop = {},
+                        onWatchVideo = {},
+                    )
+                }
+            }
+
+            val buttons = listOf(
+                R.string.player_controls_repeat,
+                R.string.audio,
+                R.string.subtitle,
+                R.string.stop_player_session,
+            )
+                .map {
+                    composeRule.onNode(
+                        hasContentDescription(composeRule.activity.getString(it)) and
+                            hasAnyAncestor(hasTestTag("playback_modes")),
+                    ).assertIsDisplayed()
+                }
+            val positions = buttons.map { it.getUnclippedBoundsInRoot().left }
+            assertEquals(
+                positions.sorted(),
+                positions,
+            )
+
+            buttons[1].performClick()
+            composeRule.onNodeWithText("Main audio").performClick()
+            composeRule.runOnIdle {
+                assertTrue(player.selectedTracks!!.overrides.containsKey(audio))
+            }
+
+            buttons[2].performClick()
+            composeRule.onNodeWithText("Unsupported captions").assertDoesNotExist()
+            composeRule.onNodeWithText("Captions").performClick()
+            composeRule.runOnIdle {
+                assertTrue(player.selectedTracks!!.overrides.containsKey(subtitle))
+            }
+
+            buttons[2].performClick()
+            composeRule.onNodeWithText(
+                composeRule.activity.getString(R.string.disable),
+            ).performClick()
+            composeRule.runOnIdle {
+                assertTrue(C.TRACK_TYPE_TEXT in player.selectedTracks!!.disabledTrackTypes)
+            }
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    private fun trackGroup(label: String, mimeType: String) = TrackGroup(
+        label,
+        Format.Builder().setLabel(label).setSampleMimeType(mimeType).build(),
+    )
+
+    private fun track(group: TrackGroup, supported: Boolean = true) = Tracks.Group(
+        group,
+        false,
+        intArrayOf(if (supported) C.FORMAT_HANDLED else C.FORMAT_UNSUPPORTED_SUBTYPE),
+        booleanArrayOf(false),
+    )
+}

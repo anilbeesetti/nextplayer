@@ -344,14 +344,14 @@ internal fun PlaybackOverlayContent(
         onCompactHeightChanged(if (snapshot.visible && !hidden) compactHeight + 8.dp else 0.dp)
     }
     var output by rememberSaveable { mutableStateOf(false) }
-    var showAudioTracks by rememberSaveable { mutableStateOf(false) }
+    var trackSelection by rememberSaveable { mutableStateOf<Int?>(null) }
     queueSheet.settleSpec =
         MaterialTheme.motionScheme.defaultSpatialSpec<Float>() as SpringSpec<Float>
     queueSheet.flingThreshold = with(density) { 400.dp.toPx() }
     BackHandler(expanded && !hidden && snapshot.visible) {
         when {
             queueSheet.engaged -> queueSheet.stepBack()
-            showAudioTracks -> showAudioTracks = false
+            trackSelection != null -> trackSelection = null
             output -> output = false
             else -> onExpandedChanged(false)
         }
@@ -714,7 +714,7 @@ internal fun PlaybackOverlayContent(
                     queueSheet.animateTo(QueueStage.QUEUE)
                 },
                 onOutput = { output = true },
-                onAudioTracks = { showAudioTracks = true },
+                onSelectTrack = { trackSelection = it },
                 onStop = onStop,
                 onWatchVideo = onWatchVideo,
                 onCommand = onCommand,
@@ -810,15 +810,17 @@ internal fun PlaybackOverlayContent(
         snapshot.isRemote,
         snapshot.item?.mediaId,
     ) {
-        showAudioTracks = false
+        trackSelection = null
         if (!controlsEnabled) {
             output = false
         }
     }
-    if (showAudioTracks && controlsEnabled && expanded && !snapshot.isRemote) {
-        PlaybackAudioTracksSheet(
+    val trackType = trackSelection
+    if (trackType != null && controlsEnabled && expanded && !snapshot.isRemote) {
+        PlaybackTracksSheet(
             player = player,
-            onDismiss = { showAudioTracks = false },
+            trackType = trackType,
+            onDismiss = { trackSelection = null },
         )
     }
     if (output && controlsEnabled) {

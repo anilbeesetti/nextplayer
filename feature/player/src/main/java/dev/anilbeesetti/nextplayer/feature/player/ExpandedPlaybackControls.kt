@@ -101,6 +101,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -112,6 +113,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.C
 import androidx.media3.common.Player
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -149,7 +151,7 @@ internal fun ExpandedPlaybackControls(
     metadataModifier: Modifier = Modifier,
     headerModifier: Modifier = Modifier,
     queueSheet: PlaybackQueueSheet = rememberPlaybackQueueSheet(),
-    onAudioTracks: () -> Unit = {},
+    onSelectTrack: (@C.TrackType Int) -> Unit = {},
     audioOutput: Int = CustomCommands.SYSTEM_AUDIO_OUTPUT,
 ) {
     val artworkAspectRatio = LocalControlsArtworkAspectRatio.current
@@ -265,22 +267,13 @@ internal fun ExpandedPlaybackControls(
                     controlsTranslationY,
                 ),
             ) {
-                Column {
-                    PlaybackModeControls(
-                        player,
-                        snapshot,
-                        controlsEnabled,
-                        onStop,
-                    )
-                    PlaybackAudioTrackButton(
-                        enabled = controlsEnabled &&
-                            snapshot.commands.contains(Player.COMMAND_GET_TRACKS) &&
-                            snapshot.commands.contains(
-                                Player.COMMAND_SET_TRACK_SELECTION_PARAMETERS,
-                            ),
-                        onClick = onAudioTracks,
-                    )
-                }
+                PlaybackModeControls(
+                    player,
+                    snapshot,
+                    controlsEnabled,
+                    onStop,
+                    onSelectTrack,
+                )
             }
         }
     }
@@ -1302,6 +1295,7 @@ private fun PlaybackModeControls(
     snapshot: PlaybackSnapshot,
     enabled: Boolean,
     onStop: () -> Unit,
+    onSelectTrack: (@C.TrackType Int) -> Unit,
 ) {
     val repeatDescription = stringResource(
         when (snapshot.repeatMode) {
@@ -1319,8 +1313,15 @@ private fun PlaybackModeControls(
     val checkedShape = ButtonGroupDefaults.connectedButtonCheckedShape
     val repeatEnabled = snapshot.repeatMode != Player.REPEAT_MODE_OFF
     val focusColor = MaterialTheme.colorScheme.primary
+    val actionColors = IconButtonDefaults.filledIconButtonColors(
+        containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .07f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    )
+    val canSelectTracks = enabled && !snapshot.isRemote &&
+        snapshot.commands.contains(Player.COMMAND_GET_TRACKS) &&
+        snapshot.commands.contains(Player.COMMAND_SET_TRACK_SELECTION_PARAMETERS)
     Surface(
-        Modifier.padding(horizontal = 26.dp).padding(bottom = 6.dp).testTag("playback_modes"),
+        Modifier.padding(horizontal = 12.dp).padding(bottom = 6.dp).testTag("playback_modes"),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = .7f),
     ) {
@@ -1378,6 +1379,31 @@ private fun PlaybackModeControls(
                     stringResource(R.string.player_controls_repeat),
                 )
             }
+            for (trackType in listOf(
+                C.TRACK_TYPE_AUDIO,
+                C.TRACK_TYPE_TEXT,
+            )) {
+                val audio = trackType == C.TRACK_TYPE_AUDIO
+                FilledIconButton(
+                    onClick = { onSelectTrack(trackType) },
+                    enabled = canSelectTracks,
+                    modifier = Modifier.weight(1f).height(48.dp).tvFocusRing(middle),
+                    shapes = IconButtonShapes(
+                        shape = middle,
+                        pressedShape = ButtonGroupDefaults.connectedMiddleButtonPressShape,
+                    ),
+                    colors = actionColors,
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            if (audio) R.drawable.ic_audio_track else R.drawable.ic_subtitle_track,
+                        ),
+                        contentDescription = stringResource(
+                            if (audio) R.string.audio else R.string.subtitle,
+                        ),
+                    )
+                }
+            }
             val last = ButtonGroupDefaults.connectedTrailingButtonShape
             FilledIconButton(
                 onClick = onStop,
@@ -1386,10 +1412,7 @@ private fun PlaybackModeControls(
                     shape = last,
                     pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape,
                 ),
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .07f),
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                ),
+                colors = actionColors,
             ) {
                 Icon(
                     Icons.Rounded.Stop,

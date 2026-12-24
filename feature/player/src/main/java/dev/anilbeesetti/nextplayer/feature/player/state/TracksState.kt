@@ -17,13 +17,16 @@ import dev.anilbeesetti.nextplayer.feature.player.extensions.switchTrack
 @UnstableApi
 @Composable
 fun rememberTracksState(player: Player?, trackType: @C.TrackType Int): TracksState {
-    val tracksState = remember(player) {
+    val tracksState = remember(
+        player,
+        trackType,
+    ) {
         TracksState(
             player = player,
             trackType = trackType,
         )
     }
-    LaunchedEffect(key1 = player) { tracksState.observe() }
+    LaunchedEffect(tracksState) { tracksState.observe() }
     return tracksState
 }
 
@@ -36,9 +39,19 @@ class TracksState(private val player: Player?, private val trackType: @C.TrackTy
         player?.observeState(Player.EVENT_TRACKS_CHANGED) { updateTracks() }
 
     fun switchTrack(index: Int) {
-        player?.switchTrack(
+        val player = player ?: return
+        if (!player.isCommandAvailable(Player.COMMAND_SET_TRACK_SELECTION_PARAMETERS)) return
+        val trackIndex = if (index < 0) {
+            index
+        } else {
+            val selected = tracks.getOrNull(index) ?: return
+            player.currentTracks.groups.filter { it.type == trackType }
+                .indexOfFirst { it.mediaTrackGroup == selected.mediaTrackGroup }
+                .takeIf { it >= 0 } ?: return
+        }
+        player.switchTrack(
             trackType = trackType,
-            trackIndex = index,
+            trackIndex = trackIndex,
         )
     }
 
