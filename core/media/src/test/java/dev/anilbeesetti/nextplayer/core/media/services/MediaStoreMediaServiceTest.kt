@@ -1,12 +1,16 @@
 package dev.anilbeesetti.nextplayer.core.media.services
 
 import android.content.ContentProvider
+import android.content.ContentUris
 import android.content.ContentValues
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import dev.anilbeesetti.nextplayer.core.common.extensions.VIDEO_COLLECTION_URI
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,6 +30,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
@@ -116,6 +121,95 @@ class MediaStoreMediaServiceTest {
     }
 
     @Test
+    fun `picker emits indexed rows while native metadata is pending`() = runBlocking {
+        val video = File(
+            context.cacheDir,
+            "picker.avi",
+        ).apply { writeText("video") }
+        val finishProbe = CountDownLatch(1)
+        provider.video = video
+        provider.onOpenFile = {
+            check(
+                finishProbe.await(
+                    5,
+                    TimeUnit.SECONDS,
+                ),
+            )
+        }
+        val snapshots = Channel<List<MediaVideo>>(Channel.UNLIMITED)
+        val collector = launch {
+            service.observePickerVideos().collect { snapshots.send(it) }
+        }
+        try {
+            val row = withTimeout(2_000) { snapshots.receive() }.single()
+            assertEquals(
+                video.path,
+                row.path,
+            )
+            assertEquals(
+                100L,
+                row.duration,
+            )
+        } finally {
+            finishProbe.countDown()
+            collector.cancelAndJoin()
+            video.delete()
+        }
+    }
+
+    @Test
+    fun `identity snapshots query only ids and paths and skip missing files`() = runBlocking {
+        val video = File(
+            context.cacheDir,
+            "identity.avi",
+        ).apply { writeText("video") }
+        try {
+            provider.video = video
+            val uri = ContentUris.withAppendedId(
+                VIDEO_COLLECTION_URI,
+                1L,
+            )
+            assertEquals(
+                setOf(uri.toString()),
+                service.observeVideoUris().first(),
+            )
+            assertEquals(
+                listOf(
+                    "_id",
+                    "_data",
+                ),
+                provider.lastProjection,
+            )
+            assertNull(provider.lastSortOrder)
+            check(video.delete())
+            assertEquals(
+                emptySet<String>(),
+                service.observeVideoUris().first(),
+            )
+        } finally {
+            video.delete()
+        }
+    }
+
+    @Test
+    fun `identity snapshots fail closed when the provider is unavailable`() {
+        for (failure in listOf(
+            IllegalArgumentException("Volume external_primary not found"),
+            SecurityException("Permission denied"),
+        )) {
+            provider.failure = failure
+            assertThrows(failure.javaClass) {
+                runBlocking { service.observeVideoUris().first() }
+            }
+        }
+        provider.failure = null
+        provider.returnNull = true
+        assertThrows(IllegalStateException::class.java) {
+            runBlocking { service.observeVideoUris().first() }
+        }
+    }
+
+    @Test
     fun `one-shot reads preserve missing volume failures`() {
         val failure = IllegalArgumentException("Volume external_primary not found")
         provider.failure = failure
@@ -201,6 +295,14 @@ class MediaStoreMediaServiceTest {
         var video: File? = null
         var returnNull = false
         val queries = AtomicInteger()
+        var lastProjection: List<String>? = null
+        var lastSortOrder: String? = null
+        var onOpenFile: (() -> Unit)? = null
+
+        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
+            onOpenFile?.invoke()
+            return null
+        }
 
         override fun onCreate(): Boolean = true
 
@@ -214,20 +316,23 @@ class MediaStoreMediaServiceTest {
             queries.incrementAndGet()
             failure?.let { throw it }
             if (returnNull) return null
+            lastProjection = projection?.toList()
+            lastSortOrder = sortOrder
             return MatrixCursor(projection).apply {
                 video?.let {
+                    val columns = arrayOf<Any>(
+                        1L,
+                        it.path,
+                        it.name,
+                        100L,
+                        1080,
+                        1920,
+                        it.length(),
+                        1L,
+                        2L,
+                    )
                     addRow(
-                        arrayOf<Any>(
-                            1L,
-                            it.path,
-                            it.name,
-                            100L,
-                            1080,
-                            1920,
-                            it.length(),
-                            1L,
-                            2L,
-                        ),
+                        if (projection?.size == 2) columns.copyOf(2) else columns,
                     )
                 }
             }

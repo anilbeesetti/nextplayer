@@ -40,7 +40,7 @@ class GetSortedMediaUseCaseTest {
         }
         var collections = 0
         val mediaRepository = object : MediaRepository by fakeMediaRepository {
-            override fun observeVideos(folderPath: String?): Flow<List<Video>> =
+            override fun observePickerVideos(folderPath: String?): Flow<List<Video>> =
                 fakeMediaRepository.observeVideos(folderPath).onStart { collections++ }
         }
         val preferencesRepository = FakePreferencesRepository()

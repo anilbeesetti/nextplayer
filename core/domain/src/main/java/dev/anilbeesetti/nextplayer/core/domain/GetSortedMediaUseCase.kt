@@ -41,7 +41,7 @@ class GetSortedMediaUseCase(
             }
 
         return combine(
-            mediaRepository.observeVideos(folderPath = folderPath),
+            mediaRepository.observePickerVideos(folderPath = folderPath),
             preferences,
             clock,
         ) { videos, settings, nowMillis ->

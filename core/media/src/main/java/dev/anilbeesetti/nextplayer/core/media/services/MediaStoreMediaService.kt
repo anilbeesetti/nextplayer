@@ -18,6 +18,7 @@ import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -28,7 +29,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 import org.koin.core.annotation.Named
 import org.koin.core.annotation.Single
 
@@ -49,6 +52,7 @@ class MediaStoreMediaService(
 
     private data class MetadataKey(val uri: Uri, val size: Long, val modified: Long)
     private data class VideoMetadata(val duration: Long, val width: Int, val height: Int)
+    private val metadataProbeLock = Any()
     private val missingMetadata = LruCache<MetadataKey, VideoMetadata>(256)
 
     companion object {
@@ -108,28 +112,89 @@ class MediaStoreMediaService(
         fetchVideos(folderPath = folderPath)
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observePickerVideos(folderPath: String?): Flow<List<MediaVideo>> = mediaChanges
+        .transformLatest {
+            val indexedVideos = queryAvailableMedia {
+                queryVideos(
+                    folderPath = folderPath,
+                    loadMissingMetadata = false,
+                )
+            }
+            emit(indexedVideos)
+            if (indexedVideos.none { it.needsMetadataProbe }) return@transformLatest
+
+            // Publish at most one correction per read to avoid repeatedly sorting the picker.
+            val correctedVideos = indexedVideos.map { video ->
+                if (!video.needsMetadataProbe) return@map video
+                // Let the observer process a new change while native probes are in flight.
+                yield()
+                video.withMissingMetadata()
+            }
+            if (correctedVideos != indexedVideos) emit(correctedVideos)
+        }
+        .flowOn(ioDispatcher)
+        .distinctUntilChanged()
+
+    // Reconciliation must distinguish a failed read from a genuinely empty library.
+    override fun observeVideoUris(): Flow<Set<String>> = mediaChanges
+        .map { queryVideoUris() }
+        .flowOn(ioDispatcher)
+        .distinctUntilChanged()
+
+    private fun queryVideoUris(): Set<String> {
+        val cursor = checkNotNull(
+            context.contentResolver.query(
+                VIDEO_COLLECTION_URI,
+                arrayOf(
+                    MediaStore.Video.Media._ID,
+                    MediaStore.Video.Media.DATA,
+                ),
+                null,
+                null,
+                null,
+            ),
+        ) { "MediaStore returned no cursor for the video identity query" }
+        return cursor.use {
+            val idIndex = it.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
+            val pathIndex = it.getColumnIndexOrThrow(MediaStore.Video.Media.DATA)
+            buildSet {
+                while (it.moveToNext()) {
+                    val path = it.getString(pathIndex) ?: continue
+                    if (File(path).exists()) {
+                        add(
+                            ContentUris.withAppendedId(
+                                VIDEO_COLLECTION_URI,
+                                it.getLong(idIndex),
+                            ).toString(),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     override fun observeTrashVideos(): Flow<List<MediaVideo>> = observeMedia {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) queryTrashVideos() else emptyList()
     }
 
     private fun <T> observeMedia(query: suspend () -> List<T>): Flow<List<T>> = mediaChanges
-        .map {
-            try {
-                query()
-            } catch (e: IllegalArgumentException) {
-                // A volume can disappear before MediaProvider opens it. Handle each
-                // notification separately so observers can recover when storage returns.
-                if (e.message?.startsWith(prefix = "Volume ") == true &&
-                    e.message?.endsWith(suffix = " not found") == true
-                ) {
-                    emptyList()
-                } else {
-                    throw e
-                }
-            }
-        }
+        .map { queryAvailableMedia(query) }
         .flowOn(ioDispatcher)
         .distinctUntilChanged()
+
+    private suspend fun <T> queryAvailableMedia(query: suspend () -> List<T>): List<T> = try {
+        query()
+    } catch (e: IllegalArgumentException) {
+        // A removable volume can disappear before the provider opens it.
+        if (e.message?.startsWith(prefix = "Volume ") == true &&
+            e.message?.endsWith(suffix = " not found") == true
+        ) {
+            emptyList()
+        } else {
+            throw e
+        }
+    }
 
     override suspend fun fetchFolders(folderPath: String?): List<MediaFolder> =
         withContext(ioDispatcher) {
@@ -166,7 +231,7 @@ class MediaStoreMediaService(
                 null,
             )?.use { cursor ->
                 if (!cursor.moveToFirst()) return@withContext null
-                cursor.toMediaVideo()
+                cursor.toMediaVideo()?.withMissingMetadata()
             }
         } catch (e: Exception) {
             // uri isn't a MediaStore video uri (e.g. a vault FileProvider uri) and the
@@ -232,7 +297,10 @@ class MediaStoreMediaService(
         }
     }
 
-    private fun queryVideos(folderPath: String?): List<MediaVideo> {
+    private fun queryVideos(
+        folderPath: String?,
+        loadMissingMetadata: Boolean = true,
+    ): List<MediaVideo> {
         // A null folderPath scans every storage volume (e.g. SD cards / USB OTG). For a specific
         // folder, match it and its descendants, escaping LIKE metacharacters ('%', '_') in the path.
         val selection = if (folderPath == null) {
@@ -246,7 +314,7 @@ class MediaStoreMediaService(
             arrayOf("${folderPath.escapeLike()}/%")
         }
         val sortOrder = "${MediaStore.Video.Media.DISPLAY_NAME} ASC"
-        return queryVideoCursor {
+        return queryVideoCursor(loadMissingMetadata = loadMissingMetadata) {
             context.contentResolver.query(
                 VIDEO_COLLECTION_URI,
                 VIDEO_PROJECTION,
@@ -257,7 +325,10 @@ class MediaStoreMediaService(
         }
     }
 
-    private fun queryVideoCursor(query: () -> Cursor?): List<MediaVideo> {
+    private fun queryVideoCursor(
+        loadMissingMetadata: Boolean = true,
+        query: () -> Cursor?,
+    ): List<MediaVideo> {
         val mediaVideos = mutableListOf<MediaVideo>()
         val cursor = checkNotNull(value = query()) {
             "MediaStore returned no cursor for the video query"
@@ -265,7 +336,7 @@ class MediaStoreMediaService(
         cursor.use {
             while (cursor.moveToNext()) {
                 val video = cursor.toMediaVideo() ?: continue
-                mediaVideos.add(element = video)
+                mediaVideos.add(element = video.withMissingMetadata(loadMissingMetadata))
             }
         }
         return mediaVideos
@@ -337,52 +408,31 @@ class MediaStoreMediaService(
             size = getLong(sizeIndex),
             dateModified = getLong(dateModifiedIndex),
             dateAdded = getLong(dateAddedIndex),
-        ).withMissingMetadata()
+        )
     }
 
-    private fun MediaVideo.withMissingMetadata(): MediaVideo {
-        // shortcut: probe on IO; use background indexing if incomplete files slow initial scans.
-        // Android's AVI duration estimate can be wrong for interleaved/VBR audio.
-        val preferProbeDuration = File(path).extension.equals(
-            "avi",
+    private val MediaVideo.needsMetadataProbe: Boolean
+        get() = duration <= 0 || width <= 0 || height <= 0 || hasEstimatedAviDuration
+
+    // Android's AVI duration estimate can be wrong for interleaved/VBR audio.
+    private val MediaVideo.hasEstimatedAviDuration: Boolean
+        get() = path.endsWith(
+            ".avi",
             ignoreCase = true,
         )
-        if (!preferProbeDuration && duration > 0 && width > 0 && height > 0) return this
+
+    private fun MediaVideo.withMissingMetadata(loadMissingMetadata: Boolean = true): MediaVideo {
+        if (!needsMetadataProbe) return this
         val key = MetadataKey(
             uri,
             size,
             dateModified,
         )
-        val metadata = synchronized(missingMetadata) {
-            missingMetadata.get(key) ?: try {
-                context.contentResolver.openFileDescriptor(
-                    uri,
-                    "r",
-                )?.use { descriptor ->
-                    val info = MediaInfoBuilder().from(descriptor).build() ?: return@use null
-                    try {
-                        VideoMetadata(
-                            duration = info.duration.coerceAtLeast(0),
-                            width = info.videoStream?.frameWidth ?: 0,
-                            height = info.videoStream?.frameHeight ?: 0,
-                        ).also {
-                            if (it.duration > 0 && it.width > 0 && it.height > 0) {
-                                missingMetadata.put(
-                                    key,
-                                    it,
-                                )
-                            }
-                        }
-                    } finally {
-                        info.release()
-                    }
-                }
-            } catch (_: Exception) {
-                null
-            }
-        } ?: return this
+        val cached = missingMetadata.get(key)
+        val metadata = cached ?: if (loadMissingMetadata) probeMetadata(key) else null
+        metadata ?: return this
         return copy(
-            duration = if (preferProbeDuration && metadata.duration > 0) {
+            duration = if (hasEstimatedAviDuration && metadata.duration > 0) {
                 metadata.duration
             } else {
                 duration.takeIf { it > 0 } ?: metadata.duration
@@ -390,5 +440,34 @@ class MediaStoreMediaService(
             width = width.takeIf { it > 0 } ?: metadata.width,
             height = height.takeIf { it > 0 } ?: metadata.height,
         )
+    }
+
+    private fun probeMetadata(key: MetadataKey): VideoMetadata? = synchronized(metadataProbeLock) {
+        missingMetadata.get(key) ?: try {
+            context.contentResolver.openFileDescriptor(
+                key.uri,
+                "r",
+            )?.use { descriptor ->
+                val info = MediaInfoBuilder().from(descriptor).build() ?: return@use null
+                try {
+                    VideoMetadata(
+                        duration = info.duration.coerceAtLeast(0),
+                        width = info.videoStream?.frameWidth ?: 0,
+                        height = info.videoStream?.frameHeight ?: 0,
+                    ).also {
+                        if (it.duration > 0 && it.width > 0 && it.height > 0) {
+                            missingMetadata.put(
+                                key,
+                                it,
+                            )
+                        }
+                    }
+                } finally {
+                    info.release()
+                }
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 }
