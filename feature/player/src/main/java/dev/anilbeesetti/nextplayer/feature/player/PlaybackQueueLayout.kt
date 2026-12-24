@@ -334,6 +334,7 @@ internal fun QueuePanel(
                 player,
                 Modifier.weight(1f).nestedScroll(connection),
                 bottomInset = bottomInset,
+                groupRows = false,
             )
         }
     }

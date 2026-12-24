@@ -42,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -108,6 +109,7 @@ internal fun PlaybackQueueContent(
     modifier: Modifier = Modifier,
     bottomInset: Dp = 0.dp,
     renamedVideoTitles: Map<Uri, String> = emptyMap(),
+    groupRows: Boolean = true,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val context = LocalContext.current
@@ -184,8 +186,13 @@ internal fun PlaybackQueueContent(
                                 mediaItem = mediaItem,
                                 thumbnailWidth = thumbnailWidth,
                                 renamedTitle = renamedVideoTitles[uri],
-                                isFirstItem = index == 0,
-                                isLastItem = index == playlistState.mediaItemCount - 1,
+                                isFirstItem = groupRows && index == 0,
+                                isLastItem = groupRows && index == playlistState.mediaItemCount - 1,
+                                shape = if (groupRows) {
+                                    MaterialTheme.shapes.small
+                                } else {
+                                    RoundedCornerShape(if (isCurrentItem) 60.dp else 22.dp)
+                                },
                                 isCurrentItem = isCurrentItem,
                                 showRemoveButton = !hasTouchscreen && playlistState.canEditQueue &&
                                     playlistState.mediaItemCount > 1,
@@ -266,6 +273,7 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
     renamedTitle: String?,
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
+    shape: Shape,
     isCurrentItem: Boolean,
     showRemoveButton: Boolean,
     allowSwipe: Boolean,
@@ -309,6 +317,7 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
             interactionSource = interactionSource,
             isFirstItem = isFirstItem,
             isLastItem = isLastItem,
+            shape = shape,
             onClick = { if (canPlay) onClick() },
             leadingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {

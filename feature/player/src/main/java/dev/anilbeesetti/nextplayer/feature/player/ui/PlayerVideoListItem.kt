@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +47,7 @@ internal fun PlayerVideoListItem(
     trailingContent: @Composable (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(8.dp),
     interactionSource: MutableInteractionSource? = null,
+    shape: Shape = MaterialTheme.shapes.small,
 ) {
     val colors = MaterialTheme.colorScheme
     NextSegmentedListItem(
@@ -62,7 +64,7 @@ internal fun PlayerVideoListItem(
             selectedContainerColor = colors.primaryContainer,
             selectedContentColor = colors.onPrimaryContainer,
         ),
-        shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.small),
+        shapes = ListItemDefaults.shapes(shape = shape),
         content = {
             Text(
                 text = title,
