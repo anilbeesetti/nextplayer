@@ -22,7 +22,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
@@ -43,10 +42,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
+import dev.anilbeesetti.nextplayer.core.ui.components.NextModalBottomSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSearchTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
-import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetScrimColor
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import kotlinx.coroutines.flow.drop
@@ -101,8 +100,7 @@ internal fun <T> PreferenceOptionsSheet(
             SheetValue.Expanded,
         ),
     )
-    ModalBottomSheet(
-        scrimColor = bottomSheetScrimColor(),
+    NextModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = Modifier.statusBarsPadding(),
         sheetState = sheetState,

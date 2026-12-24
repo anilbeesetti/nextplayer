@@ -12,7 +12,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -30,7 +29,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetScrimColor
+import dev.anilbeesetti.nextplayer.core.ui.components.NextModalBottomSheet
 import dev.anilbeesetti.nextplayer.feature.player.extensions.getName
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberTracksState
 import dev.anilbeesetti.nextplayer.feature.player.ui.TrackSelectorRow
@@ -51,8 +50,7 @@ internal fun PlaybackTracksSheet(
         player,
         trackType,
     )
-    ModalBottomSheet(
-        scrimColor = bottomSheetScrimColor(),
+    NextModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = BottomSheetDefaults.ContainerColor,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),

@@ -36,7 +36,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
@@ -56,8 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import coil3.compose.AsyncImage
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.NextModalBottomSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
-import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetScrimColor
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.SelectionBarAction
@@ -202,8 +201,7 @@ internal fun SelectionActionsSheet(
     )
     val renameShapes = IconButtonDefaults.shapes()
     val actionShapes = ButtonDefaults.shapesFor(actionHeight)
-    ModalBottomSheet(
-        scrimColor = bottomSheetScrimColor(),
+    NextModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = Modifier.statusBarsPadding(),
         sheetState = sheetState,

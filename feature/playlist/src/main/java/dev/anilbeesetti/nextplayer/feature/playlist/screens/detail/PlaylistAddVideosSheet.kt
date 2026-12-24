@@ -17,7 +17,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
@@ -39,9 +38,9 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
+import dev.anilbeesetti.nextplayer.core.ui.components.NextModalBottomSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistVideoPicker
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
-import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetScrimColor
 import dev.anilbeesetti.nextplayer.core.ui.components.togglePlaylistVideo
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -73,8 +72,7 @@ internal fun PlaylistAddVideosSheet(
         }
     }
 
-    ModalBottomSheet(
-        scrimColor = bottomSheetScrimColor(),
+    NextModalBottomSheet(
         onDismissRequest = { if (canInteract) onDismiss() },
         modifier = Modifier.statusBarsPadding(),
         sheetState = sheetState,
