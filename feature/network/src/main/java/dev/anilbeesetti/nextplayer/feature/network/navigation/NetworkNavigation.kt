@@ -77,9 +77,6 @@ fun EntryProviderScope<NavKey>.addConnectionEntry(onNavigateUp: () -> Unit) {
             put(key = NavDisplay.PopTransitionKey) {
                 scaleIn(initialScale = 0.95f) togetherWith slideOutVertically { it }
             }
-            put(key = NavDisplay.PredictivePopTransitionKey) {
-                scaleIn(initialScale = 0.95f) togetherWith slideOutVertically { it }
-            }
         },
     ) { key ->
         LocalNetworkPermission {
