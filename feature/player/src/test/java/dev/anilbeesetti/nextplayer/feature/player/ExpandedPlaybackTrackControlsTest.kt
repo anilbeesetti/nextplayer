@@ -125,7 +125,7 @@ class ExpandedPlaybackTrackControlsTest {
             )
             val audioButton = buttons[1].getUnclippedBoundsInRoot()
             assertEquals(
-                56.dp,
+                68.dp,
                 audioButton.bottom - audioButton.top,
             )
             val positions = buttons.map { it.getUnclippedBoundsInRoot().left }
