@@ -1,10 +1,44 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
+import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.ArtworkStyle
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PlaybackArtworkStyleTest {
+    @Test
+    fun artworkTransitionMatchesTheMiniPlayerEvenWhenTheSpringOvershoots() {
+        val expandedCorner = 18.dp
+        assertEquals(
+            CompactPlaybackArtworkCorner,
+            morphArtworkCorner(
+                expandedCorner,
+                0f,
+            ),
+        )
+        assertEquals(
+            CompactPlaybackArtworkCorner,
+            morphArtworkCorner(
+                expandedCorner,
+                -0.05f,
+            ),
+        )
+        assertEquals(
+            15.dp,
+            morphArtworkCorner(
+                expandedCorner,
+                0.5f,
+            ),
+        )
+        assertEquals(
+            expandedCorner,
+            morphArtworkCorner(
+                expandedCorner,
+                1f,
+            ),
+        )
+    }
+
     @Test
     fun debugStylesUseOriginalSquareOrVideoFrames() {
         assertEquals(

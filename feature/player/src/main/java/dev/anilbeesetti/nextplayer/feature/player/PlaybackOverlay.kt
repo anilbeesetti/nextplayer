@@ -781,13 +781,9 @@ internal fun PlaybackOverlayContent(
                             18.dp
                         }
                         shape = RoundedCornerShape(
-                            lerp(
-                                8.dp,
+                            morphArtworkCorner(
                                 open,
-                                expansion.value.coerceIn(
-                                    0f,
-                                    1f,
-                                ),
+                                expansion.value,
                             ),
                         )
                         clip = true
@@ -925,6 +921,15 @@ internal fun smoothStep(start: Float, end: Float, value: Float): Float {
     )
     return position * position * (3f - 2f * position)
 }
+
+internal fun morphArtworkCorner(expandedCorner: Dp, progress: Float): Dp = lerp(
+    CompactPlaybackArtworkCorner,
+    expandedCorner,
+    progress.coerceIn(
+        0f,
+        1f,
+    ),
+)
 
 /** Past the collapsed end of the spring, the compact player only moves down. */
 private fun morphBounds(compact: Rect, expanded: Rect, progress: Float, travel: Float): Rect =

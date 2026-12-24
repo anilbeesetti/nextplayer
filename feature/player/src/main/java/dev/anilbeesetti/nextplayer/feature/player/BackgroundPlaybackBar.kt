@@ -58,6 +58,7 @@ import dev.anilbeesetti.nextplayer.feature.player.state.PlaybackSnapshot
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlaybackSnapshot
 
 internal const val PlaybackArtworkAspectRatio = 16f / 10f
+internal val CompactPlaybackArtworkCorner = 12.dp
 
 @Composable
 internal fun MiniPlayer(
@@ -134,7 +135,7 @@ internal fun MiniPlayer(
                         height = 44.dp,
                     )
                         .testTag("compact_artwork").then(artworkModifier),
-                    MaterialTheme.shapes.medium,
+                    RoundedCornerShape(CompactPlaybackArtworkCorner),
                     artworkPainter,
                 )
                 Spacer(Modifier.width(12.dp))
