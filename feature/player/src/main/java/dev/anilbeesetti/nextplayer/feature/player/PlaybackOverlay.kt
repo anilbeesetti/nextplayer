@@ -908,7 +908,7 @@ private fun PlaybackMorphingMetadata(
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = (-.2).sp,
                 ),
-                MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                MaterialTheme.typography.expandedPlaybackTitle,
                 value,
             ).copy(textMotion = TextMotion.Animated),
             color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -919,7 +919,7 @@ private fun PlaybackMorphingMetadata(
             overflow = TextOverflow.Ellipsis,
             style = androidx.compose.ui.text.lerp(
                 MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                MaterialTheme.typography.titleMedium,
+                MaterialTheme.typography.expandedPlaybackSubtitle,
                 value,
             ).copy(textMotion = TextMotion.Animated),
             color = MaterialTheme.colorScheme.onPrimaryContainer,
