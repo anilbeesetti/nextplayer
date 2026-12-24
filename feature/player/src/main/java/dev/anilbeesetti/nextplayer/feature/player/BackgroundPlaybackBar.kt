@@ -95,7 +95,7 @@ internal fun MiniPlayer(
             ?: stringResource(R.string.background_play)
     }
     val stopLabel = stringResource(R.string.stop_player_session)
-    val shape = MaterialTheme.shapes.extraLarge
+    val shape = RoundedCornerShape(24.dp)
     Surface(
         modifier = modifier
             .testTag("mini_player")
