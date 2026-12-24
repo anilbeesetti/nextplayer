@@ -101,7 +101,12 @@ fun SubtitleView(
                 val height = coordinates.size.height
                 viewport = SubtitleViewport(
                     top = coordinates.localToWindow(Offset.Zero).y,
-                    bottom = coordinates.localToWindow(Offset(0f, height.toFloat())).y,
+                    bottom = coordinates.localToWindow(
+                        Offset(
+                            0f,
+                            height.toFloat(),
+                        ),
+                    ).y,
                     height = height,
                 )
             }
@@ -153,7 +158,12 @@ fun SubtitleView(
             }
             val bottomPadding = viewport?.bottomPadding(controlsTop) ?: 0
             if (subtitleView.paddingBottom != bottomPadding) {
-                subtitleView.setPadding(0, 0, 0, bottomPadding)
+                subtitleView.setPadding(
+                    0,
+                    0,
+                    0,
+                    bottomPadding,
+                )
             }
             subtitleView.setStyle(
                 createCaptionStyle(
