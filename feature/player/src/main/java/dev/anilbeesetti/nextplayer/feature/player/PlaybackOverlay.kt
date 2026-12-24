@@ -90,6 +90,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
@@ -807,6 +808,7 @@ internal fun PlaybackOverlayContent(
     LaunchedEffect(
         controlsEnabled,
         expanded,
+        presentation.connection,
         snapshot.isRemote,
         snapshot.item?.mediaId,
     ) {
@@ -816,7 +818,10 @@ internal fun PlaybackOverlayContent(
         }
     }
     val trackType = trackSelection
-    if (trackType != null && controlsEnabled && expanded && !snapshot.isRemote) {
+    val casting = presentation.connection == PlaybackConnection.CAST && snapshot.isRemote
+    if (trackType != null && controlsEnabled && expanded &&
+        (trackType == C.TRACK_TYPE_AUDIO || casting)
+    ) {
         PlaybackTracksSheet(
             player = player,
             trackType = trackType,

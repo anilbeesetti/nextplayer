@@ -273,6 +273,7 @@ internal fun ExpandedPlaybackControls(
                     controlsEnabled,
                     onStop,
                     onSelectTrack,
+                    showSubtitles = connection == PlaybackConnection.CAST,
                 )
             }
         }
@@ -1296,6 +1297,7 @@ private fun PlaybackModeControls(
     enabled: Boolean,
     onStop: () -> Unit,
     onSelectTrack: (@C.TrackType Int) -> Unit,
+    showSubtitles: Boolean,
 ) {
     val repeatDescription = stringResource(
         when (snapshot.repeatMode) {
@@ -1317,7 +1319,7 @@ private fun PlaybackModeControls(
         containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .07f),
         contentColor = MaterialTheme.colorScheme.onSurface,
     )
-    val canSelectTracks = enabled && !snapshot.isRemote &&
+    val canSelectTracks = enabled &&
         snapshot.commands.contains(Player.COMMAND_GET_TRACKS) &&
         snapshot.commands.contains(Player.COMMAND_SET_TRACK_SELECTION_PARAMETERS)
     Surface(
@@ -1381,14 +1383,19 @@ private fun PlaybackModeControls(
                     Modifier.size(24.dp),
                 )
             }
-            for (trackType in listOf(
-                C.TRACK_TYPE_AUDIO,
-                C.TRACK_TYPE_TEXT,
-            )) {
+            val trackTypes = if (showSubtitles) {
+                listOf(
+                    C.TRACK_TYPE_AUDIO,
+                    C.TRACK_TYPE_TEXT,
+                )
+            } else {
+                listOf(C.TRACK_TYPE_AUDIO)
+            }
+            for (trackType in trackTypes) {
                 val audio = trackType == C.TRACK_TYPE_AUDIO
                 FilledIconButton(
                     onClick = { onSelectTrack(trackType) },
-                    enabled = canSelectTracks,
+                    enabled = canSelectTracks && (audio || snapshot.isRemote),
                     modifier = Modifier.weight(1f).height(48.dp).tvFocusRing(middle),
                     shapes = IconButtonShapes(
                         shape = middle,

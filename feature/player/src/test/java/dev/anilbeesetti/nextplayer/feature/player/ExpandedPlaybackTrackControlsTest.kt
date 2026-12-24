@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.test.assertIsDisplayed
@@ -21,6 +22,7 @@ import androidx.media3.common.TrackGroup
 import androidx.media3.common.Tracks
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackConnection
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackPresentation
 import dev.anilbeesetti.nextplayer.feature.player.state.PlaybackSnapshot
 import org.junit.Assert.assertEquals
@@ -41,7 +43,7 @@ class ExpandedPlaybackTrackControlsTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun modeRowOpensAudioAndSubtitleSelection() {
+    fun modeRowShowsAudioLocallyAndAddsSubtitleWhenCasting() {
         val audio = trackGroup(
             "Main audio",
             MimeTypes.AUDIO_AAC,
@@ -79,13 +81,14 @@ class ExpandedPlaybackTrackControlsTest {
             }
         }
 
+        val connection = mutableStateOf(PlaybackConnection.LOCAL)
         try {
             composeRule.setContent {
                 NextPlayerTheme {
                     PlaybackOverlayContent(
                         player = player,
                         snapshot = PlaybackSnapshot.from(player),
-                        presentation = PlaybackPresentation(),
+                        presentation = PlaybackPresentation(connection = connection.value),
                         expanded = true,
                         onExpandedChanged = {},
                         compactBottom = 0.dp,
@@ -111,8 +114,10 @@ class ExpandedPlaybackTrackControlsTest {
                     composeRule.onNode(
                         hasContentDescription(composeRule.activity.getString(it)) and
                             hasAnyAncestor(hasTestTag("playback_modes")),
-                    ).assertIsDisplayed()
+                    )
                 }
+            buttons[2].assertDoesNotExist()
+            buttons[1].assertIsDisplayed()
             val metadata = composeRule.onNodeWithTag("playback_metadata").getUnclippedBoundsInRoot()
             val modes = composeRule.onNodeWithTag("playback_modes").getUnclippedBoundsInRoot()
             assertEquals(
@@ -128,17 +133,22 @@ class ExpandedPlaybackTrackControlsTest {
                 48.dp,
                 audioButton.bottom - audioButton.top,
             )
-            val positions = buttons.map { it.getUnclippedBoundsInRoot().left }
-            assertEquals(
-                positions.sorted(),
-                positions,
-            )
-
             buttons[1].performClick()
             composeRule.onNodeWithText("Main audio").performClick()
             composeRule.runOnIdle {
                 assertTrue(player.selectedTracks!!.overrides.containsKey(audio))
             }
+
+            composeRule.runOnIdle {
+                player.remote(true)
+                connection.value = PlaybackConnection.CAST
+            }
+            buttons.forEach { it.assertIsDisplayed() }
+            val positions = buttons.map { it.getUnclippedBoundsInRoot().left }
+            assertEquals(
+                positions.sorted(),
+                positions,
+            )
 
             buttons[2].performClick()
             composeRule.onNodeWithText("Unsupported captions").assertDoesNotExist()
@@ -154,6 +164,11 @@ class ExpandedPlaybackTrackControlsTest {
             composeRule.runOnIdle {
                 assertTrue(C.TRACK_TYPE_TEXT in player.selectedTracks!!.disabledTrackTypes)
             }
+            composeRule.runOnIdle {
+                player.remote(false)
+                connection.value = PlaybackConnection.LOCAL
+            }
+            buttons[2].assertDoesNotExist()
         } finally {
             composeRule.runOnIdle { player.release() }
         }
