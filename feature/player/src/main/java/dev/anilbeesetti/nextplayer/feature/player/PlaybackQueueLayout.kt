@@ -308,6 +308,7 @@ internal fun QueuePanel(
                 Modifier.fillMaxWidth().draggable(
                     drag,
                     Orientation.Vertical,
+                    enabled = !reordering.value,
                     onDragStopped = { sheet.settle(it) },
                 ).padding(bottom = 8.dp),
             ) {
@@ -343,7 +344,7 @@ internal fun QueuePanel(
     }
 }
 
-/** The list scrolls in place; pulling down past its top lowers the panel, and scrolling back undoes that. */
+/** An upward list swipe expands the queue. Lowering it requires a drag on the header. */
 private class QueueScrollConnection(
     private val sheet: PlaybackQueueSheet,
     private val isReordering: () -> Boolean,
@@ -357,19 +358,6 @@ private class QueueScrollConnection(
         } else {
             Offset.Zero
         }
-
-    override fun onPostScroll(
-        consumed: Offset,
-        available: Offset,
-        source: NestedScrollSource,
-    ): Offset = if (!isReordering() && available.y > 0f && source == NestedScrollSource.UserInput) {
-        Offset(
-            0f,
-            sheet.dragBy(available.y),
-        )
-    } else {
-        Offset.Zero
-    }
 
     override suspend fun onPreFling(available: Velocity): Velocity {
         if (isReordering() || sheet.atRest) return Velocity.Zero

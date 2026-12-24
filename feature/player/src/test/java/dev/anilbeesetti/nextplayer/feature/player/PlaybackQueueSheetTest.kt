@@ -30,14 +30,21 @@ class PlaybackQueueSheetTest {
 
     @Test
     @Config(qualifiers = "w400dp-h800dp-port")
-    fun bottomRowHandleReordersWithoutMovingTheSheet() = verifyBottomRowReorder(itemCount = 4)
+    fun bottomRowHandleReordersWithoutMovingTheSheet() = verifyQueueReorder(itemCount = 4)
 
     @Test
     @Config(qualifiers = "w400dp-h800dp-port")
     fun bottomRowHandleAutoScrollsToTheTopWithoutMovingTheSheet() =
-        verifyBottomRowReorder(itemCount = 12)
+        verifyQueueReorder(itemCount = 12)
 
-    private fun verifyBottomRowReorder(itemCount: Int) {
+    @Test
+    @Config(qualifiers = "w400dp-h800dp-port")
+    fun downwardDragKeepsTheSheetInPlaceAcrossTheHandleBoundary() = verifyQueueReorder(
+        itemCount = 4,
+        downward = true,
+    )
+
+    private fun verifyQueueReorder(itemCount: Int, downward: Boolean = false) {
         val player = composeRule.runOnIdle {
             shadowOf(composeRule.activity.packageManager)
                 .setSystemFeature(
@@ -82,21 +89,45 @@ class PlaybackQueueSheetTest {
             )
             val last = handles[handles.fetchSemanticsNodes().lastIndex]
                 .fetchSemanticsNode().boundsInRoot.center
-            val target = if (autoScroll) {
-                last.copy(y = list.fetchSemanticsNode().boundsInRoot.top + 8f)
-            } else {
-                handles[0].fetchSemanticsNode().boundsInRoot.center
+            val first = handles[0].fetchSemanticsNode().boundsInRoot
+            val start = if (downward) first.center else last
+            val target = when {
+                autoScroll -> last.copy(y = list.fetchSemanticsNode().boundsInRoot.top + 8f)
+                downward -> last
+                else -> first.center
             }
             val root = composeRule.onRoot()
-            root.performTouchInput { down(last) }
+            if (downward) {
+                val besideHandle = first.center.copy(x = first.right + 16f)
+                root.performTouchInput {
+                    down(besideHandle)
+                    moveTo(besideHandle.copy(y = besideHandle.y + 80f))
+                }
+                composeRule.runOnIdle {
+                    assertEquals(
+                        160f,
+                        sheet.panelTop,
+                        0f,
+                    )
+                }
+                root.performTouchInput { up() }
+            }
+            root.performTouchInput { down(start) }
             repeat(12) { step ->
                 root.performTouchInput {
                     moveTo(
                         lerp(
-                            last,
+                            start,
                             target,
                             (step + 1) / 12f,
                         ),
+                    )
+                }
+                composeRule.runOnIdle {
+                    assertEquals(
+                        160f,
+                        sheet.panelTop,
+                        0f,
                     )
                 }
             }
@@ -115,8 +146,8 @@ class PlaybackQueueSheetTest {
             root.performTouchInput { up() }
             composeRule.runOnIdle {
                 assertEquals(
-                    (itemCount - 1).toString(),
-                    player.getMediaItemAt(0).mediaId,
+                    if (downward) "0" else (itemCount - 1).toString(),
+                    player.getMediaItemAt(if (downward) itemCount - 1 else 0).mediaId,
                 )
                 assertEquals(
                     QueueStage.HALF,
