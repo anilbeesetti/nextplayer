@@ -41,6 +41,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistVideoPicker
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
+import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetScrimColor
 import dev.anilbeesetti.nextplayer.core.ui.components.togglePlaylistVideo
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -73,6 +74,7 @@ internal fun PlaylistAddVideosSheet(
     }
 
     ModalBottomSheet(
+        scrimColor = bottomSheetScrimColor(),
         onDismissRequest = { if (canInteract) onDismiss() },
         modifier = Modifier.statusBarsPadding(),
         sheetState = sheetState,

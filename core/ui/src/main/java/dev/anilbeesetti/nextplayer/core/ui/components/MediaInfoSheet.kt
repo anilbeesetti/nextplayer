@@ -52,6 +52,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun MediaInfoSheet(mediaInfo: MediaInfo, showLocation: Boolean = true, onDismiss: () -> Unit) {
     ModalBottomSheet(
+        scrimColor = bottomSheetScrimColor(),
         onDismissRequest = onDismiss,
         modifier = Modifier.statusBarsPadding(),
         sheetState = rememberBottomSheetState(

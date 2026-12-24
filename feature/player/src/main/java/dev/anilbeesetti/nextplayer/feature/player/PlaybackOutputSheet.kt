@@ -65,6 +65,7 @@ import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
+import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetScrimColor
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.feature.player.cast.CastDeviceRows
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
@@ -89,6 +90,7 @@ internal fun PlaybackOutputSheet(
     controller: MediaController? = null,
 ) {
     ModalBottomSheet(
+        scrimColor = bottomSheetScrimColor(),
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = BottomSheetDefaults.ContainerColor,

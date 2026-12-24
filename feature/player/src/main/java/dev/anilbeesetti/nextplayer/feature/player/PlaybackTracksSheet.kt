@@ -30,6 +30,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetScrimColor
 import dev.anilbeesetti.nextplayer.feature.player.extensions.getName
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberTracksState
 import dev.anilbeesetti.nextplayer.feature.player.ui.TrackSelectorRow
@@ -51,6 +52,7 @@ internal fun PlaybackTracksSheet(
         trackType,
     )
     ModalBottomSheet(
+        scrimColor = bottomSheetScrimColor(),
         onDismissRequest = onDismiss,
         containerColor = BottomSheetDefaults.ContainerColor,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),

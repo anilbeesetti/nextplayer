@@ -68,6 +68,7 @@ fun SortSheet(
         ),
     )
     ModalBottomSheet(
+        scrimColor = bottomSheetScrimColor(),
         onDismissRequest = onDismiss,
         modifier = Modifier.statusBarsPadding(),
         sheetState = sheetState,

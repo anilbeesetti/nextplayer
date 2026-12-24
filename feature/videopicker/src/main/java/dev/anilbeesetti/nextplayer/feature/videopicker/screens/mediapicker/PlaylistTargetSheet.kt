@@ -61,6 +61,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistEditorScreen
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
+import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetScrimColor
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -99,6 +100,7 @@ internal fun PlaylistTargetSheet(
         ),
     )
     ModalBottomSheet(
+        scrimColor = bottomSheetScrimColor(),
         onDismissRequest = { if (!state.isSaving) onDismissRequest() },
         modifier = Modifier.statusBarsPadding(),
         sheetState = sheetState,
