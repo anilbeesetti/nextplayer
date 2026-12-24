@@ -627,6 +627,8 @@
     <string name="allow_nearby_devices">Allow access to find devices on your network</string>
     <string name="cast_transfer_failed">Could not cast this video. Check your local network and the device’s supported formats.</string>
     <string name="searching_for_cast_devices">Searching for Chromecast devices…</string>
+    <string name="no_cast_devices_found">No Chromecast devices found</string>
+    <string name="cast_discovery_failed">Could not search for Chromecast devices</string>
     <string name="casting_on_device">Casting to %1$s</string>
     <string name="cast_connection_lost">Connection to %1$s lost</string>
     <string name="pause_playback">Pause</string>
