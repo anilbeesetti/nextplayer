@@ -110,6 +110,7 @@ internal fun PlaybackQueueContent(
     bottomInset: Dp = 0.dp,
     renamedVideoTitles: Map<Uri, String> = emptyMap(),
     groupRows: Boolean = true,
+    onReorderDragChanged: ((Boolean) -> Unit)? = null,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val context = LocalContext.current
@@ -153,19 +154,18 @@ internal fun PlaybackQueueContent(
             )
         } else {
             val currentItemKey = playlistState.currentRowKey
-            val currentQueueIndex = playlistState.currentQueueIndex
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val thumbnailWidth = min(
                     100.dp,
                     maxWidth * 0.25f,
                 )
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize().clipToBounds(),
+                    modifier = Modifier.fillMaxSize().padding(bottom = bottomInset).clipToBounds(),
                     state = lazyListState,
                     contentPadding = PaddingValues(
                         start = QueueRowHorizontalInset,
                         end = QueueRowHorizontalInset,
-                        bottom = 16.dp + bottomInset,
+                        bottom = 16.dp,
                     ),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
@@ -179,7 +179,7 @@ internal fun PlaybackQueueContent(
                             state = reorderableLazyListState,
                             key = rowKey,
                             animateItemModifier = Modifier.animateItem(),
-                        ) { isDragging ->
+                        ) {
                             val isCurrentItem = rowKey == currentItemKey
                             val uri = mediaItem.localConfiguration?.uri
                             PlaylistItemView(
@@ -194,11 +194,13 @@ internal fun PlaybackQueueContent(
                                     RoundedCornerShape(if (isCurrentItem) 60.dp else 22.dp)
                                 },
                                 isCurrentItem = isCurrentItem,
+                                canReorder =
+                                    playlistState.canEditQueue && playlistState.mediaItemCount > 1,
+                                onReorderDragChanged = onReorderDragChanged,
                                 showRemoveButton = !hasTouchscreen && playlistState.canEditQueue &&
                                     playlistState.mediaItemCount > 1,
                                 allowSwipe = hasTouchscreen && playlistState.canEditQueue &&
-                                    index > currentQueueIndex &&
-                                    !isDragging && !playlistState.isReordering,
+                                    playlistState.isUpcomingItem(index),
                                 onSwipeRemove = {
                                     playlistState.swipeRemoveItem(mediaItem.playlistQueueKey)
                                 },
@@ -275,6 +277,8 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
     isLastItem: Boolean = false,
     shape: Shape,
     isCurrentItem: Boolean,
+    canReorder: Boolean,
+    onReorderDragChanged: ((Boolean) -> Unit)?,
     showRemoveButton: Boolean,
     allowSwipe: Boolean,
     onSwipeRemove: () -> Boolean,
@@ -284,6 +288,25 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val hapticFeedback = LocalHapticFeedback.current
+    val dragFromHandle = onReorderDragChanged != null
+    val dragModifier = Modifier.draggableHandle(
+        enabled = canReorder,
+        onDragStarted = {
+            onReorderDragChanged?.invoke(true)
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+        },
+        onDragStopped = {
+            onDrop()
+            onReorderDragChanged?.invoke(false)
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureEnd)
+        },
+        interactionSource = interactionSource,
+        dragGestureDetector = if (dragFromHandle) {
+            DragGestureDetector.Press
+        } else {
+            DragGestureDetector.LongPress
+        },
+    )
     QueueSwipeItem(
         enabled = allowSwipe,
         leadingInset = QueueRowHorizontalInset,
@@ -295,19 +318,7 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
                 ?: stringResource(R.string.unknown),
             modifier = rowModifier
                 .fillMaxWidth()
-                .draggableHandle(
-                    onDragStarted = {
-                        hapticFeedback.performHapticFeedback(
-                            HapticFeedbackType.GestureThresholdActivate,
-                        )
-                    },
-                    onDragStopped = {
-                        onDrop()
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                    },
-                    interactionSource = interactionSource,
-                    dragGestureDetector = DragGestureDetector.LongPress,
-                ),
+                .then(if (dragFromHandle) Modifier else dragModifier),
             selected = isCurrentItem,
             contentPadding = PaddingValues(
                 top = 8.dp,
@@ -321,7 +332,7 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
             onClick = { if (canPlay) onClick() },
             leadingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    PlaylistReorderHandle()
+                    PlaylistReorderHandle(if (dragFromHandle) dragModifier else Modifier)
                     PlayerVideoThumbnail(
                         videoSource = mediaItem.mediaId,
                         durationMillis = mediaItem.mediaMetadata.durationMs,

@@ -13,9 +13,9 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 
 @Composable
-fun PlaylistReorderHandle() {
+fun PlaylistReorderHandle(modifier: Modifier = Modifier) {
     Box(
-        modifier = Modifier.size(40.dp),
+        modifier = modifier.size(40.dp),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -270,7 +271,8 @@ internal fun QueuePanel(
     val bottomInsetPx = with(LocalDensity.current) { bottomInset.roundToPx() }
     val queue = rememberPlaylistState(player)
     val drag = rememberDraggableState { sheet.dragBy(it) }
-    val connection = remember(sheet) { QueueScrollConnection(sheet) }
+    val reordering = remember { mutableStateOf(false) }
+    val connection = remember(sheet) { QueueScrollConnection(sheet) { reordering.value } }
     Surface(
         // The panel always reaches the bottom, so its last rows and Undo stay on screen.
         modifier.layout { measurable, constraints ->
@@ -335,16 +337,19 @@ internal fun QueuePanel(
                 Modifier.weight(1f).nestedScroll(connection),
                 bottomInset = bottomInset,
                 groupRows = false,
+                onReorderDragChanged = { reordering.value = it },
             )
         }
     }
 }
 
 /** The list scrolls in place; pulling down past its top lowers the panel, and scrolling back undoes that. */
-private class QueueScrollConnection(private val sheet: PlaybackQueueSheet) :
-    NestedScrollConnection {
+private class QueueScrollConnection(
+    private val sheet: PlaybackQueueSheet,
+    private val isReordering: () -> Boolean,
+) : NestedScrollConnection {
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
-        if (available.y < 0f && source == NestedScrollSource.UserInput) {
+        if (!isReordering() && available.y < 0f && source == NestedScrollSource.UserInput) {
             Offset(
                 0f,
                 sheet.raiseBy(available.y),
@@ -357,7 +362,7 @@ private class QueueScrollConnection(private val sheet: PlaybackQueueSheet) :
         consumed: Offset,
         available: Offset,
         source: NestedScrollSource,
-    ): Offset = if (available.y > 0f && source == NestedScrollSource.UserInput) {
+    ): Offset = if (!isReordering() && available.y > 0f && source == NestedScrollSource.UserInput) {
         Offset(
             0f,
             sheet.dragBy(available.y),
@@ -367,7 +372,7 @@ private class QueueScrollConnection(private val sheet: PlaybackQueueSheet) :
     }
 
     override suspend fun onPreFling(available: Velocity): Velocity {
-        if (sheet.atRest) return Velocity.Zero
+        if (isReordering() || sheet.atRest) return Velocity.Zero
         sheet.settle(available.y)
         return available
     }

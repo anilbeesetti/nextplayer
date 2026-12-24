@@ -89,6 +89,10 @@ class PlaylistState(private val player: Player?) {
     val currentQueueIndex: Int
         get() = shuffledOrder?.indexOf(currentMediaItemIndex) ?: currentMediaItemIndex
 
+    // Swipe eligibility follows the committed order so reordering keeps the gesture attached.
+    fun isUpcomingItem(index: Int): Boolean =
+        (preview?.originalIndexFor(index) ?: index) > currentQueueIndex
+
     val currentMediaItemKey: Any?
         get() = if (currentMediaItemIndex in 0 until timeline.windowCount) {
             timeline.getWindow(
@@ -346,7 +350,7 @@ private data class QueueMove(
 
     private fun physicalIndex(index: Int): Int = shuffledOrder?.get(index) ?: index
 
-    private fun originalIndexFor(index: Int): Int = when {
+    fun originalIndexFor(index: Int): Int = when {
         index == toIndex -> fromIndex
         fromIndex < toIndex && index in fromIndex until toIndex -> index + 1
         fromIndex > toIndex && index in (toIndex + 1)..fromIndex -> index - 1
