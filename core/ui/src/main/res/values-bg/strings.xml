@@ -594,4 +594,6 @@
     <string name="dolby_vision_to_hdr10_plus">Преобразуване на Dolby Vision в HDR10+</string>
     <string name="sdr">SDR</string>
     <string name="hdr_playback">HDR възпроизвеждане</string>
+    <string name="swipe_to_adjust_playback_speed">Плъзнете наляво или надясно, за да регулирате скоростта</string>
+    <string name="reset_long_press_speed">Нулиране на скоростта на продължително натискане</string>
 </resources>
