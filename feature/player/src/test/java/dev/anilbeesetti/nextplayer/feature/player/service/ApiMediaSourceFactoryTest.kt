@@ -12,7 +12,6 @@ import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -21,14 +20,7 @@ import org.robolectric.RuntimeEnvironment
 @RunWith(RobolectricTestRunner::class)
 class ApiMediaSourceFactoryTest {
     @Test
-    fun stylesOffUsesTheSeekableSidecarSourceWhenAvailable() {
-        val hasSeekableSidecars = runCatching {
-            Class.forName(
-                "io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegSubtitleSourceKt",
-            )
-                .methods.any { it.name == "withSeekableSubtitles" }
-        }.getOrDefault(false)
-        assumeTrue(hasSeekableSidecars)
+    fun stylesOffUsesTheSeekableSidecarSource() {
         val context = RuntimeEnvironment.getApplication()
         val dataSources = DefaultDataSource.Factory(context)
         val item = MediaItem.Builder().setUri("file:///video.mp4")

@@ -8,6 +8,9 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    concurrency:
+      group: google-play-nextplayer
+      cancel-in-progress: false
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -55,6 +58,8 @@ jobs:
         run: bundle exec fastlane publish
         env:
           TRACK: "internal"
+          # Stable releases also go to open testing, which Play calls "beta". Fastlane rolls out to 100% by default.
+          PROMOTE_TO: ${{ !contains(github.ref_name, '-nightly.') && 'beta' || '' }}
           KEYSTORE: ${{ steps.keystore.outputs.filePath }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -69,14 +74,16 @@ jobs:
           mv app/build/outputs/apk/release/app-x86-release.apk app/build/outputs/apk/release/nextplayer-v${{ env.VERSION_NAME }}-x86.apk
           mv app/build/outputs/apk/release/app-x86_64-release.apk app/build/outputs/apk/release/nextplayer-v${{ env.VERSION_NAME }}-x86_64.apk
 
-      - name: Create Draft Release
-        id: create_draft_release
+      - name: Create Release
+        id: create_release
         uses: softprops/action-gh-release@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           files: app/build/outputs/apk/release/nextplayer*
-          draft: true
+          # Without this, GitHub tags the latest commit on the default branch.
+          target_commitish: ${{ github.sha }}
+          prerelease: ${{ contains(github.ref_name, '-nightly.') }}
           name: v${{ env.VERSION_NAME }}
           generate_release_notes: true
           tag_name: v${{ env.VERSION_NAME }}

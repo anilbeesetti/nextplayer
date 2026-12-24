@@ -1429,7 +1429,7 @@ class PlayerService : MediaSessionService() {
                         Intent(
                             this@PlayerService,
                             PlayerActivity::class.java,
-                        ),
+                        ).setAction(PlayerActivity.ACTION_OPEN_FROM_NOTIFICATION),
                         PendingIntent.FLAG_IMMUTABLE,
                     ),
                 )

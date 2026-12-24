@@ -3,7 +3,6 @@ package dev.anilbeesetti.nextplayer.settings.screens.gesture
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -16,25 +15,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.anilbeesetti.nextplayer.core.common.extensions.round
 import dev.anilbeesetti.nextplayer.core.common.extensions.toString
 import dev.anilbeesetti.nextplayer.core.model.DoubleTapGesture
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
-import dev.anilbeesetti.nextplayer.core.ui.components.NextDialogWithDoneAndCancelButtons
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSlider
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSwitch
@@ -257,21 +248,44 @@ private fun GesturePreferencesScreenContent(
                         )
                     },
                 )
-                PreferenceSwitchWithDivider(
-                    title = stringResource(id = R.string.long_press_gesture),
-                    description = stringResource(
-                        id = R.string.long_press_gesture_desc,
-                        state.preferences.longPressControlsSpeed,
-                    ),
-                    icon = NextIcons.Tap,
-                    isChecked = state.preferences.useLongPressControls,
-                    onChecked = { onAction(GesturePreferencesUiEvent.ToggleUseLongPressControls) },
-                    onClick = {
-                        onAction(
-                            GesturePreferencesUiEvent.ShowDialog(
-                                value = GesturePreferenceDialog.LongPressControlsSpeedDialog,
-                            ),
+                val longPressSpeed = if (state.preferences.useLongPressControls) {
+                    state.preferences.longPressControlsSpeed
+                } else {
+                    0f
+                }
+                val resetLongPressSpeed = {
+                    onAction(
+                        GesturePreferencesUiEvent.UpdateLongPressControlsSpeed(
+                            PlayerPreferences.DEFAULT_LONG_PRESS_SPEED,
+                        ),
+                    )
+                }
+                PreferenceSlider(
+                    title = stringResource(R.string.long_press_gesture),
+                    description = if (longPressSpeed == 0f) {
+                        stringResource(R.string.off)
+                    } else {
+                        stringResource(
+                            R.string.long_press_gesture_desc,
+                            longPressSpeed,
                         )
+                    },
+                    icon = NextIcons.Tap,
+                    value = longPressSpeed,
+                    valueRange = 0f..4f,
+                    onValueChange = {
+                        onAction(GesturePreferencesUiEvent.UpdateLongPressControlsSpeed(it))
+                    },
+                    onReset = resetLongPressSpeed,
+                    trailingContent = {
+                        FilledIconButton(onClick = resetLongPressSpeed) {
+                            Icon(
+                                imageVector = NextIcons.History,
+                                contentDescription = stringResource(
+                                    R.string.reset_long_press_speed,
+                                ),
+                            )
+                        }
                     },
                 )
                 PreferenceSlider(
@@ -338,45 +352,6 @@ private fun GesturePreferencesScreenContent(
                             )
                         }
                     }
-                }
-
-                GesturePreferenceDialog.LongPressControlsSpeedDialog -> {
-                    var longPressControlsSpeed by remember {
-                        mutableFloatStateOf(state.preferences.longPressControlsSpeed)
-                    }
-
-                    NextDialogWithDoneAndCancelButtons(
-                        title = stringResource(R.string.long_press_gesture),
-                        onDoneClick = {
-                            onAction(
-                                GesturePreferencesUiEvent.UpdateLongPressControlsSpeed(
-                                    value = longPressControlsSpeed,
-                                ),
-                            )
-                            onAction(GesturePreferencesUiEvent.ShowDialog(value = null))
-                        },
-                        onDismissClick = {
-                            onAction(GesturePreferencesUiEvent.ShowDialog(value = null))
-                        },
-                        content = {
-                            Text(
-                                text = "$longPressControlsSpeed",
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 20.dp),
-                                textAlign = TextAlign.Center,
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Slider(
-                                value = longPressControlsSpeed,
-                                onValueChange = {
-                                    longPressControlsSpeed =
-                                        it.round(decimalPlaces = 1)
-                                },
-                                valueRange = 0.2f..4.0f,
-                            )
-                        },
-                    )
                 }
             }
         }

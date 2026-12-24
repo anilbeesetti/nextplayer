@@ -23,6 +23,12 @@
 -dontwarn org.xmlpull.v1.**
 -dontnote org.xmlpull.v1.**
 
+# R8 9.5.29 can rewrite these continuation parameters differently across identical builds.
+-keepclassmembers,allowshrinking,allowobfuscation class kotlinx.coroutines.flow.FlowKt__LimitKt {
+    private static java.lang.Object emitAbort$FlowKt__LimitKt(kotlinx.coroutines.flow.FlowCollector, java.lang.Object, java.lang.Object, kotlin.coroutines.Continuation);
+    public static java.lang.Object access$emitAbort$FlowKt__LimitKt(kotlinx.coroutines.flow.FlowCollector, java.lang.Object, java.lang.Object, kotlin.coroutines.Continuation);
+}
+
 # SMBJ loads the SPNEGO authenticator factory through Class.forName().
 -keep class com.hierynomus.smbj.auth.SpnegoAuthenticator$Factory { <init>(); }
 
@@ -49,8 +55,3 @@
 -dontwarn org.ietf.jgss.**
 -dontwarn org.openjsse.**
 -dontwarn java.rmi.UnmarshalException
-
-# ApiMediaSourceFactory calls the optional Media3-styled sidecar API by name.
--keep class io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegSubtitleSourceKt {
-    public static androidx.media3.exoplayer.source.MediaSource$Factory withSeekableSubtitles(androidx.media3.exoplayer.source.DefaultMediaSourceFactory, androidx.media3.datasource.DataSource$Factory);
-}

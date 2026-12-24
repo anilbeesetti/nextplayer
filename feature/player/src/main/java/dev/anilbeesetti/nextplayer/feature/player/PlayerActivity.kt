@@ -11,6 +11,7 @@ import android.util.Log
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -34,6 +35,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import dev.anilbeesetti.nextplayer.core.common.extensions.getFilenameFromContentUri
 import dev.anilbeesetti.nextplayer.core.common.extensions.getInitialDirectoryUri
 import dev.anilbeesetti.nextplayer.core.common.extensions.getMediaContentUri
+import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.common.service.registerForSuspendActivityResult
 import dev.anilbeesetti.nextplayer.core.data.repository.PlaylistRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
@@ -42,6 +44,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.core.ui.components.RenameDialog
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.extensions.OpenDocumentAtInitialUri
+import dev.anilbeesetti.nextplayer.feature.player.extensions.setIsScrubbingModeEnabled
 import dev.anilbeesetti.nextplayer.feature.player.extensions.uriToSubtitleConfiguration
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
@@ -91,6 +94,18 @@ internal fun shouldResumeExistingPlayback(
 @SuppressLint("UnsafeOptInUsageError")
 class PlayerActivity : ComponentActivity() {
 
+    companion object {
+        internal const val ACTION_OPEN_FROM_NOTIFICATION =
+            "dev.anilbeesetti.nextplayer.action.OPEN_FROM_NOTIFICATION"
+
+        private val playerActivities = mutableSetOf<PlayerActivity>()
+
+        fun finishPinnedPlayback() {
+            playerActivities.firstOrNull { it.isInPictureInPictureMode }
+                ?.finishForReplacementPlayback()
+        }
+    }
+
     private val playlistRepository: PlaylistRepository by inject()
     private val preferencesRepository: PreferencesRepository by inject()
     private val mediaOperations by lazy { LocalMediaOperationsService(applicationContext) }
@@ -110,6 +125,9 @@ class PlayerActivity : ComponentActivity() {
     private var lastDecoder: DecoderMode? = null
     private var playInBackground: Boolean = false
     private var isIntentNew: Boolean = true
+    private val notificationBackCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = navigateBack()
+    }
     private var backgroundLaunchAccepted = false
     private var activityCreated = false
     private var backgroundControllerFuture: ListenableFuture<MediaController>? = null
@@ -201,6 +219,16 @@ class PlayerActivity : ComponentActivity() {
             "isIntentNew",
             true,
         ) ?: true
+        val openedFromNotification = savedInstanceState?.getBoolean("openedFromNotification")
+            ?: intent.isNotificationLaunch()
+        notificationBackCallback.isEnabled = openedFromNotification && callingActivity == null
+        // Handle Back while the controls are still waiting for the media controller.
+        onBackPressedDispatcher.addCallback(
+            this,
+            notificationBackCallback,
+        )
+        if (savedInstanceState == null && intent.data != null) finishPinnedPlayback()
+        playerActivities.add(this)
         hasPlaybackStarted = savedInstanceState?.getBoolean("hasPlaybackStarted") ?: false
         playbackFailed = savedInstanceState?.getBoolean("playbackFailed") ?: false
         lastDuration = savedInstanceState?.getLong(
@@ -312,6 +340,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        playerActivities.remove(this)
         backgroundControllerFuture?.let {
             MediaController.releaseFuture(it)
             mediaController = null
@@ -321,7 +350,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun playerOutput() = PlayerViewModel.Output(
-        navigateUp = ::finishAndStopPlayerSession,
+        navigateUp = ::navigateBack,
         selectSubtitle = ::selectSubtitle,
         selectAudio = ::selectAudio,
         playInBackground = {
@@ -720,6 +749,8 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        notificationBackCallback.isEnabled =
+            callingActivity == null && intent.isNotificationLaunch()
         if (intent.data != null) {
             val previousBackgroundMode = playerApi.launchInBackground
             playbackRequestJob?.cancel()
@@ -737,6 +768,11 @@ class PlayerActivity : ComponentActivity() {
             playInBackground = false
             backgroundLaunchAccepted = false
             isIntentNew = true
+            if (activityCreated) {
+                viewModel.onAction(
+                    PlayerAction.UpdatePlayWhenReady(playWhenReady = true),
+                )
+            }
             if (activityCreated && previousBackgroundMode != playerApi.launchInBackground) {
                 recreate()
             } else {
@@ -745,7 +781,28 @@ class PlayerActivity : ComponentActivity() {
         }
     }
 
+    private fun Intent.isNotificationLaunch(): Boolean =
+        action == ACTION_OPEN_FROM_NOTIFICATION && data == null
+
+    private fun finishForReplacementPlayback() {
+        playbackRequestJob?.cancel()
+        // Return the pinned video's result before the replacement updates the shared session.
+        if (!isFinishing) finish()
+        // Release the old controller before its lifecycle cleanup can affect the next video.
+        mediaController?.run {
+            removeListener(playbackStateListener)
+            clearVideoSurface()
+            setIsScrubbingModeEnabled(enabled = false)
+            release()
+        }
+        mediaController = null
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean(
+            "openedFromNotification",
+            notificationBackCallback.isEnabled,
+        )
         outState.putBoolean(
             "isIntentNew",
             isIntentNew,
@@ -789,6 +846,21 @@ class PlayerActivity : ComponentActivity() {
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
+    }
+
+    private fun navigateBack() {
+        if (notificationBackCallback.isEnabled) {
+            val libraryIntent = if (isTelevision) {
+                packageManager.getLeanbackLaunchIntentForPackage(packageName)
+                    ?: packageManager.getLaunchIntentForPackage(packageName)
+            } else {
+                packageManager.getLaunchIntentForPackage(packageName)
+            }
+            libraryIntent
+                ?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                ?.let(::startActivity)
+        }
+        finishAndStopPlayerSession()
     }
 
     private fun finishAndStopPlayerSession() {

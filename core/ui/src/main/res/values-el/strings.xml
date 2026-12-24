@@ -562,7 +562,7 @@
     <string name="playback_stats_buffer_tab">Μνήμη buffer</string>
     <string name="playback_stats_tracks">Κομμάτια</string>
     <string name="playback_stats_no_frame_data">Οι μετρητές καρέ βίντεο δεν είναι διαθέσιμοι.</string>
-    <string name="playback_stats_rendered_frames">Αποδομένα καρέ</string>
+    <string name="playback_stats_rendered_frames">Αποδοθέντα καρέ</string>
     <string name="playback_stats_skipped_frames">Παραλειφθέντα καρέ</string>
     <string name="playback_stats_max_drops">Μεγαλύτερο σερί απορρίψεων</string>
     <string name="playback_stats_frame_offset">Μέση μετατόπιση προγραμματισμού καρέ</string>
@@ -591,4 +591,9 @@
     <string name="hdr">HDR</string>
     <string name="sdr">SDR</string>
     <string name="hdr_playback">Αναπαραγωγή HDR</string>
+    <string name="network_host_format">Εισάγετε ένα όνομα κεντρικού υπολογιστή ή μια διεύθυνση IP χωρίς σχήμα (όπως το https://).</string>
+    <string name="smb_guest_access_hint">Αφήστε το όνομα χρήστη κενό για να συνδεθείτε ως επισκέπτης.</string>
+    <string name="dolby_vision_to_hdr10_plus">Μετατροπή Dolby Vision σε HDR10+</string>
+    <string name="swipe_to_adjust_playback_speed">Σύρετε αριστερά ή δεξιά για να ρυθμίσετε την ταχύτητα</string>
+    <string name="reset_long_press_speed">Επαναφορά ταχύτητας παρατεταμένου πατήματος</string>
 </resources>

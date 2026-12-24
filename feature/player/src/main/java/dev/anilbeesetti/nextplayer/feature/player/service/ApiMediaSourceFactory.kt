@@ -23,6 +23,7 @@ import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegMediaSourceFacto
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegSubtitleExtractorsFactory
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.SubtitleRenderingMode
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.withFfmpegSubtitles
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.withSeekableSubtitles
 
 /** Creates independent sources so headers follow an item, including manifests, segments and subtitles. */
 @UnstableApi
@@ -69,28 +70,9 @@ internal class ApiMediaSourceFactory(
         val subtitleFactory = if (useEmbeddedStyles) {
             factory.withFfmpegSubtitles(sources)
         } else {
-            seekableSubtitleFactory?.invoke(
-                null,
-                factory,
-                sources,
-            ) as? MediaSource.Factory ?: factory
+            factory.withSeekableSubtitles(sources)
         }
         return subtitleFactory.createMediaSource(mediaItem)
-    }
-}
-
-// The published nextlib pin predates the Media3-styled sidecar factory.
-@OptIn(UnstableApi::class)
-private val seekableSubtitleFactory by lazy {
-    try {
-        Class.forName("io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegSubtitleSourceKt")
-            .getMethod(
-                "withSeekableSubtitles",
-                DefaultMediaSourceFactory::class.java,
-                DataSource.Factory::class.java,
-            )
-    } catch (_: ReflectiveOperationException) {
-        null
     }
 }
 
