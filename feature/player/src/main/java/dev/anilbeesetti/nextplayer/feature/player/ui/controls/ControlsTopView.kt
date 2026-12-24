@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -34,17 +36,15 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.text
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.style.LineBreak
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -52,6 +52,8 @@ import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.MediaTitle
+import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
@@ -84,19 +86,14 @@ fun ControlsTopView(
     titleColor: Color = Color.White,
     titleModifier: Modifier = Modifier,
     titleActionsModifier: Modifier = Modifier,
+    outputIcon: ImageVector = Icons.Rounded.Cast,
+    onOutputClick: (() -> Unit)? = null,
 ) {
     val firstControlFocusRequester = remember { FocusRequester() }
     val controlsPadding = playerControlsInsets.asPaddingValues()
     val decoderVisible =
         titleSlotContent == null &&
             BottomControlAction.DECODER in bottomTitleActions
-    // Android can treat dot-separated filename words as one long token.
-    val displayTitle = remember(title) {
-        title.replace(
-            DotBetweenLetters,
-            ".\u200B",
-        )
-    }
     // Use the default top spacing when there are no insets on that edge.
     val extraTopPadding = if (controlsPadding.calculateTopPadding() == 0.dp) 16.dp else 0.dp
     Row(
@@ -131,13 +128,11 @@ fun ControlsTopView(
             )
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = displayTitle,
-                style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
+            MediaTitle(
+                title = title,
+                style = MaterialTheme.typography.titleMedium,
                 color = titleColor,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = titleModifier.semantics { text = AnnotatedString(title) },
+                modifier = titleModifier,
             )
             if (dynamicRangeLabelRes != null) {
                 Text(
@@ -154,11 +149,27 @@ fun ControlsTopView(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             CompositionLocalProvider(LocalPlayerButtonGroup provides PlayerButtonGroup.TITLE) {
+                if (onOutputClick != null) {
+                    PlayerButton(
+                        modifier = Modifier.testTag("player_output_action")
+                            .focusRequester(firstControlFocusRequester),
+                        onClick = onOutputClick,
+                    ) {
+                        Icon(
+                            imageVector = outputIcon,
+                            contentDescription = stringResource(R.string.playback_output),
+                        )
+                    }
+                }
                 val decoderButton: @Composable () -> Unit = {
                     DecoderButton(
                         mode = videoDecoderMode,
                         onClick = onDecoderClick,
-                        modifier = Modifier.focusRequester(firstControlFocusRequester),
+                        modifier = if (onOutputClick == null) {
+                            Modifier.focusRequester(firstControlFocusRequester)
+                        } else {
+                            Modifier
+                        },
                     )
                 }
                 val trackButton: @Composable (PlayerTopAction) -> Unit = { action ->
@@ -199,7 +210,7 @@ fun ControlsTopView(
                 PlayerButton(
                     modifier = Modifier
                         .then(
-                            if (decoderVisible || !moreEnabled) {
+                            if (decoderVisible || !moreEnabled || onOutputClick != null) {
                                 Modifier
                             } else {
                                 Modifier.focusRequester(firstControlFocusRequester)
@@ -351,7 +362,6 @@ internal fun inlineTopActionCount(width: Dp): Int {
 private val TopControlsHorizontalPadding = 16.dp
 private val TopControlSize = 40.dp
 private val MinTitleWidth = 160.dp
-private val DotBetweenLetters = Regex("(?<=\\p{L})\\.(?=\\p{L})")
 
 private val ActionSlotWidth = TopControlSize + 8.dp
 

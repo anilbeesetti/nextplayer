@@ -192,6 +192,64 @@ suspend fun PointerInputScope.detectCustomHorizontalDragGestures(
     }
 }
 
+/** Reserves movement and release for a single-finger hold once the long-press timeout passes. */
+internal suspend fun PointerInputScope.detectPlaybackSpeedGesture(
+    canStart: () -> Boolean,
+    shouldStartAt: (Offset) -> Boolean,
+    onStart: () -> Unit,
+    onSwipe: () -> Unit,
+    onHorizontalMove: (Float) -> Unit,
+    onEnd: () -> Unit,
+) {
+    awaitEachGesture {
+        // Skip the tap detector's consumed down event when watching for competing gestures.
+        val down = awaitFirstDown(
+            requireUnconsumed = false,
+            pass = PointerEventPass.Final,
+        )
+        if (!canStart() || !shouldStartAt(down.position)) return@awaitEachGesture
+
+        var holdPosition = down.position
+        val interrupted = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Final)
+                val change = event.changes.singleOrNull() ?: break
+                if (!change.pressed || change.isConsumed) break
+                if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                    break
+                }
+                holdPosition = change.position
+            }
+            true
+        }
+        if (interrupted == true || !canStart()) return@awaitEachGesture
+
+        try {
+            onStart()
+            var hasSwiped = false
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (change.isConsumed) break
+                change.consume()
+                if (!change.pressed || event.changes.count { it.pressed } > 1) break
+
+                val delta = change.position - change.previousPosition
+                if (abs(delta.x) > abs(delta.y)) {
+                    val displacement = change.position.x - holdPosition.x
+                    if (!hasSwiped && abs(displacement) > viewConfiguration.touchSlop) {
+                        hasSwiped = true
+                        onSwipe()
+                    }
+                    onHorizontalMove(displacement / size.width)
+                }
+            }
+        } finally {
+            onEnd()
+        }
+    }
+}
+
 /**
  * Press at a position accepted by [shouldStartGesture] and move: the drag starts as soon as the
  * finger passes the touch slop. From then on the pointer is consumed in the Initial pass so the

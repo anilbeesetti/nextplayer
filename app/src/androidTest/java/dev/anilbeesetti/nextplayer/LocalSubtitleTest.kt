@@ -16,6 +16,7 @@ import androidx.media3.session.SessionToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.util.concurrent.ListenableFuture
+import dev.anilbeesetti.nextplayer.core.common.extensions.getLocalSubtitles
 import dev.anilbeesetti.nextplayer.core.data.repository.MediaRepository
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.feature.player.extensions.audioDecoderMode
@@ -50,6 +51,49 @@ import org.koin.core.context.GlobalContext
 @RunWith(AndroidJUnit4::class)
 class LocalSubtitleTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    @Test
+    fun autoDiscoverySkipsUnreadableSubtitlesAndKeepsReadableOnes() {
+        val context = instrumentation.targetContext
+        val directory = File(
+            context.cacheDir,
+            "unreadable-subtitle-${System.nanoTime()}",
+        )
+        assertTrue(directory.mkdir())
+        try {
+            val video = File(
+                directory,
+                "video.mp4",
+            )
+            val unreadable = File(
+                directory,
+                "video.ass",
+            ).apply {
+                writeText("[Script Info]\n")
+                assertTrue(
+                    setReadable(
+                        false,
+                        false,
+                    ),
+                )
+            }
+            val readable = File(
+                directory,
+                "video.srt",
+            ).apply {
+                writeText("1\n00:00:00,000 --> 00:00:03,500\nTest subtitle\n")
+            }
+            assertTrue(unreadable.isFile)
+            assertFalse(unreadable.canRead())
+
+            assertEquals(
+                listOf(Uri.fromFile(readable)),
+                runBlocking { video.getLocalSubtitles(context) },
+            )
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
 
     @Test
     fun reconnectRestoresZoomWithoutReloadingHwPlusVideoWithSavedSubtitle() {
@@ -160,8 +204,11 @@ class LocalSubtitleTest {
                 zoom.onZoomPanGestureEnd()
                 subtitles = SubtitleOptionsState(
                     player = player,
-                    scope = scope,
                 )
+                scope.launch { subtitles.observe() }
+            }
+            await("subtitle timing loads") { subtitles.isTimingReady }
+            onMain {
                 subtitles.setDelay(200)
                 subtitles.setSpeed(1.1f)
             }
@@ -456,7 +503,7 @@ class LocalSubtitleTest {
         )
     }
 
-    private fun command(player: MediaController, command: CustomCommands, args: Bundle) {
+    private fun command(player: MediaController, command: CustomCommands, args: Bundle): Bundle {
         lateinit var result: ListenableFuture<SessionResult>
         onMain {
             result = player.sendCustomCommand(
@@ -464,13 +511,15 @@ class LocalSubtitleTest {
                 args,
             )
         }
+        val response = result.get(
+            10,
+            TimeUnit.SECONDS,
+        )
         assertEquals(
             SessionResult.RESULT_SUCCESS,
-            result.get(
-                10,
-                TimeUnit.SECONDS,
-            ).resultCode,
+            response.resultCode,
         )
+        return response.extras
     }
 
     private fun onMain(block: () -> Unit) = instrumentation.runOnMainSync(block)

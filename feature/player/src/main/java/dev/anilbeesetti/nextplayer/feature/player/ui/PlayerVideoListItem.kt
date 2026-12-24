@@ -88,6 +88,7 @@ internal fun PlayerVideoThumbnail(
     modifier: Modifier = Modifier,
     frameTimeMillis: Long? = null,
     durationMillis: Long? = null,
+    artworkAspectRatio: Float = 16f / 10f,
 ) {
     val context = LocalContext.current
     val request = remember(
@@ -107,7 +108,7 @@ internal fun PlayerVideoThumbnail(
         modifier = modifier
             .clip(MaterialTheme.shapes.small)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .aspectRatio(ratio = 16f / 10f),
+            .aspectRatio(ratio = artworkAspectRatio),
     ) {
         // Fallback icon
         Icon(

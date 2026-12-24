@@ -70,6 +70,29 @@ class ControlsTopViewTest {
     }
 
     @Test
+    fun castPrecedesDecoderInLayoutAndFocusOrder() {
+        val groupFocusRequester = FocusRequester()
+        composeRule.setContent {
+            NextPlayerTheme {
+                ControlsTopView(
+                    modifier = Modifier.focusRequester(groupFocusRequester),
+                    title = "Video",
+                    videoDecoderMode = null,
+                    inlineActionCount = 0,
+                    onOutputClick = {},
+                )
+            }
+        }
+
+        val cast = node(R.string.playback_output)
+        val decoder = node(R.string.select_decoders)
+        assertTrue(cast.getUnclippedBoundsInRoot().right <= decoder.getUnclippedBoundsInRoot().left)
+        composeRule.runOnIdle { groupFocusRequester.requestFocus() }
+        cast.assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
+        decoder.assertIsFocused()
+    }
+
+    @Test
     fun narrowWidthMovesTrackActionsIntoMoreMenu() {
         var moreClicked = false
         setTopView(

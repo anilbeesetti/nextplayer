@@ -22,13 +22,19 @@ object PlayerPreferencesSerializer : Serializer<PlayerPreferences> {
             val fields =
                 jsonFormat.parseToJsonElement(input.readBytes().decodeToString()) as? JsonObject
                     ?: throw SerializationException("Expected a player preferences object")
-            return jsonFormat.decodeFromJsonElement(
+            val preferences = jsonFormat.decodeFromJsonElement(
                 PlayerPreferences.serializer(),
                 migratePlayerLayouts(
                     fields,
                     migrateStandaloneSeekbar = true,
                 ),
             )
+            // Older versions omitted the flag when long press was off.
+            return if ("useLongPressControls" !in fields) {
+                preferences.copy(useLongPressControls = false)
+            } else {
+                preferences
+            }
         } catch (exception: SerializationException) {
             throw CorruptionException(
                 message = "Cannot read datastore",

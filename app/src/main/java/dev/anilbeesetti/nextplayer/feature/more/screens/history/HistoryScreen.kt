@@ -53,6 +53,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.WatchHistoryConfirmationDi
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopLevelAppBarTitleStyle
+import dev.anilbeesetti.nextplayer.core.ui.components.playbackScreenInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
@@ -118,6 +119,7 @@ internal fun HistoryScreenContent(
     }
 
     Scaffold(
+        contentWindowInsets = playbackScreenInsets(),
         topBar = {
             Column {
                 NextTopAppBar(

@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="developer_settings">Developer settings</string>
+    <string name="developer_settings_description">Experimental playback appearance</string>
+    <string name="controls_artwork_style">Controls artwork style</string>
+    <string name="queue_artwork_style">Queue artwork style</string>
+    <string name="artwork_audio_style">Audio style (square)</string>
+    <string name="artwork_video_style">Video style (16:10)</string>
     <string name="settings_export">Export settings</string>
     <string name="settings_export_description">Save settings to a JSON file</string>
     <string name="settings_import">Import settings</string>
@@ -33,6 +39,8 @@
     <string name="appearance_name">Appearance</string>
     <string name="ascending">Ascending</string>
     <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="queue_video_removed">removed</string>
     <string name="descending">Descending</string>
     <string name="disable">Disable</string>
     <string name="done">Done</string>
@@ -242,6 +250,7 @@
     <string name="delete_file">The following file will be deleted permanently</string>
     <string name="subtitle_text_encoding">Subtitle text encoding</string>
     <string name="fast_playback_speed">%.1fx speed</string>
+    <string name="swipe_to_adjust_playback_speed">Slide left or right to adjust speed</string>
     <string name="long_press_gesture">Long press gesture</string>
     <string name="long_press_gesture_desc">Long press to play at %.1fx speed</string>
     <string name="best_fit">Best fit</string>
@@ -318,6 +327,7 @@
     <string name="open_subtitle">Open local subtitle</string>
     <string name="reset_subtitle_delay">Reset subtitle delay</string>
     <string name="reset_subtitle_speed">Reset subtitle speed</string>
+    <string name="error_opening_subtitle">Can’t open this subtitle file</string>
     <string name="no_subtitle_tracks_found">Subtitle tracks for this video are either unavailable or not supported.</string>
     <string name="no_audio_tracks_found">Audio tracks for this video are either unavailable or not supported.</string>
     <string name="rename">Rename</string>
@@ -385,6 +395,7 @@
     <string name="selection_all">All</string>
     <string name="select_all">Select all</string>
     <string name="deselect_all">Deselect all</string>
+    <string name="reset_long_press_speed">Reset long press speed</string>
     <string name="reset_seek_increment">Reset seek increment</string>
     <string name="reset_controller_timeout">Reset controller timeout</string>
     <string name="reset_default_playback_speed">Reset default playback speed</string>
@@ -441,7 +452,6 @@
     <string name="no_results_hint">Try a different search.</string>
     <string name="search_results">Search results</string>
     <string name="now_playing">Now playing</string>
-    <string name="queue_video_removed">removed</string>
     <string name="undo">Undo</string>
     <string name="redo">Redo</string>
     <string name="no_videos_in_queue">No videos in queue</string>
@@ -587,6 +597,8 @@
     <string name="ftp_sftp">FTP/SFTP</string>
     <string name="use_sftp">Use SFTP</string>
     <string name="host">Host</string>
+    <string name="network_host_format">Enter a hostname or IP address without a scheme (such as https://).</string>
+    <string name="smb_guest_access_hint">Leave the username blank to connect as a guest.</string>
     <string name="port">Port</string>
     <string name="port_hint">Port (default %1$d)</string>
     <string name="path_share">Path / Share name</string>
@@ -813,6 +825,7 @@
     </plurals>
     <string name="hdr">HDR</string>
     <string name="hdr10" translatable="false">HDR10</string>
+    <string name="dolby_vision_to_hdr10_plus">Convert Dolby Vision to HDR10+</string>
     <string name="hdr10_plus" translatable="false">HDR10+</string>
     <string name="dolby_vision" translatable="false">Dolby Vision</string>
     <string name="hlg" translatable="false">HLG</string>
@@ -839,4 +852,35 @@
     <string name="player_layout_mx">MX style</string>
     <string name="player_layout_previous">Previous layout</string>
     <string name="player_layout_previous_centered">Previous centered layout</string>
+    <string name="play_on">Play on</string>
+    <string name="play_on_phone">Play on phone</string>
+    <string name="cast_to_device">Cast to device</string>
+    <string name="allow_nearby_devices">Allow access to find devices on your network</string>
+    <string name="cast_transfer_failed">Could not cast this video. Check your local network and the device’s supported formats.</string>
+    <string name="searching_for_cast_devices">Searching for Chromecast devices…</string>
+    <string name="no_cast_devices_found">No Chromecast devices found</string>
+    <string name="cast_discovery_failed">Could not search for Chromecast devices</string>
+    <string name="casting_on_device">Casting to %1$s</string>
+    <string name="cast_connection_lost">Connection to %1$s lost</string>
+    <string name="pause_playback">Pause</string>
+    <string name="casting_video">Casting video</string>
+    <string name="collapse_player">Collapse player</string>
+    <string name="watch_video">Watch video</string>
+    <string name="playback_output">Playback output and volume</string>
+    <string name="playback_dismissed">Playback dismissed</string>
+    <string name="connecting_to_device">Connecting to %1$s</string>
+    <string name="player_controls_shuffle">Shuffle</string>
+    <string name="player_controls_repeat">Repeat</string>
+    <string name="queue_next_up">Next up</string>
+    <string name="this_phone">This phone</string>
+    <string name="this_tv">This TV</string>
+    <string name="headphones">Headphones</string>
+    <string name="more_devices">More devices</string>
+    <string name="more_devices_summary">Connect or switch using the system output picker</string>
+    <string name="queue_move_up">Move earlier in queue</string>
+    <string name="queue_move_down">Move later in queue</string>
+    <plurals name="queue_videos_count">
+        <item quantity="one">%d video lined up</item>
+        <item quantity="other">%d videos lined up</item>
+    </plurals>
 </resources>

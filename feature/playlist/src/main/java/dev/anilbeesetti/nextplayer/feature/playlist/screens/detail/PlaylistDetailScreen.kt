@@ -133,6 +133,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistThumbnailImage
 import dev.anilbeesetti.nextplayer.core.ui.components.SortSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.VideoTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
+import dev.anilbeesetti.nextplayer.core.ui.components.playbackScreenInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberScrollToTopOnSort
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing

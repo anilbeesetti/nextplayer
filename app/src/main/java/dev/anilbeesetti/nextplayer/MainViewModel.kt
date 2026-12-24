@@ -26,6 +26,8 @@ class MainViewModel(
 
     private val updatedShortcuts = mutableMapOf<Long, PlaylistSummary>()
 
+    val playerPreferences = preferencesRepository.playerPreferences
+
     private val stateInternal =
         MutableStateFlow<MainActivityUiState>(value = MainActivityUiState.Loading)
     override val state: StateFlow<MainActivityUiState> = stateInternal.asStateFlow()

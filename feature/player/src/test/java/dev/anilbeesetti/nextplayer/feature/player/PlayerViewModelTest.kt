@@ -1,12 +1,16 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
+import androidx.core.net.toUri
 import androidx.lifecycle.viewModelScope
 import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakeMediaRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakePreferencesRepository
 import dev.anilbeesetti.nextplayer.core.domain.GetSortedPlaylistUseCase
 import dev.anilbeesetti.nextplayer.core.domain.GetSortedVideosUseCase
+import dev.anilbeesetti.nextplayer.core.model.MediaViewMode
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
+import dev.anilbeesetti.nextplayer.core.model.Sort
+import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderServiceState
 import dev.anilbeesetti.nextplayer.feature.player.model.ResumePrompt
@@ -34,12 +38,12 @@ class PlayerViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val preferences = FakePreferencesRepository()
     private val resumePromptActions = mutableListOf<Pair<Long, Boolean>>()
+    private val mediaRepository = FakeMediaRepository()
     private lateinit var viewModel: PlayerViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher = dispatcher)
-        val mediaRepository = FakeMediaRepository()
         viewModel = PlayerViewModel(
             mediaRepository = mediaRepository,
             preferencesRepository = preferences,
@@ -61,6 +65,7 @@ class PlayerViewModelTest {
                 setVideoDecoderMode = {},
                 setAudioDecoderMode = {},
                 setHdrEnabled = {},
+                setDolbyVisionConversion = {},
                 tryDecoderFallback = {},
                 requestRename = {},
                 resolveResumePrompt = { id, startOver -> resumePromptActions.add(id to startOver) },

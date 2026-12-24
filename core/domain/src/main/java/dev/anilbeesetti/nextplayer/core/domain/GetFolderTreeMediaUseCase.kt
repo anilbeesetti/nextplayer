@@ -5,6 +5,7 @@ import dev.anilbeesetti.nextplayer.core.common.extensions.prettyName
 import dev.anilbeesetti.nextplayer.core.data.repository.MediaRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.model.Folder
+import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.model.isNew
 import java.io.File
@@ -12,8 +13,10 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import org.koin.core.annotation.Factory
 import org.koin.core.annotation.Named
 
@@ -62,6 +65,46 @@ class GetFolderTreeMediaUseCase(
             )
         }
     }
+
+    /** Visits each subfolder in display order, then adds the videos shown at the current level. */
+    suspend fun getPlaybackVideos(folderPath: String): List<Video> =
+        withContext(defaultDispatcher) {
+            val preferences = preferencesRepository.applicationPreferences.first()
+            val excludedFolders = preferences.excludeFolders
+            val videos = mediaRepository.observeVideos(folderPath = folderPath).first()
+                .filterNot { it.parentPath in excludedFolders }
+            val sort = Sort(
+                by = preferences.sortBy,
+                order = preferences.sortOrder,
+            )
+            val nowMillis = System.currentTimeMillis()
+
+            buildList {
+                fun visit(path: String, videos: List<Video>) {
+                    val media = mediaUnder(
+                        root = path,
+                        videos = videos,
+                        excludedFolders = excludedFolders,
+                        thresholdDays = preferences.newVideoThresholdDays,
+                        nowMillis = nowMillis,
+                    )
+                    media.folders.sortedWith(sort.folderComparator()).forEach { folder ->
+                        visit(
+                            path = folder.path,
+                            videos = videosUnder(
+                                path = folder.path,
+                                videos = videos,
+                            ),
+                        )
+                    }
+                    addAll(media.videos.sortedWith(sort.videoComparator()))
+                }
+                visit(
+                    path = folderPath,
+                    videos = videos,
+                )
+            }
+        }
 
     private fun topLevelMedia(
         videos: List<Video>,

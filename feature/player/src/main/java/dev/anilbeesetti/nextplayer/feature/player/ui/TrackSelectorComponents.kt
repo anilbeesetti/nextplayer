@@ -30,10 +30,11 @@ internal fun TrackSelectorRow(
     onClick: () -> Unit,
     isLastItem: Boolean = false,
     description: String? = null,
+    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     NextSegmentedListItem(
-        modifier = Modifier.fillMaxWidth().semantics { role = Role.RadioButton },
+        modifier = modifier.fillMaxWidth().semantics { role = Role.RadioButton },
         selected = selected,
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,

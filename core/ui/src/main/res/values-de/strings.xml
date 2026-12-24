@@ -552,4 +552,8 @@
     <string name="reset_subtitle_position">Untertitelposition zurücksetzen</string>
     <string name="reset_subtitle_position_desc">Ziehe die Untertitel während der Wiedergabe nach oben oder unten, um sie zu verschieben.</string>
     <string name="github_sponsors">GitHub Sponsors</string>
+    <string name="decoder_mode_hardware_plus">HW+</string>
+    <string name="decoder_system_description">Android System Dekoder (Hardware oder Software)</string>
+    <string name="error_sharing_video">Dieses Video konnte nicht geteilt werden</string>
+    <string name="playback_stats_overview">Übersicht</string>
 </resources>

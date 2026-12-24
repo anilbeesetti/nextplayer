@@ -1,5 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
+import android.os.Bundle
+import android.view.Display.HdrCapabilities
 import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
@@ -66,6 +68,7 @@ fun MediaPlayerScreen(
     player: Player?,
     api: PlayerApi? = null,
     isPlaybackRequestPending: Boolean = false,
+    sessionExtras: Bundle = Bundle.EMPTY,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -75,6 +78,7 @@ fun MediaPlayerScreen(
         onAction = viewModel::onAction,
         api = api,
         isPlaybackRequestPending = isPlaybackRequestPending,
+        sessionExtras = sessionExtras,
     )
 }
 
@@ -86,6 +90,7 @@ internal fun MediaPlayerContent(
     onAction: (PlayerAction) -> Unit,
     api: PlayerApi? = null,
     isPlaybackRequestPending: Boolean = false,
+    sessionExtras: Bundle = Bundle.EMPTY,
 ) {
     val playerPreferences = state.playerPreferences
     val layoutOptions = playerPreferences.layoutOptions(
@@ -307,8 +312,11 @@ internal fun MediaPlayerContent(
             } else {
                 null
             },
+            canConvertDolbyVision = HdrCapabilities.HDR_TYPE_HDR10_PLUS in displayHdrTypes &&
+                HdrCapabilities.HDR_TYPE_DOLBY_VISION !in displayHdrTypes,
             isInPictureInPicture = pictureInPictureState?.isInPictureInPictureMode == true,
             isPipSupported = pictureInPictureState?.isPipSupported == true,
+            sessionExtras = sessionExtras,
             onPictureInPictureClick = {
                 pictureInPictureState?.let {
                     if (!it.hasPipPermission) {

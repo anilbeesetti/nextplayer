@@ -71,6 +71,8 @@ internal fun BoxScope.MoreOptionsView(
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
     menuActions: List<PlayerMenuAction>? = null,
     visibilityState: MutableTransitionState<Boolean>? = null,
+    dolbyVisionConversion: Boolean? = null,
+    onDolbyVisionConversionChange: (Boolean) -> Unit = {},
 ) {
     val buttonsFocusRequester = remember { FocusRequester() }
     val infoFocusRequester = remember { FocusRequester() }
@@ -140,6 +142,8 @@ internal fun BoxScope.MoreOptionsView(
                         hdrEnabled = hdrEnabled,
                         hdrSwitchInProgress = hdrSwitchInProgress,
                         onHdrEnabledChange = onHdrEnabledChange,
+                        dolbyVisionConversion = dolbyVisionConversion,
+                        onDolbyVisionConversionChange = onDolbyVisionConversionChange,
                     )
                 }
             }
@@ -159,6 +163,8 @@ private fun MoreOptionsButtons(
     hdrEnabled: Boolean,
     hdrSwitchInProgress: Boolean,
     onHdrEnabledChange: ((Boolean) -> Unit)?,
+    dolbyVisionConversion: Boolean?,
+    onDolbyVisionConversionChange: (Boolean) -> Unit,
 ) {
     val menu = menuActions ?: (
         PlayerTopAction.overflow(
@@ -224,6 +230,19 @@ private fun MoreOptionsButtons(
                         checked = hdrEnabled,
                         enabled = !hdrSwitchInProgress,
                         onCheckedChange = onHdrEnabledChange,
+                    )
+                }
+            }
+            if (dolbyVisionConversion != null) {
+                item(
+                    key = R.string.dolby_vision_to_hdr10_plus,
+                    span = { GridItemSpan(maxLineSpan) },
+                ) {
+                    MoreOptionSwitch(
+                        label = R.string.dolby_vision_to_hdr10_plus,
+                        checked = dolbyVisionConversion,
+                        enabled = !hdrSwitchInProgress,
+                        onCheckedChange = onDolbyVisionConversionChange,
                     )
                 }
             }

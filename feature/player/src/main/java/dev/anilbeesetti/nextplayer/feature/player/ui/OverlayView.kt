@@ -67,6 +67,7 @@ fun BoxScope.OverlayView(
     title: String?,
     titleAction: @Composable (() -> Unit)? = null,
     visibilityState: MutableTransitionState<Boolean>? = null,
+    fullSize: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val configuration = LocalConfiguration.current
@@ -117,7 +118,9 @@ fun BoxScope.OverlayView(
             color = BottomSheetDefaults.ContainerColor,
             modifier = modifier
                 .then(
-                    other = if (configuration.isPortrait) {
+                    other = if (fullSize) {
+                        Modifier.fillMaxSize()
+                    } else if (configuration.isPortrait) {
                         Modifier
                             .fillMaxWidth()
                             .fillMaxHeight(fraction = 0.45f)

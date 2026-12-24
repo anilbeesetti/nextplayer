@@ -11,10 +11,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -70,6 +73,7 @@ internal fun PlayerControls(
     middleControlsModifier: Modifier = Modifier,
     dynamicRangeLabelRes: Int? = null,
     resumePrompt: @Composable (() -> Unit)? = null,
+    outputIcon: ImageVector? = null,
 ) {
     val utilityButton: @Composable (BottomControlAction) -> Unit = {
         controlButton(
@@ -124,6 +128,8 @@ internal fun PlayerControls(
                         onPlaylistClick = { onShowOverlay(OverlayView.PLAYLIST) },
                         onMoreClick = { onShowOverlay(OverlayView.MORE_OPTIONS) },
                         onBackClick = onBackClick,
+                        outputIcon = outputIcon ?: Icons.Rounded.Cast,
+                        onOutputClick = outputIcon?.let { { onShowOverlay(OverlayView.OUTPUT) } },
                     )
                     PlayerShortcutRow(
                         controlsAlignment = controlButtonsAlignment,

@@ -5,11 +5,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import dev.anilbeesetti.nextplayer.core.ui.components.BindPlaybackOverlayHidden
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.CustomizeControlsScreen
 import dev.anilbeesetti.nextplayer.settings.Setting
 import dev.anilbeesetti.nextplayer.settings.navigation.aboutPreferencesEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.appearancePreferencesEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.audioPreferencesEntry
+import dev.anilbeesetti.nextplayer.settings.navigation.developerPreferencesEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.folderPreferencesEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.generalPreferencesEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.gesturePreferencesEntry
@@ -18,6 +20,7 @@ import dev.anilbeesetti.nextplayer.settings.navigation.mediaLibraryPreferencesEn
 import dev.anilbeesetti.nextplayer.settings.navigation.navigateToAboutPreferences
 import dev.anilbeesetti.nextplayer.settings.navigation.navigateToAppearancePreferences
 import dev.anilbeesetti.nextplayer.settings.navigation.navigateToAudioPreferences
+import dev.anilbeesetti.nextplayer.settings.navigation.navigateToDeveloperPreferences
 import dev.anilbeesetti.nextplayer.settings.navigation.navigateToFolderPreferencesScreen
 import dev.anilbeesetti.nextplayer.settings.navigation.navigateToGeneralPreferences
 import dev.anilbeesetti.nextplayer.settings.navigation.navigateToGesturePreferences
@@ -49,9 +52,11 @@ fun EntryProviderScope<NavKey>.settingsNavGraph(backStack: NavBackStack<NavKey>)
                 Setting.SUBTITLE -> backStack.navigateToSubtitlePreferences()
                 Setting.GENERAL -> backStack.navigateToGeneralPreferences()
                 Setting.ABOUT -> backStack.navigateToAboutPreferences()
+                Setting.DEVELOPER -> backStack.navigateToDeveloperPreferences()
             }
         },
     )
+    developerPreferencesEntry(onNavigateUp = { backStack.removeLastIfNotRoot() })
     appearancePreferencesEntry(
         onNavigateUp = { backStack.removeLastIfNotRoot() },
     )
@@ -71,6 +76,7 @@ fun EntryProviderScope<NavKey>.settingsNavGraph(backStack: NavBackStack<NavKey>)
         onCustomizeControls = { backStack.add(CustomizeControlsRoute) },
     )
     entry<CustomizeControlsRoute> {
+        BindPlaybackOverlayHidden(hidden = true)
         val navigateUp: () -> Unit = {
             if (backStack.lastOrNull() == CustomizeControlsRoute) {
                 backStack.removeLastIfNotRoot()

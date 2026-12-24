@@ -11,7 +11,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -105,16 +107,16 @@ class PlayerEditorPlaybackTest {
             val title = composeRule.onNodeWithText("Test layout").fetchSemanticsNode().boundsInRoot
             val exit = composeRule.onNodeWithText(context.getString(R.string.exit))
                 .fetchSemanticsNode().boundsInRoot
-            val apply = composeRule.onNodeWithText(context.getString(R.string.apply))
+            val inUse = composeRule.onNodeWithText(context.getString(R.string.player_layout_in_use))
                 .fetchSemanticsNode().boundsInRoot
-            assertTrue(title.left >= exit.right && title.right <= apply.left)
+            assertTrue(title.left >= exit.right && title.right <= inUse.left)
             assertEquals(
                 exit.center.y,
                 title.center.y,
                 2f,
             )
             assertEquals(
-                apply.center.y,
+                inUse.center.y,
                 title.center.y,
                 2f,
             )
@@ -123,11 +125,23 @@ class PlayerEditorPlaybackTest {
                 .fetchSemanticsNode().boundsInRoot
             val customize = composeRule.onNodeWithText(context.getString(R.string.customize_layout))
             val action = customize.fetchSemanticsNode().boundsInRoot
+            val layoutSettings = composeRule.onNode(
+                hasContentDescription(context.getString(R.string.layout_settings)) and isEnabled(),
+            ).fetchSemanticsNode().boundsInRoot
             val windowHeight = composeRule.onRoot().fetchSemanticsNode().boundsInRoot.height
             assertTrue(card.height >= windowHeight * 0.7f)
             assertEquals(
                 card.center.x,
-                action.center.x,
+                (
+                    minOf(
+                        action.left,
+                        layoutSettings.left,
+                    ) + maxOf(
+                        action.right,
+                        layoutSettings.right,
+                    )
+                    ) /
+                    2,
                 2f,
             )
             assertEquals(

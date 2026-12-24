@@ -153,16 +153,12 @@ private fun MaterialYouSlider(
         label = "thumbHeight",
     )
 
-    val sliderState = remember(valueRange) {
-        SliderState(
-            value = value,
-            trackRange = valueRange,
-        )
-    }
-    sliderState.value = value
     Slider(
-        state = sliderState,
         enabled = enabled,
+        state = rememberSliderValueState(
+            value,
+            valueRange,
+        ),
         onValueChange = onValueChange,
         onValueChangeFinished = onValueChangeFinished,
         interactionSource = interactionSource,
@@ -330,16 +326,12 @@ private fun SimpleSlider(
         targetValue = if (isFocused) 22.dp else 16.dp,
         label = "thumbSize",
     )
-    val sliderState = remember(valueRange) {
-        SliderState(
-            value = value,
-            trackRange = valueRange,
-        )
-    }
-    sliderState.value = value
     Slider(
-        state = sliderState,
         enabled = enabled,
+        state = rememberSliderValueState(
+            value,
+            valueRange,
+        ),
         onValueChange = onValueChange,
         onValueChangeFinished = onValueChangeFinished,
         modifier = modifier.height(24.dp),
@@ -417,3 +409,19 @@ private fun Modifier.chapterGaps(chapters: List<Chapter>, duration: Float): Modi
             ) { this@onDrawWithContent.drawContent() }
         }
     }
+
+/** Slider state driven by an externally owned value, for sliders with a custom thumb or track. */
+@Composable
+internal fun rememberSliderValueState(
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+): SliderState {
+    val state = remember(valueRange) {
+        SliderState(
+            value = value,
+            trackRange = valueRange,
+        )
+    }
+    state.value = value
+    return state
+}

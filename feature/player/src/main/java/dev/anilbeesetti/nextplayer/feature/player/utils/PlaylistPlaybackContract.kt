@@ -5,6 +5,7 @@ import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import dev.anilbeesetti.nextplayer.core.model.PlaylistRecord
+import java.util.UUID
 
 object PlaylistPlaybackContract {
     const val EXTRA_SHUFFLED = "dev.anilbeesetti.nextplayer.extra.PLAYLIST_SHUFFLED"
@@ -18,7 +19,26 @@ internal val MediaItem.playlistQueueKey: Any
     get() = requestMetadata.extras
         ?.getLong(PlaylistPlaybackContract.EXTRA_PLAYLIST_ITEM_ID)
         ?.takeIf { it > 0 }
+        ?: requestMetadata.extras?.getString(QUEUE_ENTRY_ID_KEY)
         ?: mediaId
+
+private const val QUEUE_ENTRY_ID_KEY = "dev.anilbeesetti.nextplayer.extra.QUEUE_ENTRY_ID"
+
+internal fun MediaItem.withQueueEntryId(): MediaItem {
+    if (requestMetadata.extras?.containsKey(QUEUE_ENTRY_ID_KEY) == true ||
+        playlistQueueKey is Long
+    ) {
+        return this
+    }
+    val extras = Bundle(requestMetadata.extras ?: Bundle.EMPTY).apply {
+        putString(
+            QUEUE_ENTRY_ID_KEY,
+            UUID.randomUUID().toString(),
+        )
+    }
+    return buildUpon().setRequestMetadata(requestMetadata.buildUpon().setExtras(extras).build())
+        .build()
+}
 
 private const val EXPLICIT_PLAYLIST_KEY = "dev.anilbeesetti.nextplayer.extra.EXPLICIT_PLAYLIST"
 

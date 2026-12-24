@@ -12,6 +12,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
@@ -64,6 +65,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextListItemIconButton
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistReorderHandle
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.feature.player.LocalQueueArtworkAspectRatio
 import dev.anilbeesetti.nextplayer.feature.player.buttons.RepeatPlaybackIcon
 import dev.anilbeesetti.nextplayer.feature.player.buttons.ShufflePlaybackIcon
 import dev.anilbeesetti.nextplayer.feature.player.service.setQueueShuffleEnabled
@@ -86,6 +88,27 @@ fun BoxScope.PlaylistView(
     player: Player,
     renamedVideoTitles: Map<Uri, String>,
 ) {
+    OverlayView(
+        modifier = modifier,
+        show = show,
+        title = stringResource(R.string.now_playing),
+        titleAction = { QueuePlaybackActions(player) },
+    ) {
+        PlaybackQueueContent(
+            player = player,
+            renamedVideoTitles = renamedVideoTitles,
+        )
+    }
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+internal fun PlaybackQueueContent(
+    player: Player,
+    modifier: Modifier = Modifier,
+    bottomInset: Dp = 0.dp,
+    renamedVideoTitles: Map<Uri, String> = emptyMap(),
+) {
     val hapticFeedback = LocalHapticFeedback.current
     val context = LocalContext.current
     val hasTouchscreen = remember(context) {
@@ -104,11 +127,7 @@ fun BoxScope.PlaylistView(
             }
         }
 
-    LaunchedEffect(show) {
-        if (!show) {
-            playlistState.cancelMove()
-            return@LaunchedEffect
-        }
+    LaunchedEffect(playlistState) {
         val currentIndex = playlistState.currentQueueIndex
         if (currentIndex in 0 until playlistState.mediaItemCount) {
             lazyListState.scrollToItem(index = currentIndex)
@@ -123,12 +142,7 @@ fun BoxScope.PlaylistView(
         }
     }
 
-    OverlayView(
-        modifier = modifier,
-        show = show,
-        title = stringResource(R.string.now_playing),
-        titleAction = { QueuePlaybackActions(player) },
-    ) {
+    Box(modifier) {
         if (playlistState.mediaItemCount == 0) {
             NextEmptyState(
                 icon = NextIcons.Video,
@@ -136,7 +150,7 @@ fun BoxScope.PlaylistView(
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
-            val currentItemKey = playlistState.currentMediaItemKey
+            val currentItemKey = playlistState.currentRowKey
             val currentQueueIndex = playlistState.currentQueueIndex
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val thumbnailWidth = min(
@@ -149,24 +163,22 @@ fun BoxScope.PlaylistView(
                     contentPadding = PaddingValues(
                         start = QueueRowHorizontalInset,
                         end = QueueRowHorizontalInset,
-                        bottom = 16.dp,
+                        bottom = 16.dp + bottomInset,
                     ),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     items(
                         count = playlistState.mediaItemCount,
-                        key = { index ->
-                            playlistState.getMediaItemAt(index = index).playlistQueueKey
-                        },
+                        key = playlistState::getRowKey,
                     ) { index ->
                         val mediaItem = playlistState.getMediaItemAt(index = index)
-                        val mediaKey = mediaItem.playlistQueueKey
+                        val rowKey = playlistState.getRowKey(index)
                         ReorderableItem(
                             state = reorderableLazyListState,
-                            key = mediaKey,
+                            key = rowKey,
                             animateItemModifier = Modifier.animateItem(),
                         ) { isDragging ->
-                            val isCurrentItem = mediaItem.playlistQueueKey == currentItemKey
+                            val isCurrentItem = rowKey == currentItemKey
                             val uri = mediaItem.localConfiguration?.uri
                             PlaylistItemView(
                                 mediaItem = mediaItem,
@@ -180,7 +192,9 @@ fun BoxScope.PlaylistView(
                                 allowSwipe = hasTouchscreen && playlistState.canEditQueue &&
                                     index > currentQueueIndex &&
                                     !isDragging && !playlistState.isReordering,
-                                onSwipeRemove = { playlistState.swipeRemoveItem(mediaKey) },
+                                onSwipeRemove = {
+                                    playlistState.swipeRemoveItem(mediaItem.playlistQueueKey)
+                                },
                                 onDrop = playlistState::commitMove,
                                 onClick = { playlistState.seekToItem(index = index) },
                                 onDelete = { playlistState.removeItem(index = index) },
@@ -302,6 +316,7 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
                     PlayerVideoThumbnail(
                         videoSource = mediaItem.mediaId,
                         durationMillis = mediaItem.mediaMetadata.durationMs,
+                        artworkAspectRatio = LocalQueueArtworkAspectRatio.current,
                         modifier = Modifier.width(thumbnailWidth),
                     )
                 }

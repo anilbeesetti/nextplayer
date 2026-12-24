@@ -44,6 +44,9 @@ internal fun BoxScope.OverlayShowView(
     hdrSwitchInProgress: Boolean = false,
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
     moreVisibility: MutableTransitionState<Boolean>? = null,
+    dolbyVisionConversion: Boolean? = null,
+    onDolbyVisionConversionChange: (Boolean) -> Unit = {},
+    outputContent: @Composable () -> Unit = {},
 ) {
     val dismissLabel = stringResource(R.string.close_player_overlay)
     Box(
@@ -94,6 +97,13 @@ internal fun BoxScope.OverlayShowView(
         onDismiss = onDismiss,
     )
 
+    OverlayView(
+        show = overlayView == OverlayView.OUTPUT,
+        title = stringResource(R.string.play_on),
+    ) {
+        outputContent()
+    }
+
     PlaylistView(
         show = overlayView == OverlayView.PLAYLIST,
         player = player,
@@ -111,6 +121,8 @@ internal fun BoxScope.OverlayShowView(
         hdrEnabled = hdrEnabled,
         hdrSwitchInProgress = hdrSwitchInProgress,
         onHdrEnabledChange = onHdrEnabledChange,
+        dolbyVisionConversion = dolbyVisionConversion,
+        onDolbyVisionConversionChange = onDolbyVisionConversionChange,
     )
 
     val mediaItem = player.currentMediaItem
@@ -134,6 +146,7 @@ val Configuration.isPortrait: Boolean
     get() = orientation == Configuration.ORIENTATION_PORTRAIT
 
 enum class OverlayView {
+    OUTPUT,
     DECODER_SELECTOR,
     AUDIO_SELECTOR,
     SUBTITLE_SELECTOR,

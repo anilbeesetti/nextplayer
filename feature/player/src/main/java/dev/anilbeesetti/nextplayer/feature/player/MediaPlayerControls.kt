@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
+import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
@@ -19,7 +20,11 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +49,7 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
@@ -56,6 +62,10 @@ import dev.anilbeesetti.nextplayer.core.ui.components.currentBottomControlsOrien
 import dev.anilbeesetti.nextplayer.core.ui.components.requestFocusUntilLanded
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
+import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackConnection
+import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackPresentation
+import dev.anilbeesetti.nextplayer.feature.player.service.setAudioOutput
 import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.SeekGestureState
 import dev.anilbeesetti.nextplayer.feature.player.state.TapGestureState
@@ -109,12 +119,15 @@ internal fun MediaPlayerControls(
     isInPictureInPicture: Boolean = false,
     dynamicRangeLabelRes: Int? = null,
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
+    canConvertDolbyVision: Boolean = false,
+    sessionExtras: Bundle = Bundle.EMPTY,
 ) {
     val playerPreferences = state.playerPreferences
     val layoutOptions = playerPreferences.layoutOptions(
         playerPreferences.activePlayerLayout.controls,
     )
     val mediaPresentationState = rememberMediaPresentationState(player = player)
+    val controller = player as? MediaController
     val progressState = rememberVisiblePlaybackProgress(
         player = player,
         visible =
@@ -131,6 +144,11 @@ internal fun MediaPlayerControls(
         controls = controlsVisibilityState,
         seekIncrementMs = playerPreferences.seekIncrement.seconds.inWholeMilliseconds,
         dpadUpDown = dpadUpDown,
+    )
+    val presentation = PlaybackPresentation.from(sessionExtras)
+    val audioOutput = sessionExtras.getInt(
+        CustomCommands.AUDIO_OUTPUT_KEY,
+        CustomCommands.SYSTEM_AUDIO_OUTPUT,
     )
     fun showOverlay(overlay: OverlayView) {
         controlsVisibilityState.hideControls()
@@ -241,6 +259,8 @@ internal fun MediaPlayerControls(
     CompositionLocalProvider(
         LocalControlsVisibilityState provides controlsVisibilityState,
         LocalUseMaterialYouControls provides layoutOptions.useMaterialYouControls,
+        LocalQueueArtworkAspectRatio provides
+            artworkAspectRatio(playerPreferences.queueArtworkStyle),
         LocalIncludeSystemBarInsets provides layoutOptions.showSystemBarsWithControls,
         LocalAvoidControlsDisplayCutout provides layoutOptions.avoidControlsDisplayCutout,
         LocalAvoidOverlayDisplayCutout provides playerPreferences.avoidOverlayDisplayCutout,
@@ -265,7 +285,9 @@ internal fun MediaPlayerControls(
                         }
                 },
         ) {
-            val inlineActionCount = inlineTopActionCount(maxWidth)
+            val showOutput = controller != null && !isTv
+            val inlineActionCount = (inlineTopActionCount(maxWidth) - if (showOutput) 1 else 0)
+                .coerceAtLeast(0)
             val overflowActions = bottomControlActions.moreActions(inlineActionCount + 1)
             val menuActions =
                 overflowActions.map {
@@ -391,6 +413,15 @@ internal fun MediaPlayerControls(
                                 showPlayPause = !showBufferingIndicator,
                                 onShowOverlay = ::showOverlay,
                                 onBackClick = { onAction(PlayerAction.NavigateUp) },
+                                outputIcon = if (showOutput) {
+                                    if (presentation.connection == PlaybackConnection.CAST) {
+                                        Icons.Rounded.CastConnected
+                                    } else {
+                                        Icons.Rounded.Cast
+                                    }
+                                } else {
+                                    null
+                                },
                                 onToggleTimeDisplay = { atEnd ->
                                     onAction(PlayerAction.ToggleTimeDisplay(atEnd = atEnd))
                                 },
@@ -484,6 +515,11 @@ internal fun MediaPlayerControls(
                 hdrEnabled = state.decoderServiceState.hdrEnabled,
                 hdrSwitchInProgress = state.decoderServiceState.hdrSwitchInProgress,
                 onHdrEnabledChange = onHdrEnabledChange,
+                dolbyVisionConversion = state.decoderServiceState.dolbyVisionConversion
+                    .takeIf { canConvertDolbyVision },
+                onDolbyVisionConversionChange = {
+                    onAction(PlayerAction.SetDolbyVisionConversion(it))
+                },
                 videoContentScale = videoZoomAndContentScaleState.videoContentScale,
                 renamedVideoTitles = state.renamedVideoTitles,
                 menuActions = menuActions,
@@ -502,6 +538,15 @@ internal fun MediaPlayerControls(
                 },
                 onVideoContentScaleChanged =
                     videoZoomAndContentScaleState::onVideoContentScaleChanged,
+                outputContent = {
+                    PlaybackOutputContent(
+                        presentation = presentation,
+                        audioOutput = audioOutput,
+                        onAudioOutput = { controller?.setAudioOutput(it) },
+                        controller = controller,
+                        modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp),
+                    )
+                },
             )
             if (waitingForMoreToClose) {
                 Box(

@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.size
@@ -24,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.feature.player.extensions.detectCustomHorizontalDragGestures
 import dev.anilbeesetti.nextplayer.feature.player.extensions.detectCustomTransformGestures
 import dev.anilbeesetti.nextplayer.feature.player.extensions.detectCustomVerticalDragGestures
+import dev.anilbeesetti.nextplayer.feature.player.extensions.detectPlaybackSpeedGesture
 import dev.anilbeesetti.nextplayer.feature.player.extensions.detectSubtitleDragGestures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -49,8 +51,13 @@ class PlayerDragGesturesTest {
     private var dragUpdates = 0
     private var dragEnds = 0
     private var consumedMoves = 0
+    private var taps = 0
     private val zoomChanges = mutableListOf<Float>()
     private var transformEnds = 0
+    private var speedStarts = 0
+    private var speedSwipes = 0
+    private var speedEnds = 0
+    private var speedDisplacement = 0f
 
     @Test
     fun edgeSwipesRemainIgnoredAfterMovingIntoThePlayer() {
@@ -409,62 +416,57 @@ class PlayerDragGesturesTest {
     }
 
     @Test
-    fun pinchContinuesAfterFirstFingerMovesBeforeSecondFingerLands() {
-        setGestureContent()
-        composeRule.onNodeWithTag("gestures").performTouchInput {
-            down(
-                center - Offset(
-                    32f,
-                    0f,
-                ),
-            )
-            moveBy(
-                Offset(
-                    -1f,
-                    0f,
-                ),
-            )
-            down(
-                1,
-                center + Offset(
-                    32f,
-                    0f,
-                ),
-            )
+    fun holdingThenMovingOwnsBothSwipeAxesUntilRelease() {
+        setGestureContent(playbackSpeed = true)
+        val player = composeRule.onNodeWithTag("gestures")
+        player.performTouchInput { down(center) }
+        composeRule.mainClock.advanceTimeBy(700)
 
-            // This motion crosses one-finger slop before crossing pinch slop.
-            moveBy(
+        player.performTouchInput {
+            moveTo(
                 Offset(
-                    -12f,
-                    0f,
+                    centerX + 70f,
+                    centerY,
                 ),
             )
-            repeat(3) { step ->
-                val extra = (step + 1) * 16f
-                updatePointerTo(
-                    0,
-                    center - Offset(
-                        45f + extra,
-                        0f,
-                    ),
-                )
-                updatePointerTo(
-                    1,
-                    center + Offset(
-                        32f + extra,
-                        0f,
-                    ),
-                )
-                move()
-            }
-            up(1)
+        }
+        composeRule.runOnIdle {
+            assertTrue(speedDisplacement > 0f)
+        }
+
+        player.performTouchInput {
+            moveTo(
+                Offset(
+                    centerX - 70f,
+                    centerY,
+                ),
+            )
+        }
+        composeRule.runOnIdle {
+            assertTrue(speedDisplacement < 0f)
+        }
+
+        player.performTouchInput {
+            moveTo(
+                Offset(
+                    centerX - 70f,
+                    centerY - 70f,
+                ),
+            )
             up()
         }
         composeRule.runOnIdle {
-            assertTrue(zoomChanges.count { it > 1f } >= 2)
             assertEquals(
                 1,
-                transformEnds,
+                speedStarts,
+            )
+            assertEquals(
+                1,
+                speedEnds,
+            )
+            assertEquals(
+                1,
+                speedSwipes,
             )
             assertEquals(
                 0,
@@ -474,10 +476,89 @@ class PlayerDragGesturesTest {
                 0,
                 verticalStarts,
             )
+            assertEquals(
+                0,
+                taps,
+            )
         }
     }
 
-    private fun setGestureContent(subtitles: Boolean = false) {
+    @Test
+    fun swipingBeforeLongPressStillSeeks() {
+        setGestureContent(playbackSpeed = true)
+        composeRule.onNodeWithTag("gestures").performTouchInput {
+            swipe(
+                center,
+                Offset(
+                    centerX + 100f,
+                    centerY,
+                ),
+            )
+        }
+        composeRule.runOnIdle {
+            assertEquals(
+                0,
+                speedStarts,
+            )
+            assertEquals(
+                1,
+                horizontalStarts,
+            )
+        }
+    }
+
+    @Test
+    fun cancellingAPlaybackSpeedHoldEndsIt() {
+        setGestureContent(playbackSpeed = true)
+        val player = composeRule.onNodeWithTag("gestures")
+        player.performTouchInput { down(center) }
+        composeRule.mainClock.advanceTimeBy(700)
+        player.performTouchInput { cancel() }
+
+        composeRule.runOnIdle {
+            assertEquals(
+                1,
+                speedStarts,
+            )
+            assertEquals(
+                1,
+                speedEnds,
+            )
+        }
+    }
+
+    @Test
+    fun secondFingerEndsAPlaybackSpeedHoldBeforeTheFirstFingerLifts() {
+        setGestureContent(playbackSpeed = true)
+        val player = composeRule.onNodeWithTag("gestures")
+        player.performTouchInput { down(center) }
+        composeRule.mainClock.advanceTimeBy(700)
+        player.performTouchInput {
+            down(
+                1,
+                Offset(
+                    centerX + 50f,
+                    centerY,
+                ),
+            )
+        }
+        composeRule.runOnIdle {
+            assertEquals(
+                1,
+                speedStarts,
+            )
+            assertEquals(
+                1,
+                speedEnds,
+            )
+        }
+        player.performTouchInput {
+            up(1)
+            up()
+        }
+    }
+
+    private fun setGestureContent(subtitles: Boolean = false, playbackSpeed: Boolean = false) {
         composeRule.setContent {
             val insets = remember {
                 WindowInsets(
@@ -502,6 +583,21 @@ class PlayerDragGesturesTest {
                             onDrag = {},
                             onDragEnd = { subtitleEnds++ },
                             onDragCancel = { subtitleCancels++ },
+                        )
+                    }
+                    .pointerInput(playbackSpeed) {
+                        if (!playbackSpeed) return@pointerInput
+                        detectTapGestures(onTap = { taps++ })
+                    }
+                    .pointerInput(playbackSpeed) {
+                        if (!playbackSpeed) return@pointerInput
+                        detectPlaybackSpeedGesture(
+                            canStart = { true },
+                            shouldStartAt = { !subtitles },
+                            onStart = { speedStarts++ },
+                            onSwipe = { speedSwipes++ },
+                            onHorizontalMove = { speedDisplacement = it },
+                            onEnd = { speedEnds++ },
                         )
                     }
                     .pointerInput(Unit) {

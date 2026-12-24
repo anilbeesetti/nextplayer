@@ -1,0 +1,6 @@
+- Added HW+ playback and improved decoder fallback
+- See the active HDR format and switch to SDR on compatible devices
+- Find more player controls and live playback stats in the More menu
+- Select multiple search results or remove selected videos from history
+- Enter picture-in-picture while paused
+- Fixed legacy video playback, missing thumbnails, repeated M3U entries, and guest SMB sign-in

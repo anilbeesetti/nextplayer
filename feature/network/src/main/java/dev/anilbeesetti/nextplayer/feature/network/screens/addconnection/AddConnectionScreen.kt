@@ -71,6 +71,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSwitch
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
+import dev.anilbeesetti.nextplayer.core.ui.components.playbackScreenInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberSwitchHapticFeedback
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -242,6 +243,7 @@ internal fun AddConnectionScreenContent(
     }
 
     Scaffold(
+        contentWindowInsets = playbackScreenInsets(),
         topBar = {
             NextTopAppBar(
                 title = stringResource(
@@ -278,6 +280,10 @@ internal fun AddConnectionScreenContent(
                 .wrapContentWidth()
                 .widthIn(max = 560.dp)
                 .fillMaxWidth()
+                .consumeWindowInsets(padding)
+                .imePadding()
+                .verticalScroll(state = rememberScrollState())
+                .padding(paddingValues = padding)
                 .padding(
                     horizontal = 20.dp,
                     vertical = 20.dp,
@@ -377,6 +383,8 @@ internal fun AddConnectionScreenContent(
                     }
                 },
                 label = { Text(text = stringResource(R.string.host)) },
+                supportingText = { Text(text = stringResource(R.string.network_host_format)) },
+                isError = hasHostScheme(host = host),
                 shape = fieldShape,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
@@ -435,6 +443,11 @@ internal fun AddConnectionScreenContent(
                 onValueChange = { onChange { username = it } },
                 label = { Text(text = stringResource(R.string.username)) },
                 shape = fieldShape,
+                supportingText = if (protocol == NetworkProtocol.SMB && username.isBlank()) {
+                    { Text(text = stringResource(R.string.smb_guest_access_hint)) }
+                } else {
+                    null
+                },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 keyboardActions = moveToNext,

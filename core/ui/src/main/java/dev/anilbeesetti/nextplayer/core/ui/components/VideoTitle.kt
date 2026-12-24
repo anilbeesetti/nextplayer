@@ -56,8 +56,15 @@ fun VideoTitle(
         else -> TextOverflow.MiddleEllipsis
     }
     if (maxLines == 1 || overflow == TextOverflow.Clip || overflow == TextOverflow.Ellipsis) {
+        val displayTitle = remember(text) { text.withFilenameBreaks() }
+        val titleModifier = if (displayTitle == text) {
+            Modifier
+        } else {
+            Modifier.semantics { this.text = AnnotatedString(text) }
+        }
         Text(
-            text = text,
+            text = displayTitle,
+            modifier = titleModifier,
             style = style,
             maxLines = maxLines,
             overflow = overflow,

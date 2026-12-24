@@ -41,20 +41,20 @@ class PlaybackSpeedButtonTest {
                     }
                 }
             }
-            composeRule.onNodeWithText(text = "1.25").assertExists()
+            composeRule.onNodeWithText(text = "1.25X").assertExists()
             composeRule.runOnIdle { first.updateSpeed(speed = 1.5f) }
-            composeRule.onNodeWithText(text = "1.5").assertExists()
+            composeRule.onNodeWithText(text = "1.50X").assertExists()
             composeRule.runOnIdle { visible.value = false }
             composeRule.waitForIdle()
             composeRule.runOnIdle {
                 first.updateSpeed(speed = 1.75f)
                 visible.value = true
             }
-            composeRule.onNodeWithText(text = "1.75").assertExists()
+            composeRule.onNodeWithText(text = "1.75X").assertExists()
             composeRule.runOnIdle { player.value = second }
-            composeRule.onNodeWithText(text = "2.0").assertExists()
+            composeRule.onNodeWithText(text = "2X").assertExists()
             composeRule.runOnIdle { first.updateSpeed(speed = 3f) }
-            composeRule.onNodeWithText(text = "2.0").assertExists()
+            composeRule.onNodeWithText(text = "2X").assertExists()
             composeRule.runOnIdle { player.value = null }
             composeRule.onNodeWithContentDescription(
                 composeRule.activity.getString(R.string.select_playback_speed),

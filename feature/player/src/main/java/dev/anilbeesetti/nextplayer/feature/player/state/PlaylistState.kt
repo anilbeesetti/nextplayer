@@ -3,11 +3,14 @@ package dev.anilbeesetti.nextplayer.feature.player.state
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -19,12 +22,16 @@ import dev.anilbeesetti.nextplayer.feature.player.service.QueueNeighbors
 import dev.anilbeesetti.nextplayer.feature.player.service.editShuffledQueue
 import dev.anilbeesetti.nextplayer.feature.player.service.shuffledIndices
 import dev.anilbeesetti.nextplayer.feature.player.utils.playlistQueueKey
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @UnstableApi
 @Composable
 fun rememberPlaylistState(player: Player): PlaylistState {
     val playlistState = remember(player) { PlaylistState(player = player) }
-    LaunchedEffect(key1 = player) { playlistState.observe() }
+    LaunchedEffect(key1 = player) {
+        withContext(Dispatchers.Main.immediate) { playlistState.observe() }
+    }
     return playlistState
 }
 
@@ -51,6 +58,31 @@ class PlaylistState(private val player: Player?) {
     var currentMediaItemIndex by mutableIntStateOf(C.INDEX_UNSET)
         private set
 
+    // A MediaController can temporarily display the same item more than once before the service
+    // supplies stable queue IDs. Use occurrence keys for those windows.
+    private val rowKeys by derivedStateOf {
+        val occurrences = mutableMapOf<Any, Int>()
+        val window = Timeline.Window()
+        List(timeline.windowCount) { index ->
+            val key = timeline.getWindow(
+                index,
+                window,
+            ).mediaItem.playlistQueueKey
+            val occurrence = occurrences.getOrDefault(
+                key,
+                0,
+            )
+            occurrences[key] = occurrence + 1
+            "${if (key is Long) "playlist" else "media"}:$key:$occurrence"
+        }
+    }
+
+    fun getRowKey(index: Int): String =
+        rowKeys[preview?.physicalIndexFor(index) ?: shuffledOrder?.get(index) ?: index]
+
+    val currentRowKey: String?
+        get() = rowKeys.getOrNull(currentMediaItemIndex)
+
     val mediaItemCount: Int
         get() = (preview?.timeline ?: timeline).windowCount
 
@@ -67,10 +99,14 @@ class PlaylistState(private val player: Player?) {
             null
         }
 
+    private var currentDuration by mutableLongStateOf(C.TIME_UNSET)
+
     var playlistMetadata: MediaMetadata by mutableStateOf(MediaMetadata.EMPTY)
         private set
 
     private val playerStateObserver = player?.observeState(
+        Player.EVENT_PLAYBACK_STATE_CHANGED,
+        Player.EVENT_MEDIA_METADATA_CHANGED,
         Player.EVENT_TIMELINE_CHANGED,
         Player.EVENT_POSITION_DISCONTINUITY,
         Player.EVENT_MEDIA_ITEM_TRANSITION,
@@ -347,3 +383,12 @@ private data class QueueMove(
         }
     }
 }
+
+internal data class QueueRemovalUndo(
+    val item: MediaItem,
+    val index: Int,
+    val previousKey: String?,
+    val nextKey: String?,
+    val remainingKeys: Set<String>,
+    val deadline: Long,
+)

@@ -30,4 +30,5 @@ data class DecoderServiceState(
     val outputDynamicRange: VideoDynamicRange? = null,
     val hdrEnabled: Boolean = true,
     val hdrSwitchInProgress: Boolean = false,
+    val dolbyVisionConversion: Boolean? = null,
 )

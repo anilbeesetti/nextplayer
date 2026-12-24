@@ -26,6 +26,7 @@ import dev.anilbeesetti.nextplayer.feature.player.service.setVideoZoom
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -118,7 +119,7 @@ class VideoZoomAndContentScaleState(
 
     fun onZoomPanGesture(constraints: Constraints, panChange: Offset, zoomChange: Float) {
         if (player.duration == C.TIME_UNSET) return
-        if (!enableZoomGesture) return
+        if (!enableZoomGesture || !isZoomReady) return
 
         if (!isZooming) cancelZoomRestore()
         isZooming = true

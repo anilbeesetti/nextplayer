@@ -1,7 +1,9 @@
 package dev.anilbeesetti.nextplayer.feature.player.service
 
+import android.media.MediaCodec
 import android.media.MediaCodecInfo.CodecProfileLevel
 import android.media.MediaFormat
+import android.os.Bundle
 import androidx.media3.common.C
 import androidx.media3.common.ColorInfo
 import androidx.media3.common.Format
@@ -11,6 +13,7 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecInfo
 import dev.anilbeesetti.nextplayer.feature.player.model.VideoDynamicRange
 import java.io.IOException
 import java.nio.ByteBuffer
+import java.util.HexFormat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -206,6 +209,171 @@ class HdrToneMappingTest {
         ShadowLooper.idleMainLooper()
         assertEquals(
             VideoDynamicRange.PQ,
+            hdrToneMapping.outputRange,
+        )
+    }
+
+    @Test
+    fun reportsHdr10PlusFromHevcSampleWhenDecoderOnlyReportsPq() {
+        val hevc = MediaCodecAdapter.Configuration.createForVideoDecoding(
+            MediaCodecInfo.newInstance(
+                "test.decoder",
+                MimeTypes.VIDEO_H265,
+                MimeTypes.VIDEO_H265,
+                null,
+                true,
+                false,
+                false,
+                false,
+                false,
+            ),
+            MediaFormat(),
+            configuration.format.buildUpon().setSampleMimeType(MimeTypes.VIDEO_H265).build(),
+            null,
+            null,
+        )
+        val platformAdapter = adapterWithTransfer(MediaFormat.COLOR_TRANSFER_ST2084)
+        // Annex B prefix SEI with a T.35 HDR10+ message and RBSP trailing bits.
+        val sample = ByteBuffer.wrap(HexFormat.of().parseHex("000000014e010408b5003c000104014080"))
+        `when`(platformAdapter.getInputBuffer(0)).thenReturn(sample)
+        val decoder = hdrToneMapping.codecFactory { platformAdapter }.createAdapter(hevc)
+        decoder.outputFormat
+        ShadowLooper.idleMainLooper()
+        assertEquals(
+            VideoDynamicRange.PQ,
+            hdrToneMapping.outputRange,
+        )
+
+        decoder.getInputBuffer(0)
+        decoder.queueInputBuffer(
+            0,
+            0,
+            sample.remaining(),
+            0L,
+            0,
+        )
+        ShadowLooper.idleMainLooper()
+        assertEquals(
+            VideoDynamicRange.HDR10_PLUS,
+            hdrToneMapping.outputRange,
+        )
+        assertEquals(
+            0,
+            sample.position(),
+        )
+
+        assertTrue(hdrToneMapping.hasHdr10PlusInput)
+        hdrToneMapping.onVideoStreamChanged()
+        ShadowLooper.idleMainLooper()
+        assertFalse(hdrToneMapping.hasHdr10PlusInput)
+        assertEquals(
+            VideoDynamicRange.PQ,
+            hdrToneMapping.outputRange,
+        )
+
+        decoder.getInputBuffer(0)
+        decoder.queueInputBuffer(
+            0,
+            0,
+            sample.remaining() - 2,
+            0L,
+            0,
+        )
+        ShadowLooper.idleMainLooper()
+        assertEquals(
+            VideoDynamicRange.PQ,
+            hdrToneMapping.outputRange,
+        )
+
+        val sdrOutput = MediaFormat().apply {
+            setInteger(
+                MediaFormat.KEY_COLOR_TRANSFER,
+                MediaFormat.COLOR_TRANSFER_SDR_VIDEO,
+            )
+        }
+        `when`(platformAdapter.outputFormat).thenReturn(sdrOutput)
+        decoder.outputFormat
+        decoder.getInputBuffer(0)
+        decoder.queueInputBuffer(
+            0,
+            0,
+            sample.remaining(),
+            0L,
+            0,
+        )
+        ShadowLooper.idleMainLooper()
+        assertEquals(
+            VideoDynamicRange.SDR,
+            hdrToneMapping.outputRange,
+        )
+        assertTrue(hdrToneMapping.hasHdr10PlusInput)
+    }
+
+    @Test
+    fun clearsDecoderReportedHdr10PlusOnStreamChange() {
+        val platformAdapter = adapterWithTransfer(MediaFormat.COLOR_TRANSFER_ST2084)
+        platformAdapter.outputFormat.setByteBuffer(
+            MediaFormat.KEY_HDR10_PLUS_INFO,
+            ByteBuffer.allocate(1),
+        )
+        val decoder = hdrToneMapping.codecFactory { platformAdapter }.createAdapter(configuration)
+        decoder.outputFormat
+        ShadowLooper.idleMainLooper()
+        assertEquals(
+            VideoDynamicRange.HDR10_PLUS,
+            hdrToneMapping.outputRange,
+        )
+
+        hdrToneMapping.onVideoStreamChanged()
+        ShadowLooper.idleMainLooper()
+        assertEquals(
+            VideoDynamicRange.PQ,
+            hdrToneMapping.outputRange,
+        )
+    }
+
+    @Test
+    fun skipsAv1ObuLargerThanTheSample() {
+        val sample = ByteBuffer.wrap(HexFormat.of().parseHex("2a7f04b5003c000104"))
+        assertFalse(sample.hasHdr10PlusMetadata(MimeTypes.VIDEO_AV1))
+        assertEquals(
+            0,
+            sample.position(),
+        )
+    }
+
+    @Test
+    fun detectsAv1T35MetadataAfterTemporalDelimiter() {
+        // Temporal delimiter followed by a T.35 metadata OBU.
+        val sample = ByteBuffer.wrap(HexFormat.of().parseHex("12002a0a04b5003c000104014080"))
+        assertTrue(sample.hasHdr10PlusMetadata(MimeTypes.VIDEO_AV1))
+        assertEquals(
+            0,
+            sample.position(),
+        )
+
+        sample.limit(sample.limit() - 2)
+        assertFalse(sample.hasHdr10PlusMetadata(MimeTypes.VIDEO_AV1))
+    }
+
+    @Test
+    fun reportsHdr10PlusWhenMedia3SubmitsSupplementalMetadataToDecoder() {
+        val decoder = hdrToneMapping.codecFactory {
+            adapterWithTransfer(MediaFormat.COLOR_TRANSFER_ST2084)
+        }.createAdapter(configuration)
+        decoder.outputFormat
+        decoder.setParameters(
+            Bundle().apply {
+                putByteArray(
+                    MediaCodec.PARAMETER_KEY_HDR10_PLUS_INFO,
+                    byteArrayOf(1),
+                )
+            },
+        )
+
+        ShadowLooper.idleMainLooper()
+        assertEquals(
+            VideoDynamicRange.HDR10_PLUS,
             hdrToneMapping.outputRange,
         )
     }

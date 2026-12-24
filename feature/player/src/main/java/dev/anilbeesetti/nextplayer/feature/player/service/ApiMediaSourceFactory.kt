@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.player.service
 
 import android.content.Context
+import android.webkit.MimeTypeMap
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.ParserException
@@ -11,6 +12,7 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
+import dev.anilbeesetti.nextplayer.feature.player.dolbyvision.DolbyVisionExtractorsFactory
 import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudio
 import dev.anilbeesetti.nextplayer.feature.player.extensions.ffmpegExtraction
@@ -19,13 +21,19 @@ import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.utils.apiHeaders
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegMediaSourceFactory
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegSubtitleExtractorsFactory
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.SubtitleRenderingMode
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.withFfmpegSubtitles
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.withSeekableSubtitles
 
 /** Creates independent sources so headers follow an item, including manifests, segments and subtitles. */
 @UnstableApi
 internal class ApiMediaSourceFactory(
     private val context: Context,
     private val dataSourceFactory: DataSource.Factory,
+    private val applyEmbeddedStyles: () -> Boolean,
+    private val convertDolbyVision: () -> Boolean,
+    private val probeDolbyVision: () -> Boolean,
+    private val onNativeHdr10PlusDetected: () -> Unit,
 ) : MediaSource.Factory by DefaultMediaSourceFactory(
     context,
 ).setDataSourceFactory(dataSourceFactory) {
@@ -34,16 +42,37 @@ internal class ApiMediaSourceFactory(
             dataSourceFactory,
             mediaItem.apiHeaders,
         )
+        val useEmbeddedStyles = applyEmbeddedStyles()
         if (mediaItem.usesFfmpegExtractor) {
-            return FfmpegMediaSourceFactory(sources).createMediaSource(mediaItem)
+            return FfmpegMediaSourceFactory(sources).createMediaSource(
+                item = mediaItem,
+                subtitleRenderingMode = if (useEmbeddedStyles) {
+                    SubtitleRenderingMode.FFMPEG
+                } else {
+                    SubtitleRenderingMode.MEDIA3
+                },
+            )
         }
-        return DefaultMediaSourceFactory(
+        val extractors = FfmpegSubtitleExtractorsFactory()
+        val factory = DefaultMediaSourceFactory(
             context,
-            FfmpegSubtitleExtractorsFactory(),
-        )
-            .setDataSourceFactory(sources)
-            .withFfmpegSubtitles(sources)
-            .createMediaSource(mediaItem)
+            if (mediaItem.supportsDolbyVisionConversion) {
+                DolbyVisionExtractorsFactory(
+                    extractors,
+                    convertDolbyVision,
+                    probeDolbyVision,
+                    onNativeHdr10PlusDetected,
+                )
+            } else {
+                extractors
+            },
+        ).setDataSourceFactory(sources)
+        val subtitleFactory = if (useEmbeddedStyles) {
+            factory.withFfmpegSubtitles(sources)
+        } else {
+            factory.withSeekableSubtitles(sources)
+        }
+        return subtitleFactory.createMediaSource(mediaItem)
     }
 }
 
@@ -73,6 +102,18 @@ internal class RequestHeadersDataSourceFactory(
 }
 
 @get:UnstableApi
+internal val MediaItem.supportsDolbyVisionConversion: Boolean
+    get() {
+        val config = localConfiguration ?: return false
+        return !usesFfmpegExtractor && mediaMetadata.videoDecoderMode != DecoderMode.FFMPEG &&
+            config.drmConfiguration == null &&
+            Util.inferContentType(
+                config.uri,
+                config.mimeType,
+            ) == C.CONTENT_TYPE_OTHER
+    }
+
+@get:UnstableApi
 internal val MediaItem.usesFfmpegExtractor: Boolean
     get() {
         val config = localConfiguration ?: return false
@@ -93,13 +134,14 @@ internal val MediaItem.videoDecoderBackend: DecoderMode
 internal fun MediaItem.withVideoDecoder(
     mode: DecoderMode,
     useFfmpegForSoftware: Boolean,
+    useFfmpegForAuto: Boolean = mediaMetadata.ffmpegExtraction,
 ): MediaItem = copy(
     videoDecoderMode = mode,
     ffmpegExtraction = when (mode) {
         DecoderMode.HW_PLUS -> true
         DecoderMode.FFMPEG -> useFfmpegForSoftware
         DecoderMode.HARDWARE -> false
-        DecoderMode.AUTO -> mediaMetadata.ffmpegExtraction
+        DecoderMode.AUTO -> useFfmpegForAuto
     },
 )
 
@@ -112,5 +154,30 @@ internal fun MediaItem.hasPrimaryParserError(error: Throwable): Boolean {
         null -> false
         is UnrecognizedInputFormatException -> parserError.uri == config.uri
         else -> mediaMetadata.externalAudio.isEmpty() && config.subtitleConfigurations.isEmpty()
+    }
+}
+
+internal fun MediaItem.isMpegProgramStream(context: Context): Boolean =
+    containerMimeType(context) in listOf(
+        "video/mpeg",
+        "video/mp2p",
+    )
+
+// The standard readers preserve embedded TX3G and WebVTT in software mode.
+internal fun MediaItem.requiresStandardReaderForSoftware(context: Context): Boolean =
+    containerMimeType(context) in listOf(
+        "video/mp4",
+        "video/webm",
+    )
+
+internal fun MediaItem.containerMimeType(context: Context): String? {
+    val config = localConfiguration ?: return null
+    val extension = config.uri.lastPathSegment?.substringAfterLast('.')?.lowercase()
+    return config.mimeType ?: if (config.uri.scheme == "content") {
+        runCatching { context.contentResolver.getType(config.uri) }.getOrNull()
+    } else if (extension == "vob") {
+        "video/mpeg"
+    } else {
+        MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
     }
 }

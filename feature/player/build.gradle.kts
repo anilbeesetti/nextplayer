@@ -22,6 +22,7 @@ android {
     }
 
     buildFeatures {
+        buildConfig = true
         viewBinding = true
         compose = true
     }
@@ -38,6 +39,8 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":cast"))
+    implementation(libs.nanohttpd)
 
     implementation(project(":core:common"))
     implementation(project(":core:ui"))
@@ -52,6 +55,8 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.process)
+    implementation(libs.androidx.lifecycle.runtimeCompose)
     implementation(libs.androidx.lifecycle.viewModel.ktx)
     implementation(libs.google.android.material)
     implementation(libs.androidx.activity.compose)

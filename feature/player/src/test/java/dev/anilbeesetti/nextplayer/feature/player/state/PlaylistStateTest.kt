@@ -5,7 +5,9 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder
 import dev.anilbeesetti.nextplayer.feature.player.service.shuffledIndices
+import dev.anilbeesetti.nextplayer.feature.player.utils.withQueueEntryId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -112,6 +114,35 @@ class PlaylistStateTest {
         assertEquals(
             "second",
             player.currentMediaItem?.mediaId,
+        )
+    }
+
+    @Test
+    fun repeatedMediaHasDistinctRowsBeforeAndAfterSessionQueueIdsAreAssigned() = withPlaylist(
+        "repeat",
+        "middle",
+        "repeat",
+    ) { initial, player ->
+        assertNotEquals(
+            initial.getRowKey(0),
+            initial.getRowKey(2),
+        )
+        player.setMediaItems(
+            List(player.mediaItemCount) { player.getMediaItemAt(it).withQueueEntryId() },
+        )
+        val assigned = PlaylistState(player)
+
+        assertNotEquals(
+            assigned.getRowKey(0),
+            assigned.getRowKey(2),
+        )
+        assigned.removeItem(2)
+        assertEquals(
+            listOf(
+                "repeat",
+                "middle",
+            ),
+            player.mediaIds(),
         )
     }
 

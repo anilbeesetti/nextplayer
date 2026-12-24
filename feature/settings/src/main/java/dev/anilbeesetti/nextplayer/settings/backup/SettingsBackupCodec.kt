@@ -304,7 +304,9 @@ internal class SettingsBackupCodec(private val subtitleEncodings: Set<String>) {
         return when (name) {
             "playerBrightness", "thumbnailFramePosition" -> number != null && number in 0.0..1.0
 
-            "defaultPlaybackSpeed", "longPressControlsSpeed" -> number != null && number in 0.2..4.0
+            "defaultPlaybackSpeed" -> number != null && number in 0.2..4.0
+
+            "longPressControlsSpeed" -> number != null && number in 0.1..4.0
 
             "seekSensitivity", "volumeGestureSensitivity", "brightnessGestureSensitivity" ->
                 number != null && number in 0.1..2.0
