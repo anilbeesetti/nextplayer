@@ -18,8 +18,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.common.util.Size
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.SilenceMediaSource
 import androidx.media3.session.MediaController
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -27,7 +30,9 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.SettableFuture
 import dev.anilbeesetti.nextplayer.core.model.DoubleTapGesture
+import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.player.extensions.setIsScrubbingModeEnabled
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
 import dev.anilbeesetti.nextplayer.feature.player.service.PlayerService
@@ -366,6 +371,214 @@ class MediaControllerTest {
             composeRule.runOnIdle {
                 owner.registry.currentState = Lifecycle.State.DESTROYED
                 service.destroy()
+                session.release()
+                player.release()
+            }
+        }
+    }
+
+    @Test
+    fun repeatedSubtitleStepsUseLatestValueAndRestoreTimingOnItemChange() {
+        val commands = mutableListOf<CustomCommands>()
+        val savedDelays = mutableListOf<Long>()
+        val savedDelayItemIds = mutableListOf<String?>()
+        val initialTiming = SettableFuture.create<SessionResult>()
+        var initialTimingResult: SessionResult? = null
+        var playlistEdits = 0
+        val player = composeRule.runOnIdle {
+            ExoPlayer.Builder(composeRule.activity).build().apply {
+                val source = SilenceMediaSource.Factory()
+                    .setDurationUs(280_000_000)
+                    .createMediaSource()
+                val second = SilenceMediaSource(280_000_000)
+                second.updateMediaItem(
+                    second.mediaItem.buildUpon().setMediaId("second").build().copy(
+                        subtitleDelayMilliseconds = -500,
+                        subtitleSpeed = 0.5f,
+                    ),
+                )
+                setMediaSources(
+                    listOf(
+                        source,
+                        second,
+                    ),
+                )
+                prepare()
+            }
+        }
+        val session = composeRule.runOnIdle {
+            MediaSession.Builder(
+                composeRule.activity,
+                player,
+            ).setCallback(object : MediaSession.Callback {
+                override fun onConnect(
+                    session: MediaSession,
+                    controller: MediaSession.ControllerInfo,
+                ): MediaSession.ConnectionResult =
+                    MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                        .setAvailableSessionCommands(
+                            MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+                                .addSessionCommands(CustomCommands.asSessionCommands())
+                                .build(),
+                        )
+                        .build()
+
+                override fun onCustomCommand(
+                    session: MediaSession,
+                    controller: MediaSession.ControllerInfo,
+                    customCommand: SessionCommand,
+                    args: Bundle,
+                ): ListenableFuture<SessionResult> {
+                    val command = requireNotNull(CustomCommands.fromSessionCommand(customCommand))
+                    if (command == CustomCommands.GET_SUBTITLE_DELAY) {
+                        val index = args.getInt(CustomCommands.MEDIA_ITEM_INDEX_KEY)
+                        val extras = Bundle().apply {
+                            putLong(
+                                CustomCommands.SUBTITLE_DELAY_KEY,
+                                if (index == 0) 700L else -500L,
+                            )
+                            putFloat(
+                                CustomCommands.SUBTITLE_SPEED_KEY,
+                                if (index == 0) 1f else 0.5f,
+                            )
+                        }
+                        val result = SessionResult(
+                            SessionResult.RESULT_SUCCESS,
+                            extras,
+                        )
+                        if (initialTimingResult == null) {
+                            initialTimingResult = result
+                            return initialTiming
+                        }
+                        return Futures.immediateFuture(result)
+                    }
+                    commands.add(command)
+                    if (command == CustomCommands.SET_SUBTITLE_DELAY &&
+                        args.getBoolean(CustomCommands.SAVE_SUBTITLE_DELAY_KEY)
+                    ) {
+                        savedDelays.add(args.getLong(CustomCommands.SUBTITLE_DELAY_KEY))
+                        val itemId = args.getString(CustomCommands.SUBTITLE_TIMING_ITEM_ID_KEY)
+                        savedDelayItemIds.add(itemId)
+                    }
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+
+                @Deprecated("Counts playlist commands sent by the controller")
+                override fun onPlayerCommandRequest(
+                    session: MediaSession,
+                    controller: MediaSession.ControllerInfo,
+                    playerCommand: Int,
+                ): Int {
+                    if (playerCommand == Player.COMMAND_CHANGE_MEDIA_ITEMS) playlistEdits++
+                    return SessionResult.RESULT_SUCCESS
+                }
+            }).build()
+        }
+        val future = composeRule.runOnIdle {
+            MediaController.Builder(
+                composeRule.activity,
+                session.token,
+            ).buildAsync()
+        }
+        try {
+            composeRule.waitUntil { future.isDone }
+            val controller = future.get()
+            lateinit var options: SubtitleOptionsState
+            composeRule.setContent {
+                val state = rememberSubtitleOptionsState(controller)
+                SideEffect { options = state }
+            }
+            composeRule.waitUntil { controller.duration == 280_000L }
+            composeRule.waitUntil { initialTimingResult != null }
+            composeRule.runOnIdle {
+                assertFalse(options.isTimingReady)
+                options.stepDelay(100)
+                options.stepSpeed(1)
+                assertTrue(commands.isEmpty())
+                initialTiming.set(requireNotNull(initialTimingResult))
+            }
+            composeRule.waitUntil { options.isTimingReady && options.delayMilliseconds == 700L }
+            val originalItemId = composeRule.runOnIdle { controller.currentMediaItem?.mediaId }
+            composeRule.runOnIdle {
+                repeat(3) {
+                    options.stepDelay(100)
+                    assertEquals(
+                        280_000L,
+                        controller.duration,
+                    )
+                }
+                options.finishDelayAdjustment()
+                assertEquals(
+                    280_000L,
+                    controller.duration,
+                )
+                assertTrue(controller.isCurrentMediaItemSeekable)
+                controller.seekTo(120_000L)
+                assertEquals(
+                    120_000L,
+                    controller.currentPosition,
+                )
+                assertEquals(
+                    1_000L,
+                    options.delayMilliseconds,
+                )
+                repeat(3) { options.stepSpeed(1) }
+                assertEquals(
+                    1.003f,
+                    options.speedMultiplier,
+                )
+                options.setSpeed(0f)
+                options.stepSpeed(-1)
+                assertEquals(
+                    0.1f,
+                    options.speedMultiplier,
+                )
+                options.stepDelay(100)
+                controller.seekToNextMediaItem()
+            }
+            composeRule.waitForIdle()
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.runOnIdle {
+                    options.isTimingReady && options.delayMilliseconds == -500L
+                }
+            }
+            composeRule.runOnIdle {
+                assertEquals(
+                    0,
+                    playlistEdits,
+                )
+                assertEquals(
+                    -500L,
+                    options.delayMilliseconds,
+                )
+                assertEquals(
+                    0.5f,
+                    options.speedMultiplier,
+                )
+                assertEquals(
+                    List(4) { CustomCommands.SET_SUBTITLE_DELAY } +
+                        List(5) { CustomCommands.SET_SUBTITLE_SPEED } +
+                        List(2) { CustomCommands.SET_SUBTITLE_DELAY },
+                    commands,
+                )
+                assertEquals(
+                    listOf(
+                        1_000L,
+                        1_100L,
+                    ),
+                    savedDelays,
+                )
+                assertEquals(
+                    listOf(
+                        originalItemId,
+                        originalItemId,
+                    ),
+                    savedDelayItemIds,
+                )
+            }
+        } finally {
+            composeRule.runOnIdle {
+                MediaController.releaseFuture(future)
                 session.release()
                 player.release()
             }

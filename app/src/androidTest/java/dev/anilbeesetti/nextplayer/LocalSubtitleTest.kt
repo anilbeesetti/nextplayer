@@ -24,7 +24,6 @@ import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudioIndex
 import dev.anilbeesetti.nextplayer.feature.player.extensions.ffmpegExtraction
 import dev.anilbeesetti.nextplayer.feature.player.extensions.switchTrack
 import dev.anilbeesetti.nextplayer.feature.player.extensions.videoDecoderMode
-import dev.anilbeesetti.nextplayer.feature.player.extensions.videoZoom
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
 import dev.anilbeesetti.nextplayer.feature.player.service.PlayerService
@@ -185,9 +184,17 @@ class LocalSubtitleTest {
                     coroutineScope = scope,
                 ).switchToNextVideoContentScale()
             }
-            await("zoom reset reaches the playback service") {
-                observer.currentMediaItem?.mediaMetadata?.videoZoom == 1f &&
-                    observer.playbackState == Player.STATE_READY
+            val zoom = command(
+                player,
+                CustomCommands.GET_VIDEO_ZOOM,
+                Bundle.EMPTY,
+            )
+            assertEquals(
+                1f,
+                zoom.getFloat(CustomCommands.VIDEO_ZOOM_KEY),
+            )
+            await("playback stays ready after the zoom reset") {
+                observer.playbackState == Player.STATE_READY
             }
             onMain {
                 assertFalse(
@@ -447,7 +454,7 @@ class LocalSubtitleTest {
         )
     }
 
-    private fun command(player: MediaController, command: CustomCommands, args: Bundle) {
+    private fun command(player: MediaController, command: CustomCommands, args: Bundle): Bundle {
         lateinit var result: ListenableFuture<SessionResult>
         onMain {
             result = player.sendCustomCommand(
@@ -455,13 +462,15 @@ class LocalSubtitleTest {
                 args,
             )
         }
+        val response = result.get(
+            10,
+            TimeUnit.SECONDS,
+        )
         assertEquals(
             SessionResult.RESULT_SUCCESS,
-            result.get(
-                10,
-                TimeUnit.SECONDS,
-            ).resultCode,
+            response.resultCode,
         )
+        return response.extras
     }
 
     private fun onMain(block: () -> Unit) = instrumentation.runOnMainSync(block)

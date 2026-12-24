@@ -24,6 +24,10 @@ import dev.anilbeesetti.nextplayer.core.media.network.NetworkClientFactory
 import dev.anilbeesetti.nextplayer.core.media.network.NetworkConnectionResolver
 import dev.anilbeesetti.nextplayer.core.media.network.datasource.NetworkSessions
 import dev.anilbeesetti.nextplayer.core.media.network.datasource.NextDataSourceFactory
+import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
+import dev.anilbeesetti.nextplayer.feature.player.extensions.subtitleDelayMilliseconds
+import dev.anilbeesetti.nextplayer.feature.player.extensions.subtitleSpeed
+import dev.anilbeesetti.nextplayer.feature.player.extensions.videoZoom
 import dev.anilbeesetti.nextplayer.feature.player.utils.PlayerApi
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CompletableDeferred
@@ -826,6 +830,152 @@ class PlaybackSpeedSessionTest {
         assertEquals(
             replacement.mediaId,
             player.currentMediaItem?.mediaId,
+        )
+    }
+
+    @Test
+    fun savedSubtitleTimingSurvivesZoomAndNavigation() = withSession { service, player ->
+        val first = video(
+            "first",
+            1f,
+        )
+        val second = video(
+            "second",
+            1f,
+        ).copy(
+            subtitleDelayMilliseconds = -300L,
+            subtitleSpeed = 0.6f,
+        )
+        player.setMediaItems(
+            listOf(
+                first,
+                second,
+            ),
+        )
+
+        fun send(command: CustomCommands, args: Bundle = Bundle.EMPTY): Bundle {
+            val result = command(
+                service,
+                command,
+                args,
+            )
+            awaitResult(result)
+            assertEquals(
+                SessionResult.RESULT_SUCCESS,
+                result.get().resultCode,
+            )
+            return result.get().extras
+        }
+
+        fun assertTiming(delay: Long, speed: Float) {
+            val timing = send(CustomCommands.GET_SUBTITLE_DELAY)
+            assertEquals(
+                delay,
+                timing.getLong(CustomCommands.SUBTITLE_DELAY_KEY),
+            )
+            assertEquals(
+                speed,
+                timing.getFloat(CustomCommands.SUBTITLE_SPEED_KEY),
+            )
+        }
+
+        send(
+            CustomCommands.SET_SUBTITLE_DELAY,
+            Bundle().apply {
+                putLong(
+                    CustomCommands.SUBTITLE_DELAY_KEY,
+                    900,
+                )
+            },
+        )
+        val speedPreview = Bundle().apply {
+            putFloat(
+                CustomCommands.SUBTITLE_SPEED_KEY,
+                0.8f,
+            )
+            putBoolean(
+                CustomCommands.SAVE_SUBTITLE_SPEED_KEY,
+                false,
+            )
+        }
+        send(
+            CustomCommands.SET_SUBTITLE_SPEED,
+            speedPreview,
+        )
+        assertTiming(
+            900,
+            0.8f,
+        )
+        assertEquals(
+            null,
+            player.currentMediaItem?.mediaMetadata?.subtitleSpeed,
+        )
+        send(
+            CustomCommands.SET_SUBTITLE_SPEED,
+            speedPreview.apply {
+                putBoolean(
+                    CustomCommands.SAVE_SUBTITLE_SPEED_KEY,
+                    true,
+                )
+            },
+        )
+        send(
+            CustomCommands.SET_VIDEO_ZOOM,
+            Bundle().apply {
+                putFloat(
+                    CustomCommands.VIDEO_ZOOM_KEY,
+                    1.5f,
+                )
+                putString(
+                    CustomCommands.SUBTITLE_TIMING_ITEM_ID_KEY,
+                    first.mediaId,
+                )
+            },
+        )
+        val metadata = requireNotNull(player.currentMediaItem).mediaMetadata
+        assertEquals(
+            900L,
+            metadata.subtitleDelayMilliseconds,
+        )
+        assertEquals(
+            0.8f,
+            metadata.subtitleSpeed,
+        )
+        assertEquals(
+            1.5f,
+            metadata.videoZoom,
+        )
+
+        val queuedTiming = send(
+            CustomCommands.GET_SUBTITLE_DELAY,
+            Bundle().apply {
+                putInt(
+                    CustomCommands.MEDIA_ITEM_INDEX_KEY,
+                    1,
+                )
+                putString(
+                    CustomCommands.SUBTITLE_TIMING_ITEM_ID_KEY,
+                    second.mediaId,
+                )
+            },
+        )
+        assertEquals(
+            -300L,
+            queuedTiming.getLong(CustomCommands.SUBTITLE_DELAY_KEY),
+        )
+        assertEquals(
+            0.6f,
+            queuedTiming.getFloat(CustomCommands.SUBTITLE_SPEED_KEY),
+        )
+        player.seekToNextMediaItem()
+        assertTiming(
+            -300,
+            0.6f,
+        )
+        player.seekToPreviousMediaItem()
+        assertTiming(
+            900,
+            0.8f,
         )
     }
 
