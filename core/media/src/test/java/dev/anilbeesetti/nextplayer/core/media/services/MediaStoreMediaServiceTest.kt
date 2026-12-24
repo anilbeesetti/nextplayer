@@ -7,8 +7,10 @@ import android.database.MatrixCursor
 import android.net.Uri
 import dev.anilbeesetti.nextplayer.core.common.extensions.VIDEO_COLLECTION_URI
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
@@ -17,6 +19,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -54,6 +60,59 @@ class MediaStoreMediaServiceTest {
     @After
     fun tearDown() {
         scope.cancel()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `initial queries run immediately and change notifications are coalesced`() = runTest {
+        val service = MediaStoreMediaService(
+            context = context,
+            applicationScope = backgroundScope,
+            ioDispatcher = StandardTestDispatcher(testScheduler),
+        )
+        val collector = backgroundScope.launch { service.observeVideos().collect {} }
+        runCurrent()
+        assertEquals(
+            1,
+            provider.queries.get(),
+        )
+
+        context.contentResolver.notifyChange(
+            VIDEO_COLLECTION_URI,
+            null,
+        )
+        advanceTimeBy(200)
+        context.contentResolver.notifyChange(
+            VIDEO_COLLECTION_URI,
+            null,
+        )
+        advanceTimeBy(249)
+        assertEquals(
+            1,
+            provider.queries.get(),
+        )
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(
+            2,
+            provider.queries.get(),
+        )
+
+        collector.cancelAndJoin()
+        advanceTimeBy(5_000)
+        runCurrent()
+        backgroundScope.launch { service.observeVideos().collect {} }
+        runCurrent()
+        assertEquals(
+            3,
+            provider.queries.get(),
+        )
+        advanceTimeBy(250)
+        runCurrent()
+        assertEquals(
+            3,
+            provider.queries.get(),
+        )
     }
 
     @Test
@@ -141,6 +200,7 @@ class MediaStoreMediaServiceTest {
         var failure: RuntimeException? = null
         var video: File? = null
         var returnNull = false
+        val queries = AtomicInteger()
 
         override fun onCreate(): Boolean = true
 
@@ -151,6 +211,7 @@ class MediaStoreMediaServiceTest {
             selectionArgs: Array<out String>?,
             sortOrder: String?,
         ): Cursor? {
+            queries.incrementAndGet()
             failure?.let { throw it }
             if (returnNull) return null
             return MatrixCursor(projection).apply {

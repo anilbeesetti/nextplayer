@@ -15,7 +15,7 @@ import dev.anilbeesetti.nextplayer.core.common.extensions.VIDEO_COLLECTION_URI
 import dev.anilbeesetti.nextplayer.core.common.extensions.prettyName
 import io.github.anilbeesetti.nextlib.mediainfo.MediaInfoBuilder
 import java.io.File
-import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -43,6 +43,8 @@ import org.koin.core.annotation.Single
 class MediaStoreMediaService(
     private val context: Context,
     @Named(DiQualifiers.APPLICATION_SCOPE) private val applicationScope: CoroutineScope,
+    @Named(DiQualifiers.IO_DISPATCHER)
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : MediaService {
 
     private data class MetadataKey(val uri: Uri, val size: Long, val modified: Long)
@@ -73,10 +75,10 @@ class MediaStoreMediaService(
      * [debounce] so downstream collectors re-query at most once per quiet window.
      */
     @OptIn(FlowPreview::class)
-    private val mediaChanges: Flow<Unit> = callbackFlow {
+    private val mediaChanges = callbackFlow {
         val observer = object : ContentObserver(null) {
             override fun onChange(selfChange: Boolean) {
-                trySend(element = Unit)
+                trySend(element = false)
             }
         }
         context.contentResolver.registerContentObserver(
@@ -84,13 +86,17 @@ class MediaStoreMediaService(
             true,
             observer,
         )
-        trySend(element = Unit)
+        trySend(element = true)
         awaitClose { context.contentResolver.unregisterContentObserver(observer) }
     }
-        .debounce(OBSERVER_DEBOUNCE_MS.milliseconds)
+        // The snapshot after registration is independent of the change-notification debounce.
+        .debounce { initial -> if (initial) 0L else OBSERVER_DEBOUNCE_MS }
         .shareIn(
             scope = applicationScope,
-            started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000),
+            started = SharingStarted.WhileSubscribed(
+                stopTimeoutMillis = 5_000,
+                replayExpirationMillis = 0,
+            ),
             replay = 1,
         )
 
@@ -122,11 +128,11 @@ class MediaStoreMediaService(
                 }
             }
         }
-        .flowOn(Dispatchers.IO)
+        .flowOn(ioDispatcher)
         .distinctUntilChanged()
 
     override suspend fun fetchFolders(folderPath: String?): List<MediaFolder> =
-        withContext(Dispatchers.IO) {
+        withContext(ioDispatcher) {
             val videos = fetchVideos(folderPath = folderPath)
 
             val videosByFolder = videos.groupBy { File(it.path).parentFile }
@@ -148,9 +154,9 @@ class MediaStoreMediaService(
         }
 
     override suspend fun fetchVideos(folderPath: String?): List<MediaVideo> =
-        withContext(Dispatchers.IO) { queryVideos(folderPath = folderPath) }
+        withContext(ioDispatcher) { queryVideos(folderPath = folderPath) }
 
-    override suspend fun findVideo(uri: Uri): MediaVideo? = withContext(Dispatchers.IO) {
+    override suspend fun findVideo(uri: Uri): MediaVideo? = withContext(ioDispatcher) {
         return@withContext try {
             context.contentResolver.query(
                 uri,
@@ -170,7 +176,7 @@ class MediaStoreMediaService(
         }
     }
 
-    override suspend fun findFolder(path: String): MediaFolder? = withContext(Dispatchers.IO) {
+    override suspend fun findFolder(path: String): MediaFolder? = withContext(ioDispatcher) {
         val folderFile = File(path)
         if (!folderFile.exists()) return@withContext null
 
