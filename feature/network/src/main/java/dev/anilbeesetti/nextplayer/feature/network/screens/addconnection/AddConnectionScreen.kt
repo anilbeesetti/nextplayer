@@ -280,10 +280,6 @@ internal fun AddConnectionScreenContent(
                 .wrapContentWidth()
                 .widthIn(max = 560.dp)
                 .fillMaxWidth()
-                .consumeWindowInsets(padding)
-                .imePadding()
-                .verticalScroll(state = rememberScrollState())
-                .padding(paddingValues = padding)
                 .padding(
                     horizontal = 20.dp,
                     vertical = 20.dp,

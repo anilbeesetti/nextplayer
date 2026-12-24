@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.feature.network.screens.addconnection
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
 import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
+import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import org.junit.Rule
 import org.junit.Test
@@ -26,6 +28,24 @@ import org.robolectric.annotation.Config
 class AddConnectionScreenTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-land")
+    fun `new connection opens and the save button is reachable in landscape`() {
+        composeRule.setContent {
+            NextPlayerTheme {
+                AddConnectionScreenContent(
+                    state = AddConnectionUiState(),
+                    onAction = {},
+                )
+            }
+        }
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.add_connection))
+            .assertIsDisplayed()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.test_and_save))
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
 
     @Test
     fun `SFTP selects the shared protocol option and supports SSH key authentication`() {
