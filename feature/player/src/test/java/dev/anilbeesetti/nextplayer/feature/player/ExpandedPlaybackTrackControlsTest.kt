@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -112,6 +113,21 @@ class ExpandedPlaybackTrackControlsTest {
                             hasAnyAncestor(hasTestTag("playback_modes")),
                     ).assertIsDisplayed()
                 }
+            val metadata = composeRule.onNodeWithTag("playback_metadata").getUnclippedBoundsInRoot()
+            val modes = composeRule.onNodeWithTag("playback_modes").getUnclippedBoundsInRoot()
+            assertEquals(
+                metadata.left,
+                modes.left,
+            )
+            assertEquals(
+                metadata.right,
+                modes.right,
+            )
+            val audioButton = buttons[1].getUnclippedBoundsInRoot()
+            assertEquals(
+                56.dp,
+                audioButton.bottom - audioButton.top,
+            )
             val positions = buttons.map { it.getUnclippedBoundsInRoot().left }
             assertEquals(
                 positions.sorted(),
