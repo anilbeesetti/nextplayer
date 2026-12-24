@@ -12,6 +12,8 @@ import android.os.Looper
 import android.os.Process
 import android.os.ResultReceiver
 import android.os.SystemClock
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.core.content.FileProvider
 import androidx.media3.common.MediaItem
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -23,6 +25,7 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import dev.anilbeesetti.nextplayer.api.ApiTestCallerActivity
 import dev.anilbeesetti.nextplayer.core.common.extensions.isPipFeatureSupported
+import dev.anilbeesetti.nextplayer.core.ui.R as UiR
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 import dev.anilbeesetti.nextplayer.feature.player.service.PlayerService
 import dev.anilbeesetti.nextplayer.feature.player.service.stopPlayerSession
@@ -60,7 +63,7 @@ class PictureInPicturePlaybackTest {
                     controller,
                     caller.uri,
                 )
-                val secondUri = Uri.fromFile(second)
+                val secondUri = videoUri(second)
                 onMain { checkNotNull(resumedActivity<MainActivity>()).startPlayback(secondUri) }
                 awaitReplacement(
                     controller,
@@ -92,7 +95,7 @@ class PictureInPicturePlaybackTest {
         withPlayer { controller ->
             val first = copyVideo(prefix = "pip-first")
             try {
-                val firstUri = Uri.fromFile(first)
+                val firstUri = videoUri(first)
                 onMain { checkNotNull(resumedActivity<MainActivity>()).startPlayback(firstUri) }
                 val pinnedPlayer = pinVideo(
                     controller,
@@ -122,8 +125,8 @@ class PictureInPicturePlaybackTest {
         val first = copyVideo(prefix = "paused-first")
         val second = copyVideo(prefix = "paused-second")
         try {
-            val firstUri = Uri.fromFile(first)
-            val secondUri = Uri.fromFile(second)
+            val firstUri = videoUri(first)
+            val secondUri = videoUri(second)
             onMain { checkNotNull(resumedActivity<MainActivity>()).startPlayback(firstUri) }
             await("the first video to play") {
                 controller.isPlaying &&
@@ -148,10 +151,10 @@ class PictureInPicturePlaybackTest {
     }
 
     @Test
-    fun backFromNotificationPlaybackReturnsToTheLibrary() = withPlayer { controller ->
+    fun backFromNotificationPlaybackCollapsesControlsAndKeepsPlaying() = withPlayer { controller ->
         val video = copyVideo(prefix = "notification-video")
         try {
-            val uri = Uri.fromFile(video)
+            val uri = videoUri(video)
             onMain {
                 controller.setMediaItem(MediaItem.fromUri(uri))
                 controller.prepare()
@@ -163,24 +166,60 @@ class PictureInPicturePlaybackTest {
             }
             onMain { checkNotNull(controller.sessionActivity).send() }
             await("the media session activity to open from the notification") {
-                resumedActivity<PlayerActivity>()?.hasWindowFocus() == true
+                resumedActivity<MainActivity>()?.hasWindowFocus() == true
             }
+            awaitExpandedControls(visible = true)
             onMain {
                 checkNotNull(
-                    resumedActivity<PlayerActivity>(),
+                    resumedActivity<MainActivity>(),
                 ).onBackPressedDispatcher.onBackPressed()
             }
-            await("Back to return to the library and stop playback") {
-                resumedActivity<MainActivity>()?.hasWindowFocus() == true &&
-                    controller.mediaItemCount == 0
+            awaitExpandedControls(visible = false)
+            onMain {
+                assertTrue(resumedActivity<MainActivity>()?.hasWindowFocus() == true)
+                assertTrue(controller.isPlaying)
+                assertEquals(
+                    uri,
+                    controller.currentMediaItem?.localConfiguration?.uri,
+                )
             }
         } finally {
             video.delete()
         }
     }
 
+    private fun awaitExpandedControls(visible: Boolean) {
+        val label = context.getString(UiR.string.collapse_player)
+        val deadline = SystemClock.elapsedRealtime() + 10_000
+        while (SystemClock.elapsedRealtime() < deadline) {
+            val root = instrumentation.uiAutomation.rootInActiveWindow
+            if (root?.packageName == context.packageName &&
+                hasVisibleControl(
+                    root,
+                    label,
+                ) == visible
+            ) {
+                return
+            }
+            SystemClock.sleep(50)
+        }
+        error("Expanded playback controls did not become ${if (visible) "visible" else "hidden"}")
+    }
+
+    private fun hasVisibleControl(node: AccessibilityNodeInfo, label: String): Boolean {
+        if (node.isVisibleToUser && node.contentDescription?.toString() == label) return true
+        return (0 until node.childCount).any { index ->
+            node.getChild(index)?.let {
+                hasVisibleControl(
+                    it,
+                    label,
+                )
+            } == true
+        }
+    }
+
     @Test
-    fun backBeforeNotificationPlayerControlsLoadReturnsToTheLibrary() = withPlayer { controller ->
+    fun backFromLegacyNotificationActivityReturnsToTheLibrary() = withPlayer { _ ->
         val monitor = ActivityLifecycleMonitorRegistry.getInstance()
         val pressBackOnResume = ActivityLifecycleCallback { activity, stage ->
             if (activity is PlayerActivity && stage == Stage.RESUMED) {
@@ -195,7 +234,16 @@ class PictureInPicturePlaybackTest {
             await("the library to move to the background") {
                 resumedActivity<MainActivity>() == null
             }
-            onMain { checkNotNull(controller.sessionActivity).send() }
+            onMain {
+                context.startActivity(
+                    Intent(
+                        context,
+                        PlayerActivity::class.java,
+                    )
+                        .setAction("dev.anilbeesetti.nextplayer.action.OPEN_FROM_NOTIFICATION")
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
             await("Back before the player controls load to return to the library") {
                 resumedActivity<MainActivity>()?.hasWindowFocus() == true
             }
@@ -336,6 +384,12 @@ class PictureInPicturePlaybackTest {
             }
         }
     }
+
+    private fun videoUri(video: File): Uri = FileProvider.getUriForFile(
+        context,
+        "${context.packageName}.fileprovider",
+        video,
+    )
 
     private fun copyVideo(prefix: String): File = File.createTempFile(
         prefix,

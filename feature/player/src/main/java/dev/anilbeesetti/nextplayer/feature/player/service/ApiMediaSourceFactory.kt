@@ -170,7 +170,7 @@ internal fun MediaItem.requiresStandardReaderForSoftware(context: Context): Bool
         "video/webm",
     )
 
-private fun MediaItem.containerMimeType(context: Context): String? {
+internal fun MediaItem.containerMimeType(context: Context): String? {
     val config = localConfiguration ?: return null
     val extension = config.uri.lastPathSegment?.substringAfterLast('.')?.lowercase()
     return config.mimeType ?: if (config.uri.scheme == "content") {

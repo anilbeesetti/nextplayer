@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.feature.player.service
 
 import android.os.Bundle
 import android.os.Looper
+import android.os.Process
 import androidx.media3.common.BundleListRetriever
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -28,6 +29,7 @@ import dev.anilbeesetti.nextplayer.feature.player.extensions.subtitleDelayMillis
 import dev.anilbeesetti.nextplayer.feature.player.extensions.subtitleSpeed
 import dev.anilbeesetti.nextplayer.feature.player.extensions.videoZoom
 import dev.anilbeesetti.nextplayer.feature.player.utils.PlayerApi
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -107,6 +109,43 @@ class PlaybackSpeedSessionTest {
     }
 
     @Test
+    fun dismissThenNewVideoResetsSpeed() = withSession { service, player ->
+        player.setMediaItem(
+            video(
+                "first",
+                1f,
+            ),
+        )
+        player.setPlaybackSpeed(2f)
+        awaitResult(
+            command(
+                service,
+                CustomCommands.DISMISS_PLAYBACK,
+                Bundle.EMPTY,
+            ),
+        )
+        val start = backgroundCommand(
+            service,
+            backgroundArgs(
+                listOf(
+                    video(
+                        "second",
+                        1f,
+                    ),
+                ),
+                0,
+                0,
+                null,
+            ),
+        )
+        awaitResult(start)
+        assertEquals(
+            1.25f,
+            player.playbackParameters.speed,
+        )
+    }
+
+    @Test
     fun sessionUsesFastSeekingPreferenceAndAppliesChangesDuringPlayback() = withSession {
             _,
             player,
@@ -130,6 +169,66 @@ class PlaybackSpeedSessionTest {
             SeekParameters.CLOSEST_SYNC,
             exoPlayer.seekParameters,
         )
+    }
+
+    @Test
+    fun stoppedSessionUsesUpdatedPreferencesAndOnlyPublishesActivePlayback() = withSession {
+            service,
+            player,
+        ->
+        assertFalse(PlayerService.playbackOverlayAvailable.value)
+        player.setMediaItem(
+            video(
+                "first",
+                1f,
+            ),
+        )
+        assertTrue(PlayerService.playbackOverlayAvailable.value)
+        player.setPlaybackSpeed(2f)
+        val stop = command(
+            service,
+            CustomCommands.STOP_PLAYER_SESSION,
+            Bundle.EMPTY,
+        )
+        awaitResult(stop)
+        assertFalse(PlayerService.playbackOverlayAvailable.value)
+
+        runBlocking {
+            preferences.updatePlayerPreferences {
+                it.copy(
+                    defaultPlaybackSpeed = 1.5f,
+                    preferredAudioLanguage = "fr",
+                )
+            }
+        }
+        val start = backgroundCommand(
+            service,
+            backgroundArgs(
+                listOf(
+                    video(
+                        "second",
+                        1f,
+                    ),
+                ),
+                0,
+                0,
+                null,
+            ),
+        )
+        awaitResult(start)
+        assertEquals(
+            SessionResult.RESULT_SUCCESS,
+            start.get().resultCode,
+        )
+        assertEquals(
+            1.5f,
+            player.playbackParameters.speed,
+        )
+        assertEquals(
+            listOf("fr"),
+            player.trackSelectionParameters.preferredAudioLanguages,
+        )
+        assertTrue(PlayerService.playbackOverlayAvailable.value)
     }
 
     @Test
@@ -612,6 +711,129 @@ class PlaybackSpeedSessionTest {
     }
 
     @Test
+    fun undoRestoresTheQueuePositionAndPlaybackIntent() = withSession { service, player ->
+        val items = listOf(
+            video(
+                "first",
+                1f,
+            ),
+            video(
+                "second",
+                1f,
+            ),
+        )
+        for (playing in listOf(
+            false,
+            true,
+        )) {
+            player.setMediaItems(
+                items,
+                1,
+                9_000,
+            )
+            player.playWhenReady = playing
+
+            val dismissed = command(
+                service,
+                CustomCommands.DISMISS_PLAYBACK,
+                Bundle.EMPTY,
+            )
+            awaitResult(dismissed)
+            assertEquals(
+                SessionResult.RESULT_SUCCESS,
+                dismissed.get().resultCode,
+            )
+            assertEquals(
+                0,
+                player.mediaItemCount,
+            )
+            assertFalse(player.playWhenReady)
+
+            val restored = command(
+                service,
+                CustomCommands.UNDO_DISMISSAL,
+                Bundle.EMPTY,
+            )
+            awaitResult(restored)
+            assertEquals(
+                SessionResult.RESULT_SUCCESS,
+                restored.get().resultCode,
+            )
+            assertEquals(
+                2,
+                player.mediaItemCount,
+            )
+            assertEquals(
+                items[1].mediaId,
+                player.currentMediaItem?.mediaId,
+            )
+            assertEquals(
+                9_000L,
+                player.currentPosition,
+            )
+            assertEquals(
+                playing,
+                player.playWhenReady,
+            )
+        }
+    }
+
+    @Test
+    fun startingAReplacementQueueInvalidatesAnOlderDismissal() = withSession { service, player ->
+        player.setMediaItem(
+            video(
+                "dismissed",
+                1f,
+            ),
+        )
+        val dismissed = command(
+            service,
+            CustomCommands.DISMISS_PLAYBACK,
+            Bundle.EMPTY,
+        )
+        awaitResult(dismissed)
+        assertEquals(
+            SessionResult.RESULT_SUCCESS,
+            dismissed.get().resultCode,
+        )
+
+        val replacement = video(
+            "replacement",
+            1f,
+        )
+        val started = backgroundCommand(
+            service,
+            backgroundArgs(
+                listOf(replacement),
+                0,
+                0,
+                null,
+            ),
+        )
+        awaitResult(started)
+        assertEquals(
+            SessionResult.RESULT_SUCCESS,
+            started.get().resultCode,
+        )
+        val undo = command(
+            service,
+            CustomCommands.UNDO_DISMISSAL,
+            Bundle.EMPTY,
+        )
+        awaitResult(undo)
+        assertTrue(undo.get().resultCode != SessionResult.RESULT_SUCCESS)
+
+        shadowOf(Looper.getMainLooper()).idleFor(
+            5,
+            TimeUnit.SECONDS,
+        )
+        assertEquals(
+            replacement.mediaId,
+            player.currentMediaItem?.mediaId,
+        )
+    }
+
+    @Test
     fun savedSubtitleTimingSurvivesZoomAndNavigation() = withSession { service, player ->
         val first = video(
             "first",
@@ -834,7 +1056,7 @@ class PlaybackSpeedSessionTest {
     private fun controllerInfo() = MediaSession.ControllerInfo.createTestOnlyControllerInfo(
         "test",
         0,
-        0,
+        Process.myUid(),
         0,
         0,
         true,

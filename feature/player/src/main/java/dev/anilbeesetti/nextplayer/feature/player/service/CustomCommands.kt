@@ -14,6 +14,10 @@ import dev.anilbeesetti.nextplayer.feature.player.model.VideoDynamicRange
 import kotlinx.coroutines.guava.await
 
 enum class CustomCommands(val customAction: String) {
+    CONNECT_DIRECT_CAST(customAction = "CONNECT_DIRECT_CAST"),
+    CANCEL_CAST(customAction = "CANCEL_CAST"),
+    RETRY_CAST(customAction = "RETRY_CAST"),
+    PLAY_ON_PHONE(customAction = "PLAY_ON_PHONE"),
     ADD_SUBTITLE_TRACK(customAction = "ADD_SUBTITLE_TRACK"),
     ADD_AUDIO_TRACK(customAction = "ADD_AUDIO_TRACK"),
     SET_SKIP_SILENCE_ENABLED(customAction = "SET_SKIP_SILENCE_ENABLED"),
@@ -25,6 +29,9 @@ enum class CustomCommands(val customAction: String) {
     GET_VIDEO_ZOOM(customAction = "GET_VIDEO_ZOOM"),
     SET_VIDEO_ZOOM(customAction = "SET_VIDEO_ZOOM"),
     SET_SUBTITLE_SPEED(customAction = "SET_SUBTITLE_SPEED"),
+    DISMISS_PLAYBACK(customAction = "DISMISS_PLAYBACK"),
+    UNDO_DISMISSAL(customAction = "UNDO_DISMISSAL"),
+    SET_AUDIO_OUTPUT(customAction = "SET_AUDIO_OUTPUT"),
     STOP_PLAYER_SESSION(customAction = "STOP_PLAYER_SESSION"),
     START_BACKGROUND_PLAYBACK(customAction = "START_BACKGROUND_PLAYBACK"),
     IS_LOUDNESS_GAIN_SUPPORTED(customAction = "IS_LOUDNESS_GAIN_SUPPORTED"),
@@ -45,11 +52,16 @@ enum class CustomCommands(val customAction: String) {
     )
 
     companion object {
+        internal const val REPLACE_CAST_QUEUE_KEY = "replace_cast_queue"
         fun fromSessionCommand(sessionCommand: SessionCommand): CustomCommands? =
             entries.find { it.customAction == sessionCommand.customAction }
 
         fun asSessionCommands(): List<SessionCommand> = entries.map { it.sessionCommand }
 
+        const val SESSION_RELEASE_BLOCKED_KEY = "session_release_blocked"
+        const val DISMISSAL_DEADLINE_KEY = "dismissal_deadline"
+        const val AUDIO_OUTPUT_KEY = "audio_output"
+        const val SYSTEM_AUDIO_OUTPUT = -1
         const val BACKGROUND_MEDIA_ITEMS_KEY = "background_media_items"
         const val BACKGROUND_START_INDEX_KEY = "background_start_index"
         const val BACKGROUND_START_POSITION_KEY = "background_start_position_ms"
@@ -58,6 +70,7 @@ enum class CustomCommands(val customAction: String) {
         const val BACKGROUND_POSITION_KEY = "background_position"
         const val BACKGROUND_DURATION_KEY = "background_duration"
         const val AUDIO_TRACK_URI_KEY = "audio_track_uri"
+        const val SUBTITLE_MEDIA_ID_KEY = "subtitle_media_id"
         const val SUBTITLE_TRACK_URI_KEY = "subtitle_track_uri"
         const val SKIP_SILENCE_ENABLED_KEY = "skip_silence_enabled"
         const val IS_SCRUBBING_MODE_ENABLED_KEY = "is_scrubbing_mode_enabled"
@@ -98,17 +111,21 @@ suspend fun MediaController.addAudioTrack(uri: Uri): Boolean {
     ).await().resultCode == SessionResult.RESULT_SUCCESS
 }
 
-fun MediaController.addSubtitleTrack(uri: Uri) {
+suspend fun MediaController.addSubtitleTrack(uri: Uri): Boolean {
     val args = Bundle().apply {
         putString(
             CustomCommands.SUBTITLE_TRACK_URI_KEY,
             uri.toString(),
         )
     }
-    sendCustomCommand(
+    args.putString(
+        CustomCommands.SUBTITLE_MEDIA_ID_KEY,
+        currentMediaItem?.mediaId,
+    )
+    return sendCustomCommand(
         CustomCommands.ADD_SUBTITLE_TRACK.sessionCommand,
         args,
-    )
+    ).await().resultCode == SessionResult.RESULT_SUCCESS
 }
 
 suspend fun MediaController.setSkipSilenceEnabled(enabled: Boolean) {
@@ -427,3 +444,18 @@ internal fun Bundle.decoderMode(key: String): DecoderMode? {
         DecoderMode.entries.find { it.name == value }
     }
 }
+
+internal fun MediaController.playbackCommand(command: CustomCommands) = sendCustomCommand(
+    command.sessionCommand,
+    Bundle.EMPTY,
+)
+
+internal fun MediaController.setAudioOutput(deviceId: Int) = sendCustomCommand(
+    CustomCommands.SET_AUDIO_OUTPUT.sessionCommand,
+    Bundle().apply {
+        putInt(
+            CustomCommands.AUDIO_OUTPUT_KEY,
+            deviceId,
+        )
+    },
+)
