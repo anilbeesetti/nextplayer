@@ -611,4 +611,9 @@
     <string name="hdr">HDR</string>
     <string name="sdr">SDR</string>
     <string name="hdr_playback">Odtwarzanie w trybie HDR</string>
+    <string name="network_host_format">Wprowadź nazwę hosta lub adres IP bez schematu (np. https://).</string>
+    <string name="smb_guest_access_hint">Aby zalogować się jako gość, pozostaw pole nazwy użytkownika puste.</string>
+    <string name="dolby_vision_to_hdr10_plus">Konwertuj do Dolby Vision HDR10+</string>
+    <string name="swipe_to_adjust_playback_speed">Przesuń palcem w lewo lub w prawo, aby dostosować prędkość</string>
+    <string name="reset_long_press_speed">Szybkość resetowania po przytrzymaniu</string>
 </resources>

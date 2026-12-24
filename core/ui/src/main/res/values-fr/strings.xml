@@ -561,4 +561,6 @@
     <string name="error_sharing_video">Impossible de partager cette vidéo</string>
     <string name="error_renaming_video">Impossible de renommer cette vidéo</string>
     <string name="remove_from_history">Supprimer de l\'historique</string>
+    <string name="network_host_format">Saisis un nom d’hôte ou une adresse IP sans schéma (comme https://).</string>
+    <string name="smb_guest_access_hint">Laisse le nom d\'utilisateur vide pour te connecter en tant qu\'invité.</string>
 </resources>
