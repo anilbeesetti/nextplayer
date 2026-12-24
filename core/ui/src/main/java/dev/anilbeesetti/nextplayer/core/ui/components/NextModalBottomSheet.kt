@@ -34,7 +34,7 @@ fun NextModalBottomSheet(
     val defaultScrim = BottomSheetDefaults.ScrimColor
     val scrim = if (LocalDarkTheme.current) {
         Color.White.copy(
-            alpha = defaultScrim.alpha,
+            alpha = 0.24f,
         )
     } else {
         defaultScrim
