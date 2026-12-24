@@ -101,6 +101,7 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.PlaybackOverlay
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 import dev.anilbeesetti.nextplayer.feature.player.service.ACTION_EXPAND_PLAYBACK
+import dev.anilbeesetti.nextplayer.navigation.ColorOsPredictiveBack
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationBar
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationRail
 import dev.anilbeesetti.nextplayer.navigation.TopLevelDestination
@@ -130,6 +131,7 @@ class MainActivity : FragmentActivity() {
     private var pendingPlaylistId by mutableStateOf<Long?>(value = null)
     private var darkSystemBars = false
     private var playbackExpansionRequest by mutableStateOf(0L)
+    private val colorOsPredictiveBack = ColorOsPredictiveBack(this)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -179,6 +181,7 @@ class MainActivity : FragmentActivity() {
                 detectDarkMode = { darkSystemBars },
             ),
         )
+        colorOsPredictiveBack.update()
 
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
@@ -323,6 +326,14 @@ class MainActivity : FragmentActivity() {
             }
         }
     }
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(
+            isInMultiWindowMode,
+            newConfig,
+        )
+        colorOsPredictiveBack.update()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putLong(
             "playbackExpansionRequest",
