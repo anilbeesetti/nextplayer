@@ -1336,7 +1336,7 @@ private fun PlaybackModeControls(
                     player.setQueueShuffleEnabled(it)
                 },
                 enabled = enabled && snapshot.commands.contains(Player.COMMAND_SET_SHUFFLE_MODE),
-                modifier = Modifier.weight(1f).height(56.dp).tvFocusRing(
+                modifier = Modifier.weight(1f).height(48.dp).tvFocusRing(
                     if (snapshot.shuffle) checkedShape else first,
                     color = if (snapshot.shuffle) colors.checkedContentColor else focusColor,
                 ),
@@ -1350,7 +1350,7 @@ private fun PlaybackModeControls(
                 Icon(
                     Icons.Rounded.Shuffle,
                     stringResource(R.string.player_controls_shuffle),
-                    Modifier.size(28.dp),
+                    Modifier.size(24.dp),
                 )
             }
             val middle = ShapeDefaults.Small
@@ -1358,7 +1358,7 @@ private fun PlaybackModeControls(
                 checked = repeatEnabled,
                 onCheckedChange = { player.repeatMode = (player.repeatMode + 1) % 3 },
                 enabled = enabled && snapshot.commands.contains(Player.COMMAND_SET_REPEAT_MODE),
-                modifier = Modifier.weight(1f).height(56.dp).semantics {
+                modifier = Modifier.weight(1f).height(48.dp).semantics {
                     stateDescription = repeatDescription
                 }.tvFocusRing(
                     if (repeatEnabled) checkedShape else middle,
@@ -1378,7 +1378,7 @@ private fun PlaybackModeControls(
                         Icons.Rounded.Repeat
                     },
                     stringResource(R.string.player_controls_repeat),
-                    Modifier.size(28.dp),
+                    Modifier.size(24.dp),
                 )
             }
             for (trackType in listOf(
@@ -1389,7 +1389,7 @@ private fun PlaybackModeControls(
                 FilledIconButton(
                     onClick = { onSelectTrack(trackType) },
                     enabled = canSelectTracks,
-                    modifier = Modifier.weight(1f).height(56.dp).tvFocusRing(middle),
+                    modifier = Modifier.weight(1f).height(48.dp).tvFocusRing(middle),
                     shapes = IconButtonShapes(
                         shape = middle,
                         pressedShape = ButtonGroupDefaults.connectedMiddleButtonPressShape,
@@ -1400,7 +1400,7 @@ private fun PlaybackModeControls(
                         painter = painterResource(
                             if (audio) R.drawable.ic_audio_track else R.drawable.ic_subtitle_track,
                         ),
-                        modifier = Modifier.size(28.dp),
+                        modifier = Modifier.size(24.dp),
                         contentDescription = stringResource(
                             if (audio) R.string.audio else R.string.subtitle,
                         ),
@@ -1410,7 +1410,7 @@ private fun PlaybackModeControls(
             val last = ButtonGroupDefaults.connectedTrailingButtonShape
             FilledIconButton(
                 onClick = onStop,
-                modifier = Modifier.weight(1f).height(56.dp).tvFocusRing(last),
+                modifier = Modifier.weight(1f).height(48.dp).tvFocusRing(last),
                 shapes = IconButtonShapes(
                     shape = last,
                     pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape,
@@ -1420,7 +1420,7 @@ private fun PlaybackModeControls(
                 Icon(
                     Icons.Rounded.Stop,
                     stringResource(R.string.stop_player_session),
-                    Modifier.size(28.dp),
+                    Modifier.size(24.dp),
                 )
             }
         }
