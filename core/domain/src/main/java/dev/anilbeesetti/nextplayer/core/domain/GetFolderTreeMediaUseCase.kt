@@ -214,7 +214,7 @@ class GetFolderTreeMediaUseCase(
             parentPath = file.parent,
             dateModified = descendantVideos.maxOfOrNull { it.dateModified } ?: 0L,
             totalSize = descendantVideos.sumOf { it.size },
-            totalDuration = descendantVideos.sumOf { it.duration },
+            totalDuration = descendantVideos.totalDurationOrZero(),
             videosCount = descendantVideos.count { it.parentPath == path },
             foldersCount = immediateChildFolders(
                 path = path,

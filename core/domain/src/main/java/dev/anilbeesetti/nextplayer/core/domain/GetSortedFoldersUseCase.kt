@@ -51,7 +51,7 @@ internal fun sortedFolders(
                 parentPath = File(path).parent,
                 dateModified = folderVideos.maxOfOrNull { it.dateModified } ?: 0L,
                 totalSize = folderVideos.sumOf { it.size },
-                totalDuration = folderVideos.sumOf { it.duration },
+                totalDuration = folderVideos.totalDurationOrZero(),
                 videosCount = folderVideos.size,
                 newVideosCount = folderVideos.count {
                     it.isNew(
@@ -68,4 +68,10 @@ internal fun sortedFolders(
         order = preferences.sortOrder,
     )
     return folders.sortedWith(sort.folderComparator())
+}
+
+// A folder total is unavailable if one of its videos has an unknown duration.
+internal fun List<Video>.totalDurationOrZero(): Long = sumOf { video ->
+    if (video.duration <= 0L) return 0L
+    video.duration
 }

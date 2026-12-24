@@ -430,7 +430,14 @@ class MediaStoreMediaService(
         )
         val cached = missingMetadata.get(key)
         val metadata = cached ?: if (loadMissingMetadata) probeMetadata(key) else null
-        metadata ?: return this
+        if (metadata == null) {
+            // The picker uses zero to represent an unknown duration until the AVI is probed.
+            return if (!loadMissingMetadata && hasEstimatedAviDuration) {
+                copy(duration = 0L)
+            } else {
+                this
+            }
+        }
         return copy(
             duration = if (hasEstimatedAviDuration && metadata.duration > 0) {
                 metadata.duration

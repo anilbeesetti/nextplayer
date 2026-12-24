@@ -121,7 +121,7 @@ class MediaStoreMediaServiceTest {
     }
 
     @Test
-    fun `picker emits indexed rows while native metadata is pending`() = runBlocking {
+    fun `picker emits AVI rows without an estimated duration while probing`() = runBlocking {
         val video = File(
             context.cacheDir,
             "picker.avi",
@@ -147,7 +147,7 @@ class MediaStoreMediaServiceTest {
                 row.path,
             )
             assertEquals(
-                100L,
+                0L,
                 row.duration,
             )
         } finally {
