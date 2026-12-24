@@ -1,14 +1,19 @@
 package dev.anilbeesetti.nextplayer.feature.player.service
 
 import android.content.Context
+import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.media3.common.C
+import androidx.media3.common.FileTypes
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.ParserException
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.datasource.HttpUtil
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
@@ -20,7 +25,6 @@ import dev.anilbeesetti.nextplayer.feature.player.extensions.videoDecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.utils.apiHeaders
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegMediaSourceFactory
-import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegSubtitleExtractorsFactory
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.SubtitleRenderingMode
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.withFfmpegSubtitles
 
@@ -37,12 +41,15 @@ internal class ApiMediaSourceFactory(
     context,
 ).setDataSourceFactory(dataSourceFactory) {
     override fun createMediaSource(mediaItem: MediaItem): MediaSource {
+        val useFfmpegExtractor = mediaItem.usesFfmpegExtractor
+        val rangeProbeUri = mediaItem.rangeProbeUri()
         val sources = RequestHeadersDataSourceFactory(
             dataSourceFactory,
             mediaItem.apiHeaders,
+            rangeProbeUri,
         )
         val useEmbeddedStyles = applyEmbeddedStyles()
-        if (mediaItem.usesFfmpegExtractor) {
+        if (useFfmpegExtractor) {
             return FfmpegMediaSourceFactory(sources).createMediaSource(
                 item = mediaItem,
                 subtitleRenderingMode = if (useEmbeddedStyles) {
@@ -52,7 +59,7 @@ internal class ApiMediaSourceFactory(
                 },
             )
         }
-        val extractors = FfmpegSubtitleExtractorsFactory()
+        val extractors = ProgressiveExtractorsFactory(sources::didProbeRanges)
         val factory = DefaultMediaSourceFactory(
             context,
             if (mediaItem.supportsDolbyVisionConversion) {
@@ -79,23 +86,57 @@ internal class ApiMediaSourceFactory(
 internal class RequestHeadersDataSourceFactory(
     private val delegate: DataSource.Factory,
     private val headers: Map<String, String>,
+    private val rangeProbeUri: Uri? = null,
 ) : DataSource.Factory {
+    @Volatile
+    private var rangeProbeSent = false
+
+    fun didProbeRanges(uri: Uri): Boolean = uri == rangeProbeUri && rangeProbeSent
+
     override fun createDataSource(): DataSource {
         val source = delegate.createDataSource()
         return object : DataSource by source {
-            override fun open(dataSpec: DataSpec): Long = source.open(
-                if (dataSpec.uri.scheme in listOf(
-                        "http",
-                        "https",
+            // Kotlin delegation leaves the Java default implementation, which returns no headers.
+            override fun getResponseHeaders(): Map<String, List<String>> = source.responseHeaders
+
+            override fun open(dataSpec: DataSpec): Long {
+                val scheme = dataSpec.uri.scheme?.lowercase()
+                if (scheme != "http" && scheme != "https") return source.open(dataSpec)
+
+                val requestHeaders = headers + dataSpec.httpRequestHeaders
+                val probeRanges = dataSpec.uri == rangeProbeUri &&
+                    dataSpec.httpMethod == DataSpec.HTTP_METHOD_GET &&
+                    dataSpec.position == 0L && dataSpec.length == C.LENGTH_UNSET.toLong() &&
+                    requestHeaders.keys.none { it.lowercase() == "range" }
+                if (dataSpec.uri == rangeProbeUri) rangeProbeSent = probeRanges
+
+                val request = dataSpec.buildUpon().setHttpRequestHeaders(requestHeaders).build()
+                if (!probeRanges) return source.open(request)
+
+                val length = try {
+                    source.open(
+                        request.buildUpon()
+                            .setHttpRequestHeaders(requestHeaders + ("Range" to "bytes=0-"))
+                            .build(),
                     )
-                ) {
-                    dataSpec.buildUpon().setHttpRequestHeaders(
-                        headers + dataSpec.httpRequestHeaders,
-                    ).build()
-                } else {
-                    dataSpec
-                },
-            )
+                } catch (error: HttpDataSource.InvalidResponseCodeException) {
+                    if (error.responseCode != 416 && error.responseCode != 400) throw error
+                    rangeProbeSent = false
+                    source.close()
+                    return source.open(request)
+                }
+                val contentRange = source.responseHeaders.entries
+                    .firstOrNull { it.key.lowercase() == "content-range" }
+                    ?.value?.firstOrNull()
+                val documentSize = HttpUtil.getDocumentSize(contentRange)
+                // A rejected probe or a capped 206 should not replace the normal full response.
+                if (length >= 0 && documentSize > length) {
+                    rangeProbeSent = false
+                    source.close()
+                    return source.open(request)
+                }
+                return length
+            }
         }
     }
 }
@@ -179,4 +220,30 @@ private fun MediaItem.containerMimeType(context: Context): String? {
     } else {
         MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
     }
+}
+
+internal fun MediaItem.keepsStreamingMatroskaReader(containerMimeType: String?): Boolean =
+    (containerMimeType == MimeTypes.VIDEO_MATROSKA || containerMimeType == MimeTypes.VIDEO_WEBM) &&
+        rangeProbeUri() != null
+
+@UnstableApi
+internal fun MediaItem.rangeProbeUri(): Uri? {
+    val config = localConfiguration ?: return null
+    val scheme = config.uri.scheme?.lowercase()
+    if ((scheme != "http" && scheme != "https") || usesFfmpegExtractor ||
+        Util.inferContentType(
+            config.uri,
+            config.mimeType,
+        ) != C.CONTENT_TYPE_OTHER
+    ) {
+        return null
+    }
+
+    val mimeType = FileTypes.inferFileTypeFromMimeType(config.mimeType)
+    val fileType = if (mimeType == FileTypes.UNKNOWN) {
+        FileTypes.inferFileTypeFromUri(config.uri)
+    } else {
+        mimeType
+    }
+    return config.uri.takeIf { fileType == FileTypes.MATROSKA || fileType == FileTypes.UNKNOWN }
 }

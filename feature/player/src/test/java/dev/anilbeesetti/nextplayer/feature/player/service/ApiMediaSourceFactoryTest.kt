@@ -3,11 +3,14 @@ package dev.anilbeesetti.nextplayer.feature.player.service
 import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
 import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -16,6 +19,32 @@ import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
 class ApiMediaSourceFactoryTest {
+    @Test
+    fun onlyMatroskaOrUnknownHttpProgressiveSourcesProbeRanges() {
+        assertNotNull(MediaItem.fromUri("https://host/video.mkv").rangeProbeUri())
+        assertNotNull(MediaItem.fromUri("https://host/download").rangeProbeUri())
+        assertNull(MediaItem.fromUri("https://host/video.mp4").rangeProbeUri())
+        assertNull(MediaItem.fromUri("https://host/audio.mp3").rangeProbeUri())
+        assertNull(MediaItem.fromUri("https://host/playlist.m3u8").rangeProbeUri())
+        assertNull(MediaItem.fromUri("file:///video.mkv").rangeProbeUri())
+    }
+
+    @Test
+    fun codecRecoveryKeepsTheStandardReaderForAnExtensionlessHttpMatroska() {
+        val item = MediaItem.fromUri("https://example.test/download")
+        assertTrue(item.keepsStreamingMatroskaReader(MimeTypes.VIDEO_MATROSKA))
+        assertTrue(item.keepsStreamingMatroskaReader(MimeTypes.VIDEO_WEBM))
+        assertFalse(item.keepsStreamingMatroskaReader(MimeTypes.VIDEO_MP4))
+        assertFalse(
+            item.copy(ffmpegExtraction = true)
+                .keepsStreamingMatroskaReader(MimeTypes.VIDEO_MATROSKA),
+        )
+        assertFalse(
+            MediaItem.fromUri("file:///video.mkv")
+                .keepsStreamingMatroskaReader(MimeTypes.VIDEO_MATROSKA),
+        )
+    }
+
     @Test
     fun automaticProgramStreamExtractionLeavesOtherContainersOnStandardReaders() {
         val context = RuntimeEnvironment.getApplication()

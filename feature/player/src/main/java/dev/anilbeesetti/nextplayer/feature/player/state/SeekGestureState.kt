@@ -58,7 +58,7 @@ class SeekGestureState(
 
     fun onSeek(value: Long) {
         val duration = player.duration
-        if (duration <= 0 || player.currentPosition < 0) {
+        if (!player.isCurrentMediaItemSeekable || duration <= 0 || player.currentPosition < 0) {
             reset()
             return
         }
