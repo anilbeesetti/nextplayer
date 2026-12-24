@@ -44,11 +44,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
 import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
@@ -143,7 +141,7 @@ internal fun MiniPlayer(
                 Column(Modifier.weight(1f).then(metadataModifier)) {
                     Text(
                         title,
-                        style = MaterialTheme.typography.titleSmallEmphasized,
+                        style = MaterialTheme.typography.compactPlaybackTitle,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -165,7 +163,7 @@ internal fun MiniPlayer(
                         }
                         Text(
                             output,
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                            style = MaterialTheme.typography.compactPlaybackSubtitle,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,

@@ -67,7 +67,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -113,7 +112,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -1405,12 +1403,3 @@ private fun PlaybackModeControls(
 @Composable
 internal fun playbackAnimationsEnabled(): Boolean =
     (rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f) > 0f
-
-internal val Typography.expandedPlaybackTitle
-    get() = headlineSmall.copy(fontWeight = FontWeight.Bold)
-
-internal val Typography.expandedPlaybackSubtitle
-    get() = titleMedium.copy(
-        fontSize = 18.sp,
-        letterSpacing = 0.sp,
-    )

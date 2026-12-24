@@ -9,14 +9,18 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.font.FontWeight
 import androidx.media3.common.C
 import androidx.media3.common.Player
+import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.core.ui.theme.typographyFor
 import dev.anilbeesetti.nextplayer.feature.player.state.PlaybackSnapshot
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -35,6 +39,38 @@ class MiniPlayerTest {
 
     @After
     fun tearDown() = composeRule.runOnIdle { player.release() }
+
+    @Test
+    fun titleMorphUsesIntermediateVariableWeightsAndMatchesBothEndpoints() {
+        val typography = typographyFor(TypographyStyle.EXPRESSIVE)
+        val early = typography.playbackTitleAt(0.25f)
+        val late = typography.playbackTitleAt(0.75f)
+
+        assertEquals(
+            typography.compactPlaybackTitle,
+            typography.playbackTitleAt(0f),
+        )
+        assertEquals(
+            typography.expandedPlaybackTitle,
+            typography.playbackTitleAt(1f),
+        )
+        assertEquals(
+            FontWeight(625),
+            early.fontWeight,
+        )
+        assertEquals(
+            FontWeight(675),
+            late.fontWeight,
+        )
+        assertNotEquals(
+            typography.compactPlaybackTitle.fontFamily,
+            early.fontFamily,
+        )
+        assertNotEquals(
+            early.fontFamily,
+            late.fontFamily,
+        )
+    }
 
     @Test
     fun pausedPlaybackStaysVisibleAndCanPlayAndPause() {

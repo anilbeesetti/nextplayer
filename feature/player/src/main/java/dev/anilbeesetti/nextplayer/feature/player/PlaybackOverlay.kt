@@ -81,7 +81,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -89,7 +88,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
@@ -897,20 +895,13 @@ private fun PlaybackMorphingMetadata(
         0f,
         1f,
     )
+    val typography = MaterialTheme.typography
     Column(modifier) {
         Text(
             title,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            style = androidx.compose.ui.text.lerp(
-                MaterialTheme.typography.titleSmall.copy(
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = (-.2).sp,
-                ),
-                MaterialTheme.typography.expandedPlaybackTitle,
-                value,
-            ).copy(textMotion = TextMotion.Animated),
+            style = typography.playbackTitleAt(value).copy(textMotion = TextMotion.Animated),
             color = MaterialTheme.colorScheme.onPrimaryContainer,
         )
         Text(
@@ -918,8 +909,8 @@ private fun PlaybackMorphingMetadata(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = androidx.compose.ui.text.lerp(
-                MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                MaterialTheme.typography.expandedPlaybackSubtitle,
+                typography.compactPlaybackSubtitle,
+                typography.expandedPlaybackSubtitle,
                 value,
             ).copy(textMotion = TextMotion.Animated),
             color = MaterialTheme.colorScheme.onPrimaryContainer,

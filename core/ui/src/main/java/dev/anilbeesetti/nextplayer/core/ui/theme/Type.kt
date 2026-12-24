@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.core.ui.theme
 
 import android.os.Build
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
@@ -25,19 +26,7 @@ private val ExpressiveTypography = if (supportsExpressiveTypography()) {
             FontWeight.Medium,
             FontWeight.SemiBold,
             FontWeight.Bold,
-        ).map { weight ->
-            Font(
-                resId = R.font.google_sans_flex,
-                weight = weight,
-                variationSettings = FontVariation.Settings(
-                    FontVariation.weight(weight.weight),
-                    FontVariation.Setting(
-                        "ROND",
-                        100f,
-                    ),
-                ),
-            )
-        },
+        ).map(::roundedSansFont),
     )
     with(MaterialTypography) {
         copy(
@@ -76,3 +65,26 @@ private val ExpressiveTypography = if (supportsExpressiveTypography()) {
 } else {
     MaterialTypography
 }
+
+// The theme family has discrete weights. Resolve an intermediate weight on the font's variable axis.
+fun TextStyle.withExactExpressiveFontWeight(): TextStyle {
+    val weight = fontWeight ?: return this
+    if (fontFamily == null ||
+        fontFamily != ExpressiveTypography.headlineSmall.fontFamily
+    ) {
+        return this
+    }
+    return copy(fontFamily = FontFamily(roundedSansFont(weight)))
+}
+
+private fun roundedSansFont(weight: FontWeight): Font = Font(
+    resId = R.font.google_sans_flex,
+    weight = weight,
+    variationSettings = FontVariation.Settings(
+        FontVariation.weight(weight.weight),
+        FontVariation.Setting(
+            "ROND",
+            100f,
+        ),
+    ),
+)
