@@ -7,9 +7,12 @@ import android.graphics.SurfaceTexture
 import android.os.Bundle
 import android.view.Surface
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -24,6 +27,7 @@ import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import dev.anilbeesetti.nextplayer.core.model.DoubleTapGesture
 import dev.anilbeesetti.nextplayer.feature.player.extensions.setIsScrubbingModeEnabled
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
 import dev.anilbeesetti.nextplayer.feature.player.service.PlayerService
@@ -237,6 +241,61 @@ class MediaControllerTest {
                 player.release()
                 surface.release()
                 surfaceTexture.release()
+            }
+        }
+    }
+
+    @Test
+    fun stoppingDuringAHoldRestoresSpeedBeforeDisconnectingTheController() {
+        val player = composeRule.runOnIdle {
+            ExoPlayer.Builder(composeRule.activity).build().apply { setPlaybackSpeed(1.25f) }
+        }
+        val session = composeRule.runOnIdle { scrubbingSession(player = player) }
+        val service = composeRule.runOnIdle { bindSessionService(session) }
+        val owner = TestLifecycleOwner()
+        var gestures: TapGestureState? = null
+        try {
+            composeRule.setContent {
+                Box(Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                        val controller = rememberMediaController()
+                        val state = controller?.let {
+                            rememberTapGestureState(
+                                player = it,
+                                doubleTapGesture = DoubleTapGesture.NONE,
+                                seekIncrementMillis = 10_000L,
+                                useLongPressGesture = true,
+                                longPressSpeed = 2f,
+                            )
+                        }
+                        SideEffect { gestures = state }
+                    }
+                }
+            }
+            composeRule.runOnIdle { owner.registry.currentState = Lifecycle.State.STARTED }
+            composeRule.waitForIdle()
+            composeRule.waitUntil { gestures != null }
+            composeRule.runOnIdle { owner.registry.currentState = Lifecycle.State.RESUMED }
+            composeRule.runOnIdle { requireNotNull(gestures).handleLongPress() }
+            composeRule.runOnIdle {
+                assertEquals(
+                    2f,
+                    player.playbackParameters.speed,
+                )
+                owner.registry.currentState = Lifecycle.State.CREATED
+            }
+            composeRule.runOnIdle {
+                assertEquals(
+                    1.25f,
+                    player.playbackParameters.speed,
+                )
+            }
+        } finally {
+            composeRule.runOnIdle {
+                owner.registry.currentState = Lifecycle.State.DESTROYED
+                service.destroy()
+                session.release()
+                player.release()
             }
         }
     }

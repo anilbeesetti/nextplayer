@@ -24,5 +24,20 @@ platform :android do
             skip_upload_apk: true,
             sync_image_upload: true
         )
+
+        # Internal testers cannot receive other testing tracks, so releases go to both.
+        next if ENV["PROMOTE_TO"].to_s.empty?
+
+        upload_to_play_store(
+            track: ENV["TRACK"],
+            track_promote_to: ENV["PROMOTE_TO"],
+            json_key: ENV["PLAY_API_CREDENTIALS"],
+            skip_upload_apk: true,
+            skip_upload_aab: true,
+            skip_upload_metadata: true,
+            skip_upload_changelogs: true,
+            skip_upload_images: true,
+            skip_upload_screenshots: true
+        )
     end
 end

@@ -389,12 +389,15 @@ val actualDecoder = payload?.takeIf { it.hasExtra("decode_mode") }
 
 ## New requests and saved preferences
 
-The player activity uses `singleTop`. A new VIEW intent can be delivered to an
-existing topmost player activity; otherwise Android may create another instance.
+The player activity uses `singleTask`. Android can deliver a new VIEW intent to
+an existing player activity. Opening a video from the library, or opening one
+for a result from another app, closes any picture-in-picture player and sets
+its requested playback result before starting the new video. Android delivers
+the result when the original caller resumes.
 A new API request with a data URI replaces the request options and requested queue.
-Omitted titles, subtitles, headers, orientation overrides, and DPAD overrides are
-not inherited from the preceding request. Playback speed has the session-level
-preservation behavior described above.
+Omitted titles, subtitles, headers, orientation overrides, DPAD overrides, and
+`return_result` opt-in are not inherited from the preceding request. Playback
+speed has the session-level preservation behavior described above.
 
 A plain VIEW intent with no recognized API extras can follow the app's normal
 resume and folder-queue behavior instead.

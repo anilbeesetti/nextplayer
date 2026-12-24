@@ -581,4 +581,7 @@
     <string name="hdr">HDR</string>
     <string name="sdr">SDR</string>
     <string name="hdr_playback">HDR 播放</string>
+    <string name="network_host_format">輸入一個主機名或一個不包含協議（像是 https://）的 IP 地址。</string>
+    <string name="smb_guest_access_hint">在使用者名稱欄位留空以使用訪客連線。</string>
+    <string name="dolby_vision_to_hdr10_plus">轉換 Dolby Vision 為 HDR10+</string>
 </resources>
