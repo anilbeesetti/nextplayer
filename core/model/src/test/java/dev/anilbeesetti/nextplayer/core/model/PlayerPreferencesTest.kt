@@ -8,6 +8,19 @@ import org.junit.Test
 
 class PlayerPreferencesTest {
     @Test
+    fun `fast seeking defaults on for existing preferences and can be disabled`() {
+        val existing = Json.decodeFromString<PlayerPreferences>("{}")
+        assertTrue(existing.enableFastSeeking)
+        val disabled = existing.copy(enableFastSeeking = false)
+
+        assertFalse(
+            Json.decodeFromString<PlayerPreferences>(
+                Json.encodeToString(disabled),
+            ).enableFastSeeking,
+        )
+    }
+
+    @Test
     fun `existing preferences keep tunneled playback disabled`() {
         val preferences = Json.decodeFromString<PlayerPreferences>(
             string = """{"autoplay":false,"preferredAudioLanguage":"en"}""",

@@ -18,16 +18,19 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ClickablePreferenceItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
+import dev.anilbeesetti.nextplayer.core.ui.components.playbackScreenInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
 import dev.anilbeesetti.nextplayer.core.ui.components.restorableFocusGroup
 import dev.anilbeesetti.nextplayer.core.ui.components.restorableFocusItem
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusDown
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.feature.settings.BuildConfig
 
 data class SettingsOutput(val navigateUp: () -> Unit, val openSetting: (Setting) -> Unit)
 
@@ -52,10 +55,14 @@ fun SettingsScreen(output: SettingsOutput) {
 )
 @Composable
 private fun SettingsScreenContent(onAction: (SettingsAction) -> Unit) {
-    val settingRows = remember { SettingRow.entries }
+    val settingRows = remember {
+        SettingRow.entries.filter { BuildConfig.DEBUG || it.setting != Setting.DEVELOPER }
+    }
     val focusState = rememberRestorableFocusState()
 
     Scaffold(
+        modifier = Modifier.testTag("settings_screen"),
+        contentWindowInsets = playbackScreenInsets(),
         topBar = {
             NextTopAppBar(
                 title = stringResource(id = R.string.settings),
@@ -113,6 +120,7 @@ enum class Setting {
     SUBTITLE,
     GENERAL,
     ABOUT,
+    DEVELOPER,
 }
 
 private enum class SettingRow(
@@ -168,5 +176,11 @@ private enum class SettingRow(
         descriptionResId = R.string.about_description,
         icon = NextIcons.Info,
         setting = Setting.ABOUT,
+    ),
+    DEVELOPER(
+        titleResId = R.string.developer_settings,
+        descriptionResId = R.string.developer_settings_description,
+        icon = NextIcons.ExtraSettings,
+        setting = Setting.DEVELOPER,
     ),
 }

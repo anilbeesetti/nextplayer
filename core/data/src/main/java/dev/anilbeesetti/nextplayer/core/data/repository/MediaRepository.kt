@@ -31,6 +31,10 @@ interface MediaRepository {
      */
     fun observeVideos(folderPath: String? = null): Flow<List<Video>>
 
+    /** Emits indexed video details first, followed by corrected metadata when available. */
+    fun observePickerVideos(folderPath: String? = null): Flow<List<Video>> =
+        observeVideos(folderPath)
+
     fun observePlaybackHistory(): Flow<List<Video>>
     fun observeTrashVideos(): Flow<List<Video>>
 

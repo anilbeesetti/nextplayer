@@ -62,16 +62,17 @@ class SeekGestureState(
             reset()
             return
         }
+        // The slider represents its maximum as a Float, which can round down for long videos.
+        val position = if (value >= duration.toFloat().toLong()) {
+            duration
+        } else {
+            value.coerceAtLeast(0L)
+        }
         if (!isSeeking) {
             isSeeking = true
             seekStartPosition = player.currentPosition
             player.setIsScrubbingModeEnabled(enabled = true)
         }
-
-        val position = value.coerceIn(
-            minimumValue = 0L,
-            maximumValue = duration,
-        )
         seekAmount = position - seekStartPosition!!
         player.seekTo(position)
     }

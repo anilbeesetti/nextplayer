@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
+import android.os.Bundle
 import android.view.Display.HdrCapabilities
 import android.widget.Toast
 import androidx.annotation.OptIn
@@ -55,7 +56,12 @@ val LocalUseMaterialYouControls = compositionLocalOf { false }
 
 @OptIn(UnstableApi::class)
 @Composable
-fun MediaPlayerScreen(viewModel: PlayerViewModel, player: Player?, api: PlayerApi? = null) {
+internal fun MediaPlayerScreen(
+    viewModel: PlayerViewModel,
+    player: Player?,
+    api: PlayerApi? = null,
+    sessionExtras: Bundle = Bundle.EMPTY,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     MediaPlayerContent(
@@ -63,6 +69,7 @@ fun MediaPlayerScreen(viewModel: PlayerViewModel, player: Player?, api: PlayerAp
         state = state,
         onAction = viewModel::onAction,
         api = api,
+        sessionExtras = sessionExtras,
     )
 }
 
@@ -73,6 +80,7 @@ internal fun MediaPlayerContent(
     state: PlayerUiState,
     onAction: (PlayerAction) -> Unit,
     api: PlayerApi? = null,
+    sessionExtras: Bundle = Bundle.EMPTY,
 ) {
     val playerPreferences = state.playerPreferences
     val isPreview = LocalInspectionMode.current
@@ -246,6 +254,7 @@ internal fun MediaPlayerContent(
                 HdrCapabilities.HDR_TYPE_DOLBY_VISION !in displayHdrTypes,
             isInPictureInPicture = pictureInPictureState?.isInPictureInPictureMode == true,
             isPipSupported = pictureInPictureState?.isPipSupported == true,
+            sessionExtras = sessionExtras,
             onPictureInPictureClick = {
                 pictureInPictureState?.let {
                     if (!it.hasPipPermission) {

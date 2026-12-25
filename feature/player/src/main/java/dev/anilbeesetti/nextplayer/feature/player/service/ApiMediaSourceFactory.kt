@@ -27,6 +27,7 @@ import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegMediaSourceFacto
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegSubtitleExtractorsFactory
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.SubtitleRenderingMode
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.withFfmpegSubtitles
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.withSeekableSubtitles
 import java.nio.charset.Charset
 
 /** Creates independent sources so headers follow an item, including manifests, segments and subtitles. */
@@ -98,7 +99,7 @@ internal class ApiMediaSourceFactory(
                 sidecarParsers::normalizeAss,
             )
         } else {
-            factory.setSubtitleParserFactory(parsers)
+            factory.withSeekableSubtitles(sources).setSubtitleParserFactory(parsers)
         }
         return subtitleFactory.createMediaSource(mediaItem)
     }
@@ -196,7 +197,7 @@ internal fun MediaItem.requiresStandardReaderForSoftware(context: Context): Bool
         "video/webm",
     )
 
-private fun MediaItem.containerMimeType(context: Context): String? {
+internal fun MediaItem.containerMimeType(context: Context): String? {
     val config = localConfiguration ?: return null
     val extension = config.uri.lastPathSegment?.substringAfterLast('.')?.lowercase()
     return config.mimeType ?: if (config.uri.scheme == "content") {

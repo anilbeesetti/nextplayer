@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,20 +29,20 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.text
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.style.LineBreak
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.MediaTitle
+import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
@@ -63,17 +65,12 @@ fun ControlsTopView(
     onPlaylistClick: () -> Unit = {},
     onMoreClick: () -> Unit = {},
     dynamicRangeLabelRes: Int? = null,
+    onOutputClick: (() -> Unit)? = null,
+    outputIcon: ImageVector = Icons.Rounded.Cast,
 ) {
     val firstControlFocusRequester = remember { FocusRequester() }
     val systemBarsPadding = topControlsInsets.asPaddingValues()
     val decoderDescription = stringResource(R.string.select_decoders)
-    // Android can treat dot-separated filename words as one long token.
-    val displayTitle = remember(title) {
-        title.replace(
-            DotBetweenLetters,
-            ".\u200B",
-        )
-    }
     // Add top spacing only when the system bars don't already provide it (e.g. on TV / landscape).
     val extraTopPadding = if (systemBarsPadding.calculateTopPadding() == 0.dp) 16.dp else 0.dp
     Row(
@@ -95,13 +92,10 @@ fun ControlsTopView(
             )
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = displayTitle,
-                style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
+            MediaTitle(
+                title = title,
+                style = MaterialTheme.typography.titleMedium,
                 color = Color.White,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { text = AnnotatedString(title) },
             )
             if (dynamicRangeLabelRes != null) {
                 Text(
@@ -116,10 +110,23 @@ fun ControlsTopView(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            if (onOutputClick != null) {
+                PlayerButton(
+                    modifier = Modifier
+                        .testTag("player_output_action")
+                        .focusRequester(firstControlFocusRequester),
+                    onClick = onOutputClick,
+                ) {
+                    Icon(
+                        outputIcon,
+                        contentDescription = stringResource(R.string.playback_output),
+                    )
+                }
+            }
             PlayerButton(
                 modifier = Modifier
                     .semantics { contentDescription = decoderDescription }
-                    .focusRequester(focusRequester = firstControlFocusRequester),
+                    .thenIf(onOutputClick == null) { focusRequester(firstControlFocusRequester) },
                 onClick = onDecoderClick,
             ) {
                 Text(
@@ -190,7 +197,6 @@ internal fun inlineTopActionCount(width: Dp): Int {
 
 private val TopControlsHorizontalPadding = 16.dp
 private val MinTitleWidth = 160.dp
-private val DotBetweenLetters = Regex("(?<=\\p{L})\\.(?=\\p{L})")
 
 // 40dp button + 8dp spacing.
 private val ActionSlotWidth = 48.dp

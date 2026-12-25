@@ -14,6 +14,7 @@ import androidx.media3.session.SessionToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.util.concurrent.ListenableFuture
+import dev.anilbeesetti.nextplayer.core.common.extensions.getLocalSubtitles
 import dev.anilbeesetti.nextplayer.core.data.repository.MediaRepository
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.feature.player.extensions.audioDecoderMode
@@ -23,7 +24,6 @@ import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudioIndex
 import dev.anilbeesetti.nextplayer.feature.player.extensions.ffmpegExtraction
 import dev.anilbeesetti.nextplayer.feature.player.extensions.switchTrack
 import dev.anilbeesetti.nextplayer.feature.player.extensions.videoDecoderMode
-import dev.anilbeesetti.nextplayer.feature.player.extensions.videoZoom
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
 import dev.anilbeesetti.nextplayer.feature.player.service.PlayerService
@@ -47,6 +47,49 @@ import org.koin.core.context.GlobalContext
 @RunWith(AndroidJUnit4::class)
 class LocalSubtitleTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    @Test
+    fun autoDiscoverySkipsUnreadableSubtitlesAndKeepsReadableOnes() {
+        val context = instrumentation.targetContext
+        val directory = File(
+            context.cacheDir,
+            "unreadable-subtitle-${System.nanoTime()}",
+        )
+        assertTrue(directory.mkdir())
+        try {
+            val video = File(
+                directory,
+                "video.mp4",
+            )
+            val unreadable = File(
+                directory,
+                "video.ass",
+            ).apply {
+                writeText("[Script Info]\n")
+                assertTrue(
+                    setReadable(
+                        false,
+                        false,
+                    ),
+                )
+            }
+            val readable = File(
+                directory,
+                "video.srt",
+            ).apply {
+                writeText("1\n00:00:00,000 --> 00:00:03,500\nTest subtitle\n")
+            }
+            assertTrue(unreadable.isFile)
+            assertFalse(unreadable.canRead())
+
+            assertEquals(
+                listOf(Uri.fromFile(readable)),
+                runBlocking { video.getLocalSubtitles(context) },
+            )
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
 
     @Test
     fun changingZoomModeKeepsHwPlusVideoWithSavedSubtitleLoaded() {
@@ -141,9 +184,17 @@ class LocalSubtitleTest {
                     coroutineScope = scope,
                 ).switchToNextVideoContentScale()
             }
-            await("zoom reset reaches the playback service") {
-                observer.currentMediaItem?.mediaMetadata?.videoZoom == 1f &&
-                    observer.playbackState == Player.STATE_READY
+            val zoom = command(
+                player,
+                CustomCommands.GET_VIDEO_ZOOM,
+                Bundle.EMPTY,
+            )
+            assertEquals(
+                1f,
+                zoom.getFloat(CustomCommands.VIDEO_ZOOM_KEY),
+            )
+            await("playback stays ready after the zoom reset") {
+                observer.playbackState == Player.STATE_READY
             }
             onMain {
                 assertFalse(
@@ -403,7 +454,7 @@ class LocalSubtitleTest {
         )
     }
 
-    private fun command(player: MediaController, command: CustomCommands, args: Bundle) {
+    private fun command(player: MediaController, command: CustomCommands, args: Bundle): Bundle {
         lateinit var result: ListenableFuture<SessionResult>
         onMain {
             result = player.sendCustomCommand(
@@ -411,13 +462,15 @@ class LocalSubtitleTest {
                 args,
             )
         }
+        val response = result.get(
+            10,
+            TimeUnit.SECONDS,
+        )
         assertEquals(
             SessionResult.RESULT_SUCCESS,
-            result.get(
-                10,
-                TimeUnit.SECONDS,
-            ).resultCode,
+            response.resultCode,
         )
+        return response.extras
     }
 
     private fun onMain(block: () -> Unit) = instrumentation.runOnMainSync(block)

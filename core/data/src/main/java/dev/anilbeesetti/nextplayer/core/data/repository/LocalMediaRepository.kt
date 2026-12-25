@@ -18,6 +18,7 @@ import dev.anilbeesetti.nextplayer.core.database.entities.MediumStateEntity
 import dev.anilbeesetti.nextplayer.core.datastore.datasource.AppPreferencesDataSource
 import dev.anilbeesetti.nextplayer.core.media.network.NetworkUri
 import dev.anilbeesetti.nextplayer.core.media.services.MediaService
+import dev.anilbeesetti.nextplayer.core.media.services.MediaVideo
 import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.model.MediaInfo
 import dev.anilbeesetti.nextplayer.core.model.Video
@@ -47,8 +48,14 @@ class LocalMediaRepository(
             mediaFolders.map { it.toFolder() }
         }
 
-    override fun observeVideos(folderPath: String?): Flow<List<Video>> = combine(
-        mediaService.observeVideos(folderPath = folderPath),
+    override fun observeVideos(folderPath: String?): Flow<List<Video>> =
+        observeVideoDetails(mediaService.observeVideos(folderPath))
+
+    override fun observePickerVideos(folderPath: String?): Flow<List<Video>> =
+        observeVideoDetails(mediaService.observePickerVideos(folderPath))
+
+    private fun observeVideoDetails(videos: Flow<List<MediaVideo>>): Flow<List<Video>> = combine(
+        videos,
         mediumStateDao.getAll(),
     ) {
             mediaVideos,

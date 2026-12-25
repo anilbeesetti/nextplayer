@@ -216,12 +216,13 @@ class FfmpegSubtitlePlaybackTest {
                     it.copy(
                         applyEmbeddedStyles = applyEmbeddedStyles,
                         subtitleTextEncoding = subtitleEncoding,
+                        enableFastSeeking = false,
                     )
                 }
                 withTimeout(5_000) {
                     preferences.playerPreferences.first {
                         it.applyEmbeddedStyles == applyEmbeddedStyles &&
-                            it.subtitleTextEncoding == subtitleEncoding
+                            it.subtitleTextEncoding == subtitleEncoding && !it.enableFastSeeking
                     }
                 }
             }
@@ -611,6 +612,7 @@ class FfmpegSubtitlePlaybackTest {
                     it.copy(
                         applyEmbeddedStyles = original.applyEmbeddedStyles,
                         subtitleTextEncoding = original.subtitleTextEncoding,
+                        enableFastSeeking = original.enableFastSeeking,
                     )
                 }
             }

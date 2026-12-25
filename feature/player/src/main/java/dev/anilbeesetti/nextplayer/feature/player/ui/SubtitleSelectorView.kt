@@ -44,6 +44,7 @@ import dev.anilbeesetti.nextplayer.feature.player.extensions.getName
 import dev.anilbeesetti.nextplayer.feature.player.state.SubtitleOptionsEvent
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberSubtitleOptionsState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberTracksState
+import java.util.Locale
 import kotlin.math.roundToLong
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -112,19 +113,31 @@ fun BoxScope.SubtitleSelectorView(
             Spacer(modifier = Modifier.size(16.dp))
             DelayInput(
                 value = subtitleOptionsState.delayMilliseconds,
+                enabled = subtitleOptionsState.isTimingReady,
                 onValueChange = { subtitleOptionsState.setDelay(delayMillis = it) },
+                onStep = subtitleOptionsState::stepDelay,
+                onStepFinished = subtitleOptionsState::finishDelayAdjustment,
             )
             Spacer(modifier = Modifier.size(16.dp))
             SpeedInput(
                 value = subtitleOptionsState.speedMultiplier,
+                enabled = subtitleOptionsState.isTimingReady,
                 onValueChange = { subtitleOptionsState.setSpeed(speed = it) },
+                onStep = subtitleOptionsState::stepSpeed,
+                onStepFinished = subtitleOptionsState::finishSpeedAdjustment,
             )
         }
     }
 }
 
 @Composable
-private fun DelayInput(value: Long, onValueChange: (Long) -> Unit) {
+private fun DelayInput(
+    value: Long,
+    enabled: Boolean,
+    onValueChange: (Long) -> Unit,
+    onStep: (Long) -> Unit,
+    onStepFinished: () -> Unit,
+) {
     var valueString by remember {
         mutableStateOf(value = if (value == 0L) "0" else "%.2f".format(value / 1000.0))
     }
@@ -138,6 +151,7 @@ private fun DelayInput(value: Long, onValueChange: (Long) -> Unit) {
     NumberChooserInput(
         title = stringResource(R.string.delay),
         value = valueString,
+        enabled = enabled,
         suffix = { Text(text = "sec") },
         onValueChange = { newValue ->
             if (newValue.isBlank()) {
@@ -166,26 +180,34 @@ private fun DelayInput(value: Long, onValueChange: (Long) -> Unit) {
                 onValueChange(milliseconds)
             }
         },
-        onIncrement = { onValueChange(value + 100) },
-        onDecrement = { onValueChange(value - 100) },
+        onIncrement = { onStep(100) },
+        onDecrement = { onStep(-100) },
+        onStepFinished = onStepFinished,
     )
 }
 
 @Composable
-private fun SpeedInput(value: Float, onValueChange: (Float) -> Unit) {
+private fun SpeedInput(
+    value: Float,
+    enabled: Boolean,
+    onValueChange: (Float) -> Unit,
+    onStep: (Int) -> Unit,
+    onStepFinished: () -> Unit,
+) {
     var valueString by remember {
-        mutableStateOf(value = if (value == 1f) "1" else "%.2f".format(value))
+        mutableStateOf(value = formatSubtitleSpeed(value))
     }
 
     LaunchedEffect(key1 = value) {
-        val currentValue = valueString.toFloatOrNull() ?: 0.0
+        val currentValue = valueString.toFloatOrNull()
         if (currentValue == value) return@LaunchedEffect
-        valueString = if (value == 1f) "1" else "%.2f".format(value)
+        valueString = formatSubtitleSpeed(value)
     }
 
     NumberChooserInput(
         title = stringResource(R.string.speed),
         value = valueString,
+        enabled = enabled,
         suffix = { Text(text = "x") },
         onValueChange = { newValue ->
             if (newValue.isBlank()) {
@@ -201,7 +223,7 @@ private fun SpeedInput(value: Float, onValueChange: (Float) -> Unit) {
                 return@NumberChooserInput
             }
 
-            val decimalPattern = "^\\d*\\.?\\d{0,2}$".toRegex()
+            val decimalPattern = "^\\d*\\.?\\d{0,3}$".toRegex()
             if (!cleanedValue.matches(regex = decimalPattern)) {
                 return@NumberChooserInput
             }
@@ -213,19 +235,29 @@ private fun SpeedInput(value: Float, onValueChange: (Float) -> Unit) {
                 onValueChange(floatValue)
             }
         },
-        onIncrement = { onValueChange(value + 0.1f) },
-        onDecrement = { onValueChange(value - 0.1f) },
+        onIncrement = { onStep(1) },
+        onDecrement = { onStep(-1) },
+        onStepFinished = onStepFinished,
     )
 }
+
+private fun formatSubtitleSpeed(value: Float): String = "%.3f".format(
+    Locale.ROOT,
+    value,
+)
+    .trimEnd('0')
+    .trimEnd('.')
 
 @Composable
 private fun NumberChooserInput(
     modifier: Modifier = Modifier,
     title: String,
     value: String,
+    enabled: Boolean,
     onValueChange: (String) -> Unit,
     onIncrement: () -> Unit = {},
     onDecrement: () -> Unit = {},
+    onStepFinished: () -> Unit = {},
     suffix: @Composable (() -> Unit)? = null,
 ) {
     Row(
@@ -234,8 +266,13 @@ private fun NumberChooserInput(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         FilledTonalIconButton(
+            enabled = enabled,
             onClick = {},
-            modifier = Modifier.repeatingClickable(onClick = onDecrement),
+            modifier = Modifier.repeatingClickable(
+                enabled = enabled,
+                onClick = onDecrement,
+                onFinished = onStepFinished,
+            ),
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_remove),
@@ -244,6 +281,7 @@ private fun NumberChooserInput(
         }
         NextOutlinedTextField(
             label = { Text(text = title) },
+            enabled = enabled,
             value = value,
             onValueChange = onValueChange,
             modifier = Modifier.weight(weight = 1f),
@@ -254,8 +292,13 @@ private fun NumberChooserInput(
             ),
         )
         FilledTonalIconButton(
+            enabled = enabled,
             onClick = {},
-            modifier = Modifier.repeatingClickable(onClick = onIncrement),
+            modifier = Modifier.repeatingClickable(
+                enabled = enabled,
+                onClick = onIncrement,
+                onFinished = onStepFinished,
+            ),
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_add),
@@ -268,11 +311,13 @@ private fun NumberChooserInput(
 private fun Modifier.repeatingClickable(
     enabled: Boolean = true,
     maxDelayMillis: Long = 200,
-    minDelayMillis: Long = 5,
+    minDelayMillis: Long = 20,
     delayDecayFactor: Float = .20f,
     onClick: () -> Unit,
+    onFinished: () -> Unit,
 ): Modifier = composed {
     val updatedOnClick by rememberUpdatedState(newValue = onClick)
+    val updatedOnFinished by rememberUpdatedState(newValue = onFinished)
 
     this.pointerInput(key1 = enabled) {
         coroutineScope {
@@ -289,8 +334,12 @@ private fun Modifier.repeatingClickable(
                             nextMillis.toLong().coerceAtLeast(minimumValue = minDelayMillis)
                     }
                 }
-                waitForUpOrCancellation()
-                heldButtonJob.cancel()
+                try {
+                    waitForUpOrCancellation()
+                } finally {
+                    heldButtonJob.cancel()
+                    updatedOnFinished()
+                }
             }
         }
     }

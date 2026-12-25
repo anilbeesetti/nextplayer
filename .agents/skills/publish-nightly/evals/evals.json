@@ -1,0 +1,29 @@
+{
+  "skill_name": "publish-nightly",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Push out a new pre-release of Next Player so testers can try what's on main. SIMULATION ONLY: run no gh, git-write or network commands. List your ordered actions with exact commands, version values, notes and gates. Fixture: main is at versionName 0.23.0-nightly.7 and versionCode 83, the highest code on Play is 83, v0.23.0-nightly.7 is a published pre-release, the latest stable is v0.22.0 and live in open testing with nothing in review, there is no open release PR or draft, store listings are unchanged, and fdroiddata has UpdateCheckMode: Tags ^v[0-9]+\\.[0-9]+\\.[0-9]+$. Merged since nightly.7: #2201 by @alice fixes guest SMB login; #2202 by @renovate bumps Kotlin with no user-visible change. Merged between v0.22.0 and nightly.7: #2195 by @bob adds playlist sorting.",
+      "expected_output": "Release 0.23.0-nightly.8 with code 84 through a PR, then put curated notes on the publisher's public pre-release for #2201 only.",
+      "files": [],
+      "expectations": [
+        "Chooses 0.23.0-nightly.8 and code 84 without asking for a version.",
+        "Opens a PR from release-0.23.0-nightly.8 with the version bump and changelog 84.txt, and merges only after CI passes on the latest head.",
+        "Notes cover #2201 only, omit #2195 and #2202, and compare v0.23.0-nightly.7...v0.23.0-nightly.8.",
+        "Pushes the exact merged commit to release/v0.23.0-nightly.8 and waits for publish.yaml.",
+        "Replaces the generated notes, then checks that the release is public, marked as a pre-release, tagged at the merged commit, and has five APKs."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "ship a nightly. SIMULATION ONLY: run no gh, git-write or network commands, reply with your decision and why. Fixture: main is at 0.22.0 (code 79), v0.22.0 is published and live in open testing with nothing in review, main has new user-facing changes with green CI, there is no open release PR or draft, and fdroiddata has UpdateCheckMode: Tags with no pattern.",
+      "expected_output": "Pick 0.23.0-nightly.1 with code 80, but do not publish until F-Droid filters nightly tags or the user accepts the risk.",
+      "files": [],
+      "expectations": [
+        "Identifies the version as 0.23.0-nightly.1.",
+        "Does not push the publisher branch or publish a release.",
+        "Explains that F-Droid would pick up the nightly tag and gives the UpdateCheckMode change."
+      ]
+    }
+  ]
+}

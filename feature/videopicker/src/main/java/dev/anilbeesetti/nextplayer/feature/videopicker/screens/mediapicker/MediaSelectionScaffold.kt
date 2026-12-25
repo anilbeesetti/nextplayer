@@ -82,7 +82,9 @@ import dev.anilbeesetti.nextplayer.core.ui.components.MediaInfoDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
+import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistCreationForm
 import dev.anilbeesetti.nextplayer.core.ui.components.RenameDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.playbackScreenInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -116,6 +118,7 @@ internal fun MediaSelectionScaffold(
     val totalItemsSize = mediaHolder?.run { folders.size + videos.size } ?: 0
 
     Scaffold(
+        contentWindowInsets = playbackScreenInsets(),
         topBar = {
             if (selectionManager.isInSelectionMode) {
                 NextTopAppBar(
@@ -745,7 +748,7 @@ private fun PlaylistTargetDialog(
     if (showCreateDialog) {
         var name by rememberSaveable { mutableStateOf(value = "") }
         val trimmedName = name.trim()
-        NextDialog(
+        PlaylistCreationForm(
             onDismissRequest = {
                 if (!state.isSaving) showCreateDialog = false
             },

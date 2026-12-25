@@ -48,8 +48,6 @@ class GesturePreferencesViewModel(
                 action.gesture,
             )
 
-            is GesturePreferencesUiEvent.ToggleUseLongPressControls -> toggleUseLongPressControls()
-
             is GesturePreferencesUiEvent.ToggleDoubleTapGesture -> toggleDoubleTapGesture()
 
             is GesturePreferencesUiEvent.ToggleEnableBrightnessSwipeGesture ->
@@ -94,14 +92,6 @@ class GesturePreferencesViewModel(
     private fun updateDoubleTapGesture(gesture: DoubleTapGesture) {
         viewModelScope.launch {
             preferencesRepository.updatePlayerPreferences { it.copy(doubleTapGesture = gesture) }
-        }
-    }
-
-    private fun toggleUseLongPressControls() {
-        viewModelScope.launch {
-            preferencesRepository.updatePlayerPreferences {
-                it.copy(useLongPressControls = !it.useLongPressControls)
-            }
         }
     }
 
@@ -161,8 +151,16 @@ class GesturePreferencesViewModel(
 
     private fun updateLongPressControlsSpeed(value: Float) {
         viewModelScope.launch {
+            val speed = value.round(decimalPlaces = 1)
             preferencesRepository.updatePlayerPreferences {
-                it.copy(longPressControlsSpeed = value)
+                if (speed == 0f) {
+                    it.copy(useLongPressControls = false)
+                } else {
+                    it.copy(
+                        useLongPressControls = true,
+                        longPressControlsSpeed = speed,
+                    )
+                }
             }
         }
     }
@@ -206,7 +204,6 @@ data class GesturePreferencesUiState(
 
 sealed interface GesturePreferenceDialog {
     data object DoubleTapDialog : GesturePreferenceDialog
-    data object LongPressControlsSpeedDialog : GesturePreferenceDialog
 }
 
 sealed interface GesturePreferencesUiEvent {
@@ -214,7 +211,6 @@ sealed interface GesturePreferencesUiEvent {
 
     data class ShowDialog(val value: GesturePreferenceDialog?) : GesturePreferencesUiEvent
     data class UpdateDoubleTapGesture(val gesture: DoubleTapGesture) : GesturePreferencesUiEvent
-    data object ToggleUseLongPressControls : GesturePreferencesUiEvent
     data object ToggleDoubleTapGesture : GesturePreferencesUiEvent
     data object ToggleEnableBrightnessSwipeGesture : GesturePreferencesUiEvent
     data object ToggleEnableVolumeSwipeGesture : GesturePreferencesUiEvent

@@ -1,5 +1,7 @@
 package dev.anilbeesetti.nextplayer.core.model
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -13,6 +15,7 @@ data class PlayerPreferences(
     val playerVideoZoom: VideoContentScale = VideoContentScale.BEST_FIT,
     val defaultPlaybackSpeed: Float = 1.0f,
     val autoplay: Boolean = true,
+    val enableFastSeeking: Boolean = true,
     val enableTunneledPlayback: Boolean = false,
     val autoPip: Boolean = true,
     val autoBackgroundPlay: Boolean = false,
@@ -30,8 +33,10 @@ data class PlayerPreferences(
     val useZoomControls: Boolean = true,
     val enablePanGesture: Boolean = false,
     val doubleTapGesture: DoubleTapGesture = DoubleTapGesture.BOTH,
-    val useLongPressControls: Boolean = false,
-    val longPressControlsSpeed: Float = 2.0f,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault
+    val useLongPressControls: Boolean = true,
+    val longPressControlsSpeed: Float = DEFAULT_LONG_PRESS_SPEED,
     val seekIncrement: Int = DEFAULT_SEEK_INCREMENT,
     val seekSensitivity: Float = DEFAULT_SEEK_SENSITIVITY,
     val volumeGestureSensitivity: Float = DEFAULT_VOLUME_GESTURE_SENSITIVITY,
@@ -43,6 +48,10 @@ data class PlayerPreferences(
     val hidePlayerButtonsBackground: Boolean = false,
     val useMaterialYouControls: Boolean = false,
     val showRemainingTime: Boolean = false,
+
+    // Debug-only presentation overrides; release builds always use video artwork.
+    val controlsArtworkStyle: ArtworkStyle = ArtworkStyle.AUDIO,
+    val queueArtworkStyle: ArtworkStyle = ArtworkStyle.VIDEO,
 
     // Audio Preferences
     val preferredAudioLanguage: String = "",
@@ -65,6 +74,7 @@ data class PlayerPreferences(
 ) {
 
     companion object {
+        const val DEFAULT_LONG_PRESS_SPEED = 2.0f
         const val DEFAULT_SEEK_INCREMENT = 10
         const val DEFAULT_SEEK_SENSITIVITY = 0.50f
         const val DEFAULT_VOLUME_GESTURE_SENSITIVITY = 0.50f
