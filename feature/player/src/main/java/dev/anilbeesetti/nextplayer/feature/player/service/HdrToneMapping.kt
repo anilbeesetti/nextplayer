@@ -78,10 +78,12 @@ internal class HdrToneMapping(private val onOutputChanged: () -> Unit) {
             object : MediaCodecAdapter by adapter {
                 private var lastOutput: Output? = null
                 private var decoderRange: VideoDynamicRange? = null
-                private var hasHdr10PlusSamples = false
+                private var hasHdr10PlusSamplesFromQueue = false
+                private var hasHdr10PlusSamplesFromParams = false
                 private var inputBuffer: ByteBuffer? = null
                 private val resetDetection: () -> Unit = {
-                    hasHdr10PlusSamples = false
+                    hasHdr10PlusSamplesFromQueue = false
+                    hasHdr10PlusSamplesFromParams = false
                     if (decoderRange ==
                         VideoDynamicRange.HDR10_PLUS
                     ) {
@@ -106,7 +108,7 @@ internal class HdrToneMapping(private val onOutputChanged: () -> Unit) {
                 ) {
                     val buffer = inputBuffer
                     inputBuffer = null
-                    val detected = !hasHdr10PlusSamples && size > 0 && buffer != null &&
+                    val detected = !(hasHdr10PlusSamplesFromQueue || hasHdr10PlusSamplesFromParams) && size > 0 && buffer != null &&
                         (mimeType == MimeTypes.VIDEO_H265 || mimeType == MimeTypes.VIDEO_AV1) &&
                         buffer.duplicate().apply {
                             limit(offset + size)
@@ -119,20 +121,22 @@ internal class HdrToneMapping(private val onOutputChanged: () -> Unit) {
                         presentationTimeUs,
                         flags,
                     )
-                    if (detected) recordHdr10Plus()
+                    if (detected) {
+                        if (!hasHdr10PlusSamplesFromQueue && !hasHdr10PlusSamplesFromParams) {
+                            hasHdr10PlusSamplesFromQueue = true
+                            publishOutput()
+                        }
+                    }
                 }
-
                 override fun setParameters(parameters: Bundle) {
                     adapter.setParameters(parameters)
                     if (parameters.containsKey(MediaCodec.PARAMETER_KEY_HDR10_PLUS_INFO)) {
-                        recordHdr10Plus()
+                        if (!hasHdr10PlusSamplesFromQueue && !hasHdr10PlusSamplesFromParams) {
+                            hasHdr10PlusSamplesFromParams = true
+                            publishOutput()
+                        }
                     }
                 }
-
-                private fun recordHdr10Plus() {
-                    if (hasHdr10PlusSamples) return
-                    hasHdr10PlusSamples = true
-                    publishOutput()
                 }
 
                 override fun getOutputFormat(): MediaFormat {
@@ -169,14 +173,14 @@ internal class HdrToneMapping(private val onOutputChanged: () -> Unit) {
 
                 private fun publishOutput() {
                     val baseRange = decoderRange ?: return
-                    val range = if (baseRange == VideoDynamicRange.PQ && hasHdr10PlusSamples) {
+                    val range = if (baseRange == VideoDynamicRange.PQ && hasHdr10PlusSamplesFromQueue) {
                         VideoDynamicRange.HDR10_PLUS
                     } else {
                         baseRange
                     }
                     val output = Output(
                         range,
-                        hasHdr10PlusSamples,
+                        hasHdr10PlusSamplesFromQueue || hasHdr10PlusSamplesFromParams,
                     )
                     if (lastOutput != output) {
                         lastOutput = output
