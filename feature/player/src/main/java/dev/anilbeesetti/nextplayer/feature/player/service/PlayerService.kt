@@ -25,6 +25,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Player.DISCONTINUITY_REASON_AUTO_TRANSITION
 import androidx.media3.common.Player.DISCONTINUITY_REASON_REMOVE
@@ -365,6 +366,14 @@ class PlayerService : MediaSessionService() {
                 player.currentMediaItem?.isExplicitPlaylistItem != true
         }
 
+        override fun onPlaybackParametersChanged(parameters: PlaybackParameters) {
+            val player = mediaSession?.player ?: return
+            val uri = player.currentMediaItem?.mediaId ?: return
+            serviceScope.launch {
+                mediaRepository.updateMediumPlaybackSpeed(uri = uri, speed = parameters.speed)
+            }
+        }
+
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             super.onMediaItemTransition(
                 mediaItem,
@@ -397,6 +406,14 @@ class PlayerService : MediaSessionService() {
                         mediaItem.hasApiPosition || playerPreferences.resume == Resume.YES
                     }?.let {
                         mediaSession?.player?.seekToExactPosition(positionMs = it)
+                    }
+                    mediaItem?.mediaId?.let { uri ->
+                        serviceScope.launch {
+                            val savedSpeed = mediaRepository.getVideoState(uri = uri)?.playbackSpeed
+                            if (savedSpeed != null && savedSpeed != defaultSessionSpeed) {
+                                mediaSession?.player?.setPlaybackSpeed(savedSpeed)
+                            }
+                        }
                     }
                 }
             }

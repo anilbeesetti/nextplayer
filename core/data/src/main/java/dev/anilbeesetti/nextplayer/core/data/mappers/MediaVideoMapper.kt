@@ -21,5 +21,6 @@ internal fun MediaVideo.toVideo(mediaState: MediumStateEntity? = null) = Video(
     formattedDuration = Utils.formatDurationMillis(millis = duration),
     formattedFileSize = Utils.formatFileSize(size = size),
     playbackPosition = mediaState?.playbackPosition,
+    playbackSpeed = mediaState?.playbackSpeed,
     lastPlayedAt = mediaState?.lastPlayedTime?.let { Date(it) },
 )

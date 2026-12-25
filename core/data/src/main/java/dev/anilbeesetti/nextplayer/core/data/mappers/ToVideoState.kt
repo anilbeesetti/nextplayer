@@ -14,4 +14,5 @@ fun MediumStateEntity.toVideoState(): VideoState = VideoState(
     videoScale = videoScale,
     subtitleDelayMilliseconds = subtitleDelayMilliseconds,
     subtitleSpeed = subtitleSpeed,
+    playbackSpeed = playbackSpeed,
 )
