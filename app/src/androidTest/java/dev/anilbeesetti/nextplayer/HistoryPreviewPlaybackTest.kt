@@ -74,32 +74,21 @@ class HistoryPreviewPlaybackTest {
                     )
                 }
                 withTimeout(10_000) {
-                    preferences.applicationPreferences.first { !it.isHistoryPaused && !it.showExtensionField }
+                    preferences.applicationPreferences.first {
+                        !it.isHistoryPaused && !it.showExtensionField
+                    }
                     preferences.playerPreferences.first {
                         !it.autoPip && !it.autoBackgroundPlay && it.resume == Resume.NO
                     }
                 }
-                picker.withRecording(
-                    asset = "subtitles/video.mp4",
-                    supplied = null,
-                ) { firstUri ->
-                    picker.withRecording(
-                        asset = "subtitles/video.mp4",
-                        supplied = null,
-                    ) { secondUri ->
-                        try {
-                            verifyReplay(
-                                firstUri,
-                                secondUri,
-                            )
-                        } finally {
-                            repository.removeFromPlaybackHistory(
-                                uris = listOf(
-                                    firstUri.toString(),
-                                    secondUri.toString(),
-                                ),
-                            )
-                        }
+                withRecordings(
+                    picker = picker,
+                    remaining = 8,
+                ) { uris ->
+                    try {
+                        verifyReplay(uris)
+                    } finally {
+                        repository.removeFromPlaybackHistory(uris = uris.map(Uri::toString))
                     }
                 }
             }
@@ -111,18 +100,40 @@ class HistoryPreviewPlaybackTest {
         }
     }
 
-    private suspend fun verifyReplay(firstUri: Uri, secondUri: Uri) = coroutineScope {
+    private suspend fun withRecordings(
+        picker: CompatibilityPickerTest,
+        remaining: Int,
+        uris: List<Uri> = emptyList(),
+        block: suspend (List<Uri>) -> Unit,
+    ) {
+        if (remaining == 0) {
+            block(uris)
+            return
+        }
+
+        picker.withRecording(
+            asset = "subtitles/video.mp4",
+            supplied = null,
+        ) { uri ->
+            withRecordings(
+                picker = picker,
+                remaining = remaining - 1,
+                uris = uris + uri,
+                block = block,
+            )
+        }
+    }
+
+    private suspend fun verifyReplay(uris: List<Uri>) = coroutineScope {
+        val secondUri = uris[1]
         val now = System.currentTimeMillis()
-        repository.updateMediumLastPlayedTime(
-            uri = secondUri.toString(),
-            lastPlayedTime = now - 2_000,
-            duration = 24_000,
-        )
-        repository.updateMediumLastPlayedTime(
-            uri = firstUri.toString(),
-            lastPlayedTime = now - 1_000,
-            duration = 24_000,
-        )
+        uris.reversed().forEachIndexed { index, uri ->
+            repository.updateMediumLastPlayedTime(
+                uri = uri.toString(),
+                lastPlayedTime = now - (uris.size - index) * 1_000,
+                duration = 24_000,
+            )
+        }
         repository.updateMediumPosition(
             uri = secondUri.toString(),
             position = 1_000,
@@ -134,10 +145,7 @@ class HistoryPreviewPlaybackTest {
         try {
             val initial = withTimeout(10_000) {
                 observedHistory.first { history ->
-                    history.take(2).map(Video::uriString) == listOf(
-                        firstUri.toString(),
-                        secondUri.toString(),
-                    )
+                    history.take(uris.size).map(Video::uriString) == uris.map(Uri::toString)
                 }
             }
             val first = initial[0]
@@ -146,8 +154,10 @@ class HistoryPreviewPlaybackTest {
                 label = instrumentation.targetContext.getString(R.string.more),
             ).performClick()
             composeRule.waitUntil(timeoutMillis = 10_000) {
-                composeRule.onAllNodesWithText(first.displayName).fetchSemanticsNodes().isNotEmpty() &&
-                    composeRule.onAllNodesWithText(second.displayName).fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithText(first.displayName)
+                    .fetchSemanticsNodes().isNotEmpty() &&
+                    composeRule.onAllNodesWithText(second.displayName)
+                        .fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithText(first.displayName).assertIsDisplayed()
             composeRule.onNodeWithText(second.displayName).assertIsDisplayed()
@@ -224,10 +234,12 @@ class HistoryPreviewPlaybackTest {
                     saved.count { it.uriString == secondUri.toString() },
                 )
                 composeRule.onNodeWithText(second.displayName).assertIsDisplayed()
-                val replayedBounds = composeRule.onNodeWithText(second.displayName).fetchSemanticsNode().boundsInRoot
-                val previousBounds = composeRule.onNodeWithText(first.displayName).fetchSemanticsNode().boundsInRoot
+                val replayedBounds = composeRule.onNodeWithText(second.displayName)
+                    .fetchSemanticsNode().boundsInRoot
+                val previousBounds = composeRule.onNodeWithText(first.displayName)
+                    .fetchSemanticsNode().boundsInRoot
                 assertTrue(
-                    "Saved history reordered but the More preview did not put the replayed item first",
+                    "Saved history reordered, but More did not put the replayed item first",
                     replayedBounds.left < previousBounds.left,
                 )
             } finally {
