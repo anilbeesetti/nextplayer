@@ -239,7 +239,7 @@ fun PlaybackOverlay(
     Box(modifier.fillMaxSize()) {
         CompositionLocalProvider(
             LocalControlsArtworkAspectRatio provides
-                artworkAspectRatio(playerPreferences.controlsArtworkStyle),
+                controlsArtworkAspectRatio(playerPreferences.controlsArtworkStyle),
             LocalQueueArtworkAspectRatio provides
                 artworkAspectRatio(playerPreferences.queueArtworkStyle),
         ) {

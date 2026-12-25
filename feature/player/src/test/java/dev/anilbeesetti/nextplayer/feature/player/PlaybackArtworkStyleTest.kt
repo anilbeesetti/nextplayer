@@ -26,6 +26,20 @@ class PlaybackArtworkStyleTest {
     }
 
     @Test
+    fun releaseControlsAlwaysUseSquareArtwork() {
+        for (style in ArtworkStyle.entries) {
+            assertEquals(
+                1f,
+                controlsArtworkAspectRatio(
+                    style,
+                    debug = false,
+                ),
+                0f,
+            )
+        }
+    }
+
+    @Test
     fun releaseIgnoresDeveloperOverrides() {
         for (style in ArtworkStyle.entries) {
             assertEquals(
