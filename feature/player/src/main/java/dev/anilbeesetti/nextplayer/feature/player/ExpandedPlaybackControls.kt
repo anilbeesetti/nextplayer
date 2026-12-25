@@ -112,6 +112,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.C
 import androidx.media3.common.Player
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -149,6 +150,7 @@ internal fun ExpandedPlaybackControls(
     headerModifier: Modifier = Modifier,
     queueSheet: PlaybackQueueSheet = rememberPlaybackQueueSheet(),
     onAudioTracks: () -> Unit = {},
+    onSubtitleTracks: () -> Unit = {},
     audioOutput: Int = CustomCommands.SYSTEM_AUDIO_OUTPUT,
 ) {
     val artworkAspectRatio = LocalControlsArtworkAspectRatio.current
@@ -273,14 +275,21 @@ internal fun ExpandedPlaybackControls(
                         controlsEnabled,
                         onStop,
                     )
-                    PlaybackAudioTrackButton(
-                        enabled = controlsEnabled &&
-                            snapshot.commands.contains(Player.COMMAND_GET_TRACKS) &&
-                            snapshot.commands.contains(
-                                Player.COMMAND_SET_TRACK_SELECTION_PARAMETERS,
-                            ),
+                    val canSelectTracks = controlsEnabled &&
+                        snapshot.commands.contains(Player.COMMAND_GET_TRACKS) &&
+                        snapshot.commands.contains(Player.COMMAND_SET_TRACK_SELECTION_PARAMETERS)
+                    PlaybackTrackButton(
+                        trackType = C.TRACK_TYPE_AUDIO,
+                        enabled = canSelectTracks,
                         onClick = onAudioTracks,
                     )
+                    if (snapshot.isRemote) {
+                        PlaybackTrackButton(
+                            trackType = C.TRACK_TYPE_TEXT,
+                            enabled = canSelectTracks,
+                            onClick = onSubtitleTracks,
+                        )
+                    }
                 }
             }
         }

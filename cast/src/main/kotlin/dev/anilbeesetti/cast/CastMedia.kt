@@ -3,7 +3,24 @@ package dev.anilbeesetti.cast
 import java.io.IOException
 
 /** The receiver must be able to fetch [url] and decode the supplied media. */
-data class CastMedia(val url: String, val mimeType: String, val title: String? = null)
+data class CastMedia(
+    val url: String,
+    val mimeType: String,
+    val title: String? = null,
+    val subtitles: List<CastSubtitle> = emptyList(),
+    val activeSubtitleIds: Set<Long> = emptySet(),
+)
+
+data class CastSubtitle(val id: Long, val url: String, val name: String?, val language: String?)
+
+data class CastTrack(
+    val id: Long,
+    val type: CastTrackType,
+    val name: String?,
+    val language: String?,
+)
+
+enum class CastTrackType { AUDIO, TEXT, VIDEO }
 
 /** Identifies the previous receiver and media for a guarded reconnection. */
 data class CastRecoveryTarget internal constructor(
@@ -23,6 +40,9 @@ data class CastMediaStatus(
     val positionMs: Long?,
     val durationMs: Long?,
     val idleReason: CastIdleReason?,
+    val tracks: List<CastTrack>? = null,
+    val activeTrackIds: Set<Long>? = null,
+    val loadedMediaUrl: String? = null,
 )
 
 enum class CastPlaybackState { IDLE, BUFFERING, LOADING, PAUSED, PLAYING, UNKNOWN }

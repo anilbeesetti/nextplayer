@@ -6,11 +6,16 @@ import android.net.wifi.WifiManager
 import android.os.PowerManager
 import androidx.core.content.getSystemService
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSourceInputStream
 import androidx.media3.datasource.DataSpec
+import com.google.common.io.ByteStreams
+import dev.anilbeesetti.cast.CastSubtitle
 import fi.iki.elonen.NanoHTTPD
+import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.util.UUID
 
@@ -37,6 +42,75 @@ internal class LocalCastServer(
         )
         ?.apply { setReferenceCounted(false) }
     private val path = "/${UUID.randomUUID()}"
+    private val subtitles = mutableMapOf<Long, ByteArray>()
+
+    @Volatile
+    private var matroskaTracks: MatroskaTracks? = null
+
+    fun inspectAudioTracks(): List<MatroskaTracks.Track> {
+        if (uri.scheme !in setOf(
+                "file",
+                "content",
+            ) ||
+            mimeType !in setOf(
+                "video/x-matroska",
+                "video/matroska",
+                "video/webm",
+            )
+        ) {
+            return emptyList()
+        }
+        val tracks = runCatching {
+            readPrefix(
+                uri,
+                MatroskaTracks.MAX_HEADER_BYTES,
+            ).let(MatroskaTracks::parse)
+        }.getOrNull()
+        matroskaTracks = tracks
+        return tracks?.audioTracks.orEmpty()
+    }
+
+    fun audioUrl(mediaUrl: String, number: Long): String = "$mediaUrl/audio/$number"
+
+    fun addSubtitle(
+        mediaUrl: String,
+        id: Long,
+        subtitle: MediaItem.SubtitleConfiguration,
+    ): CastSubtitle? {
+        val mime = subtitle.mimeType ?: return null
+        val data = runCatching {
+            val bytes = readPrefix(
+                subtitle.uri,
+                MAX_SUBTITLE_BYTES + 1,
+            )
+            require(bytes.size <= MAX_SUBTITLE_BYTES)
+            if (mime == MimeTypes.TEXT_VTT) {
+                bytes
+            } else {
+                castWebVtt(
+                    bytes,
+                    mime,
+                )
+            }
+        }.getOrNull() ?: return null
+        synchronized(subtitles) { subtitles[id] = data }
+        return CastSubtitle(
+            id,
+            "$mediaUrl/subtitle/$id.vtt",
+            subtitle.label,
+            subtitle.language,
+        )
+    }
+
+    private fun readPrefix(uri: Uri, limit: Int): ByteArray = DataSourceInputStream(
+        dataSourceFactory.createDataSource(),
+        DataSpec(uri),
+    ).use {
+        ByteStreams.limit(
+            it,
+            limit.toLong(),
+        ).readBytes()
+    }
 
     init {
         setAsyncRunner(object : DefaultAsyncRunner() {
@@ -95,12 +169,43 @@ internal class LocalCastServer(
     }
 
     override fun serve(session: IHTTPSession): Response {
-        if (session.uri != path) return error(Response.Status.NOT_FOUND)
+        val route = session.uri
+        val audio = matroskaTracks
+        val audioNumber = route.takeIf {
+            it.startsWith("$path/audio/")
+        }?.substringAfterLast('/')?.toLongOrNull()
+        val subtitleId = route.takeIf { it.startsWith("$path/subtitle/") && it.endsWith(".vtt") }
+            ?.substringAfterLast('/').orEmpty().removeSuffix(".vtt").toLongOrNull()
+        val subtitle = subtitleId?.let { synchronized(subtitles) { subtitles[it] } }
+        val isAlternateAudio = audioNumber != null && audio?.audioTracks?.any {
+            it.number == audioNumber
+        } == true
+        if (route != path && !isAlternateAudio && subtitle == null) {
+            return error(Response.Status.NOT_FOUND)
+        }
         if (session.method != Method.GET && session.method != Method.HEAD) {
             return error(Response.Status.METHOD_NOT_ALLOWED).apply {
                 addHeader(
                     "Allow",
                     "GET, HEAD",
+                )
+            }
+        }
+        if (subtitle != null) {
+            val body = if (session.method == Method.HEAD) byteArrayOf() else subtitle
+            return newFixedLengthResponse(
+                Response.Status.OK,
+                "text/vtt; charset=utf-8",
+                ByteArrayInputStream(body),
+                subtitle.size.toLong(),
+            ).apply {
+                addHeader(
+                    "Access-Control-Allow-Origin",
+                    "*",
+                )
+                addHeader(
+                    "Cache-Control",
+                    "no-store",
                 )
             }
         }
@@ -136,17 +241,25 @@ internal class LocalCastServer(
                     it.open()
                 }
             }
+            val servedStream = if (isAlternateAudio && session.method == Method.GET) {
+                checkNotNull(audio).selectAudio(checkNotNull(audioNumber)).wrap(
+                    stream,
+                    start,
+                )
+            } else {
+                stream
+            }
             val response = if (length == C.LENGTH_UNSET.toLong()) {
                 newChunkedResponse(
                     status,
                     mimeType,
-                    stream,
+                    servedStream,
                 )
             } else {
                 newFixedLengthResponse(
                     status,
                     mimeType,
-                    stream,
+                    servedStream,
                     length,
                 )
             }
@@ -182,6 +295,10 @@ internal class LocalCastServer(
             input?.close()
             error(Response.Status.BAD_REQUEST)
         }
+    }
+
+    private companion object {
+        const val MAX_SUBTITLE_BYTES = 4 * 1024 * 1024
     }
 
     private fun error(status: Response.Status): Response = newFixedLengthResponse(

@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.feature.player.cast
 
 import android.net.Uri
 import android.os.Looper
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
@@ -11,6 +12,9 @@ import dev.anilbeesetti.cast.CastMedia
 import dev.anilbeesetti.cast.CastMediaStatus
 import dev.anilbeesetti.cast.CastPlaybackState
 import dev.anilbeesetti.cast.CastSession
+import dev.anilbeesetti.cast.CastTrack
+import dev.anilbeesetti.cast.CastTrackType
+import dev.anilbeesetti.nextplayer.feature.player.extensions.switchTrack
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.net.InetAddress
@@ -39,7 +43,10 @@ class DirectCastPlayerTest {
             value,
         )
 
-    private fun fixture(block: (DirectCastPlayer, ByteArrayOutputStream) -> Unit) {
+    private fun fixture(
+        localAudio: List<MatroskaTracks.Track> = emptyList(),
+        block: (DirectCastPlayer, ByteArrayOutputStream) -> Unit,
+    ) {
         val out = ByteArrayOutputStream()
         val channel = CastSession(InetAddress.getLoopbackAddress())
         channel.set(
@@ -69,6 +76,12 @@ class DirectCastPlayerTest {
             channel,
             scope,
             startPlaying = true,
+            castMedia = CastMedia(
+                "http://x/v.mp4",
+                "video/mp4",
+            ).takeIf { localAudio.isNotEmpty() },
+            localAudioTracks = localAudio,
+            audioUrl = { "http://x/v.mp4/audio/$it" },
         ) {
             throw it
         }
@@ -162,6 +175,146 @@ class DirectCastPlayerTest {
             ),
         )
         assertTrue(p.playWhenReady)
+    }
+
+    @Test fun receiverTrackSelectionPreservesOtherTypesAndReflectsReceiverUpdates() = fixture {
+            p,
+            out,
+        ->
+        val status = CastMediaStatus(
+            state = CastPlaybackState.PAUSED,
+            positionMs = 1_000,
+            durationMs = 60_000,
+            idleReason = null,
+            tracks = listOf(
+                CastTrack(
+                    1,
+                    CastTrackType.AUDIO,
+                    "English",
+                    "en",
+                ),
+                CastTrack(
+                    2,
+                    CastTrackType.AUDIO,
+                    "Japanese",
+                    "ja",
+                ),
+                CastTrack(
+                    3,
+                    CastTrackType.TEXT,
+                    "Captions",
+                    "en",
+                ),
+                CastTrack(
+                    4,
+                    CastTrackType.VIDEO,
+                    null,
+                    null,
+                ),
+            ),
+            activeTrackIds = setOf(
+                1,
+                3,
+                4,
+            ),
+        )
+        p.update(status)
+        p.update(
+            status.copy(
+                tracks = null,
+                activeTrackIds = null,
+            ),
+        )
+        assertEquals(
+            3,
+            p.currentTracks.groups.size,
+        )
+        p.switchTrack(
+            C.TRACK_TYPE_AUDIO,
+            1,
+        )
+        assertTrue(waitFor(out).contains(""""activeTrackIds":[3,4,2]"""))
+        out.reset()
+        p.switchTrack(
+            C.TRACK_TYPE_TEXT,
+            -1,
+        )
+        assertTrue(waitFor(out).contains(""""activeTrackIds":[4,2]"""))
+        p.update(
+            status.copy(
+                tracks = null,
+                activeTrackIds = setOf(
+                    4,
+                    2,
+                ),
+            ),
+        )
+        assertEquals(
+            listOf("Japanese"),
+            p.currentTracks.groups.filter {
+                it.isSelected
+            }.map { it.mediaTrackGroup.getFormat(0).label },
+        )
+    }
+
+    @Test
+    fun localAudioReloadRestoresNativeCaptionsWithNewReceiverIds() = fixture(
+        localAudio = listOf(
+            MatroskaTracks.Track(
+                1,
+                "English",
+                "en",
+                0,
+            ),
+            MatroskaTracks.Track(
+                2,
+                "Japanese",
+                "ja",
+                1,
+            ),
+        ),
+    ) { player, output ->
+        val before = CastMediaStatus(
+            state = CastPlaybackState.PAUSED,
+            positionMs = 6_000,
+            durationMs = 60_000,
+            idleReason = null,
+            tracks = listOf(
+                CastTrack(
+                    20,
+                    CastTrackType.TEXT,
+                    "Captions",
+                    "en",
+                ),
+            ),
+            activeTrackIds = setOf(20),
+        )
+        player.update(before)
+        player.switchTrack(
+            C.TRACK_TYPE_AUDIO,
+            1,
+        )
+        assertTrue(waitFor(output).contains(""""contentId":"http://x/v.mp4/audio/2""""))
+        output.reset()
+        player.update(
+            before.copy(
+                loadedMediaUrl = "http://x/v.mp4/audio/2",
+                tracks = listOf(
+                    CastTrack(
+                        21,
+                        CastTrackType.TEXT,
+                        "Captions",
+                        "en",
+                    ),
+                ),
+                activeTrackIds = emptySet(),
+            ),
+        )
+        assertTrue(waitFor(output).contains(""""activeTrackIds":[21]"""))
+        assertEquals(
+            2L,
+            player.trackChoices().audioNumber,
+        )
     }
 
     @Test fun manifestAliasesRejected() {

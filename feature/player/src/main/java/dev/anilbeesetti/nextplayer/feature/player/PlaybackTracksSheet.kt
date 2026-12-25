@@ -35,18 +35,21 @@ import dev.anilbeesetti.nextplayer.feature.player.state.rememberTracksState
 import dev.anilbeesetti.nextplayer.feature.player.ui.RadioButtonRow
 
 @Composable
-internal fun PlaybackAudioTrackButton(enabled: Boolean, onClick: () -> Unit) {
+internal fun PlaybackTrackButton(trackType: Int, enabled: Boolean, onClick: () -> Unit) {
+    val subtitle = trackType == C.TRACK_TYPE_TEXT
     FilledTonalButton(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp).tvFocusRing(),
     ) {
         Icon(
-            painterResource(R.drawable.ic_audio_track),
+            painterResource(
+                if (subtitle) R.drawable.ic_subtitle_track else R.drawable.ic_audio_track,
+            ),
             contentDescription = null,
         )
         Text(
-            stringResource(R.string.audio),
+            stringResource(if (subtitle) R.string.subtitle else R.string.audio),
             Modifier.padding(start = 8.dp),
         )
     }
@@ -55,10 +58,11 @@ internal fun PlaybackAudioTrackButton(enabled: Boolean, onClick: () -> Unit) {
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PlaybackAudioTracksSheet(player: Player, onDismiss: () -> Unit) {
+internal fun PlaybackTracksSheet(player: Player, trackType: Int, onDismiss: () -> Unit) {
+    val subtitle = trackType == C.TRACK_TYPE_TEXT
     val state = rememberTracksState(
         player,
-        C.TRACK_TYPE_AUDIO,
+        trackType,
     )
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -79,12 +83,29 @@ internal fun PlaybackAudioTracksSheet(player: Player, onDismiss: () -> Unit) {
                 .selectableGroup().testTag("playback_tracks"),
         ) {
             Text(
-                stringResource(R.string.select_audio_track),
+                stringResource(
+                    if (subtitle) R.string.select_subtitle_track else R.string.select_audio_track,
+                ),
                 Modifier.padding(bottom = 16.dp),
                 style = MaterialTheme.typography.headlineSmall,
             )
             if (state.tracks.isEmpty()) {
-                Text(stringResource(R.string.no_audio_tracks_found))
+                val emptyMessage = if (subtitle) {
+                    R.string.no_subtitle_tracks_found
+                } else {
+                    R.string.no_audio_tracks_found
+                }
+                Text(stringResource(emptyMessage))
+            }
+            if (subtitle && state.tracks.isNotEmpty()) {
+                RadioButtonRow(
+                    selected = state.tracks.none { it.isSelected },
+                    text = stringResource(R.string.off),
+                    onClick = {
+                        state.switchTrack(-1)
+                        onDismiss()
+                    },
+                )
             }
             state.tracks.forEachIndexed { index, track ->
                 RadioButtonRow(
@@ -95,7 +116,7 @@ internal fun PlaybackAudioTracksSheet(player: Player, onDismiss: () -> Unit) {
                     },
                     selected = track.isSelected,
                     text = track.mediaTrackGroup.getName(
-                        C.TRACK_TYPE_AUDIO,
+                        trackType,
                         index,
                     ),
                     onClick = {

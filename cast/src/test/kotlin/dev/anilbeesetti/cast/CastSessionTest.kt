@@ -209,6 +209,43 @@ class CastSessionTest {
     }
 
     @Test
+    fun audioReplacementKeepsPositionPauseStateAndSubtitleTracks() {
+        val output = ByteArrayOutputStream()
+        CastSession(InetAddress.getLoopbackAddress()).use { session ->
+            session.installMediaStatusFrames(
+                output,
+                """{"type":"MEDIA_STATUS","requestId":1,"status":[{"mediaSessionId":2,"playerState":"PAUSED"}]}""",
+            )
+            val url = "http://localhost/audio/2"
+            val media = CastMedia(
+                url = url,
+                mimeType = "video/x-matroska",
+                subtitles = listOf(
+                    CastSubtitle(100, "http://localhost/english.vtt", "English", "en"),
+                ),
+                activeSubtitleIds = setOf(100),
+            )
+            session.replaceMedia(media, positionMs = 12_000, autoplay = false)
+            val load = output.toString(Charsets.UTF_8)
+            assertTrue(load.contains(""""contentId":"$url""""))
+            assertTrue(load.contains(""""currentTime":12.0"""))
+            assertTrue(load.contains(""""autoplay":false"""))
+            assertTrue(load.contains(""""trackContentType":"text/vtt""""))
+            assertTrue(load.contains(""""activeTrackIds":[100]"""))
+            val status = session.readStatus()
+            assertEquals(url, status.loadedMediaUrl)
+            assertEquals(setOf(100L), status.activeTrackIds)
+            assertEquals(url, session.recoveryTarget()?.mediaUrl)
+            output.reset()
+            session.setActiveTracks(emptySet())
+            val edit = output.toString(Charsets.UTF_8)
+            assertTrue(edit.contains(""""type":"EDIT_TRACKS_INFO""""))
+            assertTrue(edit.contains(""""mediaSessionId":2"""))
+            assertTrue(edit.contains(""""activeTrackIds":[]"""))
+        }
+    }
+
+    @Test
     fun disconnectWaitsForReplayAcknowledgedAfterTheOldTimeout() {
         val loopback = InetAddress.getLoopbackAddress()
         val output = ByteArrayOutputStream()

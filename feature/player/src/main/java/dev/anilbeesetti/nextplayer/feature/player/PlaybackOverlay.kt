@@ -92,6 +92,7 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
@@ -346,14 +347,14 @@ internal fun PlaybackOverlayContent(
         onCompactHeightChanged(if (snapshot.visible && !hidden) compactHeight + 8.dp else 0.dp)
     }
     var output by rememberSaveable { mutableStateOf(false) }
-    var showAudioTracks by rememberSaveable { mutableStateOf(false) }
+    var selectedTrackType by rememberSaveable { mutableStateOf<Int?>(null) }
     queueSheet.settleSpec =
         MaterialTheme.motionScheme.defaultSpatialSpec<Float>() as SpringSpec<Float>
     queueSheet.flingThreshold = with(density) { 400.dp.toPx() }
     BackHandler(expanded && !hidden && snapshot.visible) {
         when {
             queueSheet.engaged -> queueSheet.stepBack()
-            showAudioTracks -> showAudioTracks = false
+            selectedTrackType != null -> selectedTrackType = null
             output -> output = false
             else -> onExpandedChanged(false)
         }
@@ -716,7 +717,8 @@ internal fun PlaybackOverlayContent(
                     queueSheet.animateTo(QueueStage.QUEUE)
                 },
                 onOutput = { output = true },
-                onAudioTracks = { showAudioTracks = true },
+                onAudioTracks = { selectedTrackType = C.TRACK_TYPE_AUDIO },
+                onSubtitleTracks = { selectedTrackType = C.TRACK_TYPE_TEXT },
                 onStop = onStop,
                 onWatchVideo = onWatchVideo,
                 onCommand = onCommand,
@@ -816,15 +818,17 @@ internal fun PlaybackOverlayContent(
         snapshot.isRemote,
         snapshot.item?.mediaId,
     ) {
-        showAudioTracks = false
+        selectedTrackType = null
         if (!controlsEnabled) {
             output = false
         }
     }
-    if (showAudioTracks && controlsEnabled && expanded && !snapshot.isRemote) {
-        PlaybackAudioTracksSheet(
+    val trackType = selectedTrackType
+    if (trackType != null && controlsEnabled && expanded) {
+        PlaybackTracksSheet(
             player = player,
-            onDismiss = { showAudioTracks = false },
+            trackType = trackType,
+            onDismiss = { selectedTrackType = null },
         )
     }
     if (output && controlsEnabled) {
