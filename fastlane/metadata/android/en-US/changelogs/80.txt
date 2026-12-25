@@ -1,0 +1,5 @@
+- Cast directly to Chromecast and choose audio and subtitle tracks while casting
+- Load the local library and folders faster
+- Swipe while long-pressing to adjust playback speed, or enable fast seeking in settings
+- Convert compatible Dolby Vision videos to HDR10+
+- Fixed subtitle freezes, garbled Cyrillic text, Android 10 video deletion, and Tree view playback order
