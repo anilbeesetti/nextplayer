@@ -209,6 +209,77 @@ class CastSessionTest {
     }
 
     @Test
+    fun rejectedTrackEditLeavesPlaybackActiveAndReportsOnlyTheMatchingRequest() {
+        val output = ByteArrayOutputStream()
+        CastSession(InetAddress.getLoopbackAddress()).use { session ->
+            session.installMediaStatusFrames(
+                output,
+                """{"type":"INVALID_REQUEST","requestId":1,"reason":"INVALID_PARAMS"}""",
+                """{"type":"INVALID_REQUEST","requestId":2,"reason":"INVALID_PARAMS"}""",
+                """{"type":"MEDIA_STATUS","status":[{"mediaSessionId":1,"playerState":"PLAYING","activeTrackIds":[7]}]}""",
+            )
+            var obsoleteEditRejected = false
+            var latestEditRejected = false
+            session.setActiveTracks(setOf(8)) { obsoleteEditRejected = true }
+            session.setActiveTracks(setOf(9)) { latestEditRejected = true }
+
+            val status = session.readStatus()
+            assertEquals(CastPlaybackState.PLAYING, status.state)
+            assertEquals(setOf(7L), status.activeTrackIds)
+            assertFalse(obsoleteEditRejected)
+            assertTrue(latestEditRejected)
+        }
+    }
+
+    @Test
+    fun rejectedAudioReplacementKeepsThePreviousMediaSession() {
+        val output = ByteArrayOutputStream()
+        CastSession(InetAddress.getLoopbackAddress()).use { session ->
+            session.installMediaStatusFrames(
+                output,
+                """{"type":"LOAD_FAILED","requestId":1}""",
+                """{"type":"MEDIA_STATUS","status":[{"mediaSessionId":1,"playerState":"PAUSED","currentTime":12.5}]}""",
+            )
+            var rejected = false
+            session.replaceMedia(
+                CastMedia("http://localhost/audio/2", "video/x-matroska"),
+                positionMs = 12_000,
+                autoplay = false,
+                onRejected = { rejected = true },
+            )
+            val status = session.readStatus()
+            assertTrue(rejected)
+            assertEquals(CastPlaybackState.PAUSED, status.state)
+            assertEquals(12_500L, status.positionMs)
+            output.reset()
+            session.play()
+            assertTrue(output.toString(Charsets.UTF_8).contains(""""mediaSessionId":1"""))
+        }
+    }
+
+    @Test
+    fun disconnectStopsThePreviousSessionWhenReplacementIsRejected() {
+        val output = ByteArrayOutputStream()
+        CastSession(InetAddress.getLoopbackAddress()).use { session ->
+            session.installMediaStatusFrames(
+                output,
+                """{"type":"LOAD_FAILED","requestId":1}""",
+                """{"type":"MEDIA_STATUS","status":[{"mediaSessionId":1,"playerState":"PAUSED"}]}""",
+            )
+            session.replaceMedia(
+                CastMedia("http://localhost/audio/2", "video/x-matroska"),
+                positionMs = 0,
+                autoplay = false,
+                onRejected = {},
+            )
+
+            session.disconnect()
+            val messages = output.toString(Charsets.UTF_8)
+            assertTrue(messages.contains(""""type":"STOP","mediaSessionId":1"""))
+        }
+    }
+
+    @Test
     fun audioReplacementKeepsPositionPauseStateAndSubtitleTracks() {
         val output = ByteArrayOutputStream()
         CastSession(InetAddress.getLoopbackAddress()).use { session ->

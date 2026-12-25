@@ -335,6 +335,15 @@ internal class DirectCastPlayer(
                     media,
                     position,
                     autoplay,
+                    onRejected = {
+                        scope.launch {
+                            if (!released) {
+                                pendingAudio = null
+                                choicesAfterLoad = emptyMap()
+                                invalidateState()
+                            }
+                        }
+                    },
                 )
             }
         }
@@ -389,7 +398,13 @@ internal class DirectCastPlayer(
         if (ids == desiredTrackIds()) return Futures.immediateVoidFuture()
         requestedIds = ids
         trackRequestTime = SystemClock.elapsedRealtime()
-        return send { setActiveTracks(ids) }
+        return send {
+            setActiveTracks(ids) {
+                scope.launch {
+                    if (requestedIds === ids) requestedIds = null
+                }
+            }
+        }
     }
 
     private fun desiredTrackIds(): Set<Long> =

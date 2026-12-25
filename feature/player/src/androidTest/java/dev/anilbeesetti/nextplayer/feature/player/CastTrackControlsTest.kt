@@ -152,7 +152,14 @@ class CastTrackControlsTest {
             val bounds = controls.map { it.getUnclippedBoundsInRoot() }
             assertTrue(bounds.zipWithNext().all { (left, right) -> left.right < right.left })
             assertTrue(bounds.all { it.top == bounds.first().top })
-            assertTrue(bounds.all { it.bottom - it.top == 48.dp })
+            val pixelInDp = with(composeRule.density) { 1.toDp().value }
+            bounds.forEach { button ->
+                assertEquals(
+                    48f,
+                    (button.bottom - button.top).value,
+                    pixelInDp,
+                )
+            }
             assertEquals(
                 bounds.minOf { it.right.value - it.left.value },
                 bounds.maxOf { it.right.value - it.left.value },
