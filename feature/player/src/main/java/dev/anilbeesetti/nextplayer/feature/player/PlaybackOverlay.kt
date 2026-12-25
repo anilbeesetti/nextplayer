@@ -92,7 +92,6 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
@@ -717,8 +716,7 @@ internal fun PlaybackOverlayContent(
                     queueSheet.animateTo(QueueStage.QUEUE)
                 },
                 onOutput = { output = true },
-                onAudioTracks = { selectedTrackType = C.TRACK_TYPE_AUDIO },
-                onSubtitleTracks = { selectedTrackType = C.TRACK_TYPE_TEXT },
+                onSelectTrack = { selectedTrackType = it },
                 onStop = onStop,
                 onWatchVideo = onWatchVideo,
                 onCommand = onCommand,

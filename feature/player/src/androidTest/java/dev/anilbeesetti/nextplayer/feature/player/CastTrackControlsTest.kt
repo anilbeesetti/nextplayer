@@ -3,7 +3,9 @@ package dev.anilbeesetti.nextplayer.feature.player
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -30,6 +32,8 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -138,9 +142,23 @@ class CastTrackControlsTest {
                     )
                 }
             }
-            composeRule.onNodeWithText(
-                composeRule.activity.getString(R.string.audio),
-            ).performClick()
+            val controls = listOf(
+                R.string.player_controls_shuffle,
+                R.string.player_controls_repeat,
+                R.string.audio,
+                R.string.subtitle,
+                R.string.stop_player_session,
+            ).map { composeRule.onNodeWithContentDescription(composeRule.activity.getString(it)) }
+            val bounds = controls.map { it.getUnclippedBoundsInRoot() }
+            assertTrue(bounds.zipWithNext().all { (left, right) -> left.right < right.left })
+            assertTrue(bounds.all { it.top == bounds.first().top })
+            assertTrue(bounds.all { it.bottom - it.top == 48.dp })
+            assertEquals(
+                bounds.minOf { it.right.value - it.left.value },
+                bounds.maxOf { it.right.value - it.left.value },
+                1f,
+            )
+            controls[2].performClick()
             composeRule.onNodeWithText(
                 "Japanese",
                 substring = true,
@@ -159,9 +177,7 @@ class CastTrackControlsTest {
                 )
             }
 
-            composeRule.onNodeWithText(
-                composeRule.activity.getString(R.string.subtitle),
-            ).performClick()
+            controls[3].performClick()
             composeRule.onNodeWithText(composeRule.activity.getString(R.string.off)).performClick()
             composeRule.waitUntil { output.toString("UTF-8").contains(""""activeTrackIds":[2]""") }
         } finally {
