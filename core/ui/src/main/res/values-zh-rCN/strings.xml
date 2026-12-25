@@ -610,9 +610,9 @@
     <string name="watch_video">观看视频</string>
     <string name="collapse_player">收起播放器</string>
     <string name="cast_connection_lost">和 %1$s 的连接已丢失</string>
-    <string name="controls_artwork_style">控件图片样式</string>
+    <string name="controls_artwork_style">控件美术风格</string>
     <string name="artwork_audio_style">音频样式（方形）</string>
-    <string name="queue_artwork_style">队列图片样式</string>
+    <string name="queue_artwork_style">队列美术风格</string>
     <string name="artwork_video_style">视频样式（16:10）</string>
     <string name="close">关闭</string>
     <string name="queue_video_removed">已移除</string>
@@ -622,4 +622,9 @@
     <string name="allow_nearby_devices">允许查找个人网络上的设备</string>
     <string name="cast_transfer_failed">无法投影此视频。请检查本地网络和设备支持的格式。</string>
     <string name="casting_video">正在投影视频</string>
+    <string name="queue_next_up">接下来播放</string>
+    <string name="queue_move_up">在队列中向前移动</string>
+    <string name="queue_move_down">在队列中向后移动</string>
+    <string name="playback_dismissed">已停止播放</string>
+    <string name="play_on">播放设备</string>
 </resources>
