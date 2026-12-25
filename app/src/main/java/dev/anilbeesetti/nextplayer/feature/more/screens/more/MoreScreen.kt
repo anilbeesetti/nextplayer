@@ -287,10 +287,9 @@ private fun HistorySection(
                                 ),
                             onClick = {
                                 if (!isTv) {
-                                    replayedUri =
-                                        video.uriString.takeUnless {
-                                            it == mostRecentUri
-                                        }
+                                    replayedUri = video.uriString.takeUnless {
+                                        it == mostRecentUri
+                                    }
                                 }
                                 onVideoClick(video)
                             },
