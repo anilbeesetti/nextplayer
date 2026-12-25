@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.withContext
@@ -138,7 +139,13 @@ class MediaStoreMediaService(
 
     // Reconciliation must distinguish a failed read from a genuinely empty library.
     override fun observeVideoUris(): Flow<Set<String>> = mediaChanges
-        .map { queryVideoUris() }
+        .mapNotNull {
+            try {
+                queryVideoUris()
+            } catch (e: IllegalArgumentException) {
+                if (e.isMissingVolume()) null else throw e
+            }
+        }
         .flowOn(ioDispatcher)
         .distinctUntilChanged()
 
@@ -187,14 +194,15 @@ class MediaStoreMediaService(
         query()
     } catch (e: IllegalArgumentException) {
         // A removable volume can disappear before the provider opens it.
-        if (e.message?.startsWith(prefix = "Volume ") == true &&
-            e.message?.endsWith(suffix = " not found") == true
-        ) {
+        if (e.isMissingVolume()) {
             emptyList()
         } else {
             throw e
         }
     }
+
+    private fun IllegalArgumentException.isMissingVolume(): Boolean =
+        message?.startsWith("Volume ") == true && message?.endsWith(" not found") == true
 
     override suspend fun fetchFolders(folderPath: String?): List<MediaFolder> =
         withContext(ioDispatcher) {

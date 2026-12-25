@@ -32,6 +32,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -194,7 +195,7 @@ class MediaStoreMediaServiceTest {
     @Test
     fun `identity snapshots fail closed when the provider is unavailable`() {
         for (failure in listOf(
-            IllegalArgumentException("Volume external_primary not found"),
+            IllegalArgumentException("Invalid projection"),
             SecurityException("Permission denied"),
         )) {
             provider.failure = failure
@@ -206,6 +207,58 @@ class MediaStoreMediaServiceTest {
         provider.returnNull = true
         assertThrows(IllegalStateException::class.java) {
             runBlocking { service.observeVideoUris().first() }
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `identity observer skips a missing volume and resumes on the next change`() = runTest {
+        val video = File(
+            context.cacheDir,
+            "identity.mp4",
+        ).apply { writeText("video") }
+        try {
+            val service = MediaStoreMediaService(
+                context = context,
+                applicationScope = backgroundScope,
+                ioDispatcher = StandardTestDispatcher(testScheduler),
+            )
+            provider.video = video
+            val snapshots = Channel<Set<String>>(Channel.UNLIMITED)
+            backgroundScope.launch { service.observeVideoUris().collect { snapshots.send(it) } }
+            runCurrent()
+            assertEquals(
+                1,
+                snapshots.receive().size,
+            )
+
+            provider.failure = IllegalArgumentException("Volume external_primary not found")
+            context.contentResolver.notifyChange(
+                VIDEO_COLLECTION_URI,
+                null,
+            )
+            advanceTimeBy(250)
+            runCurrent()
+            assertEquals(
+                2,
+                provider.queries.get(),
+            )
+            assertTrue(snapshots.tryReceive().isFailure)
+
+            provider.failure = null
+            provider.video = null
+            context.contentResolver.notifyChange(
+                VIDEO_COLLECTION_URI,
+                null,
+            )
+            advanceTimeBy(250)
+            runCurrent()
+            assertEquals(
+                emptySet<String>(),
+                snapshots.receive(),
+            )
+        } finally {
+            video.delete()
         }
     }
 
