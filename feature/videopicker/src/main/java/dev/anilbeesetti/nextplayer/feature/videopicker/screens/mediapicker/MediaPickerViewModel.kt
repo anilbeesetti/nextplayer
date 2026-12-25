@@ -17,7 +17,6 @@ import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.VaultPinRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.VaultRepository
 import dev.anilbeesetti.nextplayer.core.domain.GetFolderTreeMediaUseCase
-import dev.anilbeesetti.nextplayer.core.domain.GetRecentlyPlayedVideoUseCase
 import dev.anilbeesetti.nextplayer.core.domain.GetSortedMediaUseCase
 import dev.anilbeesetti.nextplayer.core.domain.GetSortedVideosUseCase
 import dev.anilbeesetti.nextplayer.core.domain.MediaHolder
@@ -56,7 +55,6 @@ import org.koin.core.annotation.KoinViewModel
 @KoinViewModel
 class MediaPickerViewModel(
     private val getSortedMediaUseCase: GetSortedMediaUseCase,
-    private val getRecentlyPlayedVideoUseCase: GetRecentlyPlayedVideoUseCase,
     private val getSortedVideosUseCase: GetSortedVideosUseCase,
     private val getFolderTreeMediaUseCase: GetFolderTreeMediaUseCase,
     private val mediaOperationsService: MediaOperationsService,
@@ -199,16 +197,12 @@ class MediaPickerViewModel(
             currentState.copy(mediaDataState = DataState.Loading)
         }
         mediaCollectJob = viewModelScope.launch {
-            launch {
-                getSortedMediaUseCase(folderPath).collect { media ->
-                    stateInternal.update {
-                        it.copy(mediaDataState = DataState.Success(value = media))
-                    }
-                }
-            }
-            launch {
-                getRecentlyPlayedVideoUseCase(folderPath).collect { recentlyPlayed ->
-                    stateInternal.update { it.copy(recentlyPlayedVideo = recentlyPlayed) }
+            getSortedMediaUseCase(folderPath).collect { content ->
+                stateInternal.update {
+                    it.copy(
+                        mediaDataState = DataState.Success(value = content.media),
+                        recentlyPlayedVideo = content.recentlyPlayedVideo,
+                    )
                 }
             }
         }
