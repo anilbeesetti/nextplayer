@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -27,8 +28,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -187,6 +192,20 @@ private fun HistorySection(
     val isTv = LocalContext.current.isTelevision
     val historyButtonFocusRequester = remember { FocusRequester() }
     val historyFocusState = rememberRestorableFocusState()
+    val listState = rememberLazyListState()
+    var replayedUri by rememberSaveable { mutableStateOf<String?>(null) }
+    val mostRecentUri = videos.firstOrNull()?.uriString
+    LaunchedEffect(mostRecentUri, replayedUri, preferences.isHistoryPaused, isTv) {
+        if (preferences.isHistoryPaused || isTv) {
+            replayedUri = null
+        } else if (replayedUri != null && replayedUri == mostRecentUri) {
+            // Stable item keys normally retain the first visible item on reorder. When
+            // a video launched here becomes the new history head that anchor would
+            // hide it to the left. Override the anchor for this one replay only.
+            listState.requestScrollToItem(index = 0)
+            replayedUri = null
+        }
+    }
     Column(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -230,6 +249,7 @@ private fun HistorySection(
 
             else -> {
                 LazyRow(
+                    state = listState,
                     // The screen owns initial focus; this region restores a video only when entered.
                     modifier = Modifier
                         .focusProperties {
@@ -260,7 +280,10 @@ private fun HistorySection(
                                     state = historyFocusState,
                                     video.uriString,
                                 ),
-                            onClick = { onVideoClick(video) },
+                            onClick = {
+                                if (!isTv) replayedUri = video.uriString.takeUnless { it == mostRecentUri }
+                                onVideoClick(video)
+                            },
                         )
                     }
                 }
