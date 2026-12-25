@@ -195,7 +195,12 @@ private fun HistorySection(
     val listState = rememberLazyListState()
     var replayedUri by rememberSaveable { mutableStateOf<String?>(null) }
     val mostRecentUri = videos.firstOrNull()?.uriString
-    LaunchedEffect(mostRecentUri, replayedUri, preferences.isHistoryPaused, isTv) {
+    LaunchedEffect(
+        mostRecentUri,
+        replayedUri,
+        preferences.isHistoryPaused,
+        isTv,
+    ) {
         if (preferences.isHistoryPaused || isTv) {
             replayedUri = null
         } else if (replayedUri != null && replayedUri == mostRecentUri) {
@@ -281,7 +286,12 @@ private fun HistorySection(
                                     video.uriString,
                                 ),
                             onClick = {
-                                if (!isTv) replayedUri = video.uriString.takeUnless { it == mostRecentUri }
+                                if (!isTv) {
+                                    replayedUri =
+                                        video.uriString.takeUnless {
+                                            it == mostRecentUri
+                                        }
+                                }
                                 onVideoClick(video)
                             },
                         )
