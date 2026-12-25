@@ -273,6 +273,7 @@ internal fun MediaSelectionScaffold(
         DeleteConfirmationDialog(
             selectionItems = selectionManager.selectionItems,
             trashSupported = MediaOperationsService.supportsTrash(),
+            alwaysPermanent = state.preferences.deletePermanently,
             onConfirm = { permanently ->
                 onAction(
                     MediaPickerAction.DeleteSelectedItems(
@@ -431,12 +432,14 @@ private fun DeleteConfirmationDialog(
     modifier: Modifier = Modifier,
     selectionItems: Set<SelectionItem>,
     trashSupported: Boolean,
+    alwaysPermanent: Boolean,
     onConfirm: (Boolean) -> Unit,
     onCancel: () -> Unit,
 ) {
     val selectedVideos = selectionItems.filterIsInstance<SelectionItem.Video>()
     val selectedFolders = selectionItems.filterIsInstance<SelectionItem.Folder>()
-    var permanently by rememberSaveable { mutableStateOf(value = false) }
+    var permanentlyChecked by rememberSaveable { mutableStateOf(value = false) }
+    val permanently = alwaysPermanent || permanentlyChecked
 
     NextDialog(
         onDismissRequest = onCancel,
@@ -500,11 +503,11 @@ private fun DeleteConfirmationDialog(
                 },
                 style = MaterialTheme.typography.titleSmall,
             )
-            if (trashSupported) {
+            if (trashSupported && !alwaysPermanent) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(
-                        checked = permanently,
-                        onCheckedChange = { permanently = it },
+                        checked = permanentlyChecked,
+                        onCheckedChange = { permanentlyChecked = it },
                     )
                     Text(text = stringResource(R.string.delete_permanently))
                 }

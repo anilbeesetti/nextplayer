@@ -10,6 +10,15 @@ import kotlinx.coroutines.flow.Flow
 interface MediaOperationsService {
     fun initialize(activity: ComponentActivity)
     suspend fun deleteMedia(uris: List<Uri>, permanently: Boolean = false): Boolean
+
+    /**
+     * Permanently deletes [uris] without any system confirmation dialog. This needs the
+     * "All files access" permission, which is requested on first use.
+     *
+     * @return the result of the deletion, or null when direct deletion isn't available
+     * (permission not granted, or not supported), so the caller can fall back to [deleteMedia].
+     */
+    suspend fun deleteMediaWithoutPrompt(uris: List<Uri>): Boolean? = null
     suspend fun restoreMedia(uris: List<Uri>): Boolean
     suspend fun renameMedia(uri: Uri, to: String): Boolean
     suspend fun shareMedia(uris: List<Uri>)

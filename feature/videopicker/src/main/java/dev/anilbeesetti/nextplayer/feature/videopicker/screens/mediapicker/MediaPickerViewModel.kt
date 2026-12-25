@@ -362,9 +362,16 @@ class MediaPickerViewModel(
     private fun deleteSelectedItems(selectedItems: Set<SelectionItem>, permanently: Boolean) {
         viewModelScope.launch {
             val videoUris = selectedItems.toVideoUris()
+            val deletePermanently = preferencesRepository.applicationPreferences.first()
+                .deletePermanently
+            // With "Delete permanently" on, skip the system dialogs so only our confirmation shows.
+            if (deletePermanently) {
+                val deleted = mediaOperationsService.deleteMediaWithoutPrompt(videoUris)
+                if (deleted != null) return@launch
+            }
             mediaOperationsService.deleteMedia(
                 uris = videoUris,
-                permanently = permanently,
+                permanently = permanently || deletePermanently,
             )
         }
     }
