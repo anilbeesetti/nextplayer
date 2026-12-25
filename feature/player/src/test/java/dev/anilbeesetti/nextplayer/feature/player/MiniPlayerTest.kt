@@ -47,14 +47,14 @@ class MiniPlayerTest {
     }
 
     @Test
-    fun artworkIsSixteenByTen() {
+    fun artworkIsSquareByDefault() {
         showPlayer()
         val artwork = composeRule.onNodeWithTag(
             "compact_artwork",
             useUnmergedTree = true,
         ).getUnclippedBoundsInRoot()
         assertEquals(
-            16f / 10f,
+            1f,
             (artwork.right - artwork.left) / (artwork.bottom - artwork.top),
             .01f,
         )
