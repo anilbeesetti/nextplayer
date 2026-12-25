@@ -29,6 +29,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 /**
@@ -53,6 +54,7 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
     private val statusReadLock = Any()
     private var closing = false
     private val pendingReplay = AtomicReference<ReplayRequest?>()
+    private val pendingTrackEdit = AtomicReference<TrackEdit?>()
 
     @Volatile
     private var receiverSessionId: String? = null
@@ -187,21 +189,31 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
             5,
             TimeUnit.SECONDS,
         )
-        return observeMediaStatus(status)
+        return observeMediaStatus(status, loadedMedia)
     }
 
     /** Reloads the current media at the requested position. Observe its acknowledgement through [readStatus]. */
+    fun replay(positionMs: Long = 0) = replaceMedia(loadedMedia, positionMs, autoplay = true)
+
+    /** Starts a LOAD on the same connection. The reader owns acknowledgement and session changes. */
     @Synchronized
-    fun replay(positionMs: Long = 0) {
+    fun replaceMedia(
+        media: CastMedia,
+        positionMs: Long,
+        autoplay: Boolean,
+        onRejected: (() -> Unit)? = null,
+    ) {
         check(!closing) { "The Cast session is closing" }
         checkNotNull(mediaSessionId) { "Load media before replaying it" }
         val replay = ReplayRequest(
             requestId.incrementAndGet(),
             System.nanoTime() + RESPONSE_TIMEOUT_MS * 1_000_000L,
+            media,
+            onRejected,
         )
         if (!pendingReplay.compareAndSet(null, replay)) return
         try {
-            val load = loadMessage(loadedMedia, positionMs = positionMs, autoplay = true)
+            val load = loadMessage(media, positionMs, autoplay)
             send(MEDIA, transportId, JsonObject(load + ("requestId" to JsonPrimitive(replay.id))))
         } catch (error: Exception) {
             pendingReplay.compareAndSet(replay, null)
@@ -220,6 +232,26 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
 
     fun stop() = command("STOP")
 
+    /** A receiver rejection leaves the active tracks and playback session intact. */
+    fun setActiveTracks(ids: Set<Long>, onRejected: () -> Unit = {}) {
+        val edit = TrackEdit(requestId.incrementAndGet(), onRejected)
+        pendingTrackEdit.set(edit)
+        try {
+            send(
+                MEDIA,
+                transportId,
+                message("EDIT_TRACKS_INFO") {
+                    put("requestId", edit.id)
+                    put("mediaSessionId", checkNotNull(mediaSessionId))
+                    put("activeTrackIds", JsonArray(ids.map(::JsonPrimitive)))
+                },
+            )
+        } catch (error: Exception) {
+            pendingTrackEdit.compareAndSet(edit, null)
+            throw error
+        }
+    }
+
     /** Blocks until there is a status for the current media session or the connection fails. */
     fun readStatus(): CastMediaStatus = synchronized(statusReadLock) {
         val replay = pendingReplay.get()
@@ -235,6 +267,15 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
         checkNotNull(mediaSessionId) { "Load media before reading its status" }
         while (true) {
             val (namespace, json) = readPlaybackStatusFrame()
+            if (namespace == MEDIA) {
+                val edit = pendingTrackEdit.get()
+                if (edit != null && json.int("requestId") == edit.id &&
+                    pendingTrackEdit.compareAndSet(edit, null) &&
+                    json.string("type") != "MEDIA_STATUS"
+                ) {
+                    edit.onRejected()
+                }
+            }
             if (namespace == RECEIVER && json.string("type") == "RECEIVER_STATUS") {
                 val status = json.obj("status")
                 val apps = status?.array("applications")
@@ -255,16 +296,34 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
             val replay = pendingReplay.get()
             if (replay != null) {
                 if (namespace == MEDIA && json.int("requestId") == replay.id) {
+                    val status = json.firstMediaStatus()
+                    if (status == null && replay.onRejected != null &&
+                        replay.ownedMediaId == null && !replay.competingMedia
+                    ) {
+                        // The receiver rejected the replacement before taking ownership of a new item.
+                        pendingReplay.compareAndSet(replay, null)
+                        replay.rejected = true
+                        replay.completed = true
+                        replay.onRejected.invoke()
+                        continue
+                    }
                     try {
-                        val status = json.firstMediaStatus()
-                            ?: throw IOException("The receiver could not replay this media")
+                        if (status ==
+                            null
+                        ) {
+                            throw IOException("The receiver could not replay this media")
+                        }
                         val id = status.mediaStatusId()
                             ?: throw IOException("Missing Cast media session ID")
                         replay.ownedMediaId = id
                         replay.competingMedia = false
                         mediaSessionId = id
+                        loadedMedia = replay.media
+                        loadedRecoveryTarget = receiverSessionId?.let {
+                            CastRecoveryTarget(it, replay.media.url)
+                        }
                         pendingReplay.compareAndSet(replay, null)
-                        return observeMediaStatus(status)
+                        return observeMediaStatus(status, replay.media)
                     } finally {
                         replay.completed = true
                     }
@@ -274,7 +333,7 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
                         val id = status.mediaStatusId()
                         if (id != null && id != mediaSessionId) {
                             val contentId = status.statusMedia()?.string("contentId")
-                            if (contentId == loadedMedia.url) {
+                            if (contentId == replay.media.url) {
                                 replay.ownedMediaId = id
                                 replay.competingMedia = false
                             } else if (contentId != null || id != replay.ownedMediaId) {
@@ -314,8 +373,21 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
         }
     }
 
-    private fun observeMediaStatus(status: JsonObject): CastMediaStatus =
-        status.toMediaStatus().also { mediaFinished = it.idleReason == CastIdleReason.FINISHED }
+    private fun observeMediaStatus(
+        status: JsonObject,
+        loaded: CastMedia? = null,
+    ): CastMediaStatus {
+        val parsed = status.toMediaStatus()
+        mediaFinished = parsed.idleReason == CastIdleReason.FINISHED
+        return if (loaded == null) {
+            parsed
+        } else {
+            parsed.copy(
+                activeTrackIds = parsed.activeTrackIds ?: loaded.activeSubtitleIds,
+                loadedMediaUrl = loaded.url,
+            )
+        }
+    }
 
     private fun relinquishMedia() {
         receiverSessionId = null
@@ -340,7 +412,8 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
                             replay.completed = true
                         }
                     }
-                    replay.ownedMediaId.takeUnless { replay.competingMedia }
+                    val owned = replay.ownedMediaId ?: mediaSessionId.takeIf { replay.rejected }
+                    owned.takeUnless { replay.competingMedia }
                 }
                 ownedMediaId?.let { command("STOP", sessionId = it) }
                 return
@@ -612,6 +685,24 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
                         "streamType",
                         "BUFFERED",
                     )
+                    if (media.subtitles.isNotEmpty()) {
+                        put(
+                            "tracks",
+                            JsonArray(
+                                media.subtitles.map { subtitle ->
+                                    buildJsonObject {
+                                        put("trackId", subtitle.id)
+                                        put("type", "TEXT")
+                                        put("subtype", "SUBTITLES")
+                                        put("trackContentId", subtitle.url)
+                                        put("trackContentType", "text/vtt")
+                                        subtitle.name?.let { put("name", it) }
+                                        subtitle.language?.let { put("language", it) }
+                                    }
+                                },
+                            ),
+                        )
+                    }
                     put(
                         "metadata",
                         buildJsonObject {
@@ -637,10 +728,21 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
                 "autoplay",
                 autoplay,
             )
+            if (media.subtitles.isNotEmpty()) {
+                put("activeTrackIds", JsonArray(media.activeSubtitleIds.map(::JsonPrimitive)))
+            }
         }
 
-    private class ReplayRequest(val id: Int, val deadline: Long) {
+    private class TrackEdit(val id: Int, val onRejected: () -> Unit)
+
+    private class ReplayRequest(
+        val id: Int,
+        val deadline: Long,
+        val media: CastMedia,
+        val onRejected: (() -> Unit)?,
+    ) {
         var completed = false
+        var rejected = false
 
         var ownedMediaId: Int? = null
 
@@ -719,6 +821,14 @@ internal fun JsonObject.toMediaStatus() = CastMediaStatus(
             ?: CastPlaybackState.UNKNOWN,
     positionMs = milliseconds("currentTime"),
     durationMs = statusMedia()?.milliseconds("duration"),
+    tracks = statusMedia()?.array("tracks")?.filterIsInstance<JsonObject>()?.mapNotNull { track ->
+        val id = (track["trackId"] as? JsonPrimitive)?.longOrNull ?: return@mapNotNull null
+        val type = CastTrackType.entries.firstOrNull { it.name == track.string("type") }
+            ?: return@mapNotNull null
+        CastTrack(id, type, track.string("name"), track.string("language"))
+    }?.distinctBy(CastTrack::id),
+    activeTrackIds = (obj("extendedStatus")?.array("activeTrackIds") ?: array("activeTrackIds"))
+        ?.mapNotNull { (it as? JsonPrimitive)?.longOrNull }?.toSet(),
     idleReason = string("idleReason")?.takeUnless {
         obj("extendedStatus")?.string("playerState") == "LOADING"
     }?.let { reason ->
