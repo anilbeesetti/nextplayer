@@ -2,16 +2,27 @@ package dev.anilbeesetti.nextplayer.feature.player.cast
 
 import androidx.media3.common.C
 import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.extractor.text.CuesWithTiming
-import androidx.media3.extractor.text.DefaultSubtitleParserFactory
 import androidx.media3.extractor.text.SubtitleParser
+import dev.anilbeesetti.nextplayer.core.common.extensions.normalizeSubtitleToUtf8
+import dev.anilbeesetti.nextplayer.feature.player.service.ExternalSubtitleParsers
+import java.nio.charset.Charset
 import java.util.Locale
 
 /** Cast accepts WebVTT, not SRT/ASS. Keep their text and timing, without local styling. */
 @UnstableApi
-internal fun castWebVtt(data: ByteArray, mimeType: String): ByteArray {
-    val parser = DefaultSubtitleParserFactory().create(
+internal fun castWebVtt(data: ByteArray, mimeType: String, charset: Charset? = null): ByteArray {
+    if (mimeType == MimeTypes.TEXT_VTT) {
+        return normalizeSubtitleToUtf8(
+            data,
+            0,
+            data.size,
+            preferredCharset = charset,
+        ) ?: data
+    }
+    val parser = ExternalSubtitleParsers(charset).create(
         Format.Builder().setSampleMimeType(mimeType).build(),
     )
     val cues = mutableListOf<CuesWithTiming>()

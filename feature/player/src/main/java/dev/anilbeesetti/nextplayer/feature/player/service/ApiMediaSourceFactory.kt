@@ -28,7 +28,6 @@ import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegSubtitleExtracto
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.SubtitleRenderingMode
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.withFfmpegSubtitles
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.withSeekableSubtitles
-import java.nio.charset.Charset
 
 /** Creates independent sources so headers follow an item, including manifests, segments and subtitles. */
 @UnstableApi
@@ -48,9 +47,7 @@ internal class ApiMediaSourceFactory(
             dataSourceFactory,
             mediaItem.apiHeaders,
         )
-        val preferredCharset = subtitleTextEncoding()
-            .takeIf { it.isNotEmpty() && Charset.isSupported(it) }
-            ?.let(Charset::forName)
+        val preferredCharset = subtitleTextEncoding().toSubtitleCharset()
         val sidecarParsers = ExternalSubtitleParsers(preferredCharset)
         val useEmbeddedStyles = applyEmbeddedStyles()
         if (mediaItem.usesFfmpegExtractor) {

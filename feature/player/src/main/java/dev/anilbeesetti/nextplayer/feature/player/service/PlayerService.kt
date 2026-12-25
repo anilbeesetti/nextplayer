@@ -1532,6 +1532,7 @@ class PlayerService : MediaSessionService() {
             context = this,
             dataSourceFactory = dataSourceFactory,
             localPlayer = player,
+            subtitleTextEncoding = { playerPreferences.subtitleTextEncoding },
             onPlayerChanged = { output ->
                 mediaSession?.let { session ->
                     session.player.removeListener(playbackStateListener)

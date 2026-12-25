@@ -12,6 +12,9 @@ import dev.anilbeesetti.nextplayer.core.common.extensions.normalizeSubtitleToUtf
 import java.nio.charset.Charset
 import java.util.function.Consumer
 
+internal fun String.toSubtitleCharset(): Charset? =
+    takeIf { it.isNotEmpty() }?.let { runCatching { Charset.forName(it) }.getOrNull() }
+
 @UnstableApi
 internal class ExternalSubtitleParsers(private val charset: Charset?) : SubtitleParser.Factory {
     private val delegate = DefaultSubtitleParserFactory { data, offset, length ->
