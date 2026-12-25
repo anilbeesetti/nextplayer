@@ -44,6 +44,7 @@ class PlaybackOutputTest {
         val output = PlaybackOutput(
             context = context,
             localPlayer = player,
+            subtitleTextEncoding = { "" },
             dataSourceFactory = DefaultDataSource.Factory(context),
             onPlayerChanged = {
                 error("The receiver cannot take over after local playback changed")

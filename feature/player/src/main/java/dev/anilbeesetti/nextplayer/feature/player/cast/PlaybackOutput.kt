@@ -27,6 +27,7 @@ import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackConnection
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackPresentation
 import dev.anilbeesetti.nextplayer.feature.player.service.RequestHeadersDataSourceFactory
 import dev.anilbeesetti.nextplayer.feature.player.service.containerMimeType
+import dev.anilbeesetti.nextplayer.feature.player.service.toSubtitleCharset
 import dev.anilbeesetti.nextplayer.feature.player.utils.apiHeaders
 import java.io.EOFException
 import java.net.SocketException
@@ -48,6 +49,7 @@ internal class PlaybackOutput(
     private val context: Context,
     private val dataSourceFactory: DataSource.Factory,
     private val localPlayer: ExoPlayer,
+    private val subtitleTextEncoding: () -> String,
     private val onPlayerChanged: (Player) -> Unit,
     private val onPresentationChanged: (PlaybackPresentation) -> Unit,
 ) {
@@ -128,6 +130,7 @@ internal class PlaybackOutput(
             context = context,
             uri = configuration.uri,
             mimeType = mime,
+            subtitleCharset = subtitleTextEncoding().toSubtitleCharset(),
             dataSourceFactory = RequestHeadersDataSourceFactory(
                 dataSourceFactory,
                 item.apiHeaders,

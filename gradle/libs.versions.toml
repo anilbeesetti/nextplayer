@@ -5,7 +5,7 @@ android-minSdk = "24"
 android-jvm = "17"
 aboutlibraries = "15.3.0"
 accompanist = "0.37.3"
-androidGradlePlugin = "9.5.1"
+androidGradlePlugin = "9.5.3"
 androidMaterial = "1.14.0"
 androidxActivity = "1.13.0"
 androidxAppCompat = "1.8.0"
@@ -41,7 +41,7 @@ sshj = "0.41.2"
 bouncyCastle = "1.80.2"
 robolectric = "4.16.1"
 nextlib = "1.12.0-rc02-0.21.0"
-universalChardet = "2.5.2"
+chardet4j = "78.1.0"
 smbj = "0.14.0"
 smbjRpc = "0.12.13"
 mockito = "5.24.0"
@@ -107,7 +107,7 @@ androidx-test-rules = { group = "androidx.test", name = "rules", version.ref = "
 androidx-test-orchestrator = { group = "androidx.test", name = "orchestrator", version.ref = "androidxTestOrchestrator" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
-github-albfernandez-juniversalchardet = { group="com.github.albfernandez", name = "juniversalchardet", version.ref="universalChardet" }
+chardet4j = { group = "com.sigpwned", name = "chardet4j", version.ref = "chardet4j" }
 github-anilbeesetti-nextlib-media3ext = { group = "io.github.anilbeesetti", name = "nextlib-media3ext", version.ref = "nextlib" }
 github-anilbeesetti-nextlib-mediainfo = { group = "io.github.anilbeesetti", name = "nextlib-mediainfo", version.ref = "nextlib" }
 google-android-material = { group = "com.google.android.material", name = "material", version.ref = "androidMaterial" }

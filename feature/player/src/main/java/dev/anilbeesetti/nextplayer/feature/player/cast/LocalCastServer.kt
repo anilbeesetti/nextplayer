@@ -7,7 +7,6 @@ import android.os.PowerManager
 import androidx.core.content.getSystemService
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSourceInputStream
@@ -17,6 +16,7 @@ import dev.anilbeesetti.cast.CastSubtitle
 import fi.iki.elonen.NanoHTTPD
 import java.io.ByteArrayInputStream
 import java.io.IOException
+import java.nio.charset.Charset
 import java.util.UUID
 
 /** Serves one media item at an unguessable URL for the duration of a Cast transfer. */
@@ -26,6 +26,7 @@ internal class LocalCastServer(
     private val uri: Uri,
     private val mimeType: String,
     private val dataSourceFactory: DataSource.Factory,
+    private val subtitleCharset: Charset? = null,
 ) : NanoHTTPD(0) {
     private val wakeLock = context.getSystemService<PowerManager>()
         ?.newWakeLock(
@@ -84,14 +85,11 @@ internal class LocalCastServer(
                 MAX_SUBTITLE_BYTES + 1,
             )
             require(bytes.size <= MAX_SUBTITLE_BYTES)
-            if (mime == MimeTypes.TEXT_VTT) {
-                bytes
-            } else {
-                castWebVtt(
-                    bytes,
-                    mime,
-                )
-            }
+            castWebVtt(
+                bytes,
+                mime,
+                subtitleCharset,
+            )
         }.getOrNull() ?: return null
         synchronized(subtitles) { subtitles[id] = data }
         return CastSubtitle(
