@@ -604,4 +604,6 @@
     <string name="smb_guest_access_hint">Nechte uživatelské jméno prázdné pro připojení jako návštěvník.</string>
     <string name="network_host_format">Zadejte jméno hostitele nebo IP adresu (ale bez schéma jako např. https://).</string>
     <string name="dolby_vision_to_hdr10_plus">Převést Dolby Vision na HDR10+</string>
+    <string name="swipe_to_adjust_playback_speed">Posuňte doleva nebo doprava pro změnění rychlosti</string>
+    <string name="reset_long_press_speed">Resetovat rychlost při dlouhém klepnutím</string>
 </resources>
