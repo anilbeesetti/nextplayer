@@ -253,6 +253,15 @@ private fun PlayerPreferencesScreenContent(
                     isChecked = state.preferences.rememberSelections,
                     onClick = { onAction(PlayerPreferencesUiEvent.ToggleRememberSelections) },
                 )
+                PreferenceSwitch(
+                    title = stringResource(id = R.string.skip_silence_settings),
+                    description = stringResource(
+                        id = R.string.skip_silence_settings_description,
+                    ),
+                    icon = NextIcons.Speed,
+                    isChecked = state.preferences.skipSilenceEnabled,
+                    onClick = { onAction(PlayerPreferencesUiEvent.ToggleSkipSilenceEnabled) },
+                )
                 ClickablePreferenceItem(
                     title = stringResource(id = R.string.player_screen_orientation),
                     description = state.preferences.playerScreenOrientation.name(),

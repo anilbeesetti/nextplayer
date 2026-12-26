@@ -84,6 +84,9 @@ class PlayerPreferencesViewModel(
 
             is PlayerPreferencesUiEvent.ToggleUseMaterialYouControls ->
                 toggleUseMaterialYouControls()
+
+            is PlayerPreferencesUiEvent.ToggleSkipSilenceEnabled ->
+                toggleSkipSilenceEnabled()
         }
     }
 
@@ -192,6 +195,14 @@ class PlayerPreferencesViewModel(
             }
         }
     }
+
+    private fun toggleSkipSilenceEnabled() {
+        viewModelScope.launch {
+            preferencesRepository.updatePlayerPreferences {
+                it.copy(skipSilenceEnabled = !it.skipSilenceEnabled)
+            }
+        }
+    }
 }
 
 @Stable
@@ -225,4 +236,6 @@ sealed interface PlayerPreferencesUiEvent {
     data class UpdateDefaultPlaybackSpeed(val value: Float) : PlayerPreferencesUiEvent
     data class UpdateControlAutoHideTimeout(val value: Int) : PlayerPreferencesUiEvent
     data object ToggleUseMaterialYouControls : PlayerPreferencesUiEvent
+
+    data object ToggleSkipSilenceEnabled : PlayerPreferencesUiEvent
 }
