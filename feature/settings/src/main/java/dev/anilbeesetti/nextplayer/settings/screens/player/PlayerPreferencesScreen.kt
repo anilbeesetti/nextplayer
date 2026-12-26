@@ -253,6 +253,15 @@ private fun PlayerPreferencesScreenContent(
                     isChecked = state.preferences.rememberSelections,
                     onClick = { onAction(PlayerPreferencesUiEvent.ToggleRememberSelections) },
                 )
+                PreferenceSwitch(
+                    title = stringResource(id = R.string.show_hidden_files_settings),
+                    description = stringResource(
+                        id = R.string.show_hidden_files_settings_description,
+                    ),
+                    icon = NextIcons.Folder,
+                    isChecked = state.preferences.showHiddenFiles,
+                    onClick = { onAction(PlayerPreferencesUiEvent.ToggleShowHiddenFiles) },
+                )
                 ClickablePreferenceItem(
                     title = stringResource(id = R.string.player_screen_orientation),
                     description = state.preferences.playerScreenOrientation.name(),
