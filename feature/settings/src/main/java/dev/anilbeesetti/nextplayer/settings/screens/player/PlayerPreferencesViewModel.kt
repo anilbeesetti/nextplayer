@@ -84,6 +84,12 @@ class PlayerPreferencesViewModel(
 
             is PlayerPreferencesUiEvent.ToggleUseMaterialYouControls ->
                 toggleUseMaterialYouControls()
+
+            is PlayerPreferencesUiEvent.ToggleSkipSilenceEnabled ->
+                toggleSkipSilenceEnabled()
+
+            is PlayerPreferencesUiEvent.ToggleShowHiddenFiles ->
+                toggleShowHiddenFiles()
         }
     }
 
@@ -192,6 +198,22 @@ class PlayerPreferencesViewModel(
             }
         }
     }
+
+    private fun toggleSkipSilenceEnabled() {
+        viewModelScope.launch {
+            preferencesRepository.updatePlayerPreferences {
+                it.copy(skipSilenceEnabled = !it.skipSilenceEnabled)
+            }
+        }
+    }
+
+    private fun toggleShowHiddenFiles() {
+        viewModelScope.launch {
+            preferencesRepository.updatePlayerPreferences {
+                it.copy(showHiddenFiles = !it.showHiddenFiles)
+            }
+        }
+    }
 }
 
 @Stable
@@ -225,4 +247,8 @@ sealed interface PlayerPreferencesUiEvent {
     data class UpdateDefaultPlaybackSpeed(val value: Float) : PlayerPreferencesUiEvent
     data class UpdateControlAutoHideTimeout(val value: Int) : PlayerPreferencesUiEvent
     data object ToggleUseMaterialYouControls : PlayerPreferencesUiEvent
+
+    data object ToggleSkipSilenceEnabled : PlayerPreferencesUiEvent
+
+    data object ToggleShowHiddenFiles : PlayerPreferencesUiEvent
 }
