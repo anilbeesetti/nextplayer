@@ -288,6 +288,8 @@
     <string name="skip_silence">Skip silence</string>
     <string name="skip_silence_settings">Remember skip silence</string>
     <string name="skip_silence_settings_description">Keep skip silence enabled across videos unless turned off manually</string>
+    <string name="show_hidden_files_settings">Show hidden files</string>
+    <string name="show_hidden_files_settings_description">Include files starting with a dot or in .nomedia folders when scanning</string>
     <string name="folder">Folder</string>
     <string name="folders">Folders</string>
     <string name="tree">Tree</string>

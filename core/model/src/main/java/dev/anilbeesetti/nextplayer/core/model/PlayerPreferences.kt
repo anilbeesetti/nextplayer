@@ -15,6 +15,7 @@ data class PlayerPreferences(
     val playerVideoZoom: VideoContentScale = VideoContentScale.BEST_FIT,
     val defaultPlaybackSpeed: Float = 1.0f,
     val skipSilenceEnabled: Boolean = false,
+    val showHiddenFiles: Boolean = false,
     val autoplay: Boolean = true,
     val enableFastSeeking: Boolean = true,
     val enableTunneledPlayback: Boolean = false,
