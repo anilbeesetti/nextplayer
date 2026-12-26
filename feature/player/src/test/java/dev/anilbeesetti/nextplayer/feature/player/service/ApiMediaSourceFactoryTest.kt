@@ -35,6 +35,7 @@ class ApiMediaSourceFactoryTest {
             context = context,
             dataSourceFactory = dataSources,
             applyEmbeddedStyles = { false },
+            subtitleTextEncoding = { "" },
             convertDolbyVision = { false },
             probeDolbyVision = { false },
             onNativeHdr10PlusDetected = {},

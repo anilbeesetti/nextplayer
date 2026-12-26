@@ -19,6 +19,7 @@ import androidx.core.net.toUri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.BundleListRetriever
 import androidx.media3.common.C
+import androidx.media3.common.DeviceInfo
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -470,6 +471,11 @@ class PlayerService : MediaSessionService() {
 
         override fun onTracksChanged(tracks: Tracks) {
             super.onTracksChanged(tracks)
+            if (mediaSession?.player?.deviceInfo?.playbackType ==
+                DeviceInfo.PLAYBACK_TYPE_REMOTE
+            ) {
+                return
+            }
             serviceScope.launch {
                 mediaSession?.player?.currentTracks?.let(block = ::handleUnsupportedTracks)
             }
@@ -514,6 +520,7 @@ class PlayerService : MediaSessionService() {
         override fun onTrackSelectionParametersChanged(parameters: TrackSelectionParameters) {
             super.onTrackSelectionParametersChanged(parameters)
             val player = mediaSession?.player ?: return
+            if (player.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE) return
             val currentMediaItem = player.currentMediaItem ?: return
 
             val audioTrackIndex = player.getManuallySelectedTrackIndex(C.TRACK_TYPE_AUDIO)
@@ -995,7 +1002,6 @@ class PlayerService : MediaSessionService() {
                     val generation = playbackRequestGeneration
                     val newSubConfiguration = uriToSubtitleConfiguration(
                         uri = subtitleUri,
-                        subtitleEncoding = playerPreferences.subtitleTextEncoding,
                     )
                     val subtitleTrackIndex = player.currentTracks.groups.count {
                         it.type == C.TRACK_TYPE_TEXT && it.isSupported
@@ -1590,6 +1596,7 @@ class PlayerService : MediaSessionService() {
                         context = applicationContext,
                         dataSourceFactory = dataSourceFactory,
                         applyEmbeddedStyles = { playerPreferences.applyEmbeddedStyles },
+                        subtitleTextEncoding = { playerPreferences.subtitleTextEncoding },
                         convertDolbyVision = { convertDolbyVision && supportsHdr10PlusFallback() },
                         probeDolbyVision = { playbackHdrSupport().pq },
                         onNativeHdr10PlusDetected = {
@@ -1619,6 +1626,7 @@ class PlayerService : MediaSessionService() {
             context = this,
             dataSourceFactory = dataSourceFactory,
             localPlayer = player,
+            subtitleTextEncoding = { playerPreferences.subtitleTextEncoding },
             onPlayerChanged = { output ->
                 mediaSession?.let { session ->
                     session.player.removeListener(playbackStateListener)
@@ -1914,13 +1922,11 @@ class PlayerService : MediaSessionService() {
                     mediaItem.localConfiguration?.subtitleConfigurations ?: emptyList()
                 val subConfigurations = (localSubs + externalSubs)
                     .filterNot { uri ->
-                        // The configuration ID keeps the original URI if encoding conversion changed it.
                         existingSubConfigurations.any { it.uri == uri || it.id == uri.toString() }
                     }
                     .map { subtitleUri ->
                         uriToSubtitleConfiguration(
                             uri = subtitleUri,
-                            subtitleEncoding = playerPreferences.subtitleTextEncoding,
                         )
                     }
 

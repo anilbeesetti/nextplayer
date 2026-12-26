@@ -94,14 +94,17 @@ class SubtitleInteractionTest {
                         it.copy(
                             subtitleOffsetY = initialOffset,
                             applyEmbeddedStyles = styles,
+                            enableFastSeeking = false,
                             autoPip = false,
                             controllerAutoHideTimeout = 0,
                             autoBackgroundPlay = false,
                         )
                     }
                 }
-                await("Embedded styles set to $styles") {
-                    preferences.playerPreferences.value.applyEmbeddedStyles == styles
+                await("Subtitle playback preferences") {
+                    preferences.playerPreferences.value.let {
+                        it.applyEmbeddedStyles == styles && !it.enableFastSeeking
+                    }
                 }
                 val media = File(
                     directory,
@@ -122,6 +125,16 @@ class SubtitleInteractionTest {
                     await("$file ready") {
                         main {
                             player.currentMediaItem?.mediaId == Uri.fromFile(media).toString() &&
+                                player.playbackState == Player.STATE_READY
+                        }
+                    }
+                    main {
+                        player.pause()
+                        player.seekTo(2_000)
+                    }
+                    await("$file paused at the subtitle cue") {
+                        main {
+                            !player.playWhenReady && !player.isPlaying &&
                                 player.playbackState == Player.STATE_READY &&
                                 player.currentCues.cues.isNotEmpty() &&
                                 player.currentCues.cues.all {
@@ -129,8 +142,6 @@ class SubtitleInteractionTest {
                                 }
                         }
                     }
-                    main { player.pause() }
-                    await("$file paused") { main { !player.playWhenReady && !player.isPlaying } }
                     var decor: View? = null
                     scenario.onActivity { decor = it.window.decorView }
                     await("$file window focused") { main { checkNotNull(decor).hasWindowFocus() } }

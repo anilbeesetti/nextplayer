@@ -2,6 +2,8 @@ package dev.anilbeesetti.nextplayer.feature.player.cast
 
 import android.net.Uri
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.datasource.ByteArrayDataSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
@@ -168,6 +170,49 @@ class LocalCastServerTest {
                         3,
                     ),
                     inputStream.use { it.readBytes() },
+                )
+            }
+        } finally {
+            server.stop()
+        }
+    }
+
+    @Test
+    fun servesConvertedSidecarWithCors() {
+        val server = LocalCastServer(
+            context = RuntimeEnvironment.getApplication(),
+            uri = Uri.parse("file:///video.mp4"),
+            mimeType = "video/mp4",
+            dataSourceFactory = {
+                ByteArrayDataSource("1\n00:00:01,000 --> 00:00:02,000\nCaption\n".toByteArray())
+            },
+        )
+        try {
+            val url = server.startServing("127.0.0.1")
+            val subtitle = checkNotNull(
+                server.addSubtitle(
+                    url,
+                    100,
+                    MediaItem.SubtitleConfiguration.Builder(Uri.parse("file:///video.srt"))
+                        .setMimeType(MimeTypes.APPLICATION_SUBRIP).build(),
+                ),
+            )
+            URI(subtitle.url).request {
+                assertEquals(
+                    200,
+                    responseCode,
+                )
+                assertEquals(
+                    "*",
+                    getHeaderField("Access-Control-Allow-Origin"),
+                )
+                assertEquals(
+                    "text/vtt; charset=utf-8",
+                    contentType,
+                )
+                assertEquals(
+                    "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nCaption\n\n",
+                    inputStream.bufferedReader().use { it.readText() },
                 )
             }
         } finally {

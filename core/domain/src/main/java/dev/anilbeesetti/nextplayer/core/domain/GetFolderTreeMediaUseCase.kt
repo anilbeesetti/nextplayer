@@ -4,6 +4,7 @@ import dev.anilbeesetti.nextplayer.core.common.di.DiQualifiers
 import dev.anilbeesetti.nextplayer.core.common.extensions.prettyName
 import dev.anilbeesetti.nextplayer.core.data.repository.MediaRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
+import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.model.Video
@@ -12,10 +13,8 @@ import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.koin.core.annotation.Factory
 import org.koin.core.annotation.Named
@@ -35,31 +34,46 @@ class GetFolderTreeMediaUseCase(
     @Named(DiQualifiers.DEFAULT_DISPATCHER) private val defaultDispatcher: CoroutineDispatcher,
 ) {
 
-    operator fun invoke(folderPath: String? = null): Flow<MediaHolder> = observeMedia(folderPath)
-        .sortMedia(preferencesRepository.applicationPreferences.mediaSorts())
-        .flowOn(context = defaultDispatcher)
-
-    internal fun observeMedia(folderPath: String?): Flow<MediaHolder> = combine(
+    operator fun invoke(folderPath: String? = null): Flow<MediaHolder> = combine(
         mediaRepository.observeVideos(folderPath = folderPath),
-        preferencesRepository.applicationPreferences.map {
-            it.excludeFolders to it.newVideoThresholdDays
-        }.distinctUntilChanged(),
+        preferencesRepository.applicationPreferences,
         flow3 = newVideoClock(),
-    ) { videos, (excludedFolders, thresholdDays), nowMillis ->
-        val included = videos.filterNot { it.parentPath in excludedFolders }
+    ) { videos, preferences, nowMillis ->
+        val included = videos.filterNot { it.parentPath in preferences.excludeFolders }
+        mediaForFolder(
+            folderPath,
+            included,
+            preferences,
+            nowMillis,
+        )
+    }.flowOn(context = defaultDispatcher)
 
-        if (folderPath != null) {
+    internal fun mediaForFolder(
+        folderPath: String?,
+        includedVideos: List<Video>,
+        preferences: ApplicationPreferences,
+        nowMillis: Long,
+    ): MediaHolder {
+        val sort = Sort(
+            by = preferences.sortBy,
+            order = preferences.sortOrder,
+        )
+        val thresholdDays = preferences.newVideoThresholdDays
+
+        return if (folderPath != null) {
             mediaUnder(
                 root = folderPath,
-                videos = included,
-                excludedFolders,
+                videos = includedVideos,
+                preferences.excludeFolders,
+                sort = sort,
                 thresholdDays = thresholdDays,
                 nowMillis = nowMillis,
             )
         } else {
             topLevelMedia(
-                videos = included,
-                excludedFolders,
+                videos = includedVideos,
+                preferences.excludeFolders,
+                sort = sort,
                 thresholdDays = thresholdDays,
                 nowMillis = nowMillis,
             )
@@ -85,10 +99,11 @@ class GetFolderTreeMediaUseCase(
                         root = path,
                         videos = videos,
                         excludedFolders = excludedFolders,
+                        sort = sort,
                         thresholdDays = preferences.newVideoThresholdDays,
                         nowMillis = nowMillis,
                     )
-                    media.folders.sortedWith(sort.folderComparator()).forEach { folder ->
+                    media.folders.forEach { folder ->
                         visit(
                             path = folder.path,
                             videos = videosUnder(
@@ -97,7 +112,7 @@ class GetFolderTreeMediaUseCase(
                             ),
                         )
                     }
-                    addAll(media.videos.sortedWith(sort.videoComparator()))
+                    addAll(media.videos)
                 }
                 visit(
                     path = folderPath,
@@ -109,10 +124,12 @@ class GetFolderTreeMediaUseCase(
     private fun topLevelMedia(
         videos: List<Video>,
         excludedFolders: Collection<String>,
+        sort: Sort,
         thresholdDays: Int,
         nowMillis: Long,
     ): MediaHolder {
-        val volumeRoots = videos.mapNotNull { volumeRootOf(it.path) }.distinct()
+        val videosByVolume = videos.groupBy { volumeRootOf(it.path) }
+        val volumeRoots = videosByVolume.keys.filterNotNull()
         if (volumeRoots.size <= 1) {
             val root = volumeRoots.firstOrNull()
                 ?: return MediaHolder(
@@ -121,8 +138,9 @@ class GetFolderTreeMediaUseCase(
                 )
             return mediaUnder(
                 root = root,
-                videos = videos,
+                videos = videosByVolume.getValue(root),
                 excludedFolders = excludedFolders,
+                sort = sort,
                 thresholdDays = thresholdDays,
                 nowMillis = nowMillis,
             )
@@ -132,17 +150,14 @@ class GetFolderTreeMediaUseCase(
             .map { volumeRoot ->
                 summarize(
                     path = volumeRoot,
-                    descendantVideos = videosUnder(
-                        path = volumeRoot,
-                        videos = videos,
-                    ),
+                    descendantVideos = videosByVolume.getValue(volumeRoot),
                     thresholdDays = thresholdDays,
                     nowMillis = nowMillis,
                 )
             }
         return MediaHolder(
             videos = emptyList(),
-            folders = folders,
+            folders = folders.sortedWith(sort.folderComparator()),
         )
     }
 
@@ -151,34 +166,37 @@ class GetFolderTreeMediaUseCase(
         root: String,
         videos: List<Video>,
         excludedFolders: Collection<String>,
+        sort: Sort,
         thresholdDays: Int,
         nowMillis: Long,
     ): MediaHolder {
-        val descendants = videosUnder(
-            path = root,
-            videos = videos,
-        )
-        val directVideos = descendants.filter { it.parentPath == root }
-        val folders = immediateChildFolders(
-            path = root,
-            videos = descendants,
-        )
-            .filterNot { it in excludedFolders }
-            .map { childPath ->
-                summarize(
-                    path = childPath,
-                    descendantVideos = videosUnder(
-                        path = childPath,
-                        videos = descendants,
-                    ),
-                    thresholdDays = thresholdDays,
-                    nowMillis = nowMillis,
-                )
+        val prefix = root + File.separator
+        val directVideos = mutableListOf<Video>()
+        val videosByChild = mutableMapOf<String, MutableList<Video>>()
+        for (video in videos) {
+            if (!video.path.startsWith(prefix)) continue
+            if (video.parentPath == root) {
+                directVideos.add(video)
+            } else {
+                val childPath = prefix + video.parentPath.removePrefix(prefix)
+                    .substringBefore(File.separator)
+                if (childPath !in excludedFolders) {
+                    videosByChild.getOrPut(childPath) { mutableListOf() }.add(video)
+                }
             }
+        }
+        val folders = videosByChild.map { (childPath, childVideos) ->
+            summarize(
+                path = childPath,
+                descendantVideos = childVideos,
+                thresholdDays = thresholdDays,
+                nowMillis = nowMillis,
+            )
+        }
 
         return MediaHolder(
-            videos = directVideos,
-            folders = folders,
+            videos = directVideos.sortedWith(sort.videoComparator()),
+            folders = folders.sortedWith(sort.folderComparator()),
         )
     }
 
@@ -196,7 +214,7 @@ class GetFolderTreeMediaUseCase(
             parentPath = file.parent,
             dateModified = descendantVideos.maxOfOrNull { it.dateModified } ?: 0L,
             totalSize = descendantVideos.sumOf { it.size },
-            totalDuration = descendantVideos.sumOf { it.duration },
+            totalDuration = descendantVideos.totalDurationOrZero(),
             videosCount = descendantVideos.count { it.parentPath == path },
             foldersCount = immediateChildFolders(
                 path = path,

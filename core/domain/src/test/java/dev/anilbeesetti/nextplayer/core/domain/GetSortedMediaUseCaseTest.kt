@@ -6,9 +6,10 @@ import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakePreferencesRepo
 import dev.anilbeesetti.nextplayer.core.model.MediaViewMode
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.model.Video
+import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -18,67 +19,93 @@ import org.junit.Test
 class GetSortedMediaUseCaseTest {
 
     @Test
-    fun switchingSortReusesTheActiveMediaObservation() = runTest {
-        val first = Video.sample.copy(nameWithExtension = "First.mp4")
-        val second = Video.sample.copy(nameWithExtension = "Second.mp4")
-        var subscriptions = 0
-        val mediaRepository = object : MediaRepository by FakeMediaRepository() {
-            override fun observeVideos(folderPath: String?) = flowOf(
+    fun viewModeChangesReuseVideoObservationAndKeepRecentlyPlayedInScope() = runTest {
+        val path = "/storage/emulated/0/Movies"
+        val directVideo = Video.sample.copy(
+            path = "$path/direct.mp4",
+            parentPath = path,
+            lastPlayedAt = Date(1),
+        )
+        val nestedVideo = Video.sample.copy(
+            path = "$path/Nested/nested.mp4",
+            parentPath = "$path/Nested",
+            lastPlayedAt = Date(2),
+        )
+        val fakeMediaRepository = FakeMediaRepository().apply {
+            videos.addAll(
                 listOf(
-                    first,
-                    second,
+                    directVideo,
+                    nestedVideo,
                 ),
-            ).onStart { subscriptions++ }
+            )
         }
-        val preferences = FakePreferencesRepository()
-        preferences.updateApplicationPreferences {
+        var collections = 0
+        val mediaRepository = object : MediaRepository by fakeMediaRepository {
+            override fun observePickerVideos(folderPath: String?): Flow<List<Video>> =
+                fakeMediaRepository.observeVideos(folderPath).onStart { collections++ }
+        }
+        val preferencesRepository = FakePreferencesRepository()
+        preferencesRepository.updateApplicationPreferences {
             it.copy(
-                mediaViewMode = MediaViewMode.VIDEOS,
-                sortBy = Sort.By.TITLE,
+                mediaViewMode = MediaViewMode.FOLDERS,
                 sortOrder = Sort.Order.ASCENDING,
             )
         }
-        val dispatcher = Dispatchers.Unconfined
         val useCase = GetSortedMediaUseCase(
-            GetSortedVideosUseCase(
-                mediaRepository,
-                preferences,
-                dispatcher,
+            mediaRepository = mediaRepository,
+            getFolderTreeMediaUseCase = GetFolderTreeMediaUseCase(
+                mediaRepository = mediaRepository,
+                preferencesRepository = preferencesRepository,
+                defaultDispatcher = Dispatchers.Unconfined,
             ),
-            GetSortedFoldersUseCase(
-                mediaRepository,
-                preferences,
-                dispatcher,
-            ),
-            GetFolderTreeMediaUseCase(
-                mediaRepository,
-                preferences,
-                dispatcher,
-            ),
-            preferences,
-            dispatcher,
+            preferencesRepository = preferencesRepository,
+            defaultDispatcher = Dispatchers.Unconfined,
         )
-        val results = Channel<MediaHolder?>(Channel.UNLIMITED)
-        backgroundScope.launch { useCase().collect { results.send(it) } }
 
-        assertEquals(
-            first,
-            results.receive()?.videos?.first(),
-        )
-        preferences.updateApplicationPreferences { it.copy(sortOrder = Sort.Order.DESCENDING) }
+        val results = Channel<MediaPickerContent>(capacity = Channel.CONFLATED)
+        backgroundScope.launch { useCase(path).collect { results.send(it) } }
 
-        val result = results.receive()
+        val flat = results.receive()
         assertEquals(
-            second,
-            result?.videos?.first(),
+            listOf(directVideo),
+            flat.media.videos,
         )
+        assertEquals(
+            emptyList<Any>(),
+            flat.media.folders,
+        )
+        assertEquals(
+            directVideo,
+            flat.recentlyPlayedVideo,
+        )
+
+        preferencesRepository.updateApplicationPreferences {
+            it.copy(mediaViewMode = MediaViewMode.FOLDER_TREE)
+        }
+
+        val tree = results.receive()
+        assertEquals(
+            listOf(directVideo),
+            tree.media.videos,
+        )
+        assertEquals(
+            listOf(nestedVideo.parentPath),
+            tree.media.folders.map { it.path },
+        )
+        assertEquals(
+            nestedVideo,
+            tree.recentlyPlayedVideo,
+        )
+        preferencesRepository.updateApplicationPreferences {
+            it.copy(sortOrder = Sort.Order.DESCENDING)
+        }
         assertEquals(
             Sort.Order.DESCENDING,
-            result?.sort?.order,
+            results.receive().media.sort?.order,
         )
         assertEquals(
             1,
-            subscriptions,
+            collections,
         )
     }
 }

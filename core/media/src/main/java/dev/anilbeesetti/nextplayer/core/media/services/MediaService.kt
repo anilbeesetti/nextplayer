@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.core.media.services
 
 import android.net.Uri
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /**
  * Service for accessing media (videos and folders) from the device's storage.
@@ -30,6 +31,15 @@ interface MediaService {
      * @return A flow of video lists containing all videos found under the path.
      */
     fun observeVideos(folderPath: String? = null): Flow<List<MediaVideo>>
+
+    /** Emits indexed video details first, followed by corrected metadata when available. */
+    fun observePickerVideos(folderPath: String? = null): Flow<List<MediaVideo>> =
+        observeVideos(folderPath)
+
+    /** Observes complete snapshots of local video identities for reconciliation. */
+    fun observeVideoUris(): Flow<Set<String>> = observeVideos().map { videos ->
+        videos.mapTo(mutableSetOf()) { it.uri.toString() }
+    }
 
     fun observeTrashVideos(): Flow<List<MediaVideo>>
 

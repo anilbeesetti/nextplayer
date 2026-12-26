@@ -85,10 +85,22 @@ internal fun PlaybackTracksSheet(
                     ),
                 )
             }
+            if (subtitle && state.tracks.isNotEmpty()) {
+                TrackSelectorRow(
+                    isFirstItem = true,
+                    isLastItem = false,
+                    selected = state.tracks.none { it.isSelected },
+                    text = stringResource(R.string.disable),
+                    onClick = {
+                        state.switchTrack(-1)
+                        onDismiss()
+                    },
+                )
+            }
             state.tracks.forEachIndexed { index, track ->
                 TrackSelectorRow(
-                    isFirstItem = index == 0,
-                    isLastItem = !subtitle && index == state.tracks.lastIndex,
+                    isFirstItem = !subtitle && index == 0,
+                    isLastItem = index == state.tracks.lastIndex,
                     modifier = if (isTv && index == focusedTrack) {
                         Modifier.focusRequester(initialFocus)
                     } else {
@@ -101,18 +113,6 @@ internal fun PlaybackTracksSheet(
                     ),
                     onClick = {
                         state.switchTrack(index)
-                        onDismiss()
-                    },
-                )
-            }
-            if (subtitle && state.tracks.isNotEmpty()) {
-                TrackSelectorRow(
-                    isFirstItem = false,
-                    isLastItem = true,
-                    selected = state.tracks.none { it.isSelected },
-                    text = stringResource(R.string.disable),
-                    onClick = {
-                        state.switchTrack(-1)
                         onDismiss()
                     },
                 )

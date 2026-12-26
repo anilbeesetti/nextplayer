@@ -21,11 +21,13 @@ import dev.anilbeesetti.cast.CastReceiverFinishedException
 import dev.anilbeesetti.cast.CastReceiverIdleException
 import dev.anilbeesetti.cast.CastRecoveryTarget
 import dev.anilbeesetti.cast.CastSession
+import dev.anilbeesetti.nextplayer.feature.player.extensions.getManuallySelectedTrackIndex
 import dev.anilbeesetti.nextplayer.feature.player.extensions.seekToExactPosition
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackConnection
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackPresentation
 import dev.anilbeesetti.nextplayer.feature.player.service.RequestHeadersDataSourceFactory
 import dev.anilbeesetti.nextplayer.feature.player.service.containerMimeType
+import dev.anilbeesetti.nextplayer.feature.player.service.toSubtitleCharset
 import dev.anilbeesetti.nextplayer.feature.player.utils.apiHeaders
 import java.io.EOFException
 import java.net.SocketException
@@ -47,6 +49,7 @@ internal class PlaybackOutput(
     private val context: Context,
     private val dataSourceFactory: DataSource.Factory,
     private val localPlayer: ExoPlayer,
+    private val subtitleTextEncoding: () -> String,
     private val onPlayerChanged: (Player) -> Unit,
     private val onPresentationChanged: (PlaybackPresentation) -> Unit,
 ) {
@@ -105,7 +108,9 @@ internal class PlaybackOutput(
         null,
     )
 
-    private fun connect(device: CastEndpoint, target: CastRecoveryTarget?): Boolean {
+    private fun connect(device: CastEndpoint, recovery: Recovery?): Boolean {
+        val target = recovery?.target
+        val choices = recovery?.trackChoices
         if (device == active?.device) return true
         val item = localPlayer.currentMediaItem ?: return false
         val configuration = item.localConfiguration ?: return false
@@ -125,6 +130,7 @@ internal class PlaybackOutput(
             context = context,
             uri = configuration.uri,
             mimeType = mime,
+            subtitleCharset = subtitleTextEncoding().toSubtitleCharset(),
             dataSourceFactory = RequestHeadersDataSourceFactory(
                 dataSourceFactory,
                 item.apiHeaders,
@@ -138,12 +144,22 @@ internal class PlaybackOutput(
             wasPlaying,
             automaticRecovery = target != null,
         )
-        recovery = null
+        this.recovery = null
         resumeAfterFailure = false
         lost = false
         active = transfer
         lastDevice = device
         val position = localPlayer.currentPosition
+        val subtitleIndex = localPlayer.getManuallySelectedTrackIndex(C.TRACK_TYPE_TEXT)
+        val selectedSubtitle =
+            configuration.subtitleConfigurations.takeUnless { subtitleIndex == -1 }
+                ?.firstOrNull { subtitle ->
+                    subtitle.id != null && localPlayer.currentTracks.groups.any { group ->
+                        group.type == C.TRACK_TYPE_TEXT && group.isSelected &&
+                            group.mediaTrackGroup.getFormat(0).id == subtitle.id
+                    }
+                } ?: configuration.subtitleConfigurations.takeIf { subtitleIndex == null }
+                ?.firstOrNull { it.selectionFlags and C.SELECTION_FLAG_DEFAULT != 0 }
         localPlayer.pause()
         onPresentationChanged(
             PlaybackPresentation(
@@ -156,7 +172,7 @@ internal class PlaybackOutput(
         )
         transfer.reader = scope.launch {
             try {
-                val status = withContext(Dispatchers.IO) {
+                val (media, audioTracks, status) = withContext(Dispatchers.IO) {
                     val localAddress = if (target ==
                         null
                     ) {
@@ -170,14 +186,51 @@ internal class PlaybackOutput(
                     ensureActive()
                     val url = server.startServing(host)
                     ensureActive()
-                    channel.load(
-                        CastMedia(
+                    val audioTracks = server.inspectAudioTracks()
+                    val subtitles = configuration.subtitleConfigurations.mapIndexedNotNull {
+                            index,
+                            subtitle,
+                        ->
+                        server.addSubtitle(
                             url,
-                            mime,
-                            item.mediaMetadata.title?.toString(),
-                        ),
+                            SIDECAR_ID_BASE + index,
+                            subtitle,
+                        )
+                    }
+                    val media = CastMedia(
+                        url = url,
+                        mimeType = mime,
+                        title = item.mediaMetadata.title?.toString(),
+                        subtitles = subtitles,
+                        activeSubtitleIds = subtitles.map { it.id }.filter {
+                            val index = (it - SIDECAR_ID_BASE).toInt()
+                            choices?.subtitleIds?.contains(it)
+                                ?: (configuration.subtitleConfigurations[index] == selectedSubtitle)
+                        }.toSet(),
+                    )
+                    ensureActive()
+                    val selectedAudio = audioTracks.firstOrNull {
+                        it.number == choices?.audioNumber
+                    }
+                    val loadedMedia = if (selectedAudio == null) {
+                        media
+                    } else {
+                        media.copy(
+                            url = server.audioUrl(
+                                url,
+                                selectedAudio.number,
+                            ),
+                        )
+                    }
+                    val status = channel.load(
+                        loadedMedia,
                         positionMs = position,
                         autoplay = transfer.wasPlaying,
+                    )
+                    Triple(
+                        media,
+                        audioTracks,
+                        status,
                     )
                 }
                 if (active !== transfer) return@launch
@@ -197,6 +250,15 @@ internal class PlaybackOutput(
                     channel,
                     scope,
                     startPlaying = transfer.wasPlaying,
+                    castMedia = media,
+                    localAudioTracks = audioTracks,
+                    initialChoices = choices,
+                    audioUrl = {
+                        server.audioUrl(
+                            media.url,
+                            it,
+                        )
+                    },
                 ) {
                     if (active === transfer) {
                         fail(
@@ -317,6 +379,7 @@ internal class PlaybackOutput(
                 transfer.mediaId,
                 transfer.mediaIndex,
                 it,
+                remote?.trackChoices(),
             )
         }
         lost = true
@@ -336,7 +399,7 @@ internal class PlaybackOutput(
         recovery = null
         return pending.matches(localPlayer) && connect(
             pending.device,
-            pending.target,
+            pending,
         )
     }
 
@@ -400,6 +463,7 @@ internal class PlaybackOutput(
         val mediaId: String,
         val mediaIndex: Int,
         val target: CastRecoveryTarget,
+        val trackChoices: CastTrackChoices?,
     ) {
         fun matches(player: Player): Boolean = player.currentMediaItemIndex == mediaIndex &&
             player.currentMediaItem?.mediaId == mediaId
@@ -427,6 +491,8 @@ internal fun MediaItem.canCastDirectly(mimeType: String? = localConfiguration?.m
         mimeType,
     ) == C.CONTENT_TYPE_OTHER
 }
+
+private const val SIDECAR_ID_BASE = 1_000_000L
 
 private val manifestMimeTypes = setOf(
     "application/vnd.apple.mpegurl",

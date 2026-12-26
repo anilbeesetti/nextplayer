@@ -133,7 +133,9 @@ private fun FolderListItem(
             Box {
                 FolderThumbnail(
                     selected = selectionNumber != null,
-                    duration = folder.totalDuration.takeIf { preferences.showFolderDurationField },
+                    duration = folder.totalDuration.takeIf {
+                        preferences.showFolderDurationField && it > 0L
+                    },
                 )
 
                 if (folder.newVideosCount > 0) {
@@ -281,7 +283,7 @@ private fun FolderGridItem(
                     FolderThumbnail(
                         selected = selectionNumber != null,
                         duration = folder.totalDuration.takeIf {
-                            preferences.showFolderDurationField
+                            preferences.showFolderDurationField && it > 0L
                         },
                     )
 

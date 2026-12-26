@@ -678,11 +678,9 @@ class PlayerActivity : ComponentActivity() {
         val apiSubs = request.getSubs().map { subtitle ->
             uriToSubtitleConfiguration(
                 uri = subtitle.uri,
-                subtitleEncoding = playerPreferences.subtitleTextEncoding,
                 isSelected = subtitle.isSelected,
                 label = subtitle.name,
                 filename = subtitle.filename,
-                useMediaSourceForNetwork = true,
             )
         }
         val mediaItems = request.createMediaItems(

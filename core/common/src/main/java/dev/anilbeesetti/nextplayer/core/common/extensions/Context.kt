@@ -20,17 +20,11 @@ import android.util.Log
 import android.util.TypedValue
 import androidx.core.graphics.drawable.toBitmapOrNull
 import androidx.core.text.isDigitsOnly
-import java.io.BufferedInputStream
 import java.io.File
-import java.io.InputStream
-import java.net.URL
-import java.nio.charset.Charset
-import java.nio.charset.StandardCharsets
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import org.mozilla.universalchardet.UniversalDetector
 
 val VIDEO_COLLECTION_URI: Uri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
 
@@ -321,122 +315,6 @@ suspend fun Context.scanStorage(
     }
 }
 
-suspend fun Context.convertToUTF8(uri: Uri, charset: Charset? = null): Uri =
-    withContext(Dispatchers.IO) {
-        try {
-            when {
-                uri.scheme?.let {
-                    it in listOf(
-                        "http",
-                        "https",
-                        "ftp",
-                    )
-                } == true -> {
-                    val url = URL(uri.toString())
-                    val detectedCharset = charset ?: detectCharset(url = url)
-                    if (detectedCharset == StandardCharsets.UTF_8) {
-                        uri
-                    } else {
-                        convertNetworkUriToUTF8(
-                            url = url,
-                            sourceCharset = detectedCharset,
-                        )
-                    }
-                }
-
-                else -> {
-                    val detectedCharset =
-                        charset ?: detectCharset(
-                            uri = uri,
-                            context = this@convertToUTF8,
-                        )
-                    if (detectedCharset == StandardCharsets.UTF_8) {
-                        uri
-                    } else {
-                        convertLocalUriToUTF8(
-                            uri = uri,
-                            sourceCharset = detectedCharset,
-                        )
-                    }
-                }
-            }
-        } catch (exception: Exception) {
-            exception.printStackTrace()
-            uri
-        }
-    }
-
-private fun detectCharset(uri: Uri, context: Context): Charset =
-    context.contentResolver.openInputStream(uri)?.use { inputStream ->
-        detectCharsetFromStream(inputStream = inputStream)
-    } ?: StandardCharsets.UTF_8
-
-private fun detectCharset(url: URL): Charset = url.openStream().use { inputStream ->
-    detectCharsetFromStream(inputStream = inputStream)
-}
-
-private fun detectCharsetFromStream(inputStream: InputStream): Charset {
-    return BufferedInputStream(inputStream).use { bufferedStream ->
-        val maxBytes = 1024 * 100 // 100 KB
-        val data = ByteArray(size = maxBytes)
-        val bytesRead = bufferedStream.read(
-            data,
-            0,
-            maxBytes,
-        )
-
-        if (bytesRead <= 0) {
-            return@use Charset.forName(StandardCharsets.UTF_8.name())
-        }
-
-        UniversalDetector(null).run {
-            handleData(
-                data,
-                0,
-                data.size,
-            )
-            dataEnd()
-            Charset.forName(detectedCharset ?: StandardCharsets.UTF_8.name())
-        }
-    }
-}
-
-private fun Context.convertLocalUriToUTF8(uri: Uri, sourceCharset: Charset): Uri {
-    val fileName = getFilenameFromUri(uri = uri)
-    val file = File(
-        subtitleCacheDir,
-        fileName,
-    )
-
-    contentResolver.openInputStream(uri)?.use { inputStream ->
-        inputStream.reader(charset = sourceCharset).buffered().use { reader ->
-            file.outputStream().writer(StandardCharsets.UTF_8).buffered().use { writer ->
-                reader.copyTo(out = writer)
-            }
-        }
-    }
-
-    return Uri.fromFile(file)
-}
-
-private fun Context.convertNetworkUriToUTF8(url: URL, sourceCharset: Charset): Uri {
-    val fileName = url.path.substringAfterLast(delimiter = '/')
-    val file = File(
-        subtitleCacheDir,
-        fileName,
-    )
-
-    url.openStream().use { inputStream ->
-        inputStream.reader(charset = sourceCharset).buffered().use { reader ->
-            file.outputStream().writer(StandardCharsets.UTF_8).buffered().use { writer ->
-                reader.copyTo(out = writer)
-            }
-        }
-    }
-
-    return Uri.fromFile(file)
-}
-
 fun Context.isDeviceTvBox(): Boolean {
     val uiModeManager = getSystemService(Context.UI_MODE_SERVICE) as UiModeManager
     if (uiModeManager.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION) {
@@ -491,16 +369,6 @@ fun Context.dpToPx(dp: Float) = TypedValue.applyDimension(
     dp,
     resources.displayMetrics,
 )
-
-val Context.subtitleCacheDir: File
-    get() {
-        val dir = File(
-            cacheDir,
-            "subtitles",
-        )
-        if (!dir.exists()) dir.mkdir()
-        return dir
-    }
 
 val Context.thumbnailCacheDir: File
     get() {

@@ -794,7 +794,6 @@ class PlayerApiTest {
             label = "English",
             filename = "captions.vtt",
             isSelected = true,
-            useMediaSourceForNetwork = true,
         )
         assertEquals(
             "English",
