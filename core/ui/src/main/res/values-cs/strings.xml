@@ -614,9 +614,21 @@
     <string name="cast_discovery_failed">Nešlo vyhledat Chromecast zařízení</string>
     <string name="play_on_phone">Přehrát na telefonu</string>
     <string name="developer_settings">Nastavení pro vývojáře</string>
-    <string name="controls_artwork_style">Styl obrázku v ovládacím režimu</string>
+    <string name="controls_artwork_style">Styl obrázku v režimu hudebního přehrávače</string>
     <string name="artwork_audio_style">Styl hudby (čtverec)</string>
     <string name="artwork_video_style">Styl videa (16:10)</string>
     <string name="developer_settings_description">Experimentální vzhled přehrávání</string>
     <string name="collapse_player">Sbalit přehrávač</string>
+    <string name="queue_next_up">Další v řadě</string>
+    <plurals name="queue_videos_count">
+        <item quantity="one">%d video připravené</item>
+        <item quantity="few">%d videa připravené</item>
+        <item quantity="many">%d videí připravených</item>
+        <item quantity="other">%d videí připravených</item>
+    </plurals>
+    <string name="watch_video">Přehrát video</string>
+    <string name="player_controls_shuffle">Náhodné přehrávání</string>
+    <string name="queue_artwork_style">Styl obrázku ve frontě</string>
+    <string name="undo">Vrátit zpět</string>
+    <string name="queue_video_removed">odebráno</string>
 </resources>
