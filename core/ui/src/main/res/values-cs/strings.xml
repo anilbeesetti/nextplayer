@@ -285,7 +285,7 @@
     <string name="brightness_gesture_sensitivity">Citlivost gesta na jas</string>
     <string name="reset_brightness_gesture_sensitivity">Resetovat citlivost gesta na jas</string>
     <string name="speed">Rychlost</string>
-    <string name="delay">Prodleva</string>
+    <string name="delay">Zpoždění</string>
     <string name="reorder">Seřadit</string>
     <string name="hide">Skrýt</string>
     <string name="set_vault_pin">Nastavit PIN sejfu</string>
@@ -606,4 +606,17 @@
     <string name="dolby_vision_to_hdr10_plus">Převést Dolby Vision na HDR10+</string>
     <string name="swipe_to_adjust_playback_speed">Posuňte doleva nebo doprava pro změnění rychlosti</string>
     <string name="reset_long_press_speed">Resetovat rychlost při dlouhém klepnutím</string>
+    <string name="play_on">Přehrát na</string>
+    <string name="this_phone">Tento telefon</string>
+    <string name="this_tv">Tato televize</string>
+    <string name="searching_for_cast_devices">Hledání Chromecast zařízení…</string>
+    <string name="no_cast_devices_found">Žádné Chromecast zařízení nenalezeny</string>
+    <string name="cast_discovery_failed">Nešlo vyhledat Chromecast zařízení</string>
+    <string name="play_on_phone">Přehrát na telefonu</string>
+    <string name="developer_settings">Nastavení pro vývojáře</string>
+    <string name="controls_artwork_style">Styl obrázku v ovládacím režimu</string>
+    <string name="artwork_audio_style">Styl hudby (čtverec)</string>
+    <string name="artwork_video_style">Styl videa (16:10)</string>
+    <string name="developer_settings_description">Experimentální vzhled přehrávání</string>
+    <string name="collapse_player">Sbalit přehrávač</string>
 </resources>
