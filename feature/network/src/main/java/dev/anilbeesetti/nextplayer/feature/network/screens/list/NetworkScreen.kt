@@ -219,6 +219,7 @@ private fun NetworkStreamCard(
         )
         NextOutlinedTextField(
             value = url,
+            allowRemoteTextInput = true,
             onValueChange = onUrlChange,
             modifier = Modifier
                 .fillMaxWidth()
