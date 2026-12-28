@@ -610,8 +610,8 @@
     <string name="this_phone">Tento telefon</string>
     <string name="this_tv">Tato televize</string>
     <string name="searching_for_cast_devices">Hledání Chromecast zařízení…</string>
-    <string name="no_cast_devices_found">Žádné Chromecast zařízení nenalezeny</string>
-    <string name="cast_discovery_failed">Nešlo vyhledat Chromecast zařízení</string>
+    <string name="no_cast_devices_found">Žádná Chromecast zařízení nenalezena</string>
+    <string name="cast_discovery_failed">Nešly vyhledat Chromecast zařízení</string>
     <string name="play_on_phone">Přehrát na telefonu</string>
     <string name="developer_settings">Nastavení pro vývojáře</string>
     <string name="controls_artwork_style">Styl obrázku v režimu hudebního přehrávače</string>
@@ -631,4 +631,23 @@
     <string name="queue_artwork_style">Styl obrázku ve frontě</string>
     <string name="undo">Vrátit zpět</string>
     <string name="queue_video_removed">odebráno</string>
+    <string name="queue_move_down">Přesunout dozadu ve frontě</string>
+    <string name="queue_move_up">Přesunout dopředu ve frontě</string>
+    <string name="more_devices">Více zařízeních</string>
+    <string name="more_devices_summary">Připojte nebo přepněte zařízení pomocí systémového výběru výstupu</string>
+    <string name="headphones">Sluchátka</string>
+    <string name="stop_player_session">Zastavit relaci přehrávače</string>
+    <string name="player_controls_repeat">Opakovat</string>
+    <string name="pause_playback">Pozastavit</string>
+    <string name="connecting_to_device">Připojení k %1$s</string>
+    <string name="cast_connection_lost">Připojení k %1$s bylo ztraceno</string>
+    <string name="casting_on_device">Castování na %1$s</string>
+    <string name="playback_output">Výstup a hlasitost přehrávání</string>
+    <string name="casting_video">Castování videa</string>
+    <string name="cast_transfer_failed">Nešlo castovat video. Zkontrolujte vaší lokální síť a formáty podporované zařízením.</string>
+    <string name="cast_to_device">Castovat na žařízení</string>
+    <string name="allow_nearby_devices">Povolte přístup pro nalezení zařízeních na vaší síti</string>
+    <string name="error_opening_subtitle">Nešlo otevřít soubor titulek</string>
+    <string name="close">Zavřít</string>
+    <string name="playback_dismissed">Přehrávání ukončeno</string>
 </resources>
