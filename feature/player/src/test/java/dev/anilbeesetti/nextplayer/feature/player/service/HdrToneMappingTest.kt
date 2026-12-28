@@ -214,29 +214,74 @@ class HdrToneMappingTest {
     }
 
     @Test
-    fun reportsHdr10PlusFromHevcSampleWhenDecoderOnlyReportsPq() {
-        val hevc = MediaCodecAdapter.Configuration.createForVideoDecoding(
-            MediaCodecInfo.newInstance(
-                "test.decoder",
-                MimeTypes.VIDEO_H265,
-                MimeTypes.VIDEO_H265,
-                null,
-                true,
-                false,
-                false,
-                false,
-                false,
-            ),
-            MediaFormat(),
-            configuration.format.buildUpon().setSampleMimeType(MimeTypes.VIDEO_H265).build(),
-            null,
-            null,
+    fun ignoresDecoderReportedDynamicMetadataForHevc() {
+        val platformAdapter = adapterWithTransfer(MediaFormat.COLOR_TRANSFER_ST2084)
+        platformAdapter.outputFormat.setByteBuffer(
+            MediaFormat.KEY_HDR10_PLUS_INFO,
+            ByteBuffer.allocate(0),
         )
+        hdrToneMapping.codecFactory {
+            platformAdapter
+        }.createAdapter(hevcConfiguration()).outputFormat
+
+        ShadowLooper.idleMainLooper()
+        assertEquals(
+            VideoDynamicRange.PQ,
+            hdrToneMapping.outputRange,
+        )
+    }
+
+    @Test
+    fun ignoresDecoderReportedHdr10PlusProfileForHevc() {
+        val platformAdapter = adapterWithTransfer(MediaFormat.COLOR_TRANSFER_ST2084)
+        platformAdapter.outputFormat.setInteger(
+            MediaFormat.KEY_PROFILE,
+            CodecProfileLevel.HEVCProfileMain10HDR10Plus,
+        )
+        hdrToneMapping.codecFactory {
+            platformAdapter
+        }.createAdapter(hevcConfiguration()).outputFormat
+
+        ShadowLooper.idleMainLooper()
+        assertEquals(
+            VideoDynamicRange.PQ,
+            hdrToneMapping.outputRange,
+        )
+    }
+
+    @Test
+    fun ignoresSupplementalHdr10PlusParametersForHevc() {
+        val platformAdapter = adapterWithTransfer(MediaFormat.COLOR_TRANSFER_ST2084)
+        val decoder = hdrToneMapping.codecFactory {
+            platformAdapter
+        }.createAdapter(hevcConfiguration())
+        decoder.outputFormat
+        decoder.setParameters(
+            Bundle().apply {
+                putByteArray(
+                    MediaCodec.PARAMETER_KEY_HDR10_PLUS_INFO,
+                    byteArrayOf(1),
+                )
+            },
+        )
+
+        ShadowLooper.idleMainLooper()
+        assertEquals(
+            VideoDynamicRange.PQ,
+            hdrToneMapping.outputRange,
+        )
+        assertFalse(hdrToneMapping.hasHdr10PlusInput)
+    }
+
+    @Test
+    fun reportsHdr10PlusFromHevcSampleWhenDecoderOnlyReportsPq() {
         val platformAdapter = adapterWithTransfer(MediaFormat.COLOR_TRANSFER_ST2084)
         // Annex B prefix SEI with a T.35 HDR10+ message and RBSP trailing bits.
         val sample = ByteBuffer.wrap(HexFormat.of().parseHex("000000014e010408b5003c000104014080"))
         `when`(platformAdapter.getInputBuffer(0)).thenReturn(sample)
-        val decoder = hdrToneMapping.codecFactory { platformAdapter }.createAdapter(hevc)
+        val decoder = hdrToneMapping.codecFactory {
+            platformAdapter
+        }.createAdapter(hevcConfiguration())
         decoder.outputFormat
         ShadowLooper.idleMainLooper()
         assertEquals(
@@ -377,6 +422,24 @@ class HdrToneMappingTest {
             hdrToneMapping.outputRange,
         )
     }
+
+    private fun hevcConfiguration() = MediaCodecAdapter.Configuration.createForVideoDecoding(
+        MediaCodecInfo.newInstance(
+            "test.decoder",
+            MimeTypes.VIDEO_H265,
+            MimeTypes.VIDEO_H265,
+            null,
+            true,
+            false,
+            false,
+            false,
+            false,
+        ),
+        MediaFormat(),
+        configuration.format.buildUpon().setSampleMimeType(MimeTypes.VIDEO_H265).build(),
+        null,
+        null,
+    )
 
     private fun adapterWithTransfer(transfer: Int): MediaCodecAdapter {
         val adapter = mock(MediaCodecAdapter::class.java)
