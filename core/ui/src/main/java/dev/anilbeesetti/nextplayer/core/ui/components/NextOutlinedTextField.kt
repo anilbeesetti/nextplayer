@@ -26,6 +26,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setText
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
@@ -49,6 +51,7 @@ fun NextOutlinedTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     singleLine: Boolean = false,
+    allowRemoteTextInput: Boolean = false,
     shape: Shape = OutlinedTextFieldDefaults.shape,
     colors: TextFieldColors = OutlinedTextFieldDefaults.colors(),
 ) {
@@ -96,10 +99,23 @@ fun NextOutlinedTextField(
         Modifier
     }
 
+    // TV remotes can send ACTION_SET_TEXT without first pressing D-pad center.
+    // Keep the IME closed and let Compose handle normal editing after activation.
+    val remoteInputModifier = if (isTv && allowRemoteTextInput && enabled && isFocused && !isEditing) {
+        Modifier.semantics {
+            setText {
+                onValueChange(it.text)
+                true
+            }
+        }
+    } else {
+        Modifier
+    }
+
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.then(other = inputModifier),
+        modifier = modifier.then(other = inputModifier).then(other = remoteInputModifier),
         enabled = enabled,
         // Value-based Compose fields ignore KeyboardOptions.showKeyboardOnFocus. Keep the
         // field selectable without starting an input session until the user activates it.
