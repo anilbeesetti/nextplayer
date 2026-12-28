@@ -89,4 +89,7 @@ class FakeMediaRepository : MediaRepository {
 
     override suspend fun updateSubtitleSpeed(uri: String, speed: Float) {
     }
+
+    override suspend fun updateMediumPlaybackSpeed(uri: String, speed: Float) {
+    }
 }

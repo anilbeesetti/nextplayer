@@ -14,6 +14,7 @@ data class Video(
     val height: Int,
     val size: Long,
     val playbackPosition: Long? = null,
+    val playbackSpeed: Float = 1f,
     val dateModified: Long = 0,
     val dateAdded: Long = 0,
     val formattedDuration: String = "",
