@@ -51,6 +51,16 @@ class NetworkFabFocusTest {
     }
 
     @Test
+    fun remoteCanSetStreamUrlWithoutPressingCenter() {
+        val url = "https://example.invalid/stream?token=" + "a".repeat(1400)
+        composeRule.onNode(matcher = isFocused()).performTextReplacement(text = url)
+        composeRule.onNodeWithText(text = url).assertIsFocused()
+        composeRule.onNodeWithText(text = text(R.string.open_network_stream)).assertIsEnabled()
+        composeRule.onRoot().performKeyInput { pressKey(Key.DirectionDown) }
+        composeRule.onNodeWithText(text = text(R.string.open_network_stream)).assertIsFocused()
+    }
+
+    @Test
     fun upFromFabTargetsUrlWhenStreamButtonIsDisabled() {
         composeRule.onNodeWithText(text = text(R.string.open_network_stream)).assertIsNotEnabled()
         upFromFab()
