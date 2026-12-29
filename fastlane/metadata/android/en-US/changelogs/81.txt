@@ -1,0 +1,4 @@
+- Set separate default video decoders for local and network videos. Next Player remembers your choice for each video.
+- Start playing MKV downloads sooner on servers that ignore byte-range requests.
+- Use your phone’s volume buttons to adjust the Cast receiver’s volume while casting.
+- Fixed incorrect HDR10+ badges on plain HDR10 videos.
