@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.InjectedParam
@@ -24,7 +25,7 @@ import org.koin.core.annotation.KoinViewModel
 class TrashViewModel(
     private val mediaOperationsService: MediaOperationsService,
     mediaRepository: MediaRepository,
-    preferencesRepository: PreferencesRepository,
+    private val preferencesRepository: PreferencesRepository,
     @InjectedParam internal var output: Output,
 ) : MviViewModel<TrashUiState, TrashAction>() {
 
@@ -65,8 +66,14 @@ class TrashViewModel(
 
     private fun deletePermanently(selectionItems: Set<SelectionItem>) {
         viewModelScope.launch {
+            val uris = selectionItems.toUris()
+            val direct = preferencesRepository.applicationPreferences.first().deletePermanently
+            if (direct) {
+                val deleted = mediaOperationsService.deleteMediaWithoutPrompt(uris)
+                if (deleted != null) return@launch
+            }
             mediaOperationsService.deleteMedia(
-                selectionItems.toUris(),
+                uris,
                 permanently = true,
             )
         }

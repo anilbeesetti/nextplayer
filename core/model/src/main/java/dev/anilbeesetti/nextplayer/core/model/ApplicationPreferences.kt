@@ -33,6 +33,9 @@ data class ApplicationPreferences(
 
     val newVideoThresholdDays: Int = 7,
 
+    // Always delete permanently (skips trash) after a single in-app confirmation.
+    val deletePermanently: Boolean = false,
+
     // Thumbnail generation
     val thumbnailGenerationStrategy: ThumbnailGenerationStrategy =
         ThumbnailGenerationStrategy.FRAME_AT_PERCENTAGE,
