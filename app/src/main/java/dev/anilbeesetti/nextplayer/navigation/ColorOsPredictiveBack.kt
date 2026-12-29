@@ -7,37 +7,41 @@ import android.view.WindowManager.LayoutParams.MATCH_PARENT
 
 internal class ColorOsPredictiveBack(private val activity: Activity) {
     private var addedNoLimits = false
-    private var widened = false
+    private var originalVerticalMargin: Float? = null
 
     fun update() {
         if (!needsColorOsPredictiveBackWorkaround()) return
 
         val window = activity.window
         if (activity.isInMultiWindowMode) {
-            if (widened) {
+            originalVerticalMargin?.let { margin ->
+                window.attributes = window.attributes.apply { verticalMargin = margin }
                 if (addedNoLimits) window.clearFlags(FLAG_LAYOUT_NO_LIMITS)
-                window.setLayout(
-                    MATCH_PARENT,
-                    window.attributes.height,
-                )
-                widened = false
+                originalVerticalMargin = null
             }
             return
         }
-        if (widened || window.attributes.width != MATCH_PARENT) return
+        val attributes = window.attributes
+        if (originalVerticalMargin != null ||
+            attributes.width != MATCH_PARENT ||
+            attributes.height != MATCH_PARENT ||
+            attributes.x != 0 || attributes.y != 0
+        ) {
+            return
+        }
 
         val displayBounds = activity.windowManager.maximumWindowMetrics.bounds
         if (activity.windowManager.currentWindowMetrics.bounds != displayBounds) return
 
-        // ColorOS 17 withholds the edge touches an equal-size window needs to calculate progress.
-        // A one-pixel overhang makes Android dispatch progress from the system instead.
-        addedNoLimits = window.attributes.flags and FLAG_LAYOUT_NO_LIMITS == 0
-        window.addFlags(FLAG_LAYOUT_NO_LIMITS)
-        window.setLayout(
-            displayBounds.width() + 1,
-            window.attributes.height,
-        )
-        widened = true
+        // ColorOS needs a frame different from the display to dispatch back gesture progress.
+        // Shift it one pixel using the margin, leaving the fullscreen attributes that Android
+        // checks when applying the status bar icon appearance.
+        originalVerticalMargin = attributes.verticalMargin
+        addedNoLimits = attributes.flags and FLAG_LAYOUT_NO_LIMITS == 0
+        window.attributes = attributes.apply {
+            flags = flags or FLAG_LAYOUT_NO_LIMITS
+            verticalMargin -= 1.5f / displayBounds.height()
+        }
     }
 }
 
