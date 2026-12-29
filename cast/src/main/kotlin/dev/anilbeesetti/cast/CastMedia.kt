@@ -35,6 +35,9 @@ class CastConnectionClosedException internal constructor() :
 /** The platform receiver has returned to its idle screen. */
 class CastReceiverIdleException internal constructor() : IOException("The Cast receiver is idle")
 
+/** The receiver's device volume, with [level] expressed as a percentage. */
+data class CastReceiverVolume(val level: Int, val muted: Boolean)
+
 data class CastMediaStatus(
     val state: CastPlaybackState,
     val positionMs: Long?,

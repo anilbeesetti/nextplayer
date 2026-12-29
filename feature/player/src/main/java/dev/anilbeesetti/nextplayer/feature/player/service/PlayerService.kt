@@ -1554,8 +1554,17 @@ class PlayerService : MediaSessionService() {
             },
             onPresentationChanged = { presentation ->
                 mediaSession?.let { session ->
-                    session.sessionExtras =
-                        Bundle(session.sessionExtras).apply { presentation.writeTo(this) }
+                    session.sessionExtras = Bundle(session.sessionExtras).apply {
+                        presentation.writeTo(this)
+                        if (presentation.connection == PlaybackConnection.CAST) {
+                            putParcelable(
+                                CustomCommands.CAST_PLATFORM_TOKEN_KEY,
+                                session.platformToken,
+                            )
+                        } else {
+                            remove(CustomCommands.CAST_PLATFORM_TOKEN_KEY)
+                        }
+                    }
                 }
             },
         )

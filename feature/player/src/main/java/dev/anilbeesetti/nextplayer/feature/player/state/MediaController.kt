@@ -1,7 +1,10 @@
 package dev.anilbeesetti.nextplayer.feature.player.state
 
 import android.content.ComponentName
+import android.media.session.MediaController as PlatformMediaController
+import android.media.session.MediaSession as PlatformMediaSession
 import android.os.Bundle
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -11,6 +14,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.os.BundleCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -39,6 +43,7 @@ fun rememberMediaController(
     canConnect: () -> Boolean = { true },
 ): MediaController? {
     val context = LocalContext.current.applicationContext
+    val activity = LocalActivity.current
     val token = remember(context) {
         SessionToken(
             context,
@@ -57,6 +62,7 @@ fun rememberMediaController(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(
         context,
+        activity,
         ownsVideoSurface,
         keepConnectedInBackground,
         lifecycle,
@@ -64,7 +70,30 @@ fun rememberMediaController(
         var future: ListenableFuture<MediaController>? = null
         var connection: Job? = null
         var connected: MediaController? = null
+        var castController: PlatformMediaController? = null
         lateinit var playerListener: Player.Listener
+
+        fun bindCastVolume(extras: Bundle) {
+            val windowActivity = activity ?: return
+            val platformToken = BundleCompat.getParcelable(
+                extras,
+                CustomCommands.CAST_PLATFORM_TOKEN_KEY,
+                PlatformMediaSession.Token::class.java,
+            )
+            if (platformToken == castController?.sessionToken) return
+            if (platformToken != null) {
+                castController = PlatformMediaController(
+                    windowActivity,
+                    platformToken,
+                )
+                windowActivity.mediaController = castController
+            } else {
+                if (windowActivity.mediaController === castController) {
+                    windowActivity.mediaController = null
+                }
+                castController = null
+            }
+        }
 
         fun release() {
             val previousFuture = future ?: return
@@ -73,6 +102,7 @@ fun rememberMediaController(
             connection = null
             val previous = connected
             connected = null
+            bindCastVolume(Bundle.EMPTY)
             previous?.removeListener(playerListener)
             try {
                 if (ownsVideoSurface) {
@@ -124,6 +154,7 @@ fun rememberMediaController(
 
                     override fun onExtrasChanged(controller: MediaController, extras: Bundle) {
                         if (controller === connected) {
+                            bindCastVolume(extras)
                             currentOnExtrasChanged(extras)
                             releaseIfStopped()
                         }
@@ -136,6 +167,7 @@ fun rememberMediaController(
                     val result = request.await()
                     if (future !== request) return@launch
                     connected = result
+                    bindCastVolume(result.sessionExtras)
                     result.addListener(playerListener)
                     mediaController = result
                     releaseIfStopped()
