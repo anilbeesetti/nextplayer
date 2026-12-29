@@ -637,4 +637,9 @@
         <item quantity="one">%d βίντεο στη σειρά</item>
         <item quantity="other">%d βίντεο στη σειρά</item>
     </plurals>
+    <string name="decoder_preferences_description">Προεπιλεγμένοι αποκωδικοποιητές για τοπικά βίντεο και βίντεο δικτύου</string>
+    <string name="decoder_local">Αποκωδικοποιητής (τοπικός)</string>
+    <string name="decoder_local_description">Επιλέξτε ποιον αποκωδικοποιητή θα χρησιμοποιείτε από προεπιλογή για τοπικά βίντεο</string>
+    <string name="decoder_network">Αποκωδικοποιητής (δίκτυο)</string>
+    <string name="decoder_network_description">Επιλέξτε ποιον αποκωδικοποιητή θα χρησιμοποιείτε από προεπιλογή για βίντεο δικτύου</string>
 </resources>
