@@ -172,14 +172,16 @@ internal fun MediaItem.withVideoDecoder(
     },
 )
 
-internal fun MediaItem.withDefaultVideoDecoder(
+internal fun MediaItem.withPreferredVideoDecoder(
     context: Context,
     preferences: PlayerPreferences,
+    savedDecoder: VideoDecoderPreference? = null,
 ): MediaItem {
     if (mediaMetadata.videoDecoderMode != null) return this
-    val mode = preferences.defaultVideoDecoderFor(this)
+    val mode = savedDecoder?.decoderMode ?: preferences.defaultVideoDecoderFor(this)
     // MPEG program streams marked by the service still need the compatibility reader for DVD audio.
-    if (mode == DecoderMode.HARDWARE &&
+    if (savedDecoder == null &&
+        mode == DecoderMode.HARDWARE &&
         mediaMetadata.ffmpegExtraction &&
         isMpegProgramStream(context)
     ) {
@@ -198,12 +200,15 @@ internal fun PlayerPreferences.defaultVideoDecoderFor(item: MediaItem?): Decoder
     } else {
         localVideoDecoder
     }
-    return when (preference) {
+    return preference.decoderMode
+}
+
+private val VideoDecoderPreference.decoderMode: DecoderMode
+    get() = when (this) {
         VideoDecoderPreference.HARDWARE -> DecoderMode.HARDWARE
         VideoDecoderPreference.HW_PLUS -> DecoderMode.HW_PLUS
         VideoDecoderPreference.SOFTWARE -> DecoderMode.FFMPEG
     }
-}
 
 internal fun MediaItem.isNetworkMediaItem(): Boolean {
     val uri = localConfiguration?.uri ?: return false

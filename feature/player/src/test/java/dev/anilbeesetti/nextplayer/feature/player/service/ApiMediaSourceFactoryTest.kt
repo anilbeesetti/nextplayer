@@ -161,19 +161,19 @@ class ApiMediaSourceFactoryTest {
         val local = MediaItem.Builder().setMediaId(
             "opaque-local",
         ).setUri("content://media/videos/1")
-            .build().withDefaultVideoDecoder(
+            .build().withPreferredVideoDecoder(
                 context,
                 preferences,
             )
         val remoteMp4 = MediaItem.fromUri(
             "https://example.test/video.mp4",
-        ).withDefaultVideoDecoder(
+        ).withPreferredVideoDecoder(
             context,
             preferences,
         )
         val remoteMkv = MediaItem.fromUri(
             "smb://example.test/share/video.mkv",
-        ).withDefaultVideoDecoder(
+        ).withPreferredVideoDecoder(
             context,
             preferences,
         )
@@ -203,7 +203,7 @@ class ApiMediaSourceFactoryTest {
         val explicit = item.copy(videoDecoderMode = DecoderMode.HW_PLUS)
         assertSame(
             explicit,
-            explicit.withDefaultVideoDecoder(
+            explicit.withPreferredVideoDecoder(
                 context,
                 preferences,
             ),
@@ -214,7 +214,7 @@ class ApiMediaSourceFactoryTest {
             MediaItem.fromUri("https://example.test/video.mkv"),
         )
         for (source in sources) {
-            val hardware = source.withDefaultVideoDecoder(
+            val hardware = source.withPreferredVideoDecoder(
                 context,
                 preferences,
             )
@@ -227,13 +227,41 @@ class ApiMediaSourceFactoryTest {
     }
 
     @Test
+    fun savedDecoderOverridesTheNetworkDefaultButYieldsToExplicitMediaItemChoices() {
+        val context = RuntimeEnvironment.getApplication()
+        val preferences = PlayerPreferences(networkVideoDecoder = VideoDecoderPreference.HW_PLUS)
+        val item = MediaItem.fromUri("https://example.test/video.mp4")
+
+        val restored = item.withPreferredVideoDecoder(
+            context = context,
+            preferences = preferences,
+            savedDecoder = VideoDecoderPreference.SOFTWARE,
+        )
+        assertEquals(
+            DecoderMode.FFMPEG,
+            restored.videoDecoderBackend,
+        )
+        assertFalse(restored.usesFfmpegExtractor)
+
+        val explicit = item.copy(videoDecoderMode = DecoderMode.HARDWARE)
+        assertSame(
+            explicit,
+            explicit.withPreferredVideoDecoder(
+                context = context,
+                preferences = preferences,
+                savedDecoder = VideoDecoderPreference.SOFTWARE,
+            ),
+        )
+    }
+
+    @Test
     fun hardwareDefaultPreservesTheMarkedProgramStreamReader() {
         val context = RuntimeEnvironment.getApplication()
         val programStream = MediaItem.fromUri("file:///video.vob").copy(ffmpegExtraction = true)
 
         assertSame(
             programStream,
-            programStream.withDefaultVideoDecoder(
+            programStream.withPreferredVideoDecoder(
                 context,
                 PlayerPreferences(),
             ),

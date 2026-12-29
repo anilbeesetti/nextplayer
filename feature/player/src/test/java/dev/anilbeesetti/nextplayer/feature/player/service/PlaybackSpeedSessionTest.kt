@@ -24,10 +24,12 @@ import dev.anilbeesetti.nextplayer.core.media.network.NetworkClientFactory
 import dev.anilbeesetti.nextplayer.core.media.network.NetworkConnectionResolver
 import dev.anilbeesetti.nextplayer.core.media.network.datasource.NetworkSessions
 import dev.anilbeesetti.nextplayer.core.media.network.datasource.NextDataSourceFactory
+import dev.anilbeesetti.nextplayer.core.model.VideoDecoderPreference
 import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.player.extensions.subtitleDelayMilliseconds
 import dev.anilbeesetti.nextplayer.feature.player.extensions.subtitleSpeed
 import dev.anilbeesetti.nextplayer.feature.player.extensions.videoZoom
+import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.utils.PlayerApi
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CompletableDeferred
@@ -61,6 +63,7 @@ class PlaybackSpeedSessionTest {
     private var metadataGate: CompletableDeferred<Unit>? = null
     private var delayedMediaId: String? = null
     private var metadataStarted: CompletableDeferred<Unit>? = null
+    private val decoderUpdates = mutableListOf<Pair<String, VideoDecoderPreference?>>()
 
     @Before
     fun setUp() {
@@ -82,6 +85,13 @@ class PlaybackSpeedSessionTest {
                                     metadataGate?.await()
                                 }
                                 return null
+                            }
+
+                            override suspend fun updateMediumVideoDecoder(
+                                uri: String,
+                                decoder: VideoDecoderPreference?,
+                            ) {
+                                decoderUpdates.add(uri to decoder)
                             }
                         }
                     }
@@ -144,6 +154,47 @@ class PlaybackSpeedSessionTest {
             player.playbackParameters.speed,
         )
     }
+
+    @Test
+    fun manualVideoDecoderSelectionSavesAnOverrideAndSelectingTheDefaultClearsIt() =
+        withSession { service, player ->
+            val item = video(
+                "decoder-override",
+                1f,
+            )
+            player.setMediaItem(item)
+            assertTrue(decoderUpdates.isEmpty())
+
+            val selections = listOf(
+                DecoderMode.HW_PLUS,
+                DecoderMode.HARDWARE,
+            )
+            for (mode in selections) {
+                val selection = command(
+                    service,
+                    CustomCommands.SET_VIDEO_DECODER_MODE,
+                    Bundle().apply {
+                        putString(
+                            CustomCommands.VIDEO_DECODER_MODE_KEY,
+                            mode.name,
+                        )
+                    },
+                )
+                awaitResult(selection)
+                assertEquals(
+                    SessionResult.RESULT_SUCCESS,
+                    selection.get().resultCode,
+                )
+            }
+
+            assertEquals(
+                listOf(
+                    item.mediaId to VideoDecoderPreference.HW_PLUS,
+                    item.mediaId to null,
+                ),
+                decoderUpdates,
+            )
+        }
 
     @Test
     fun sessionUsesFastSeekingPreferenceAndAppliesChangesDuringPlayback() = withSession {

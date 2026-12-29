@@ -74,6 +74,7 @@ import dev.anilbeesetti.nextplayer.core.media.network.datasource.NextDataSourceF
 import dev.anilbeesetti.nextplayer.core.model.LoopMode
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.Resume
+import dev.anilbeesetti.nextplayer.core.model.VideoDecoderPreference
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.feature.player.R
 import dev.anilbeesetti.nextplayer.feature.player.cast.CastEndpoint
@@ -1133,12 +1134,20 @@ class PlayerService : MediaSessionService() {
                         ?: return@future SessionResult(SessionResult.RESULT_ERROR_BAD_VALUE)
                     val player = mediaSession?.player as? ExoPlayer
                         ?: return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
+                    val item = player.currentMediaItem
+                        ?: return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
+                    val defaultMode = playerPreferences.defaultVideoDecoderFor(item)
+                    val savedDecoder = when (mode.takeUnless { it == defaultMode }) {
+                        DecoderMode.HARDWARE -> VideoDecoderPreference.HARDWARE
+                        DecoderMode.HW_PLUS -> VideoDecoderPreference.HW_PLUS
+                        DecoderMode.FFMPEG -> VideoDecoderPreference.SOFTWARE
+                        DecoderMode.AUTO, null -> null
+                    }
                     pendingHdrSwitch = null
                     decoderRecoveryManager.onUserSelection(
                         DecoderTrackType.VIDEO,
                         mode = mode,
-                        effectiveMode = player.currentMediaItem?.withServiceVideoDecoder(mode)
-                            ?.videoDecoderBackend ?: mode,
+                        effectiveMode = item.withServiceVideoDecoder(mode).videoDecoderBackend,
                     )
                     videoDecoderSelectionTimeMs = SystemClock.elapsedRealtime()
                     val shouldPrepare = player.playerError != null
@@ -1153,6 +1162,10 @@ class PlayerService : MediaSessionService() {
                             DecoderTrackType.VIDEO,
                         )
                     }
+                    mediaRepository.updateMediumVideoDecoder(
+                        uri = item.mediaId,
+                        decoder = savedDecoder,
+                    )
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }
 
@@ -1883,9 +1896,10 @@ class PlayerService : MediaSessionService() {
                         }.build(),
                     )
                 }.build()
-                    .withDefaultVideoDecoder(
+                    .withPreferredVideoDecoder(
                         this@PlayerService,
                         preferences,
+                        savedDecoder = videoState?.videoDecoder,
                     )
                     .withExternalAudio(uris = externalAudio)
             }
