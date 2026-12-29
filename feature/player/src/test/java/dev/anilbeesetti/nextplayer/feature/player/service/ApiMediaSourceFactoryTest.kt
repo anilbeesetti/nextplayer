@@ -4,13 +4,19 @@ import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
+import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.model.VideoDecoderPreference
 import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
+import dev.anilbeesetti.nextplayer.feature.player.extensions.videoDecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,6 +48,35 @@ class ApiMediaSourceFactoryTest {
         assertFalse(
             MediaItem.fromUri("file:///video.mkv")
                 .keepsStreamingMatroskaReader(MimeTypes.VIDEO_MATROSKA),
+        )
+    }
+
+    @Test
+    fun stylesOffUsesTheSeekableSidecarSource() {
+        val context = RuntimeEnvironment.getApplication()
+        val dataSources = DefaultDataSource.Factory(context)
+        val item = MediaItem.Builder().setUri("file:///video.mp4")
+            .setSubtitleConfigurations(
+                listOf(
+                    MediaItem.SubtitleConfiguration.Builder(Uri.parse("file:///video.srt"))
+                        .setMimeType(MimeTypes.APPLICATION_SUBRIP)
+                        .build(),
+                ),
+            ).build()
+        val source = ApiMediaSourceFactory(
+            context = context,
+            dataSourceFactory = dataSources,
+            applyEmbeddedStyles = { false },
+            subtitleTextEncoding = { "" },
+            convertDolbyVision = { false },
+            probeDolbyVision = { false },
+            onNativeHdr10PlusDetected = {},
+        ).createMediaSource(item)
+        val defaultSource = DefaultMediaSourceFactory(context).createMediaSource(item)
+        assertFalse(source.javaClass == defaultSource.javaClass)
+        assertEquals(
+            item,
+            source.mediaItem,
         )
     }
 
@@ -142,5 +177,122 @@ class ApiMediaSourceFactoryTest {
                 .setLicenseUri("https://example.test/license").build(),
         ).build()
         assertFalse(drmProtected.usesFfmpegExtractor)
+    }
+
+    @Test
+    fun decoderDefaultsFollowPlaybackUriAndSelectTheMatchingReader() {
+        val context = RuntimeEnvironment.getApplication()
+        val preferences = PlayerPreferences(
+            localVideoDecoder = VideoDecoderPreference.HW_PLUS,
+            networkVideoDecoder = VideoDecoderPreference.SOFTWARE,
+        )
+        val local = MediaItem.Builder().setMediaId(
+            "opaque-local",
+        ).setUri("content://media/videos/1")
+            .build().withPreferredVideoDecoder(
+                context,
+                preferences,
+            )
+        val remoteMp4 = MediaItem.fromUri(
+            "https://example.test/video.mp4",
+        ).withPreferredVideoDecoder(
+            context,
+            preferences,
+        )
+        val remoteMkv = MediaItem.fromUri(
+            "smb://example.test/share/video.mkv",
+        ).withPreferredVideoDecoder(
+            context,
+            preferences,
+        )
+
+        assertEquals(
+            DecoderMode.HW_PLUS,
+            local.videoDecoderBackend,
+        )
+        assertEquals(
+            DecoderMode.FFMPEG,
+            remoteMp4.videoDecoderBackend,
+        )
+        assertFalse(remoteMp4.usesFfmpegExtractor)
+        assertEquals(
+            DecoderMode.FFMPEG,
+            remoteMkv.videoDecoderBackend,
+        )
+        assertTrue(remoteMkv.usesFfmpegExtractor)
+    }
+
+    @Test
+    fun hardwareIsDefaultForLocalAndNetworkWithoutOverridingExplicitChoices() {
+        val context = RuntimeEnvironment.getApplication()
+        val item = MediaItem.fromUri("file:///video.mp4").copy(ffmpegExtraction = true)
+        val preferences = PlayerPreferences()
+
+        val explicit = item.copy(videoDecoderMode = DecoderMode.HW_PLUS)
+        assertSame(
+            explicit,
+            explicit.withPreferredVideoDecoder(
+                context,
+                preferences,
+            ),
+        )
+
+        val sources = listOf(
+            item,
+            MediaItem.fromUri("https://example.test/video.mkv"),
+        )
+        for (source in sources) {
+            val hardware = source.withPreferredVideoDecoder(
+                context,
+                preferences,
+            )
+            assertEquals(
+                DecoderMode.HARDWARE,
+                hardware.mediaMetadata.videoDecoderMode,
+            )
+            assertFalse(hardware.usesFfmpegExtractor)
+        }
+    }
+
+    @Test
+    fun savedDecoderOverridesTheNetworkDefaultButYieldsToExplicitMediaItemChoices() {
+        val context = RuntimeEnvironment.getApplication()
+        val preferences = PlayerPreferences(networkVideoDecoder = VideoDecoderPreference.HW_PLUS)
+        val item = MediaItem.fromUri("https://example.test/video.mp4")
+
+        val restored = item.withPreferredVideoDecoder(
+            context = context,
+            preferences = preferences,
+            savedDecoder = VideoDecoderPreference.SOFTWARE,
+        )
+        assertEquals(
+            DecoderMode.FFMPEG,
+            restored.videoDecoderBackend,
+        )
+        assertFalse(restored.usesFfmpegExtractor)
+
+        val explicit = item.copy(videoDecoderMode = DecoderMode.HARDWARE)
+        assertSame(
+            explicit,
+            explicit.withPreferredVideoDecoder(
+                context = context,
+                preferences = preferences,
+                savedDecoder = VideoDecoderPreference.SOFTWARE,
+            ),
+        )
+    }
+
+    @Test
+    fun hardwareDefaultPreservesTheMarkedProgramStreamReader() {
+        val context = RuntimeEnvironment.getApplication()
+        val programStream = MediaItem.fromUri("file:///video.vob").copy(ffmpegExtraction = true)
+
+        assertSame(
+            programStream,
+            programStream.withPreferredVideoDecoder(
+                context,
+                PlayerPreferences(),
+            ),
+        )
     }
 }

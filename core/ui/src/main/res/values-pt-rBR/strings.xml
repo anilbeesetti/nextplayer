@@ -601,4 +601,6 @@
     <string name="hdr">HDR</string>
     <string name="sdr">SDR</string>
     <string name="hdr_playback">Reprodução HDR</string>
+    <string name="network_host_format">Insira um nome de host ou endereço IP sem um esquema (como https://).</string>
+    <string name="smb_guest_access_hint">Deixe o nome de usuário em branco para se conectar como um convidado.</string>
 </resources>

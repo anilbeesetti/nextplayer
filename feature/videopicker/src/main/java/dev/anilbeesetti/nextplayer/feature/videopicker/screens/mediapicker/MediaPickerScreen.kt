@@ -39,7 +39,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
@@ -77,12 +76,11 @@ import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.rememberSelectionManager
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.toSelectedFolder
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.toSelectedVideo
+import kotlinx.coroutines.delay
 
 @Composable
 fun MediaPickerScreen(viewModel: MediaPickerViewModel) {
-    val state by viewModel.state.collectAsStateWithLifecycle(
-        minActiveState = Lifecycle.State.RESUMED,
-    )
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
     MediaPickerScreenContent(
         state = state,
@@ -267,7 +265,12 @@ internal fun MediaPickerScreenContent(
                 }
 
                 is DataState.Loading -> {
-                    CenterCircularProgressBar()
+                    var showProgress by remember { mutableStateOf(false) }
+                    LaunchedEffect(Unit) {
+                        delay(150)
+                        showProgress = true
+                    }
+                    if (showProgress) CenterCircularProgressBar()
                 }
 
                 is DataState.Success -> {

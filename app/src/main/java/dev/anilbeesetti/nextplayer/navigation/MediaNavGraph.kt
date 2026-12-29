@@ -65,12 +65,7 @@ private fun Context.startPlayback(uri: Uri, playlist: List<Uri>?, grantReadPermi
             )
         }
     }
-    val intent = Intent(
-        this,
-        PlayerActivity::class.java,
-    ).apply {
-        action = Intent.ACTION_VIEW
-        data = uri
+    val intent = playbackIntent(uri).apply {
         playlist?.let {
             putExtra(
                 "video_list_is_explicit",
@@ -83,5 +78,17 @@ private fun Context.startPlayback(uri: Uri, playlist: List<Uri>?, grantReadPermi
         }
         if (grantReadPermission) addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
+    launchLibraryPlayback(intent)
+}
+
+internal fun Context.playbackIntent(uri: Uri): Intent = Intent(
+    Intent.ACTION_VIEW,
+    uri,
+    this,
+    PlayerActivity::class.java,
+).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+internal fun Context.launchLibraryPlayback(intent: Intent) {
+    PlayerActivity.finishPinnedPlayback()
     startActivity(intent)
 }

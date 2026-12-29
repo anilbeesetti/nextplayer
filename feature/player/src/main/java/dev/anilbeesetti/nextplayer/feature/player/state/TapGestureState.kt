@@ -12,9 +12,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.model.DoubleTapGesture
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -31,7 +33,13 @@ fun rememberTapGestureState(
     longPressSpeed: Float,
 ): TapGestureState {
     val coroutineScope = rememberCoroutineScope()
-    val tapGestureState = remember {
+    val state = remember(
+        player,
+        doubleTapGesture,
+        seekIncrementMillis,
+        useLongPressGesture,
+        longPressSpeed,
+    ) {
         TapGestureState(
             player = player,
             doubleTapGesture = doubleTapGesture,
@@ -41,7 +49,11 @@ fun rememberTapGestureState(
             coroutineScope = coroutineScope,
         )
     }
-    return tapGestureState
+    LifecycleResumeEffect(key1 = state) {
+        // Restore speed before the activity stops and releases the media controller.
+        onPauseOrDispose { state.handleOnLongPressRelease() }
+    }
+    return state
 }
 
 @Stable
@@ -50,15 +62,20 @@ class TapGestureState(
     private val seekIncrementMillis: Long,
     private val useLongPressGesture: Boolean = true,
     private val coroutineScope: CoroutineScope,
-    val longPressSpeed: Float = 2.0f,
+    private val longPressSpeed: Float = 2.0f,
     val doubleTapGesture: DoubleTapGesture,
     val interactionSource: MutableInteractionSource = MutableInteractionSource(),
 ) {
     var seekMillis by mutableLongStateOf(value = 0L)
     var isLongPressGestureInAction by mutableStateOf(value = false)
+        private set
+    var hasSwipedDuringLongPress by mutableStateOf(false)
+        private set
+    var activeLongPressSpeed by mutableStateOf(longPressSpeed)
+        private set
 
     private var resetJob: Job? = null
-    private var currentSpeed: Float = player.playbackParameters.speed
+    private var previousPlaybackSpeed = 1f
 
     fun handleDoubleTap(offset: Offset, size: IntSize) {
         if (!player.isCurrentMediaItemSeekable) return
@@ -115,20 +132,44 @@ class TapGestureState(
         resetDoubleTapSeekState()
     }
 
-    fun handleLongPress(offset: Offset) {
-        if (!useLongPressGesture) return
-        if (!player.isPlaying) return
+    fun canStartLongPress(): Boolean = useLongPressGesture && player.isPlaying
 
+    fun handleLongPress() {
+        previousPlaybackSpeed = player.playbackParameters.speed
+        activeLongPressSpeed = longPressSpeed
+        hasSwipedDuringLongPress = false
         isLongPressGestureInAction = true
-        currentSpeed = player.playbackParameters.speed
         player.setPlaybackSpeed(longPressSpeed)
     }
 
+    fun handleLongPressSwipe() {
+        if (isLongPressGestureInAction) hasSwipedDuringLongPress = true
+    }
+
+    fun updateLongPressSpeed(horizontalFraction: Float): Boolean {
+        if (!isLongPressGestureInAction) return false
+
+        val minimumSpeed = minOf(
+            0.5f,
+            longPressSpeed,
+        )
+        val speed = (longPressSpeed + horizontalFraction * 8.1f).coerceIn(
+            minimumSpeed,
+            4f,
+        )
+        val roundedSpeed = (speed * 10).roundToInt() / 10f
+        if (roundedSpeed == activeLongPressSpeed) return false
+
+        activeLongPressSpeed = roundedSpeed
+        player.setPlaybackSpeed(roundedSpeed)
+        return true
+    }
+
     fun handleOnLongPressRelease() {
-        if (isLongPressGestureInAction) {
-            isLongPressGestureInAction = false
-            player.setPlaybackSpeed(currentSpeed)
-        }
+        if (!isLongPressGestureInAction) return
+
+        isLongPressGestureInAction = false
+        player.setPlaybackSpeed(previousPlaybackSpeed)
     }
 
     private fun resetDoubleTapSeekState() {

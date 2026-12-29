@@ -5,6 +5,7 @@ import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.media3.common.C
 import androidx.media3.common.FileTypes
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.ParserException
@@ -17,6 +18,11 @@ import androidx.media3.datasource.HttpUtil
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
+import androidx.media3.extractor.text.DefaultSubtitleParserFactory
+import androidx.media3.extractor.text.SubtitleParser
+import dev.anilbeesetti.nextplayer.core.media.network.NetworkUri
+import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.model.VideoDecoderPreference
 import dev.anilbeesetti.nextplayer.feature.player.dolbyvision.DolbyVisionExtractorsFactory
 import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudio
@@ -27,6 +33,7 @@ import dev.anilbeesetti.nextplayer.feature.player.utils.apiHeaders
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegMediaSourceFactory
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.SubtitleRenderingMode
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.withFfmpegSubtitles
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.withSeekableSubtitles
 
 /** Creates independent sources so headers follow an item, including manifests, segments and subtitles. */
 @UnstableApi
@@ -34,6 +41,7 @@ internal class ApiMediaSourceFactory(
     private val context: Context,
     private val dataSourceFactory: DataSource.Factory,
     private val applyEmbeddedStyles: () -> Boolean,
+    private val subtitleTextEncoding: () -> String,
     private val convertDolbyVision: () -> Boolean,
     private val probeDolbyVision: () -> Boolean,
     private val onNativeHdr10PlusDetected: () -> Unit,
@@ -48,6 +56,8 @@ internal class ApiMediaSourceFactory(
             mediaItem.apiHeaders,
             rangeProbeUri,
         )
+        val preferredCharset = subtitleTextEncoding().toSubtitleCharset()
+        val sidecarParsers = ExternalSubtitleParsers(preferredCharset)
         val useEmbeddedStyles = applyEmbeddedStyles()
         if (useFfmpegExtractor) {
             return FfmpegMediaSourceFactory(sources).createMediaSource(
@@ -57,7 +67,22 @@ internal class ApiMediaSourceFactory(
                 } else {
                     SubtitleRenderingMode.MEDIA3
                 },
+                sidecarSubtitleParserFactory = sidecarParsers,
+                transformAssSidecar = sidecarParsers::normalizeAss,
             )
+        }
+        val sidecarTracks = mediaItem.localConfiguration?.subtitleConfigurations.orEmpty()
+            .mapTo(mutableSetOf()) { it.mimeType to it.id }
+        val defaultParsers = DefaultSubtitleParserFactory()
+        val parsers = object : SubtitleParser.Factory by defaultParsers {
+            override fun create(format: Format): SubtitleParser =
+                if (format.containerMimeType == null &&
+                    (format.sampleMimeType to format.id) in sidecarTracks
+                ) {
+                    sidecarParsers.create(format)
+                } else {
+                    defaultParsers.create(format)
+                }
         }
         val extractors = ProgressiveExtractorsFactory(sources::didProbeRanges)
         val factory = DefaultMediaSourceFactory(
@@ -74,13 +99,23 @@ internal class ApiMediaSourceFactory(
             },
         ).setDataSourceFactory(sources)
         val subtitleFactory = if (useEmbeddedStyles) {
-            factory.withFfmpegSubtitles(sources)
+            factory.withFfmpegSubtitles(
+                sources,
+                parsers,
+                sidecarParsers::normalizeAss,
+            )
         } else {
-            factory
+            factory.withSeekableSubtitles(sources).setSubtitleParserFactory(parsers)
         }
         return subtitleFactory.createMediaSource(mediaItem)
     }
 }
+
+private val Uri.isHttp: Boolean
+    get() {
+        val normalizedScheme = scheme?.lowercase()
+        return normalizedScheme == "http" || normalizedScheme == "https"
+    }
 
 @UnstableApi
 internal class RequestHeadersDataSourceFactory(
@@ -100,8 +135,7 @@ internal class RequestHeadersDataSourceFactory(
             override fun getResponseHeaders(): Map<String, List<String>> = source.responseHeaders
 
             override fun open(dataSpec: DataSpec): Long {
-                val scheme = dataSpec.uri.scheme?.lowercase()
-                if (scheme != "http" && scheme != "https") return source.open(dataSpec)
+                if (!dataSpec.uri.isHttp) return source.open(dataSpec)
 
                 val requestHeaders = headers + dataSpec.httpRequestHeaders
                 val probeRanges = dataSpec.uri == rangeProbeUri &&
@@ -185,6 +219,56 @@ internal fun MediaItem.withVideoDecoder(
     },
 )
 
+internal fun MediaItem.withPreferredVideoDecoder(
+    context: Context,
+    preferences: PlayerPreferences,
+    savedDecoder: VideoDecoderPreference? = null,
+): MediaItem {
+    if (mediaMetadata.videoDecoderMode != null) return this
+    val mode = savedDecoder?.decoderMode ?: preferences.defaultVideoDecoderFor(this)
+    // MPEG program streams marked by the service still need the compatibility reader for DVD audio.
+    if (savedDecoder == null &&
+        mode == DecoderMode.HARDWARE &&
+        mediaMetadata.ffmpegExtraction &&
+        isMpegProgramStream(context)
+    ) {
+        return this
+    }
+    return withVideoDecoder(
+        mode,
+        useFfmpegForSoftware =
+            mode == DecoderMode.FFMPEG && !requiresStandardReaderForSoftware(context),
+    )
+}
+
+internal fun PlayerPreferences.defaultVideoDecoderFor(item: MediaItem?): DecoderMode {
+    val preference = if (item?.isNetworkMediaItem() == true) {
+        networkVideoDecoder
+    } else {
+        localVideoDecoder
+    }
+    return preference.decoderMode
+}
+
+private val VideoDecoderPreference.decoderMode: DecoderMode
+    get() = when (this) {
+        VideoDecoderPreference.HARDWARE -> DecoderMode.HARDWARE
+        VideoDecoderPreference.HW_PLUS -> DecoderMode.HW_PLUS
+        VideoDecoderPreference.SOFTWARE -> DecoderMode.FFMPEG
+    }
+
+internal fun MediaItem.isNetworkMediaItem(): Boolean {
+    val uri = localConfiguration?.uri ?: return false
+    return uri.scheme?.lowercase() in REMOTE_SCHEMES || NetworkUri.isNetworkUri(uri)
+}
+
+/** Schemes Media3 streams directly. Other supported network schemes are handled by NetworkUri. */
+private val REMOTE_SCHEMES = setOf(
+    "http",
+    "https",
+    "rtsp",
+)
+
 internal fun MediaItem.hasPrimaryParserError(error: Throwable): Boolean {
     val config = localConfiguration ?: return false
     val parserError = generateSequence(error) {
@@ -210,7 +294,7 @@ internal fun MediaItem.requiresStandardReaderForSoftware(context: Context): Bool
         "video/webm",
     )
 
-private fun MediaItem.containerMimeType(context: Context): String? {
+internal fun MediaItem.containerMimeType(context: Context): String? {
     val config = localConfiguration ?: return null
     val extension = config.uri.lastPathSegment?.substringAfterLast('.')?.lowercase()
     return config.mimeType ?: if (config.uri.scheme == "content") {
@@ -229,8 +313,7 @@ internal fun MediaItem.keepsStreamingMatroskaReader(containerMimeType: String?):
 @UnstableApi
 internal fun MediaItem.rangeProbeUri(): Uri? {
     val config = localConfiguration ?: return null
-    val scheme = config.uri.scheme?.lowercase()
-    if ((scheme != "http" && scheme != "https") || usesFfmpegExtractor ||
+    if (!config.uri.isHttp || usesFfmpegExtractor ||
         Util.inferContentType(
             config.uri,
             config.mimeType,

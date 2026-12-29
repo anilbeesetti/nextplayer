@@ -5,6 +5,7 @@ import dev.anilbeesetti.nextplayer.core.data.models.VideoState
 import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.model.MediaInfo
 import dev.anilbeesetti.nextplayer.core.model.Video
+import dev.anilbeesetti.nextplayer.core.model.VideoDecoderPreference
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -30,6 +31,10 @@ interface MediaRepository {
      * @return A flow of video lists.
      */
     fun observeVideos(folderPath: String? = null): Flow<List<Video>>
+
+    /** Emits indexed video details first, followed by corrected metadata when available. */
+    fun observePickerVideos(folderPath: String? = null): Flow<List<Video>> =
+        observeVideos(folderPath)
 
     fun observePlaybackHistory(): Flow<List<Video>>
     fun observeTrashVideos(): Flow<List<Video>>
@@ -62,6 +67,7 @@ interface MediaRepository {
         duration: Long? = null,
     )
     suspend fun updateMediumPosition(uri: String, position: Long)
+    suspend fun updateMediumVideoDecoder(uri: String, decoder: VideoDecoderPreference?)
     suspend fun updateMediumAudioTrack(uri: String, audioTrackIndex: Int)
     suspend fun updateMediumSubtitleTrack(uri: String, subtitleTrackIndex: Int)
     suspend fun updateMediumZoom(uri: String, zoom: Float)

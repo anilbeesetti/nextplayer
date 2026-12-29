@@ -18,9 +18,11 @@ import dev.anilbeesetti.nextplayer.core.database.entities.MediumStateEntity
 import dev.anilbeesetti.nextplayer.core.datastore.datasource.AppPreferencesDataSource
 import dev.anilbeesetti.nextplayer.core.media.network.NetworkUri
 import dev.anilbeesetti.nextplayer.core.media.services.MediaService
+import dev.anilbeesetti.nextplayer.core.media.services.MediaVideo
 import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.model.MediaInfo
 import dev.anilbeesetti.nextplayer.core.model.Video
+import dev.anilbeesetti.nextplayer.core.model.VideoDecoderPreference
 import io.github.anilbeesetti.nextlib.mediainfo.MediaInfoBuilder
 import java.util.Date
 import kotlin.math.absoluteValue
@@ -47,8 +49,14 @@ class LocalMediaRepository(
             mediaFolders.map { it.toFolder() }
         }
 
-    override fun observeVideos(folderPath: String?): Flow<List<Video>> = combine(
-        mediaService.observeVideos(folderPath = folderPath),
+    override fun observeVideos(folderPath: String?): Flow<List<Video>> =
+        observeVideoDetails(mediaService.observeVideos(folderPath))
+
+    override fun observePickerVideos(folderPath: String?): Flow<List<Video>> =
+        observeVideoDetails(mediaService.observePickerVideos(folderPath))
+
+    private fun observeVideoDetails(videos: Flow<List<MediaVideo>>): Flow<List<Video>> = combine(
+        videos,
         mediumStateDao.getAll(),
     ) {
             mediaVideos,
@@ -156,6 +164,10 @@ class LocalMediaRepository(
         mediumStateDao.update(uri = uri) { it.copy(playbackPosition = position) }
     }
 
+    override suspend fun updateMediumVideoDecoder(uri: String, decoder: VideoDecoderPreference?) {
+        mediumStateDao.update(uri = uri) { it.copy(videoDecoder = decoder?.name) }
+    }
+
     override suspend fun updateMediumAudioTrack(uri: String, audioTrackIndex: Int) {
         mediumStateDao.update(uri = uri) { it.copy(audioTrackIndex = audioTrackIndex) }
     }
@@ -169,17 +181,14 @@ class LocalMediaRepository(
     }
 
     override suspend fun addExternalAudioToMedium(uri: String, audioUri: Uri) {
-        val stateEntity = mediumStateDao.get(uri = uri) ?: MediumStateEntity(uriString = uri)
-        val audio = UriListConverter.fromStringToList(stateEntity.externalAudio)
-        if (audioUri in audio) return
-        mediumStateDao.upsert(
-            stateEntity.copy(
+        mediumStateDao.update(uri = uri) { state ->
+            val audio = UriListConverter.fromStringToList(state.externalAudio)
+            state.copy(
                 externalAudio = UriListConverter.fromListToString(
-                    urlList =
-                        audio + audioUri,
+                    (audio + audioUri).distinct(),
                 ),
-            ),
-        )
+            )
+        }
     }
 
     override suspend fun addExternalSubtitleToMedium(uri: String, subtitleUri: Uri) {

@@ -52,6 +52,7 @@ fun BoxScope.OverlayView(
     modifier: Modifier = Modifier,
     show: Boolean,
     title: String?,
+    fullSize: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val configuration = LocalConfiguration.current
@@ -93,7 +94,9 @@ fun BoxScope.OverlayView(
             shape = RoundedCornerShape(16.dp),
             modifier = modifier
                 .then(
-                    other = if (configuration.isPortrait) {
+                    other = if (fullSize) {
+                        Modifier.fillMaxSize()
+                    } else if (configuration.isPortrait) {
                         Modifier
                             .fillMaxWidth()
                             .fillMaxHeight(fraction = 0.45f)

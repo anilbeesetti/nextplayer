@@ -308,6 +308,38 @@ class MediaDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migrate14To15_preservesPlaybackStateWithoutSettingADecoderOverride() {
+        helper.createDatabase(
+            name = TEST_DB,
+            version = 14,
+        ).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO media_state (
+                    uri, playback_position, external_subs, video_scale, subtitle_delay, subtitle_speed
+                ) VALUES ('content://video/one', 12345, '', 1, 0, 1)
+                """.trimIndent(),
+            )
+        }
+
+        helper.runMigrationsAndValidate(
+            name = TEST_DB,
+            version = 15,
+            validateDroppedTables = true,
+            MediaDatabase.MIGRATION_14_15,
+        ).use { db ->
+            db.query("SELECT playback_position, video_decoder FROM media_state").use { cursor ->
+                check(cursor.moveToFirst())
+                assertEquals(
+                    12345L,
+                    cursor.getLong(0),
+                )
+                assertTrue(cursor.isNull(1))
+            }
+        }
+    }
+
     private companion object {
         const val TEST_DB = "migration-test"
     }

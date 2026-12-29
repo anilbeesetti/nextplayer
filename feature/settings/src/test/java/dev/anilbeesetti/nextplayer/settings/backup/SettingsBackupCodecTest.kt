@@ -72,6 +72,26 @@ class SettingsBackupCodecTest {
     }
 
     @Test
+    fun minimumLongPressSpeedRoundTrips() {
+        val preferences = player.copy(
+            useLongPressControls = true,
+            longPressControlsSpeed = 0.1f,
+        )
+
+        val restored = decode(
+            codec.encode(
+                application,
+                preferences,
+            ),
+        )
+
+        assertEquals(
+            preferences,
+            restored.playerPreferences,
+        )
+    }
+
+    @Test
     fun missingUnknownAndDeprecatedFieldsPreserveCurrentSettings() {
         val restored = decode(
             """{"version":999,"playerPreferences":{"autoplay":true,"futureSetting":42,"useSwipeControls":false}}""",

@@ -16,7 +16,6 @@ import dev.anilbeesetti.nextplayer.core.database.converter.UriListConverter
 import dev.anilbeesetti.nextplayer.core.database.dao.MediumStateDao
 import dev.anilbeesetti.nextplayer.core.database.dao.PlaylistDao
 import dev.anilbeesetti.nextplayer.core.media.services.MediaService
-import dev.anilbeesetti.nextplayer.core.media.services.MediaVideo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -48,8 +47,8 @@ class LocalMediaSynchronizer(
 
     override fun startSync() {
         if (mediaSyncingJob?.isActive == true) return
-        mediaSyncingJob = mediaService.observeVideos()
-            .onEach { media -> updateMedia(media = media) }
+        mediaSyncingJob = mediaService.observeVideoUris()
+            .onEach { uris -> updateMedia(uris = uris) }
             .catch {
                 // A failed MediaStore query is not a complete snapshot. Leave stored state alone;
                 // startSync can retry after storage permission or the provider becomes available.
@@ -67,15 +66,13 @@ class LocalMediaSynchronizer(
     ) ==
         PackageManager.PERMISSION_GRANTED
 
-    private suspend fun updateMedia(media: List<MediaVideo>) = withContext(Dispatchers.Default) {
+    private suspend fun updateMedia(uris: Set<String>) = withContext(Dispatchers.Default) {
         if (!context.hasStoragePermission()) return@withContext
 
-        val currentMediaUris = media.mapTo(destination = mutableSetOf()) { it.uri.toString() }
-
-        playlistDao.removeMissingLocalItems(existingUris = currentMediaUris)
+        playlistDao.removeMissingLocalItems(existingUris = uris)
 
         val (wantedMediaStates, unwantedMediaStates) = mediumStateDao.getAll().first().partition {
-            it.uriString in currentMediaUris ||
+            it.uriString in uris ||
                 !ContentResolver.SCHEME_CONTENT.equals(
                     it.uriString.toUri().scheme,
                     ignoreCase = true,

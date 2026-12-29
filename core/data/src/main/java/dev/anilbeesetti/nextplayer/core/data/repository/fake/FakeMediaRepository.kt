@@ -6,6 +6,7 @@ import dev.anilbeesetti.nextplayer.core.data.repository.MediaRepository
 import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.model.MediaInfo
 import dev.anilbeesetti.nextplayer.core.model.Video
+import dev.anilbeesetti.nextplayer.core.model.VideoDecoderPreference
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -67,6 +68,9 @@ class FakeMediaRepository : MediaRepository {
     }
 
     override suspend fun updateMediumPosition(uri: String, position: Long) {
+    }
+
+    override suspend fun updateMediumVideoDecoder(uri: String, decoder: VideoDecoderPreference?) {
     }
 
     override suspend fun updateMediumAudioTrack(uri: String, audioTrackIndex: Int) {

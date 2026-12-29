@@ -60,6 +60,32 @@ class GetSortedFoldersUseCaseTest {
         )
     }
 
+    @Test
+    fun folderDurationIsUnavailableUntilAllVideoDurationsAreKnown() = runTest {
+        val path = "/storage/emulated/0/Movies"
+        val known = video(
+            id = 1,
+            parentPath = path,
+            addedDaysAgo = 1,
+        )
+        val pending = known.copy(
+            id = 2,
+            duration = 0L,
+        )
+        mediaRepository.videos += known
+        mediaRepository.videos += pending
+        assertEquals(
+            0L,
+            useCase().first().single().totalDuration,
+        )
+
+        mediaRepository.videos[1] = pending.copy(duration = 2_000L)
+        assertEquals(
+            3_000L,
+            useCase().first().single().totalDuration,
+        )
+    }
+
     private fun video(id: Long, parentPath: String, addedDaysAgo: Long) = Video(
         id = id,
         path = "$parentPath/video_$id.mp4",

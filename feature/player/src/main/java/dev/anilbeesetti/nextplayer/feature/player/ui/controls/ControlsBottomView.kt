@@ -257,7 +257,7 @@ fun ControlsBottomView(
                 PlayerButton(onClick = onPlayInBackgroundClick) {
                     Icon(
                         painter = painterResource(R.drawable.ic_headset),
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.background_play),
                     )
                 }
                 LoopButton(player = player)

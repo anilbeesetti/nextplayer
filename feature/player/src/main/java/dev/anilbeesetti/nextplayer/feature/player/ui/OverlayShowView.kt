@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.media3.common.Player
 import androidx.media3.extractor.metadata.Chapter
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
+import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.feature.player.extensions.noRippleClickable
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.state.SubtitleOptionsEvent
@@ -40,6 +42,7 @@ internal fun BoxScope.OverlayShowView(
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
     dolbyVisionConversion: Boolean? = null,
     onDolbyVisionConversionChange: (Boolean) -> Unit = {},
+    outputContent: @Composable () -> Unit = {},
 ) {
     Box(
         modifier = Modifier
@@ -88,6 +91,13 @@ internal fun BoxScope.OverlayShowView(
         onDismiss = onDismiss,
     )
 
+    OverlayView(
+        show = overlayView == OverlayView.OUTPUT,
+        title = stringResource(R.string.play_on),
+    ) {
+        outputContent()
+    }
+
     PlaylistView(
         show = overlayView == OverlayView.PLAYLIST,
         player = player,
@@ -127,6 +137,7 @@ val Configuration.isPortrait: Boolean
     get() = orientation == Configuration.ORIENTATION_PORTRAIT
 
 enum class OverlayView {
+    OUTPUT,
     DECODER_SELECTOR,
     AUDIO_SELECTOR,
     SUBTITLE_SELECTOR,

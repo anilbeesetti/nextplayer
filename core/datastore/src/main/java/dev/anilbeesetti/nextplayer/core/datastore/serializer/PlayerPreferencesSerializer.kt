@@ -7,20 +7,32 @@ import java.io.InputStream
 import java.io.OutputStream
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 
 object PlayerPreferencesSerializer : Serializer<PlayerPreferences> {
 
-    private val jsonFormat = Json { ignoreUnknownKeys = true }
+    private val jsonFormat = Json {
+        ignoreUnknownKeys = true
+        // Older versions allowed explicit null for an unset decoder preference.
+        coerceInputValues = true
+    }
 
     override val defaultValue: PlayerPreferences
         get() = PlayerPreferences()
 
     override suspend fun readFrom(input: InputStream): PlayerPreferences {
         try {
-            return jsonFormat.decodeFromString(
+            val document = jsonFormat.parseToJsonElement(input.readBytes().decodeToString())
+            val preferences = jsonFormat.decodeFromJsonElement(
                 deserializer = PlayerPreferences.serializer(),
-                string = input.readBytes().decodeToString(),
+                element = document,
             )
+            // Older versions omitted the flag when long press was off.
+            return if (document is JsonObject && "useLongPressControls" !in document) {
+                preferences.copy(useLongPressControls = false)
+            } else {
+                preferences
+            }
         } catch (exception: SerializationException) {
             throw CorruptionException(
                 message = "Cannot read datastore",

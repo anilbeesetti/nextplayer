@@ -143,7 +143,7 @@ private fun FolderListItem(
                         .aspectRatio(ratio = 20 / 17f),
                 )
 
-                if (preferences.showFolderDurationField) {
+                if (preferences.showFolderDurationField && folder.totalDuration > 0L) {
                     InfoChip(
                         text = Utils.formatDurationMillis(folder.totalDuration),
                         modifier = Modifier
@@ -276,7 +276,7 @@ private fun FolderGridItem(
                             .aspectRatio(ratio = 20 / 17f),
                     )
 
-                    if (preferences.showFolderDurationField) {
+                    if (preferences.showFolderDurationField && folder.totalDuration > 0L) {
                         InfoChip(
                             text = Utils.formatDurationMillis(folder.totalDuration),
                             modifier = Modifier

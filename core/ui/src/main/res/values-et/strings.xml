@@ -591,4 +591,7 @@
     <string name="hdr_playback">HDR-i taasesitus</string>
     <string name="playback_stats_no_frame_data">Videokaardite loendurid pole saadaval.</string>
     <string name="playback_stats_frame_offset">Keskmine nihe kaadrite ajastamisel</string>
+    <string name="network_host_format">Sisesta hostinimi või IP-aadress ilma protokollimärketa (nt https://).</string>
+    <string name="smb_guest_access_hint">Ühendamiseks külalisena jäta kasutajanimi tühjaks.</string>
+    <string name="dolby_vision_to_hdr10_plus">Teisenda Dolby Vision HDR10+ vormingusse</string>
 </resources>
