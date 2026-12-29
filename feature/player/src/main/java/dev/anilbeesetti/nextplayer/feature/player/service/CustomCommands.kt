@@ -58,6 +58,7 @@ enum class CustomCommands(val customAction: String) {
 
         fun asSessionCommands(): List<SessionCommand> = entries.map { it.sessionCommand }
 
+        const val CAST_PLATFORM_TOKEN_KEY = "cast_platform_token"
         const val SESSION_RELEASE_BLOCKED_KEY = "session_release_blocked"
         const val DISMISSAL_DEADLINE_KEY = "dismissal_deadline"
         const val AUDIO_OUTPUT_KEY = "audio_output"

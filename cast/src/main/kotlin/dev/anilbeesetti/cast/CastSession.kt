@@ -21,11 +21,13 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
+import kotlin.math.roundToInt
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
@@ -59,6 +61,12 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
     @Volatile
     private var receiverSessionId: String? = null
     private val senderId = "sender-${SecureRandom().nextInt().toUInt()}"
+
+    @Volatile
+    var receiverVolume: CastReceiverVolume? = null
+        private set
+    private var pendingVolume: PendingVolume? = null
+
     private val heartbeat = Executors.newSingleThreadScheduledExecutor { task ->
         Thread(
             task,
@@ -128,6 +136,7 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
     private fun findRecoveryReceiver(target: CastRecoveryTarget): JsonObject? {
         val status = request(RECEIVER, PLATFORM, message("GET_STATUS")).obj("status")
             ?: throw IOException("Missing Cast receiver status")
+        updateReceiverVolume(status)
         return status.recoveryReceiver(target.receiverSessionId)
     }
 
@@ -150,7 +159,9 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
                 )
             },
         )
-        return launch.obj("status")?.array("applications")
+        val status = launch.obj("status")
+        updateReceiverVolume(status)
+        return status?.array("applications")
             ?.filterIsInstance<JsonObject>()?.firstOrNull { it.string("appId") == DEFAULT_RECEIVER }
             ?: throw IOException("The Default Media Receiver did not start")
     }
@@ -252,18 +263,73 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
         }
     }
 
-    /** Blocks until there is a status for the current media session or the connection fails. */
-    fun readStatus(): CastMediaStatus = synchronized(statusReadLock) {
-        val replay = pendingReplay.get()
-        try {
-            readStatusLocked()
-        } catch (error: IOException) {
-            (replay ?: pendingReplay.get())?.completed = true
-            throw error
+    @Synchronized
+    fun adjustReceiverVolume(delta: Int) {
+        val current = receiverVolume ?: return
+        // A quick second press should build on the requested level before the receiver replies.
+        val level = pendingVolume?.takeIf { System.nanoTime() < it.deadline }?.level
+            ?: current.level
+        setReceiverVolume(level + delta)
+    }
+
+    @Synchronized
+    fun setReceiverVolume(level: Int) {
+        if (closing || receiverSessionId == null || receiverVolume == null) return
+        val target = level.coerceIn(0, 100)
+        val id = sendReceiverVolume { put("level", target / 100.0) }
+        pendingVolume = PendingVolume(id, target, System.nanoTime() + TIMEOUT_MS * 1_000_000L)
+    }
+
+    @Synchronized
+    fun setReceiverMuted(muted: Boolean) {
+        if (closing || receiverSessionId == null || receiverVolume == null) return
+        sendReceiverVolume { put("muted", muted) }
+    }
+
+    private fun sendReceiverVolume(volume: JsonObjectBuilder.() -> Unit): Int {
+        val id = requestId.incrementAndGet()
+        send(
+            RECEIVER,
+            PLATFORM,
+            message("SET_VOLUME") {
+                put("requestId", id)
+                put("volume", buildJsonObject(volume))
+            },
+        )
+        return id
+    }
+
+    private fun updateReceiverVolume(status: JsonObject?) {
+        val volume = status?.obj("volume") ?: return
+        val level = (volume["level"] as? JsonPrimitive)?.doubleOrNull
+        receiverVolume = if (volume.string("controlType") != "fixed" &&
+            level != null && level.isFinite()
+        ) {
+            CastReceiverVolume(
+                (level.coerceIn(0.0, 1.0) * 100).roundToInt(),
+                (volume["muted"] as? JsonPrimitive)?.booleanOrNull ?: false,
+            )
+        } else {
+            null
         }
     }
 
-    private fun readStatusLocked(): CastMediaStatus {
+    /** Blocks until there is a status for the current media session or the connection fails. */
+    fun readStatus(onVolumeChanged: (CastReceiverVolume?) -> Unit = {}): CastMediaStatus =
+        synchronized(statusReadLock) {
+            val replay = pendingReplay.get()
+            try {
+                readStatusLocked(onVolumeChanged)
+            } catch (error: IOException) {
+                (replay ?: pendingReplay.get())?.completed = true
+                throw error
+            }
+        }
+
+    private fun readStatusLocked(
+        onVolumeChanged: (CastReceiverVolume?) -> Unit = {
+        },
+    ): CastMediaStatus {
         checkNotNull(mediaSessionId) { "Load media before reading its status" }
         while (true) {
             val (namespace, json) = readPlaybackStatusFrame()
@@ -276,22 +342,33 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
                     edit.onRejected()
                 }
             }
-            if (namespace == RECEIVER && json.string("type") == "RECEIVER_STATUS") {
-                val status = json.obj("status")
-                val apps = status?.array("applications")
-                if (apps?.filterIsInstance<JsonObject>()?.none {
-                        it.string("sessionId") ==
-                            receiverSessionId
-                    } !=
-                    false
-                ) {
-                    receiverSessionId = null
-                    if (mediaFinished && pendingReplay.get() == null) {
-                        throw CastReceiverFinishedException()
+            if (namespace == RECEIVER) {
+                val status = if (json.string("type") == "RECEIVER_STATUS") {
+                    val receiverStatus = json.obj("status")
+                    val apps = receiverStatus?.array("applications")
+                    if (apps?.filterIsInstance<JsonObject>()?.any {
+                            it.string("sessionId") == receiverSessionId
+                        } != true
+                    ) {
+                        receiverSessionId = null
+                        if (mediaFinished && pendingReplay.get() == null) {
+                            throw CastReceiverFinishedException()
+                        }
+                        if (receiverStatus?.hasNoReceiverApps() == true) {
+                            throw CastReceiverIdleException()
+                        }
+                        throw IOException("Cast receiver stopped")
                     }
-                    if (status?.hasNoReceiverApps() == true) throw CastReceiverIdleException()
-                    throw IOException("Cast receiver stopped")
+                    receiverStatus
+                } else {
+                    null
                 }
+                val previousVolume = receiverVolume
+                synchronized(this) {
+                    updateReceiverVolume(status)
+                    if (pendingVolume?.id == json.int("requestId")) pendingVolume = null
+                }
+                if (previousVolume != receiverVolume) onVolumeChanged(receiverVolume)
             }
             val replay = pendingReplay.get()
             if (replay != null) {
@@ -732,6 +809,8 @@ class CastSession(private val address: InetAddress, private val port: Int = 8009
                 put("activeTrackIds", JsonArray(media.activeSubtitleIds.map(::JsonPrimitive)))
             }
         }
+
+    private data class PendingVolume(val id: Int, val level: Int, val deadline: Long)
 
     private class TrackEdit(val id: Int, val onRejected: () -> Unit)
 

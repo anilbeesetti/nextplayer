@@ -283,7 +283,13 @@ internal class PlaybackOutput(
                     ),
                 )
                 while (active === transfer) {
-                    val next = withContext(Dispatchers.IO) { channel.readStatus() }
+                    val next = withContext(Dispatchers.IO) {
+                        channel.readStatus { volume ->
+                            scope.launch {
+                                if (active === transfer) remote.updateReceiverVolume(volume)
+                            }
+                        }
+                    }
                     if (active === transfer) {
                         server.setPlaybackActive(
                             next.state in setOf(

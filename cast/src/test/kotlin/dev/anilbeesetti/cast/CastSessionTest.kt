@@ -71,6 +71,59 @@ class CastSessionTest {
     }
 
     @Test
+    fun receiverVolumeChangesAccumulateAndReconcileWithReceiverStatus() {
+        val output = ByteArrayOutputStream()
+        val updates = mutableListOf<CastReceiverVolume?>()
+        val apps = """[{"sessionId":"receiver-session"}]"""
+        val media =
+            """{"type":"MEDIA_STATUS","status":[{"mediaSessionId":1,"playerState":"PLAYING"}]}"""
+        fun volume(level: Double, muted: Boolean = false, id: Int = 0, control: String = "master") =
+            """{"type":"RECEIVER_STATUS","requestId":$id,"status":{"applications":$apps,"volume":{"level":$level,"muted":$muted,"controlType":"$control"}}}"""
+
+        CastSession(InetAddress.getLoopbackAddress()).use { session ->
+            session.installMediaStatusFrames(
+                output,
+                volume(0.4),
+                media,
+                volume(0.45, id = 1),
+                media,
+                volume(0.49, muted = true, id = 2),
+                media,
+                volume(0.54, control = "fixed"),
+                media,
+            )
+            session.readStatus(updates::add)
+            session.adjustReceiverVolume(5)
+            session.readStatus(updates::add)
+            session.adjustReceiverVolume(5)
+            session.adjustReceiverVolume(5)
+            session.readStatus(updates::add)
+            session.adjustReceiverVolume(5)
+            session.setReceiverVolume(110)
+            session.setReceiverMuted(false)
+            session.readStatus(updates::add)
+            session.adjustReceiverVolume(-5)
+        }
+
+        assertEquals(
+            listOf(
+                CastReceiverVolume(40, false),
+                CastReceiverVolume(45, false),
+                CastReceiverVolume(49, true),
+                null,
+            ),
+            updates,
+        )
+        val commands = output.toString(Charsets.UTF_8.name())
+        assertEquals(6, Regex("SET_VOLUME").findAll(commands).count())
+        for (level in listOf(0.45, 0.5, 0.55, 0.6, 1.0)) {
+            assertTrue(commands.contains("""{"level":$level}"""))
+        }
+        assertTrue(commands.contains("""{"muted":false}"""))
+        assertTrue(commands.contains("urn:x-cast:com.google.cast.receiver"))
+    }
+
+    @Test
     fun disconnectReadsPendingReplayAcknowledgement() {
         val m =
             replayTeardown(

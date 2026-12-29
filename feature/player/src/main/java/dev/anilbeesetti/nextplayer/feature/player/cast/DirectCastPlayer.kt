@@ -19,6 +19,7 @@ import dev.anilbeesetti.cast.CastIdleReason
 import dev.anilbeesetti.cast.CastMedia
 import dev.anilbeesetti.cast.CastMediaStatus
 import dev.anilbeesetti.cast.CastPlaybackState
+import dev.anilbeesetti.cast.CastReceiverVolume
 import dev.anilbeesetti.cast.CastSession
 import dev.anilbeesetti.cast.CastTrack
 import dev.anilbeesetti.cast.CastTrackType
@@ -50,6 +51,7 @@ internal class DirectCastPlayer(
     private var duration = fallbackDuration
     private var replayPosition: Long? = null
     private var released = false
+    private var receiverVolume = channel.receiverVolume
     private val commandDispatcher = Dispatchers.IO.limitedParallelism(1)
 
     private var receiverTracks = emptyList<CastTrack>()
@@ -69,6 +71,12 @@ internal class DirectCastPlayer(
             selectedAudio != null || receiverTracks.count { it.type == CastTrackType.AUDIO } <
                 localAudioTracks.size
             )
+
+    fun updateReceiverVolume(volume: CastReceiverVolume?) {
+        if (released || receiverVolume == volume) return
+        receiverVolume = volume
+        invalidateState()
+    }
 
     fun update(status: CastMediaStatus) {
         if (status.loadedMediaUrl != null) {
@@ -142,9 +150,17 @@ internal class DirectCastPlayer(
         } else {
             COMMANDS
         }
+        val volume = receiverVolume
+        val availableCommands = if (volume == null) {
+            commands
+        } else {
+            commands.buildUpon().addAll(VOLUME_COMMANDS).build()
+        }
         return State.Builder()
-            .setAvailableCommands(commands)
-            .setDeviceInfo(DEVICE)
+            .setAvailableCommands(availableCommands)
+            .setDeviceInfo(if (volume == null) DEVICE else VOLUME_DEVICE)
+            .setDeviceVolume(volume?.level ?: 0)
+            .setIsDeviceMuted(volume?.muted ?: false)
             .setPlaylist(
                 listOf(
                     MediaItemData.Builder(uid).setMediaItem(mediaItem).setIsSeekable(true)
@@ -174,6 +190,18 @@ internal class DirectCastPlayer(
             )
             .build()
     }
+
+    override fun handleSetDeviceVolume(deviceVolume: Int, flags: Int): ListenableFuture<*> =
+        send { setReceiverVolume(deviceVolume) }
+
+    override fun handleIncreaseDeviceVolume(flags: Int): ListenableFuture<*> =
+        send { adjustReceiverVolume(VOLUME_STEP) }
+
+    override fun handleDecreaseDeviceVolume(flags: Int): ListenableFuture<*> =
+        send { adjustReceiverVolume(-VOLUME_STEP) }
+
+    override fun handleSetDeviceMuted(muted: Boolean, flags: Int): ListenableFuture<*> =
+        send { setReceiverMuted(muted) }
 
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
         if (playWhenReady && playbackState == Player.STATE_ENDED) {
@@ -443,6 +471,15 @@ internal class DirectCastPlayer(
     }
 
     companion object {
+        private const val VOLUME_STEP = 5
+        private val VOLUME_COMMANDS = Player.Commands.Builder().addAll(
+            Player.COMMAND_GET_DEVICE_VOLUME,
+            Player.COMMAND_SET_DEVICE_VOLUME_WITH_FLAGS,
+            Player.COMMAND_ADJUST_DEVICE_VOLUME_WITH_FLAGS,
+        ).build()
+        private val VOLUME_DEVICE = DeviceInfo.Builder(DeviceInfo.PLAYBACK_TYPE_REMOTE)
+            .setMaxVolume(100)
+            .build()
         private val DEVICE = DeviceInfo.Builder(DeviceInfo.PLAYBACK_TYPE_REMOTE).build()
         private val COMMANDS = Player.Commands.Builder().addAll(
             Player.COMMAND_PLAY_PAUSE,
