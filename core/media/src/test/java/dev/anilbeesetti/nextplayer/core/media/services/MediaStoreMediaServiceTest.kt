@@ -8,6 +8,7 @@ import android.database.MatrixCursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import dev.anilbeesetti.nextplayer.core.common.extensions.VIDEO_COLLECTION_URI
+import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakePreferencesRepository
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -53,6 +54,7 @@ class MediaStoreMediaServiceTest {
     private val service = MediaStoreMediaService(
         context = context,
         applicationScope = scope,
+        preferencesRepository = FakePreferencesRepository(),
     )
 
     @Before
@@ -75,6 +77,7 @@ class MediaStoreMediaServiceTest {
             context = context,
             applicationScope = backgroundScope,
             ioDispatcher = StandardTestDispatcher(testScheduler),
+            preferencesRepository = FakePreferencesRepository(),
         )
         val collector = backgroundScope.launch { service.observeVideos().collect {} }
         runCurrent()
@@ -222,6 +225,7 @@ class MediaStoreMediaServiceTest {
                 context = context,
                 applicationScope = backgroundScope,
                 ioDispatcher = StandardTestDispatcher(testScheduler),
+                preferencesRepository = FakePreferencesRepository(),
             )
             provider.video = video
             val snapshots = Channel<Set<String>>(Channel.UNLIMITED)
