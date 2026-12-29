@@ -70,7 +70,6 @@ import dev.anilbeesetti.nextplayer.core.common.extensions.getLocalSubtitles
 import dev.anilbeesetti.nextplayer.core.common.extensions.getPath
 import dev.anilbeesetti.nextplayer.core.data.repository.MediaRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
-import dev.anilbeesetti.nextplayer.core.media.network.NetworkUri
 import dev.anilbeesetti.nextplayer.core.media.network.datasource.NextDataSourceFactory
 import dev.anilbeesetti.nextplayer.core.model.LoopMode
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
@@ -1785,6 +1784,7 @@ class PlayerService : MediaSessionService() {
     private suspend fun updatedMediaItemsWithMetadata(
         mediaItems: List<MediaItem>,
     ): List<MediaItem> = supervisorScope {
+        val preferences = playerPreferences
         mediaItems.map { mediaItem ->
             async {
                 val uri = mediaItem.mediaId.toUri()
@@ -1882,7 +1882,12 @@ class PlayerService : MediaSessionService() {
                             )
                         }.build(),
                     )
-                }.build().withExternalAudio(uris = externalAudio)
+                }.build()
+                    .withDefaultVideoDecoder(
+                        this@PlayerService,
+                        preferences,
+                    )
+                    .withExternalAudio(uris = externalAudio)
             }
         }.awaitAll()
     }
@@ -2287,11 +2292,6 @@ class PlayerService : MediaSessionService() {
             }
         }
 
-    private fun MediaItem.isNetworkMediaItem(): Boolean {
-        val uri = localConfiguration?.uri ?: return false
-        return uri.scheme?.lowercase() in REMOTE_SCHEMES || NetworkUri.isNetworkUri(uri = uri)
-    }
-
     private fun MediaItem.withArtwork(uri: Uri): MediaItem = buildUpon()
         .setMediaMetadata(
             mediaMetadata.buildUpon()
@@ -2393,13 +2393,6 @@ private var Player.playerSpecificSubtitleSpeed: Float
             is ExoPlayer -> this.subtitleSpeed = value
         }
     }
-
-/** Schemes Media3 streams over the network itself, as opposed to reading from local storage. */
-private val REMOTE_SCHEMES = setOf(
-    "http",
-    "https",
-    "rtsp",
-)
 
 // Vendor MediaCodec decoders can omit both acceleration flags.
 internal fun String.audioDecoderMode(): DecoderMode =

@@ -77,6 +77,7 @@ class TvSettingsFocusTest {
             R.string.appearance_name,
             R.string.media_library,
             R.string.player_name,
+            R.string.decoder,
             R.string.gestures_name,
             R.string.audio,
             R.string.subtitle,

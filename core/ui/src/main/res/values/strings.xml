@@ -157,6 +157,11 @@
     <string name="subtitle_background">Subtitle background</string>
     <string name="subtitle_background_desc">Enable background to subtitle text</string>
     <string name="decoder">Decoder</string>
+    <string name="decoder_preferences_description">Default decoders for local and network videos</string>
+    <string name="decoder_local">Decoder (local)</string>
+    <string name="decoder_local_description">Choose which decoder to use by default for local videos</string>
+    <string name="decoder_network">Decoder (network)</string>
+    <string name="decoder_network_description">Choose which decoder to use by default for network videos</string>
     <string name="decoder_desc">Hardware and software decoder options</string>
     <string name="video_software_decoders">Software video decoders</string>
     <string name="video_software_decoders_desc">Use application software video decoders (experimental)</string>

@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.core.datastore.serializer
 
+import dev.anilbeesetti.nextplayer.core.model.VideoDecoderPreference
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -54,5 +55,24 @@ class PlayerPreferencesSerializerTest {
                 serializer.readFrom(output.toByteArray().inputStream()),
             )
         }
+    }
+
+    @Test
+    fun legacyNullDecoderUsesHardwareAndPreservesOtherPreferences() = runBlocking {
+        val preferences = PlayerPreferencesSerializer.readFrom(
+            """
+            {"localVideoDecoder":null,"networkVideoDecoder":"HW_PLUS","autoplay":false}
+            """.trimIndent().byteInputStream(),
+        )
+
+        assertEquals(
+            VideoDecoderPreference.HARDWARE,
+            preferences.localVideoDecoder,
+        )
+        assertEquals(
+            VideoDecoderPreference.HW_PLUS,
+            preferences.networkVideoDecoder,
+        )
+        assertFalse(preferences.autoplay)
     }
 }
