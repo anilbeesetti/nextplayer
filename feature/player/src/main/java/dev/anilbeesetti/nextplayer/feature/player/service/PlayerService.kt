@@ -70,11 +70,11 @@ import dev.anilbeesetti.nextplayer.core.common.extensions.getLocalSubtitles
 import dev.anilbeesetti.nextplayer.core.common.extensions.getPath
 import dev.anilbeesetti.nextplayer.core.data.repository.MediaRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
-import dev.anilbeesetti.nextplayer.core.media.network.NetworkUri
 import dev.anilbeesetti.nextplayer.core.media.network.datasource.NextDataSourceFactory
 import dev.anilbeesetti.nextplayer.core.model.LoopMode
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.Resume
+import dev.anilbeesetti.nextplayer.core.model.VideoDecoderPreference
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.feature.player.R
 import dev.anilbeesetti.nextplayer.feature.player.cast.CastEndpoint
@@ -1134,12 +1134,20 @@ class PlayerService : MediaSessionService() {
                         ?: return@future SessionResult(SessionResult.RESULT_ERROR_BAD_VALUE)
                     val player = mediaSession?.player as? ExoPlayer
                         ?: return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
+                    val item = player.currentMediaItem
+                        ?: return@future SessionResult(SessionResult.RESULT_ERROR_INVALID_STATE)
+                    val defaultMode = playerPreferences.defaultVideoDecoderFor(item)
+                    val savedDecoder = when (mode.takeUnless { it == defaultMode }) {
+                        DecoderMode.HARDWARE -> VideoDecoderPreference.HARDWARE
+                        DecoderMode.HW_PLUS -> VideoDecoderPreference.HW_PLUS
+                        DecoderMode.FFMPEG -> VideoDecoderPreference.SOFTWARE
+                        DecoderMode.AUTO, null -> null
+                    }
                     pendingHdrSwitch = null
                     decoderRecoveryManager.onUserSelection(
                         DecoderTrackType.VIDEO,
                         mode = mode,
-                        effectiveMode = player.currentMediaItem?.withServiceVideoDecoder(mode)
-                            ?.videoDecoderBackend ?: mode,
+                        effectiveMode = item.withServiceVideoDecoder(mode).videoDecoderBackend,
                     )
                     videoDecoderSelectionTimeMs = SystemClock.elapsedRealtime()
                     val shouldPrepare = player.playerError != null
@@ -1154,6 +1162,10 @@ class PlayerService : MediaSessionService() {
                             DecoderTrackType.VIDEO,
                         )
                     }
+                    mediaRepository.updateMediumVideoDecoder(
+                        uri = item.mediaId,
+                        decoder = savedDecoder,
+                    )
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }
 
@@ -1785,6 +1797,7 @@ class PlayerService : MediaSessionService() {
     private suspend fun updatedMediaItemsWithMetadata(
         mediaItems: List<MediaItem>,
     ): List<MediaItem> = supervisorScope {
+        val preferences = playerPreferences
         mediaItems.map { mediaItem ->
             async {
                 val uri = mediaItem.mediaId.toUri()
@@ -1882,7 +1895,13 @@ class PlayerService : MediaSessionService() {
                             )
                         }.build(),
                     )
-                }.build().withExternalAudio(uris = externalAudio)
+                }.build()
+                    .withPreferredVideoDecoder(
+                        this@PlayerService,
+                        preferences,
+                        savedDecoder = videoState?.videoDecoder,
+                    )
+                    .withExternalAudio(uris = externalAudio)
             }
         }.awaitAll()
     }
@@ -2287,11 +2306,6 @@ class PlayerService : MediaSessionService() {
             }
         }
 
-    private fun MediaItem.isNetworkMediaItem(): Boolean {
-        val uri = localConfiguration?.uri ?: return false
-        return uri.scheme?.lowercase() in REMOTE_SCHEMES || NetworkUri.isNetworkUri(uri = uri)
-    }
-
     private fun MediaItem.withArtwork(uri: Uri): MediaItem = buildUpon()
         .setMediaMetadata(
             mediaMetadata.buildUpon()
@@ -2393,13 +2407,6 @@ private var Player.playerSpecificSubtitleSpeed: Float
             is ExoPlayer -> this.subtitleSpeed = value
         }
     }
-
-/** Schemes Media3 streams over the network itself, as opposed to reading from local storage. */
-private val REMOTE_SCHEMES = setOf(
-    "http",
-    "https",
-    "rtsp",
-)
 
 // Vendor MediaCodec decoders can omit both acceleration flags.
 internal fun String.audioDecoderMode(): DecoderMode =

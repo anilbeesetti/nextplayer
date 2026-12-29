@@ -7,6 +7,7 @@ import dev.anilbeesetti.nextplayer.settings.Setting
 import dev.anilbeesetti.nextplayer.settings.navigation.aboutPreferencesEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.appearancePreferencesEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.audioPreferencesEntry
+import dev.anilbeesetti.nextplayer.settings.navigation.decoderPreferencesEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.developerPreferencesEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.folderPreferencesEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.generalPreferencesEntry
@@ -16,6 +17,7 @@ import dev.anilbeesetti.nextplayer.settings.navigation.mediaLibraryPreferencesEn
 import dev.anilbeesetti.nextplayer.settings.navigation.navigateToAboutPreferences
 import dev.anilbeesetti.nextplayer.settings.navigation.navigateToAppearancePreferences
 import dev.anilbeesetti.nextplayer.settings.navigation.navigateToAudioPreferences
+import dev.anilbeesetti.nextplayer.settings.navigation.navigateToDecoderPreferences
 import dev.anilbeesetti.nextplayer.settings.navigation.navigateToDeveloperPreferences
 import dev.anilbeesetti.nextplayer.settings.navigation.navigateToFolderPreferencesScreen
 import dev.anilbeesetti.nextplayer.settings.navigation.navigateToGeneralPreferences
@@ -38,6 +40,7 @@ fun EntryProviderScope<NavKey>.settingsNavGraph(backStack: NavBackStack<NavKey>)
                 Setting.APPEARANCE -> backStack.navigateToAppearancePreferences()
                 Setting.MEDIA_LIBRARY -> backStack.navigateToMediaLibraryPreferencesScreen()
                 Setting.PLAYER -> backStack.navigateToPlayerPreferences()
+                Setting.DECODER -> backStack.navigateToDecoderPreferences()
                 Setting.GESTURES -> backStack.navigateToGesturePreferences()
                 Setting.AUDIO -> backStack.navigateToAudioPreferences()
                 Setting.SUBTITLE -> backStack.navigateToSubtitlePreferences()
@@ -63,6 +66,9 @@ fun EntryProviderScope<NavKey>.settingsNavGraph(backStack: NavBackStack<NavKey>)
         onNavigateUp = { backStack.removeLastIfNotRoot() },
     )
     playerPreferencesEntry(
+        onNavigateUp = { backStack.removeLastIfNotRoot() },
+    )
+    decoderPreferencesEntry(
         onNavigateUp = { backStack.removeLastIfNotRoot() },
     )
     gesturePreferencesEntry(

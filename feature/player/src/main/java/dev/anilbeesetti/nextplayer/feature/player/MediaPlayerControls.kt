@@ -40,9 +40,11 @@ import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.requestFocusUntilLanded
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
+import dev.anilbeesetti.nextplayer.feature.player.extensions.videoDecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackConnection
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackPresentation
+import dev.anilbeesetti.nextplayer.feature.player.service.defaultVideoDecoderFor
 import dev.anilbeesetti.nextplayer.feature.player.service.setAudioOutput
 import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.SeekGestureState
@@ -130,7 +132,11 @@ internal fun MediaPlayerControls(
     }
 
     val context = LocalContext.current
-    val videoUri = player.currentMediaItem?.localConfiguration?.uri
+    val mediaItem = player.currentMediaItem
+    val videoUri = mediaItem?.localConfiguration?.uri
+    val videoDecoderMode = state.decoderServiceState.videoMode
+        ?: mediaItem?.mediaMetadata?.videoDecoderMode
+        ?: playerPreferences.defaultVideoDecoderFor(mediaItem)
     val scope = rememberCoroutineScope()
     fun currentShareUri() = player.currentMediaItem?.localConfiguration?.uri?.takeIf {
         it.scheme == ContentResolver.SCHEME_CONTENT || it.scheme == ContentResolver.SCHEME_FILE
@@ -241,7 +247,7 @@ internal fun MediaPlayerControls(
                     title = state.renamedVideoTitles[videoUri] ?: metadataState.title.orEmpty(),
                     dynamicRangeLabelRes = dynamicRangeLabelRes,
                     playerPreferences = playerPreferences,
-                    videoDecoderMode = state.decoderServiceState.videoMode,
+                    videoDecoderMode = videoDecoderMode,
                     inlineActionCount = inlineActionCount,
                     controlsVisibilityState = controlsVisibilityState,
                     seekGestureState = seekGestureState,
@@ -279,7 +285,7 @@ internal fun MediaPlayerControls(
                         controlsVisibilityState.showControls()
                     }
                 },
-                videoDecoderMode = state.decoderServiceState.videoMode,
+                videoDecoderMode = videoDecoderMode,
                 audioDecoderMode = state.decoderServiceState.audioMode,
                 hdrEnabled = state.decoderServiceState.hdrEnabled,
                 hdrSwitchInProgress = state.decoderServiceState.hdrSwitchInProgress,

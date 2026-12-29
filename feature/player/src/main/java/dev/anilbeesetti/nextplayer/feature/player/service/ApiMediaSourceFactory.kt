@@ -16,6 +16,9 @@ import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
 import androidx.media3.extractor.text.DefaultSubtitleParserFactory
 import androidx.media3.extractor.text.SubtitleParser
+import dev.anilbeesetti.nextplayer.core.media.network.NetworkUri
+import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.model.VideoDecoderPreference
 import dev.anilbeesetti.nextplayer.feature.player.dolbyvision.DolbyVisionExtractorsFactory
 import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudio
@@ -167,6 +170,56 @@ internal fun MediaItem.withVideoDecoder(
         DecoderMode.HARDWARE -> false
         DecoderMode.AUTO -> useFfmpegForAuto
     },
+)
+
+internal fun MediaItem.withPreferredVideoDecoder(
+    context: Context,
+    preferences: PlayerPreferences,
+    savedDecoder: VideoDecoderPreference? = null,
+): MediaItem {
+    if (mediaMetadata.videoDecoderMode != null) return this
+    val mode = savedDecoder?.decoderMode ?: preferences.defaultVideoDecoderFor(this)
+    // MPEG program streams marked by the service still need the compatibility reader for DVD audio.
+    if (savedDecoder == null &&
+        mode == DecoderMode.HARDWARE &&
+        mediaMetadata.ffmpegExtraction &&
+        isMpegProgramStream(context)
+    ) {
+        return this
+    }
+    return withVideoDecoder(
+        mode,
+        useFfmpegForSoftware =
+            mode == DecoderMode.FFMPEG && !requiresStandardReaderForSoftware(context),
+    )
+}
+
+internal fun PlayerPreferences.defaultVideoDecoderFor(item: MediaItem?): DecoderMode {
+    val preference = if (item?.isNetworkMediaItem() == true) {
+        networkVideoDecoder
+    } else {
+        localVideoDecoder
+    }
+    return preference.decoderMode
+}
+
+private val VideoDecoderPreference.decoderMode: DecoderMode
+    get() = when (this) {
+        VideoDecoderPreference.HARDWARE -> DecoderMode.HARDWARE
+        VideoDecoderPreference.HW_PLUS -> DecoderMode.HW_PLUS
+        VideoDecoderPreference.SOFTWARE -> DecoderMode.FFMPEG
+    }
+
+internal fun MediaItem.isNetworkMediaItem(): Boolean {
+    val uri = localConfiguration?.uri ?: return false
+    return uri.scheme?.lowercase() in REMOTE_SCHEMES || NetworkUri.isNetworkUri(uri)
+}
+
+/** Schemes Media3 streams directly. Other supported network schemes are handled by NetworkUri. */
+private val REMOTE_SCHEMES = setOf(
+    "http",
+    "https",
+    "rtsp",
 )
 
 internal fun MediaItem.hasPrimaryParserError(error: Throwable): Boolean {

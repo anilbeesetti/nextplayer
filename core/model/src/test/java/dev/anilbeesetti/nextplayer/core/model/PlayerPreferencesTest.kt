@@ -47,4 +47,31 @@ class PlayerPreferencesTest {
             restored,
         )
     }
+
+    @Test
+    fun `existing preferences without decoder choices default to hardware`() {
+        val preferences = Json.decodeFromString<PlayerPreferences>("{}")
+
+        assertEquals(
+            VideoDecoderPreference.HARDWARE,
+            preferences.localVideoDecoder,
+        )
+        assertEquals(
+            VideoDecoderPreference.HARDWARE,
+            preferences.networkVideoDecoder,
+        )
+    }
+
+    @Test
+    fun `local and network decoder choices survive serialization`() {
+        val preferences = PlayerPreferences(
+            localVideoDecoder = VideoDecoderPreference.HW_PLUS,
+            networkVideoDecoder = VideoDecoderPreference.SOFTWARE,
+        )
+
+        assertEquals(
+            preferences,
+            Json.decodeFromString<PlayerPreferences>(Json.encodeToString(preferences)),
+        )
+    }
 }

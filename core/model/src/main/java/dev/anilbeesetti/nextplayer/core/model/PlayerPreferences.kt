@@ -71,6 +71,9 @@ data class PlayerPreferences(
     val applyEmbeddedStyles: Boolean = true,
     // Vertical distance from the default subtitle spot, as a fraction of the player height.
     val subtitleOffsetY: Float = 0f,
+
+    val localVideoDecoder: VideoDecoderPreference = VideoDecoderPreference.HARDWARE,
+    val networkVideoDecoder: VideoDecoderPreference = VideoDecoderPreference.HARDWARE,
 ) {
 
     companion object {
