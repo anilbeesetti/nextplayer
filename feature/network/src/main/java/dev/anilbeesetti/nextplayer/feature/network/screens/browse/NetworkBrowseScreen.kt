@@ -61,8 +61,8 @@ import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.NetworkFile
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionContentSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaQuickSettingsSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
@@ -279,12 +279,13 @@ internal fun NetworkBrowseScreenContent(
                             listOf(
                                 R.string.folders to folders,
                                 R.string.videos to videos,
-                            ).forEach { (title, files) ->
-                                if (files.isNotEmpty()) {
+                            ).filter { (_, files) -> files.isNotEmpty() }
+                                .forEachIndexed { sectionIndex, (title, files) ->
                                     item(span = { GridItemSpan(currentLineSpan = maxLineSpan) }) {
                                         ListSectionTitle(
                                             modifier = Modifier.padding(
-                                                bottom = ListSectionContentSpacing - itemSpacing,
+                                                top = ListSectionTopSpacing -
+                                                    if (sectionIndex > 0) itemSpacing else 0.dp,
                                             ),
                                             text =
                                                 stringResource(id = title) + " (${files.size})",
@@ -339,7 +340,6 @@ internal fun NetworkBrowseScreenContent(
                                         )
                                     }
                                 }
-                            }
                         }
                     }
                 }

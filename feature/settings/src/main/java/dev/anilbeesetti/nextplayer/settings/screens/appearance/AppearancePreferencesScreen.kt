@@ -25,8 +25,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ConnectedSingleChoiceButtonGroup
-import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionContentSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSwitch
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSwitchWithDivider
@@ -92,7 +92,7 @@ private fun AppearancePreferencesScreenContent(
                 .padding(horizontal = 16.dp),
         ) {
             ListSectionTitle(
-                modifier = Modifier.padding(bottom = ListSectionContentSpacing),
+                modifier = Modifier.padding(top = ListSectionTopSpacing),
                 text = stringResource(id = R.string.appearance_name),
             )
             Column(
@@ -138,7 +138,7 @@ private fun AppearancePreferencesScreenContent(
                 }
             }
             ListSectionTitle(
-                modifier = Modifier.padding(bottom = ListSectionContentSpacing),
+                modifier = Modifier.padding(top = ListSectionTopSpacing),
                 text = stringResource(R.string.typography),
             )
             TypographyPreference(
@@ -146,7 +146,7 @@ private fun AppearancePreferencesScreenContent(
                 onSelect = { onAction(AppearancePreferencesEvent.UpdateTypographyStyle(it)) },
             )
             ListSectionTitle(
-                modifier = Modifier.padding(bottom = ListSectionContentSpacing),
+                modifier = Modifier.padding(top = ListSectionTopSpacing),
                 text = stringResource(R.string.bottom_bar),
             )
             BottomBarStylePreference(

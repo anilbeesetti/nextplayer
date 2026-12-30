@@ -249,7 +249,7 @@ private fun animatedSelectionShape(shapes: ListItemShapes, selected: Boolean): S
     }
 }
 
-val ListSectionContentSpacing = 16.dp
+val ListSectionTopSpacing = 16.dp
 
 @Composable
 fun ListSectionTitle(

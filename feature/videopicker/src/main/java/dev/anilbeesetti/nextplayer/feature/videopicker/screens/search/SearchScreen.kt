@@ -61,8 +61,8 @@ import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionContentSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
@@ -284,7 +284,7 @@ private fun SuggestionsContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
-                        .padding(bottom = ListSectionContentSpacing),
+                        .padding(top = ListSectionTopSpacing),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -315,7 +315,7 @@ private fun SuggestionsContent(
         if (popularFolders.isNotEmpty()) {
             item {
                 ListSectionTitle(
-                    modifier = Modifier.padding(bottom = ListSectionContentSpacing),
+                    modifier = Modifier.padding(top = ListSectionTopSpacing),
                     text = stringResource(R.string.popular_folders),
                     startPadding = 16.dp,
                 )

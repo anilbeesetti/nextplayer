@@ -28,8 +28,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.model.ArtworkStyle
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionContentSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.SingleSelectablePreference
 import dev.anilbeesetti.nextplayer.core.ui.components.playbackScreenInsets
@@ -104,7 +104,7 @@ private fun ArtworkStylePreference(
     onSelect: (ArtworkStyle) -> Unit,
 ) {
     ListSectionTitle(
-        modifier = Modifier.padding(bottom = ListSectionContentSpacing),
+        modifier = Modifier.padding(top = ListSectionTopSpacing),
         text = title,
     )
     Column(

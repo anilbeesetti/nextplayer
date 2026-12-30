@@ -14,8 +14,8 @@ import dev.anilbeesetti.nextplayer.core.model.VideoTitleEllipsis
 import dev.anilbeesetti.nextplayer.core.model.VideoTitleLineLimit
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ConnectedSingleChoiceButtonGroup
-import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionContentSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSlider
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.settings.composables.ConnectedOptionPreference
@@ -28,7 +28,7 @@ internal fun MediaItemPreferences(
     onAction: (AppearancePreferencesEvent) -> Unit,
 ) {
     ListSectionTitle(
-        modifier = Modifier.padding(bottom = ListSectionContentSpacing),
+        modifier = Modifier.padding(top = ListSectionTopSpacing),
         text = stringResource(R.string.media_item_customization),
     )
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {

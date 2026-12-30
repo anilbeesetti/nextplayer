@@ -34,8 +34,8 @@ import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.MediaViewMode
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionContentSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.RestorableFocusState
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
 import dev.anilbeesetti.nextplayer.core.ui.components.restorableFocusGroup
@@ -105,6 +105,7 @@ fun MediaView(
         }
         val showFolderHeader = showHeaders && mediaHolder.folders.isNotEmpty()
         val showVideoHeader = showHeaders && mediaHolder.videos.isNotEmpty()
+        val folderGapSize = 8.dp
         val showFolderGap = preferences.mediaViewMode == MediaViewMode.FOLDER_TREE &&
             mediaHolder.folders.isNotEmpty()
         PreserveMediaGridAnchor(
@@ -162,9 +163,7 @@ fun MediaView(
             if (showFolderHeader) {
                 item(key = FOLDER_HEADER) {
                     ListSectionTitle(
-                        modifier = Modifier.padding(
-                            bottom = ListSectionContentSpacing - itemSpacing,
-                        ),
+                        modifier = Modifier.padding(top = ListSectionTopSpacing),
                         text =
                             stringResource(
                                 id = R.string.folders,
@@ -212,15 +211,20 @@ fun MediaView(
 
             if (showFolderGap) {
                 item(key = FOLDER_GAP) {
-                    Spacer(modifier = Modifier.size(8.dp))
+                    Spacer(modifier = Modifier.size(folderGapSize))
                 }
             }
 
             if (showVideoHeader) {
+                val precedingSpacing = when {
+                    showFolderGap -> folderGapSize + itemSpacing * 2
+                    mediaHolder.folders.isNotEmpty() -> itemSpacing
+                    else -> 0.dp
+                }
                 item(key = VIDEO_HEADER) {
                     ListSectionTitle(
                         modifier = Modifier.padding(
-                            bottom = ListSectionContentSpacing - itemSpacing,
+                            top = ListSectionTopSpacing - precedingSpacing,
                         ),
                         text =
                             stringResource(id = R.string.videos) + " (${mediaHolder.videos.size})",

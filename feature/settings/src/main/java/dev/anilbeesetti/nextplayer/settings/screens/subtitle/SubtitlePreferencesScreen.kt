@@ -31,8 +31,8 @@ import dev.anilbeesetti.nextplayer.core.model.Font
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ClickablePreferenceItem
-import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionContentSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSlider
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSwitch
@@ -103,7 +103,7 @@ private fun SubtitlePreferencesScreenContent(
                 .padding(horizontal = 16.dp),
         ) {
             ListSectionTitle(
-                modifier = Modifier.padding(bottom = ListSectionContentSpacing),
+                modifier = Modifier.padding(top = ListSectionTopSpacing),
                 text = stringResource(id = R.string.playback),
             )
             Column(
@@ -142,7 +142,7 @@ private fun SubtitlePreferencesScreenContent(
                 )
             }
             ListSectionTitle(
-                modifier = Modifier.padding(bottom = ListSectionContentSpacing),
+                modifier = Modifier.padding(top = ListSectionTopSpacing),
                 text = stringResource(id = R.string.appearance_name),
             )
             Column(
