@@ -12,7 +12,11 @@ import kotlinx.serialization.json.JsonObject
 
 object PlayerPreferencesSerializer : Serializer<PlayerPreferences> {
 
-    private val jsonFormat = Json { ignoreUnknownKeys = true }
+    private val jsonFormat = Json {
+        ignoreUnknownKeys = true
+        // Older versions allowed explicit null for an unset decoder preference.
+        coerceInputValues = true
+    }
 
     override val defaultValue: PlayerPreferences
         get() = PlayerPreferences()

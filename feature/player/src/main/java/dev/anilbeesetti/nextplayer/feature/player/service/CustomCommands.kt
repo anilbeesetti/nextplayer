@@ -67,6 +67,8 @@ enum class CustomCommands(val customAction: String) {
         internal const val RESUME_START_OVER_KEY = "resume_start_over"
         internal const val QUEUE_SHUFFLE_ENABLED_KEY = "queue_shuffle_enabled"
         internal const val VIDEO_ZOOM_MEDIA_ID_KEY = "video_zoom_media_id"
+
+        const val CAST_PLATFORM_TOKEN_KEY = "cast_platform_token"
         const val SESSION_RELEASE_BLOCKED_KEY = "session_release_blocked"
         const val DISMISSAL_DEADLINE_KEY = "dismissal_deadline"
         const val AUDIO_OUTPUT_KEY = "audio_output"

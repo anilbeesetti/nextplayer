@@ -127,6 +127,52 @@ class MediaControllerTest {
     }
 
     @Test
+    fun castSessionExtrasBindAndClearTheActivityVolumeController() {
+        val player = composeRule.runOnIdle { ExoPlayer.Builder(composeRule.activity).build() }
+        val session = composeRule.runOnIdle { scrubbingSession(player) }
+        val service = composeRule.runOnIdle { bindSessionService(session) }
+        val owner = TestLifecycleOwner()
+        var controller: MediaController? = null
+        try {
+            composeRule.setContent {
+                CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                    val connected = rememberMediaController()
+                    SideEffect { controller = connected }
+                }
+            }
+            composeRule.runOnIdle { owner.registry.currentState = Lifecycle.State.STARTED }
+            composeRule.waitForIdle()
+            composeRule.waitUntil { controller != null }
+            composeRule.runOnIdle {
+                assertNull(composeRule.activity.mediaController)
+                session.sessionExtras = Bundle().apply {
+                    putParcelable(
+                        CustomCommands.CAST_PLATFORM_TOKEN_KEY,
+                        session.platformToken,
+                    )
+                }
+            }
+            composeRule.waitForIdle()
+            composeRule.runOnIdle {
+                assertEquals(
+                    session.platformToken,
+                    composeRule.activity.mediaController?.sessionToken,
+                )
+            }
+            composeRule.runOnIdle { session.sessionExtras = Bundle.EMPTY }
+            composeRule.waitForIdle()
+            composeRule.runOnIdle { assertNull(composeRule.activity.mediaController) }
+        } finally {
+            composeRule.runOnIdle {
+                owner.registry.currentState = Lifecycle.State.DESTROYED
+                service.destroy()
+                session.release()
+                player.release()
+            }
+        }
+    }
+
+    @Test
     fun foregroundRestartSkipsBindingWhenPlaybackBecameUnavailable() {
         val player = composeRule.runOnIdle { ExoPlayer.Builder(composeRule.activity).build() }
         val session = composeRule.runOnIdle { scrubbingSession(player) }

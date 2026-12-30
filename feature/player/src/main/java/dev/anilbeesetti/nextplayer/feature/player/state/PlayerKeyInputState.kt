@@ -104,7 +104,8 @@ internal class PlayerKeyInputState(
             }
         }
 
-        fun seekBy(deltaMs: Long) {
+        fun seekBy(deltaMs: Long): Boolean {
+            if (!player.isCurrentMediaItemSeekable) return false
             val duration = player.duration
             val target = (player.currentPosition + deltaMs).coerceAtLeast(minimumValue = 0)
             player.seekTo(
@@ -114,6 +115,7 @@ internal class PlayerKeyInputState(
                     target
                 },
             )
+            return true
         }
 
         fun togglePlayPause() {
@@ -171,8 +173,9 @@ internal class PlayerKeyInputState(
 
             Key.DirectionLeft -> {
                 if (!controls.controlsVisible) {
-                    seekBy(deltaMs = -seekIncrementMs)
-                    showSeekFeedback(deltaMs = -seekIncrementMs)
+                    if (seekBy(deltaMs = -seekIncrementMs)) {
+                        showSeekFeedback(deltaMs = -seekIncrementMs)
+                    }
                     true
                 } else {
                     controls.showControls()
@@ -182,8 +185,9 @@ internal class PlayerKeyInputState(
 
             Key.DirectionRight -> {
                 if (!controls.controlsVisible) {
-                    seekBy(deltaMs = seekIncrementMs)
-                    showSeekFeedback(deltaMs = seekIncrementMs)
+                    if (seekBy(deltaMs = seekIncrementMs)) {
+                        showSeekFeedback(deltaMs = seekIncrementMs)
+                    }
                     true
                 } else {
                     controls.showControls()

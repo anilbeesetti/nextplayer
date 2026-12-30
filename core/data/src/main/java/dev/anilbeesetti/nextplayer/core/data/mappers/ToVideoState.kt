@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.core.data.mappers
 import dev.anilbeesetti.nextplayer.core.data.models.VideoState
 import dev.anilbeesetti.nextplayer.core.database.converter.UriListConverter
 import dev.anilbeesetti.nextplayer.core.database.entities.MediumStateEntity
+import dev.anilbeesetti.nextplayer.core.model.VideoDecoderPreference
 
 fun MediumStateEntity.toVideoState(): VideoState = VideoState(
     path = uriString,
@@ -14,4 +15,5 @@ fun MediumStateEntity.toVideoState(): VideoState = VideoState(
     videoScale = videoScale,
     subtitleDelayMilliseconds = subtitleDelayMilliseconds,
     subtitleSpeed = subtitleSpeed,
+    videoDecoder = VideoDecoderPreference.entries.find { it.name == videoDecoder },
 )

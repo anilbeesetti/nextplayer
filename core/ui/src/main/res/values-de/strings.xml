@@ -556,4 +556,26 @@
     <string name="decoder_system_description">Android System Dekoder (Hardware oder Software)</string>
     <string name="error_sharing_video">Dieses Video konnte nicht geteilt werden</string>
     <string name="playback_stats_overview">Übersicht</string>
+    <string name="developer_settings">Entwicklereinstellungen</string>
+    <string name="artwork_video_style">Videostil (16:10)</string>
+    <string name="close">Schließen</string>
+    <string name="queue_video_removed">entfernt</string>
+    <string name="playback_stats_frames">Einzelbilder</string>
+    <string name="playback_stats_buffer_tab">Puffer</string>
+    <string name="playback_stats_tracks">Spuren</string>
+    <string name="playback_stats_rendered_frames">Gerenderte Einzelbilder</string>
+    <string name="playback_stats_milliseconds">%1$+.2f ms</string>
+    <string name="playback_stats_buffering">Pufferung</string>
+    <string name="playback_stats_ready">Bereit</string>
+    <string name="playback_stats_ended">Beendet</string>
+    <string name="playback_stats_idle">Leerlauf</string>
+    <string name="playback_stats_position">Wiedergabeposition</string>
+    <string name="playback_stats_forced_track">Erzwungen</string>
+    <string name="playback_stats_hdr_transfer">HDR-Übertragung</string>
+    <string name="playback_stats_bit_depth">Videobittiefe</string>
+    <string name="playback_stats_bits">%1$d-Bit</string>
+    <string name="playback_stats_resolution">%1$d × %2$d</string>
+    <string name="playback_stats_fps">%1$.2f BpS</string>
+    <string name="playback_stats_hz">%1$d Hz</string>
+    <string name="playback_stats_seconds">%1$.1f s</string>
 </resources>

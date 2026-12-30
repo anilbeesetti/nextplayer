@@ -43,4 +43,7 @@ data class MediumStateEntity(
     val subtitleSpeed: Float = 1f,
     @ColumnInfo(name = "liked_at")
     val likedAt: Long? = null,
+
+    @ColumnInfo(name = "video_decoder")
+    val videoDecoder: String? = null,
 )

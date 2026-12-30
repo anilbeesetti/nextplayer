@@ -75,6 +75,8 @@ internal class HdrToneMapping(private val onOutputChanged: () -> Unit) {
             }
 
             val mimeType: String? = configuration.codecInfo.mimeType
+            // HEVC carries HDR10+ in its samples. A decoder can advertise HDR10+ for plain PQ.
+            val isHevc = mimeType == MimeTypes.VIDEO_H265
             object : MediaCodecAdapter by adapter {
                 private var lastOutput: Output? = null
                 private var decoderRange: VideoDynamicRange? = null
@@ -107,7 +109,7 @@ internal class HdrToneMapping(private val onOutputChanged: () -> Unit) {
                     val buffer = inputBuffer
                     inputBuffer = null
                     val detected = !hasHdr10PlusSamples && size > 0 && buffer != null &&
-                        (mimeType == MimeTypes.VIDEO_H265 || mimeType == MimeTypes.VIDEO_AV1) &&
+                        (isHevc || mimeType == MimeTypes.VIDEO_AV1) &&
                         buffer.duplicate().apply {
                             limit(offset + size)
                             position(offset)
@@ -124,7 +126,9 @@ internal class HdrToneMapping(private val onOutputChanged: () -> Unit) {
 
                 override fun setParameters(parameters: Bundle) {
                     adapter.setParameters(parameters)
-                    if (parameters.containsKey(MediaCodec.PARAMETER_KEY_HDR10_PLUS_INFO)) {
+                    if (!isHevc &&
+                        parameters.containsKey(MediaCodec.PARAMETER_KEY_HDR10_PLUS_INFO)
+                    ) {
                         recordHdr10Plus()
                     }
                 }
@@ -148,7 +152,7 @@ internal class HdrToneMapping(private val onOutputChanged: () -> Unit) {
                         mimeType == MimeTypes.VIDEO_DOLBY_VISION ->
                             VideoDynamicRange.DOLBY_VISION
 
-                        outputFormat.isHdr10Plus(mimeType) ->
+                        !isHevc && outputFormat.isHdr10Plus(mimeType) ->
                             VideoDynamicRange.HDR10_PLUS
 
                         transfer == MediaFormat.COLOR_TRANSFER_ST2084 -> VideoDynamicRange.PQ
@@ -214,8 +218,6 @@ private fun MediaFormat.isHdr10Plus(mimeType: String?): Boolean {
     if (!containsKey(MediaFormat.KEY_PROFILE)) return false
     val profile = getInteger(MediaFormat.KEY_PROFILE)
     return when (mimeType) {
-        MimeTypes.VIDEO_H265 -> profile == CodecProfileLevel.HEVCProfileMain10HDR10Plus
-
         MimeTypes.VIDEO_VP9 ->
             profile == CodecProfileLevel.VP9Profile2HDR10Plus ||
                 profile == CodecProfileLevel.VP9Profile3HDR10Plus

@@ -18,6 +18,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.util.concurrent.ListenableFuture
 import dev.anilbeesetti.nextplayer.core.common.extensions.getLocalSubtitles
 import dev.anilbeesetti.nextplayer.core.data.repository.MediaRepository
+import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.feature.player.extensions.audioDecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
@@ -38,8 +39,10 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -325,15 +328,22 @@ class LocalSubtitleTest {
             10,
             TimeUnit.SECONDS,
         )
-        onMain {
-            player.setMediaItems(
-                items,
-                1,
-                5_000,
-            )
-            player.prepare()
-        }
+        val preferences = GlobalContext.get().get<PreferencesRepository>()
+        val originalAudioFocus = preferences.playerPreferences.value.requireAudioFocus
         try {
+            // The test controls a background service without a foreground activity.
+            runBlocking {
+                preferences.updatePlayerPreferences { it.copy(requireAudioFocus = false) }
+                withTimeout(5_000) { preferences.playerPreferences.first { !it.requireAudioFocus } }
+            }
+            onMain {
+                player.setMediaItems(
+                    items,
+                    1,
+                    5_000,
+                )
+                player.prepare()
+            }
             await(description = "initial playback ready") {
                 player.playbackState == Player.STATE_READY
             }
@@ -449,10 +459,10 @@ class LocalSubtitleTest {
                     1_000,
                 )
             }
-            await(description = "new item defaults to Auto") {
+            await(description = "new item defaults to HW video and Auto audio") {
                 val metadata = player.currentMediaItem?.mediaMetadata
                 player.currentMediaItem?.mediaId == items[2].mediaId &&
-                    (metadata?.videoDecoderMode ?: DecoderMode.AUTO) == DecoderMode.AUTO &&
+                    metadata?.videoDecoderMode == DecoderMode.HARDWARE &&
                     (metadata?.audioDecoderMode ?: DecoderMode.AUTO) == DecoderMode.AUTO &&
                     player.playbackState == Player.STATE_READY
             }
@@ -481,6 +491,16 @@ class LocalSubtitleTest {
                     PlayerService::class.java,
                 ),
             )
+            runBlocking {
+                preferences.updatePlayerPreferences {
+                    it.copy(requireAudioFocus = originalAudioFocus)
+                }
+                withTimeout(5_000) {
+                    preferences.playerPreferences.first {
+                        it.requireAudioFocus == originalAudioFocus
+                    }
+                }
+            }
             directory.deleteRecursively()
         }
     }

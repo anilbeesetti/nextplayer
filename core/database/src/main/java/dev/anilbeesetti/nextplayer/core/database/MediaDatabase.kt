@@ -22,7 +22,7 @@ import dev.anilbeesetti.nextplayer.core.database.entities.PlaylistItemEntity
         PlaylistEntity::class,
         PlaylistItemEntity::class,
     ],
-    version = 16,
+    version = 17,
     exportSchema = true,
 )
 abstract class MediaDatabase : RoomDatabase() {
@@ -485,5 +485,38 @@ abstract class MediaDatabase : RoomDatabase() {
                 db.execSQL(sql = "ALTER TABLE `media_state` ADD COLUMN `liked_at` INTEGER")
             }
         }
+
+        val MIGRATION_16_17 = object : Migration(
+            16,
+            17,
+        ) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Both branches shipped a version 15. Main added a decoder override and
+                // the expressive branch added playlist artwork. Keep whichever already exists.
+                val hasArtwork = db.hasColumn(
+                    table = "playlist",
+                    column = "artwork",
+                )
+                if (!hasArtwork) {
+                    db.execSQL(sql = "ALTER TABLE `playlist` ADD COLUMN `artwork` TEXT")
+                }
+                val hasDecoder = db.hasColumn(
+                    table = "media_state",
+                    column = "video_decoder",
+                )
+                if (!hasDecoder) {
+                    db.execSQL(sql = "ALTER TABLE `media_state` ADD COLUMN `video_decoder` TEXT")
+                }
+            }
+        }
+
+        private fun SupportSQLiteDatabase.hasColumn(table: String, column: String): Boolean =
+            query(query = "PRAGMA table_info(`$table`)").use { cursor ->
+                val nameIndex = cursor.getColumnIndexOrThrow("name")
+                while (cursor.moveToNext()) {
+                    if (cursor.getString(nameIndex) == column) return@use true
+                }
+                false
+            }
     }
 }

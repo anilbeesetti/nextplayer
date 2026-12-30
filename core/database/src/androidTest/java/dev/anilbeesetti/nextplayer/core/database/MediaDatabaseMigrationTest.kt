@@ -378,6 +378,91 @@ class MediaDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun migrateMain15To17_preservesDecoderAndAddsBranchFields() {
+        helper.createDatabase(
+            name = TEST_DB,
+            version = 14,
+        ).use { db ->
+            // Recreate main's version 15, which added a decoder instead of artwork.
+            db.execSQL("ALTER TABLE media_state ADD COLUMN video_decoder TEXT")
+            db.version = 15
+            db.execSQL(
+                """
+                INSERT INTO media_state (
+                    uri, playback_position, external_subs, video_scale,
+                    subtitle_delay, subtitle_speed, video_decoder
+                ) VALUES ('content://video/1', 400, '', 1, 0, 1, 'HARDWARE')
+                """.trimIndent(),
+            )
+        }
+
+        helper.runMigrationsAndValidate(
+            name = TEST_DB,
+            version = 17,
+            validateDroppedTables = true,
+            MediaDatabase.MIGRATION_15_16,
+            MediaDatabase.MIGRATION_16_17,
+        ).use { db ->
+            db.query("SELECT playback_position, video_decoder, liked_at FROM media_state").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(
+                    400L,
+                    it.getLong(0),
+                )
+                assertEquals(
+                    "HARDWARE",
+                    it.getString(1),
+                )
+                assertTrue(it.isNull(2))
+            }
+        }
+    }
+
+    @Test
+    fun migrateBranch16To17_preservesLikesAndArtwork() {
+        helper.createDatabase(
+            name = TEST_DB,
+            version = 16,
+        ).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO media_state (
+                    uri, playback_position, external_subs, video_scale,
+                    subtitle_delay, subtitle_speed, liked_at
+                ) VALUES ('content://video/1', 400, '', 1, 0, 1, 123)
+                """.trimIndent(),
+            )
+            db.execSQL(
+                "INSERT INTO playlist (id, name, created_at, type, artwork) " +
+                    "VALUES (1, 'Movies', 100, 'LOCAL', 'content://artwork/1')",
+            )
+        }
+
+        helper.runMigrationsAndValidate(
+            name = TEST_DB,
+            version = 17,
+            validateDroppedTables = true,
+            MediaDatabase.MIGRATION_16_17,
+        ).use { db ->
+            db.query("SELECT liked_at, video_decoder FROM media_state").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(
+                    123L,
+                    it.getLong(0),
+                )
+                assertTrue(it.isNull(1))
+            }
+            db.query("SELECT artwork FROM playlist").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(
+                    "content://artwork/1",
+                    it.getString(0),
+                )
+            }
+        }
+    }
+
     private companion object {
         const val TEST_DB = "migration-test"
     }
