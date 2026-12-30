@@ -249,18 +249,23 @@ private fun animatedSelectionShape(shapes: ListItemShapes, selected: Boolean): S
     }
 }
 
-val ListSectionTopSpacing = 16.dp
+val ListSectionTopSpacing = 20.dp
+val ListSectionBottomSpacing = 8.dp
 
 @Composable
 fun ListSectionTitle(
     modifier: Modifier = Modifier,
     text: String,
     startPadding: Dp = 12.dp,
+    bottomPadding: Dp = ListSectionBottomSpacing,
     color: Color = MaterialTheme.colorScheme.primary,
 ) {
     Text(
         text = text,
-        modifier = modifier.padding(start = startPadding),
+        modifier = modifier.padding(
+            start = startPadding,
+            bottom = bottomPadding,
+        ),
         color = color,
         style = MaterialTheme.typography.labelLarge,
     )

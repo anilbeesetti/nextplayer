@@ -61,6 +61,7 @@ import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionBottomSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
@@ -284,13 +285,17 @@ private fun SuggestionsContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
-                        .padding(top = ListSectionTopSpacing),
+                        .padding(
+                            top = ListSectionTopSpacing,
+                            bottom = ListSectionBottomSpacing,
+                        ),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     ListSectionTitle(
                         text = stringResource(R.string.recent_searches),
                         startPadding = 0.dp,
+                        bottomPadding = 0.dp,
                     )
                     TextButton(onClick = onClearHistory) {
                         Text(text = stringResource(R.string.clear_history))
