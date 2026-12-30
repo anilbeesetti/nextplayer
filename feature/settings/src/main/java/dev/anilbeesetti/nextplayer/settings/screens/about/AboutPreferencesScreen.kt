@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.settings.screens.about
 import android.content.ClipData
 import android.content.Context
 import android.widget.Toast
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -45,7 +46,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
@@ -55,6 +56,7 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.common.extensions.appIcon
@@ -68,6 +70,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusDown
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.core.ui.theme.withExactExpressiveFontWeight
 import kotlinx.coroutines.launch
 
 private const val GITHUB_URL = "https://github.com/anilbeesetti/nextplayer"
@@ -227,24 +230,18 @@ fun AboutApp(
     val context = LocalContext.current
     val appIcon = remember { context.appIcon()?.asImageBitmap() }
 
-    val colors = MaterialTheme.colorScheme
-    val colorPrimary = lerp(
-        start = colors.surfaceContainerHigh,
-        stop = colors.primaryContainer,
-        fraction = 0.32f,
-    )
-    val colorTertiary = lerp(
-        start = colors.surfaceContainerHigh,
-        stop = colors.tertiaryContainer,
-        fraction = 0.32f,
-    )
+    val colorPrimary = MaterialTheme.colorScheme.primaryContainer
+    val colorTertiary = MaterialTheme.colorScheme.tertiaryContainer
 
     val transition = rememberInfiniteTransition()
     val fraction by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 5000),
+            animation = tween(
+                durationMillis = 5_000,
+                easing = FastOutSlowInEasing,
+            ),
             repeatMode = RepeatMode.Reverse,
         ),
     )
@@ -258,39 +255,45 @@ fun AboutApp(
                 horizontal = 8.dp,
             )
             .drawWithCache {
-                val cx = size.width - size.width * fraction
-                val cy = size.height * fraction
-
                 val gradient = Brush.radialGradient(
                     colors = listOf(
                         colorPrimary,
                         colorTertiary,
                     ),
-                    center = Offset(
-                        x = cx,
-                        y = cy,
-                    ),
+                    center = Offset.Zero,
                     radius = 800f,
                 )
+                val radius = CornerRadius(cornerRadius.toPx())
 
                 onDrawBehind {
-                    drawRoundRect(
-                        brush = gradient,
-                        cornerRadius = CornerRadius(
-                            cornerRadius.toPx(),
-                            cornerRadius.toPx(),
-                        ),
-                    )
+                    val progress = fraction
+                    val x = size.width * (1f - progress)
+                    val y = size.height * progress
+                    // Move the cached shader while keeping the card bounds in place.
+                    translate(
+                        left = x,
+                        top = y,
+                    ) {
+                        drawRoundRect(
+                            brush = gradient,
+                            topLeft = Offset(
+                                x = -x,
+                                y = -y,
+                            ),
+                            size = size,
+                            cornerRadius = radius,
+                        )
+                    }
                 }
             }
-            .padding(all = 24.dp)
+            .padding(all = 20.dp)
             .fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             appIcon?.let {
                 Image(
@@ -300,11 +303,13 @@ fun AboutApp(
                 )
             }
             Column(
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
                     text = stringResource(id = R.string.app_name),
-                    style = MaterialTheme.typography.headlineSmallEmphasized,
+                    style = MaterialTheme.typography.headlineSmallEmphasized
+                        .copy(fontWeight = FontWeight.Bold)
+                        .withExactExpressiveFontWeight(),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
