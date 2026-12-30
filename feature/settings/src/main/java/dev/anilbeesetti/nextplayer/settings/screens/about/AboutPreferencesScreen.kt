@@ -45,8 +45,12 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
@@ -230,8 +234,27 @@ fun AboutApp(
     val context = LocalContext.current
     val appIcon = remember { context.appIcon()?.asImageBitmap() }
 
-    val colorPrimary = MaterialTheme.colorScheme.primaryContainer
-    val colorTertiary = MaterialTheme.colorScheme.tertiaryContainer
+    val colors = MaterialTheme.colorScheme
+    val surface = colors.surface
+    val surfaceLuminance = surface.luminance()
+    val textLuminance = minOf(
+        colors.onSurface.luminance(),
+        colors.onSurfaceVariant.luminance(),
+    )
+    val gradientColors = listOf(
+        colors.primaryContainer,
+        colors.tertiaryContainer,
+    ).map { color ->
+        if (surfaceLuminance < 0.5f) {
+            color.forDarkAboutGradient(
+                surface = surface,
+                surfaceLuminance = surfaceLuminance,
+                maxLuminance = (textLuminance + 0.05f) / 4.5f - 0.05f,
+            )
+        } else {
+            color
+        }
+    }
 
     val transition = rememberInfiniteTransition()
     val fraction by transition.animateFloat(
@@ -256,10 +279,7 @@ fun AboutApp(
             )
             .drawWithCache {
                 val gradient = Brush.radialGradient(
-                    colors = listOf(
-                        colorPrimary,
-                        colorTertiary,
-                    ),
+                    colors = gradientColors,
                     center = Offset.Zero,
                     radius = 800f,
                 )
@@ -366,6 +386,24 @@ fun AboutApp(
             }
         }
     }
+}
+
+private fun Color.forDarkAboutGradient(
+    surface: Color,
+    surfaceLuminance: Float,
+    maxLuminance: Float,
+): Color {
+    val stopLuminance = luminance()
+    if (stopLuminance <= maxLuminance) return this
+
+    // Some dark palettes have bright container tones. Keep the animated stops dark enough
+    // for the version and author text to remain legible throughout the sweep.
+    val opacity = ((maxLuminance - surfaceLuminance) / (stopLuminance - surfaceLuminance))
+        .coerceIn(0f..1f)
+    return convert(ColorSpaces.LinearSrgb)
+        .copy(alpha = opacity)
+        .compositeOver(surface.convert(ColorSpaces.LinearSrgb))
+        .convert(colorSpace)
 }
 
 internal fun UriHandler.openUriOrShowToast(uri: String, context: Context) {
