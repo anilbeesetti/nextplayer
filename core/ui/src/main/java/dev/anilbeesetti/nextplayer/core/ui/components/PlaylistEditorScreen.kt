@@ -88,7 +88,7 @@ import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import kotlinx.coroutines.CancellationException
 
 // Match the visible Add button, including its touch target inset.
-private val PlaylistEditorTopPadding = 17.dp
+private val PlaylistEditorTopPadding = 16.dp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
