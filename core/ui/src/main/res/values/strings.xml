@@ -807,6 +807,14 @@
         <item quantity="one">Added %d video to playlist.</item>
         <item quantity="other">Added %d videos to playlist.</item>
     </plurals>
+    <plurals name="selection_video_count">
+        <item quantity="one">%d video selected</item>
+        <item quantity="other">%d videos selected</item>
+    </plurals>
+    <plurals name="selection_item_count">
+        <item quantity="one">%d item selected</item>
+        <item quantity="other">%d items selected</item>
+    </plurals>
     <plurals name="playlist_video_count">
         <item quantity="one">%d video</item>
         <item quantity="other">%d videos</item>

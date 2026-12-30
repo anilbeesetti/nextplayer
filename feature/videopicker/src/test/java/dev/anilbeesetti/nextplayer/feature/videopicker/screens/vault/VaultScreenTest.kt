@@ -245,7 +245,7 @@ class VaultScreenTest {
         composeRule.onNodeWithContentDescription("More").performClick()
         composeRule.onNodeWithText("Unhide").assertIsDisplayed()
         composeRule.onNodeWithText("Delete").assertIsDisplayed()
-        composeRule.onNodeWithText("Play").performClick()
+        composeRule.onNodeWithText("Play all").performClick()
         composeRule.runOnIdle {
             val action = actions.single() as VaultAction.PlaySelected
             assertEquals(

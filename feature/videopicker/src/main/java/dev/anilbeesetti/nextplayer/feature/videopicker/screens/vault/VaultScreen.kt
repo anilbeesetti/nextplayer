@@ -544,11 +544,6 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
     if (showSelectionActions && hasSelection) {
         val selected = selectionManager.selectionItems
         SelectionActionsSheet(
-            selectedCount = stringResource(
-                R.string.m_n_selected,
-                selectedCount,
-                totalCount,
-            ),
             selection = selected,
             showThumbnails = state.preferences.showThumbnailField,
             onDismiss = { showSelectionActions = false },

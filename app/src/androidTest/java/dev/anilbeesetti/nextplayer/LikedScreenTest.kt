@@ -67,7 +67,10 @@ class LikedScreenTest {
         }
         composeRule.onNodeWithText(text = "2/3").assertExists()
         composeRule.onNodeWithContentDescription(label = "More").performClick()
-        composeRule.onNodeWithText(text = "2/3 Selected").assertExists()
+        composeRule.onNodeWithText(text = "2 videos selected").assertExists()
+        composeRule.onNodeWithText(text = "Play all").assertExists()
+        composeRule.onNodeWithText(text = "Add to playlist").assertExists()
+        composeRule.onNodeWithText(text = "Add to queue").assertDoesNotExist()
         composeRule.onNodeWithContentDescription(label = "Unlike").performClick()
 
         composeRule.onNodeWithText(first.displayName).assertDoesNotExist()

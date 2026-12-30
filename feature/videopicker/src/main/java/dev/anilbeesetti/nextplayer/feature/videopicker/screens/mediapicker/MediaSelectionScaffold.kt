@@ -189,11 +189,6 @@ fun MediaSelectionScaffold(
             null
         }
         SelectionActionsSheet(
-            selectedCount = stringResource(
-                R.string.m_n_selected,
-                selectedItemsSize,
-                totalItemsSize,
-            ),
             selection = selectionManager.selectionItems,
             showThumbnails = state.preferences.showThumbnailField,
             onDismiss = { showSelectionActions = false },

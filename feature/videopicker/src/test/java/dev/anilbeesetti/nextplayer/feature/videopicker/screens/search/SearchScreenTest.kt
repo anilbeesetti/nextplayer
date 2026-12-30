@@ -82,7 +82,7 @@ class SearchScreenTest {
             .performClick()
         composeRule.onNodeWithContentDescription(composeRule.activity.getString(R.string.rename))
             .assertDoesNotExist()
-        val play = composeRule.onNodeWithText(composeRule.activity.getString(R.string.play))
+        val play = composeRule.onNodeWithText(composeRule.activity.getString(R.string.play_all))
         play.performClick()
         play.assertDoesNotExist()
 
@@ -280,15 +280,15 @@ class SearchScreenTest {
             .assertIsDisplayed()
         play.assertIsDisplayed()
         copy.assertIsDisplayed()
-        delete.assertIsDisplayed()
+        delete.performScrollTo().assertIsDisplayed()
         val playlistBounds = composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.add_to_playlist),
         ).fetchSemanticsNode().boundsInRoot
         val infoBounds = composeRule.onNodeWithText(composeRule.activity.getString(R.string.info))
             .fetchSemanticsNode().boundsInRoot
-        assertTrue(playlistBounds.width > infoBounds.width)
+        assertTrue(playlistBounds.top < infoBounds.top)
 
-        copy.performClick()
+        copy.performScrollTo().performClick()
         delete.assertIsNotDisplayed()
 
         assertEquals(
