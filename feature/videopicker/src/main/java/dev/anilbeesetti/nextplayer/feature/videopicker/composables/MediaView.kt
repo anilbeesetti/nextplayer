@@ -34,6 +34,7 @@ import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.MediaViewMode
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionContentSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.RestorableFocusState
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
@@ -161,6 +162,9 @@ fun MediaView(
             if (showFolderHeader) {
                 item(key = FOLDER_HEADER) {
                     ListSectionTitle(
+                        modifier = Modifier.padding(
+                            bottom = ListSectionContentSpacing - itemSpacing,
+                        ),
                         text =
                             stringResource(
                                 id = R.string.folders,
@@ -215,6 +219,9 @@ fun MediaView(
             if (showVideoHeader) {
                 item(key = VIDEO_HEADER) {
                     ListSectionTitle(
+                        modifier = Modifier.padding(
+                            bottom = ListSectionContentSpacing - itemSpacing,
+                        ),
                         text =
                             stringResource(id = R.string.videos) + " (${mediaHolder.videos.size})",
                     )

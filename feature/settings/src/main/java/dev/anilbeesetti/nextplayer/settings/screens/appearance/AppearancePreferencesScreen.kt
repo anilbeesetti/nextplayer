@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ConnectedSingleChoiceButtonGroup
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionContentSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSwitch
@@ -90,7 +91,10 @@ private fun AppearancePreferencesScreenContent(
                 .padding(paddingValues = innerPadding)
                 .padding(horizontal = 16.dp),
         ) {
-            ListSectionTitle(text = stringResource(id = R.string.appearance_name))
+            ListSectionTitle(
+                modifier = Modifier.padding(bottom = ListSectionContentSpacing),
+                text = stringResource(id = R.string.appearance_name),
+            )
             Column(
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
@@ -133,12 +137,18 @@ private fun AppearancePreferencesScreenContent(
                     )
                 }
             }
-            ListSectionTitle(text = stringResource(R.string.typography))
+            ListSectionTitle(
+                modifier = Modifier.padding(bottom = ListSectionContentSpacing),
+                text = stringResource(R.string.typography),
+            )
             TypographyPreference(
                 selectedStyle = state.preferences.typographyStyle,
                 onSelect = { onAction(AppearancePreferencesEvent.UpdateTypographyStyle(it)) },
             )
-            ListSectionTitle(text = stringResource(R.string.bottom_bar))
+            ListSectionTitle(
+                modifier = Modifier.padding(bottom = ListSectionContentSpacing),
+                text = stringResource(R.string.bottom_bar),
+            )
             BottomBarStylePreference(
                 selectedStyle = state.preferences.bottomBarStyle,
                 onSelect = { onAction(AppearancePreferencesEvent.UpdateBottomBarStyle(it)) },

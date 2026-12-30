@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
@@ -248,20 +249,18 @@ private fun animatedSelectionShape(shapes: ListItemShapes, selected: Boolean): S
     }
 }
 
+val ListSectionContentSpacing = 16.dp
+
 @Composable
 fun ListSectionTitle(
     modifier: Modifier = Modifier,
     text: String,
-    contentPadding: PaddingValues = PaddingValues(
-        start = 12.dp,
-        top = 20.dp,
-        bottom = 10.dp,
-    ),
+    startPadding: Dp = 12.dp,
     color: Color = MaterialTheme.colorScheme.primary,
 ) {
     Text(
         text = text,
-        modifier = modifier.padding(paddingValues = contentPadding),
+        modifier = modifier.padding(start = startPadding),
         color = color,
         style = MaterialTheme.typography.labelLarge,
     )

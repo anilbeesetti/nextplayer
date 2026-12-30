@@ -28,6 +28,7 @@ import dev.anilbeesetti.nextplayer.core.model.Resume
 import dev.anilbeesetti.nextplayer.core.model.ScreenOrientation
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ClickablePreferenceItem
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionContentSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSlider
@@ -98,7 +99,10 @@ private fun PlayerPreferencesScreenContent(
                 .padding(paddingValues = innerPadding)
                 .padding(horizontal = 16.dp),
         ) {
-            ListSectionTitle(text = stringResource(id = R.string.interface_name))
+            ListSectionTitle(
+                modifier = Modifier.padding(bottom = ListSectionContentSpacing),
+                text = stringResource(id = R.string.interface_name),
+            )
             Column(
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
@@ -161,7 +165,10 @@ private fun PlayerPreferencesScreenContent(
                 )
             }
 
-            ListSectionTitle(text = stringResource(id = R.string.playback))
+            ListSectionTitle(
+                modifier = Modifier.padding(bottom = ListSectionContentSpacing),
+                text = stringResource(id = R.string.playback),
+            )
             Column(
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {

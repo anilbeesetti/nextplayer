@@ -61,6 +61,7 @@ import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionContentSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
@@ -282,16 +283,14 @@ private fun SuggestionsContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = ListSectionContentSpacing),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     ListSectionTitle(
                         text = stringResource(R.string.recent_searches),
-                        contentPadding = PaddingValues(
-                            top = 12.dp,
-                            bottom = 8.dp,
-                        ),
+                        startPadding = 0.dp,
                     )
                     TextButton(onClick = onClearHistory) {
                         Text(text = stringResource(R.string.clear_history))
@@ -316,12 +315,9 @@ private fun SuggestionsContent(
         if (popularFolders.isNotEmpty()) {
             item {
                 ListSectionTitle(
+                    modifier = Modifier.padding(bottom = ListSectionContentSpacing),
                     text = stringResource(R.string.popular_folders),
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        top = if (searchHistory.isNotEmpty()) 20.dp else 12.dp,
-                        bottom = 8.dp,
-                    ),
+                    startPadding = 16.dp,
                 )
             }
 

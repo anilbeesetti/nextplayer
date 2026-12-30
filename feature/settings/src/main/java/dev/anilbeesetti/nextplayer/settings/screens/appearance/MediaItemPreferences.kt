@@ -2,16 +2,19 @@ package dev.anilbeesetti.nextplayer.settings.screens.appearance
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.VideoTitleEllipsis
 import dev.anilbeesetti.nextplayer.core.model.VideoTitleLineLimit
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ConnectedSingleChoiceButtonGroup
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionContentSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSlider
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -24,7 +27,10 @@ internal fun MediaItemPreferences(
     preferences: ApplicationPreferences,
     onAction: (AppearancePreferencesEvent) -> Unit,
 ) {
-    ListSectionTitle(text = stringResource(R.string.media_item_customization))
+    ListSectionTitle(
+        modifier = Modifier.padding(bottom = ListSectionContentSpacing),
+        text = stringResource(R.string.media_item_customization),
+    )
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         val lineLimit = preferences.videoTitleLineLimit
         val maxLines = if (lineLimit == VideoTitleLineLimit.FULL) 0 else lineLimit.maxLines

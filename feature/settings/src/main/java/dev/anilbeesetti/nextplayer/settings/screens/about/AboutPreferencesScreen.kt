@@ -66,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.common.extensions.appIcon
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ClickablePreferenceItem
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionContentSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.playbackScreenInsets
@@ -148,7 +149,10 @@ private fun AboutPreferencesScreenContent(
                 },
                 onLibrariesClick = { onAction(AboutPreferencesAction.OpenLibraries) },
             )
-            ListSectionTitle(text = stringResource(id = R.string.donate))
+            ListSectionTitle(
+                modifier = Modifier.padding(bottom = ListSectionContentSpacing),
+                text = stringResource(id = R.string.donate),
+            )
             Column(
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
@@ -274,8 +278,9 @@ fun AboutApp(
     Column(
         modifier = modifier
             .padding(
-                vertical = 16.dp,
-                horizontal = 8.dp,
+                start = 8.dp,
+                end = 8.dp,
+                bottom = ListSectionContentSpacing,
             )
             .drawWithCache {
                 val gradient = Brush.radialGradient(
