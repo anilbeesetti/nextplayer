@@ -45,6 +45,7 @@ import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.videopicker.state.toSelectedFolder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -60,6 +61,45 @@ class MediaPickerScreenTest {
 
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun likingAFolderDispatchesLikeForItsContents() {
+        val application = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(application).grantPermissions(Manifest.permission.READ_MEDIA_VIDEO)
+        val folder = Folder(
+            name = "Movies",
+            path = "/Movies",
+            dateModified = 0L,
+        )
+        val actions = mutableListOf<MediaPickerAction>()
+        composeRule.setContent {
+            NextPlayerTheme {
+                MediaPickerScreenContent(
+                    state = MediaPickerUiState(
+                        folderName = null,
+                        mediaDataState = DataState.Success(
+                            MediaHolder(
+                                folders = listOf(folder),
+                                videos = emptyList(),
+                            ),
+                        ),
+                    ),
+                    onAction = actions::add,
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Movies").performTouchInput { longClick() }
+        composeRule.onNodeWithContentDescription("More").performClick()
+        composeRule.onNodeWithContentDescription("Like").performClick()
+
+        composeRule.runOnIdle {
+            assertEquals(
+                listOf(MediaPickerAction.LikeSelectedItems(setOf(folder.toSelectedFolder()))),
+                actions.filterIsInstance<MediaPickerAction.LikeSelectedItems>(),
+            )
+        }
+    }
 
     @Test
     fun sortScrollWaitsForTheUpdatedMedia() = changeSortFrom(startIndex = 15)

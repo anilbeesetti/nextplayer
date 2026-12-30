@@ -200,6 +200,7 @@ internal fun SelectionActionsSheet(
     )
     val renameShapes = IconButtonDefaults.shapes()
     val (deleteActions, otherActions) = actions.partition { it.label == R.string.delete }
+    val includesFolders = selection.any { it is SelectionItem.Folder }
     val playsMultiple = selection.size > 1 || selection.firstOrNull() is SelectionItem.Folder
     NextModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -232,10 +233,10 @@ internal fun SelectionActionsSheet(
                 )
                 Text(
                     text = pluralStringResource(
-                        if (selection.all { it is SelectionItem.Video }) {
-                            R.plurals.selection_video_count
-                        } else {
+                        if (includesFolders) {
                             R.plurals.selection_item_count
+                        } else {
+                            R.plurals.selection_video_count
                         },
                         selection.size,
                         selection.size,
@@ -291,7 +292,13 @@ internal fun SelectionActionsSheet(
                 if (onLikeChange != null) {
                     LikeButton(
                         isLiked = isLiked,
-                        onClick = { onLikeChange(!isLiked) },
+                        onClick = {
+                            if (includesFolders) {
+                                runAction { onLikeChange(true) }
+                            } else {
+                                onLikeChange(!isLiked)
+                            }
+                        },
                         enabled = !applyingAction,
                         modifier = Modifier.weight(1f).height(quickActionHeight),
                     )

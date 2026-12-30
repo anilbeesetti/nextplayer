@@ -159,6 +159,16 @@ class MediaPickerViewModel(
                 )
             }
 
+            is MediaPickerAction.LikeSelectedItems -> viewModelScope.launch {
+                val uris = action.selectionItems.toVideos().mapTo(linkedSetOf()) { it.uriString }
+                if (uris.isNotEmpty()) {
+                    mediaRepository.setVideosLiked(
+                        uris = uris,
+                        liked = true,
+                    )
+                }
+            }
+
             is MediaPickerAction.ShareSelectedItems -> shareSelectedItems(action.selectionItems)
 
             is MediaPickerAction.ShowMediaInfo -> showMediaInfo(action.video)
@@ -775,6 +785,7 @@ sealed interface MediaPickerAction {
         val permanently: Boolean = false,
     ) : MediaPickerAction
     data class SetVideosLiked(val uris: Set<String>, val liked: Boolean) : MediaPickerAction
+    data class LikeSelectedItems(val selectionItems: Set<SelectionItem>) : MediaPickerAction
     data class ShareSelectedItems(val selectionItems: Set<SelectionItem>) : MediaPickerAction
     data class CopySelectedItems(val selectionItems: Set<SelectionItem>) : MediaPickerAction
     data class MoveSelectedItems(val selectionItems: Set<SelectionItem>) : MediaPickerAction

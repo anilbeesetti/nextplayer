@@ -173,20 +173,21 @@ fun MediaSelectionScaffold(
         val selection = selectionManager.selectionItems
         val videoUris = selection.filterIsInstance<SelectionItem.Video>()
             .mapTo(linkedSetOf()) { it.uriString }
+        val videosOnly = videoUris.size == selection.size
         val likedCount = mediaHolder?.videos.orEmpty().count {
             it.uriString in videoUris && it.likedAt != null
         }
-        val onLikeChange: ((Boolean) -> Unit)? = if (videoUris.size == selection.size) {
-            { liked ->
-                onAction(
+        val onLikeChange: (Boolean) -> Unit = { liked ->
+            onAction(
+                if (videosOnly) {
                     MediaPickerAction.SetVideosLiked(
                         uris = videoUris,
                         liked = liked,
-                    ),
-                )
-            }
-        } else {
-            null
+                    )
+                } else {
+                    MediaPickerAction.LikeSelectedItems(selection)
+                },
+            )
         }
         SelectionActionsSheet(
             selection = selectionManager.selectionItems,
@@ -195,7 +196,7 @@ fun MediaSelectionScaffold(
             showRenameAction = selectionManager.isSingleVideoSelected,
             showInfoAction = selectionManager.isSingleVideoSelected,
             showHideAction = selectionManager.selectionItems.isNotEmpty(),
-            isLiked = likedCount == videoUris.size,
+            isLiked = videosOnly && likedCount == videoUris.size,
             onLikeChange = onLikeChange,
             onPlayAction = {
                 onAction(MediaPickerAction.PlaySelectedItems(selectionManager.selectionItems))
