@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -94,6 +93,7 @@ import dev.anilbeesetti.nextplayer.core.model.layoutOptions
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
+import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetAction
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
@@ -149,9 +149,15 @@ internal fun PlayerLayoutStudio(
         pageCount = { session.pages.size + 1 },
     )
     var nameRequest by rememberSaveable { mutableStateOf(false) }
+    var initialCopySourceId by rememberSaveable { mutableStateOf<String?>(null) }
+    var actionsLayoutId by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsLayoutId by rememberSaveable { mutableStateOf<String?>(null) }
     var deleteLayoutId by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    fun openNewLayout(source: SavedPlayerLayout? = null) {
+        initialCopySourceId = source?.id
+        nameRequest = true
+    }
     val actionShapes = ButtonDefaults.shapes()
     val editing = session.editing
     val editorOrientation = if (editing != null) remember { orientation } else null
@@ -239,6 +245,34 @@ internal fun PlayerLayoutStudio(
         onBack = onDismiss,
     )
 
+    pages.firstOrNull { it.id == actionsLayoutId }?.let { layout ->
+        LayoutActionsDialog(
+            title = layout.displayName(),
+            onDismissRequest = { actionsLayoutId = null },
+            onSettings = {
+                actionsLayoutId = null
+                settingsLayoutId = layout.id
+            },
+            onCopy = {
+                actionsLayoutId = null
+                openNewLayout(layout)
+            },
+            onCustomize = if (PlayerLayoutPresets.find(layout.id) == null) {
+                {
+                    actionsLayoutId = null
+                    session.edit(
+                        session.effectiveLayout(
+                            layout,
+                            preferences,
+                        ),
+                    )
+                }
+            } else {
+                null
+            },
+        )
+    }
+
     pages.firstOrNull { it.id == settingsLayoutId }?.let { layout ->
         val settingsLayout = session.effectiveLayout(
             layout,
@@ -264,6 +298,7 @@ internal fun PlayerLayoutStudio(
     if (nameRequest) {
         NewLayoutDialog(
             layouts = pages,
+            initialSourceId = initialCopySourceId,
             onDismissRequest = { nameRequest = false },
             onCustomize = { name, source ->
                 session.create(
@@ -285,23 +320,6 @@ internal fun PlayerLayoutStudio(
     val actionsEnabled = activeScreen && !pager.isScrollInProgress && !sharedTransitionRunning
     val landscape = orientation == BottomControlsOrientation.LANDSCAPE
     val colors = MaterialTheme.colorScheme
-    val leadingActionColors = ButtonDefaults.filledTonalButtonColors(
-        containerColor = colors.tertiaryContainer,
-        contentColor = colors.onTertiaryContainer,
-        disabledContainerColor = if (landscape) colors.tertiaryContainer else Color.Unspecified,
-        disabledContentColor = if (landscape) colors.onTertiaryContainer else Color.Unspecified,
-    )
-    val landscapeButtonElevation = if (landscape) {
-        ButtonDefaults.filledTonalButtonElevation(
-            defaultElevation = 4.dp,
-            pressedElevation = 2.dp,
-            focusedElevation = 4.dp,
-            hoveredElevation = 6.dp,
-            disabledElevation = 2.dp,
-        )
-    } else {
-        null
-    }
     val layoutTitle: @Composable (Modifier) -> Unit = { titleModifier ->
         Crossfade(
             targetState = current?.displayName() ?: stringResource(R.string.new_player_layout),
@@ -318,33 +336,6 @@ internal fun PlayerLayoutStudio(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-        }
-    }
-    val editLayoutButton: @Composable (
-        SavedPlayerLayout,
-        Boolean,
-    ) -> Unit = { layout, isSelected ->
-        if (PlayerLayoutPresets.find(layout.id) == null) {
-            FilledTonalButton(
-                modifier = Modifier.heightIn(min = 40.dp),
-                shapes = actionShapes,
-                enabled = isSelected && actionsEnabled,
-                colors = leadingActionColors,
-                elevation = landscapeButtonElevation ?: ButtonDefaults.filledTonalButtonElevation(),
-                onClick = {
-                    session.edit(
-                        session.effectiveLayout(
-                            layout,
-                            preferences,
-                        ),
-                    )
-                },
-            ) {
-                LayoutActionLabel(
-                    NextIcons.CustomizeLayout,
-                    stringResource(R.string.customize_layout),
-                )
-            }
         }
     }
     Box(
@@ -503,7 +494,11 @@ internal fun PlayerLayoutStudio(
                                     if (!isCurrent || pager.currentPageOffsetFraction != 0f) {
                                         pager.animateScrollToPage(index)
                                     }
-                                    if (layout == null) nameRequest = true
+                                    if (layout == null) {
+                                        openNewLayout()
+                                    } else {
+                                        actionsLayoutId = layout.id
+                                    }
                                 }
                             }
                             .semantics { contentDescription = label },
@@ -567,35 +562,62 @@ internal fun PlayerLayoutStudio(
                                     }
                                 }
                             }
-                            if (landscape && layout != null) {
-                                editLayoutButton(
-                                    layout,
-                                    isCurrent,
-                                )
-                            }
                         }
                     }
                 }
             }
-            if (!landscape && current != null) {
-                editLayoutButton(
-                    current,
-                    true,
-                )
-            }
         }
     }
+}
+
+@Composable
+private fun LayoutActionsDialog(
+    title: String,
+    onDismissRequest: () -> Unit,
+    onSettings: () -> Unit,
+    onCopy: () -> Unit,
+    onCustomize: (() -> Unit)?,
+) {
+    NextDialog(
+        onDismissRequest = onDismissRequest,
+        title = title,
+        content = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SelectionSheetAction(
+                    icon = NextIcons.Settings,
+                    label = stringResource(R.string.settings),
+                    onClick = onSettings,
+                    isFirstItem = true,
+                )
+                SelectionSheetAction(
+                    icon = NextIcons.Copy,
+                    label = stringResource(R.string.copy_player_layout_action),
+                    onClick = onCopy,
+                    isLastItem = onCustomize == null,
+                )
+                if (onCustomize != null) {
+                    SelectionSheetAction(
+                        icon = NextIcons.CustomizeLayout,
+                        label = stringResource(R.string.customize_layout),
+                        onClick = onCustomize,
+                        isLastItem = true,
+                    )
+                }
+            }
+        },
+    )
 }
 
 @kotlin.OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NewLayoutDialog(
     layouts: List<SavedPlayerLayout>,
+    initialSourceId: String?,
     onDismissRequest: () -> Unit,
     onCustomize: (String, SavedPlayerLayout?) -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf("") }
-    var sourceId by rememberSaveable { mutableStateOf<String?>(null) }
+    var sourceId by rememberSaveable(initialSourceId) { mutableStateOf(initialSourceId) }
     var expanded by remember { mutableStateOf(false) }
     val source = layouts.firstOrNull { it.id == sourceId }
     val blankLabel = stringResource(R.string.player_layout_blank)

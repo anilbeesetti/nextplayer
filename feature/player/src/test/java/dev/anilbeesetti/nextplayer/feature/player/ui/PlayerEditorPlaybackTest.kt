@@ -93,7 +93,7 @@ class PlayerEditorPlaybackTest {
 
     @Test
     @Config(qualifiers = "w915dp-h411dp-land")
-    fun landscapeCarouselPlacesTheTitleInTheTopRowAndCustomizeOverTheCard() {
+    fun landscapeCarouselShowsSettingsInTheHeaderAndCustomizesFromTheCardDialog() {
         val player = composeRule.runOnIdle { TestPlayer() }
         try {
             showPlayer(player)
@@ -127,21 +127,14 @@ class PlayerEditorPlaybackTest {
             )
 
             val card = composeRule.onNodeWithContentDescription("Test layout")
-                .fetchSemanticsNode().boundsInRoot
             val customize = composeRule.onNodeWithText(context.getString(R.string.customize_layout))
-            val action = customize.fetchSemanticsNode().boundsInRoot
             val windowHeight = composeRule.onRoot().fetchSemanticsNode().boundsInRoot.height
-            assertTrue(card.height >= windowHeight * 0.7f)
-            assertEquals(
-                card.center.x,
-                action.center.x,
-                2f,
-            )
-            assertEquals(
-                card.center.y,
-                action.center.y,
-                2f,
-            )
+            assertTrue(card.fetchSemanticsNode().boundsInRoot.height >= windowHeight * 0.7f)
+            customize.assertDoesNotExist()
+            card.performClick()
+            composeRule.onNodeWithText(context.getString(R.string.settings)).assertIsDisplayed()
+            composeRule.onNodeWithText(context.getString(R.string.copy_player_layout_action))
+                .assertIsDisplayed()
             customize.performClick()
             composeRule.onNodeWithText(context.getString(R.string.media_name)).assertExists()
         } finally {
@@ -239,6 +232,7 @@ class PlayerEditorPlaybackTest {
                 composeRule.activity.getString(R.string.customize_layout),
             ).performClick()
             val context = composeRule.activity
+            composeRule.onNodeWithContentDescription("Test layout").performClick()
             composeRule.onNodeWithText(context.getString(R.string.customize_layout)).performClick()
             val slot = context.getString(
                 R.string.bottom_controls_slot,

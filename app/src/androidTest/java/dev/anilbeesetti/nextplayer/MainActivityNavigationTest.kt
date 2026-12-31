@@ -7,8 +7,10 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -88,9 +90,24 @@ class MainActivityNavigationTest {
         pressBack()
 
         val repository = GlobalContext.get().get<PreferencesRepository>()
-        val layoutCount = repository.playerPreferences.value.playerLayouts.size
-        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
-            .performScrollToIndex(layoutCount)
+        val layouts = repository.playerPreferences.value.playerLayouts
+        val carousel = composeRule.onNode(
+            SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex),
+        )
+        val layoutCount = layouts.size
+        carousel.performScrollToIndex(layouts.indexOfFirst { it.id == PlayerLayoutPresets.YouTube })
+        composeRule.onNodeWithContentDescription(label = youTubeStyle).performClick()
+        composeRule.onNodeWithText(text = settings).assertIsDisplayed()
+        composeRule.onNodeWithText(text = customizeLayout).assertDoesNotExist()
+        composeRule.onNodeWithText(
+            text = activity.getString(R.string.copy_player_layout_action),
+        ).performClick()
+        composeRule.onNodeWithText(text = copyFrom).assertIsDisplayed()
+        composeRule.onNode(hasText(youTubeStyle) and hasAnyAncestor(isDialog()))
+            .assertIsDisplayed()
+        composeRule.onNodeWithText(text = activity.getString(R.string.cancel)).performClick()
+
+        carousel.performScrollToIndex(layoutCount)
         composeRule.onNodeWithText(text = activity.getString(R.string.create)).assertDoesNotExist()
         composeRule.onNodeWithContentDescription(label = layoutSettings).assertDoesNotExist()
         composeRule.onNodeWithContentDescription(label = newLayout).performClick()
@@ -245,7 +262,10 @@ class MainActivityNavigationTest {
             composeRule.onNodeWithText(text = activity.getString(R.string.customize_controls))
                 .performClick()
             composeRule.onNodeWithText(text = layout.name).assertIsDisplayed()
-            composeRule.onNodeWithContentDescription(label = layoutSettings).performClick()
+            composeRule.onNodeWithContentDescription(label = layout.name).performClick()
+            composeRule.onNodeWithText(text = activity.getString(R.string.customize_layout))
+                .assertIsDisplayed()
+            composeRule.onNodeWithText(text = activity.getString(R.string.settings)).performClick()
             composeRule.onNodeWithText(text = deleteLayout).performClick()
             composeRule.onNodeWithText(text = cancel).performClick()
             composeRule.onNodeWithText(text = layout.name).assertIsDisplayed()
