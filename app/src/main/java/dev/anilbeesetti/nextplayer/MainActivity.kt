@@ -53,7 +53,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -61,6 +60,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.LayerOutsets
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -416,8 +416,14 @@ fun NavigationLayout(
                     Spacer(Modifier.height(compactHeight))
                     Box(
                         Modifier.height(navigationExtent)
-                            .clip(TopOverflowShape(NavigationShadowHeadroom * navigationVisibility))
-                            .graphicsLayer { alpha = navigationVisibility },
+                            .graphicsLayer {
+                                val headroom = NavigationShadowHeadroom * navigationVisibility
+                                alpha = navigationVisibility
+                                // Include the shadow in the layer's damage and compositing bounds.
+                                outsets = LayerOutsets(top = headroom)
+                                shape = TopOverflowShape(headroom)
+                                clip = true
+                            },
                     ) {
                         Box(
                             Modifier.wrapContentHeight(
