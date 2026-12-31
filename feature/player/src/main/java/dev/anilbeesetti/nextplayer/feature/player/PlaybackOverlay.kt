@@ -421,6 +421,18 @@ internal fun PlaybackOverlayContent(
         }
         val motion = remember { ExpansionMotion(expansion) }
         val gestureScope = rememberCoroutineScope()
+        fun withPlayerFullyOpen(action: () -> Unit) {
+            if (expansion.value == 1f && !expansion.isRunning) {
+                action()
+            } else {
+                gestureScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                    // Finish either side of the spring before the queue takes over the artwork.
+                    expansion.snapTo(1f)
+                    motion.carryVelocity(0f)
+                    action()
+                }
+            }
+        }
         LaunchedEffect(expanded) {
             motion.settle(
                 expanded,
@@ -518,14 +530,7 @@ internal fun PlaybackOverlayContent(
                     (queueSheet.engaged || delta < 0f)
                 ).also { queueGesture = it }
             if (toQueue) {
-                // A swipe can catch the expand spring just short of open; finish it, or the
-                // player stays mid-transition and its morphing artwork covers the queue banner.
-                if (expansion.value < 1f) {
-                    gestureScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                        expansion.snapTo(1f)
-                    }
-                }
-                queueSheet.dragBy(delta)
+                withPlayerFullyOpen { queueSheet.dragBy(delta) }
                 return@rememberDraggableState
             }
             gestureScope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -827,7 +832,9 @@ internal fun PlaybackOverlayContent(
                 deviceName = presentation.deviceName,
                 onCollapse = { onExpandedChanged(false) },
                 onQueue = {
-                    queueSheet.animateTo(QueueStage.QUEUE)
+                    if (currentlyExpanded && !backGestureActive) {
+                        withPlayerFullyOpen { queueSheet.animateTo(QueueStage.QUEUE) }
+                    }
                 },
                 onOutput = { output = true },
                 onSelectTrack = { trackSelection = it },

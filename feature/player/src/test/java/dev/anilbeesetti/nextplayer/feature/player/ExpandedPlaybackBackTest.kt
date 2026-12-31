@@ -9,7 +9,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackConnection
@@ -99,6 +102,34 @@ class ExpandedPlaybackBackTest {
         pressBack()
         composeRule.onNodeWithTag("mini_player").assertIsDisplayed()
         assertFalse(expanded.value)
+    }
+
+    @Test
+    fun queueSwipeDuringExpansionOvershootClearsTheTransitionArtwork() {
+        showPlayer()
+        val clock = composeRule.mainClock
+        clock.autoAdvance = false
+        try {
+            composeRule.runOnUiThread { expanded.value = true }
+            var caughtOvershoot = false
+            for (frame in 0 until 60) {
+                clock.advanceTimeByFrame()
+                val sheet = composeRule.onAllNodesWithTag("playback_sheet").fetchSemanticsNodes()
+                if (sheet.isNotEmpty() && sheetTop() < 0.dp) {
+                    caughtOvershoot = true
+                    break
+                }
+            }
+            assertTrue(
+                "The opening spring must overshoot before the swipe",
+                caughtOvershoot,
+            )
+            composeRule.onNodeWithTag("expanded_player").performTouchInput { swipeUp() }
+        } finally {
+            clock.autoAdvance = true
+        }
+        composeRule.onNodeWithTag("playback_queue").assertIsDisplayed()
+        composeRule.onNodeWithTag("transition_artwork").assertDoesNotExist()
     }
 
     private fun showPlayer() {
