@@ -6,7 +6,7 @@ import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -45,12 +45,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -93,15 +92,10 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 private val QueueRowHorizontalInset = 16.dp
-private const val QueueShuffleSwapAlpha = 0.12f
-private val QueueShuffleFade = tween<Float>(
-    100,
-    easing = CubicBezierEasing(
-        0.42f,
-        0f,
-        0.58f,
-        1f,
-    ),
+private val QueueShuffleTravel = 6.dp
+private val QueueShuffleMotion = tween<Float>(
+    durationMillis = 200,
+    easing = FastOutSlowInEasing,
 )
 
 @OptIn(UnstableApi::class)
@@ -155,47 +149,16 @@ internal fun PlaybackQueueContent(
         context.packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
     }
     val playlistState = rememberPlaylistState(player = player)
-    val liveRows = playlistState.rows
-    // Keep the previous order through the fade-out without delaying Media3's playback update.
-    var presentedRows by remember(playlistState) { mutableStateOf(liveRows) }
-    val shuffleFade = remember(playlistState) { Animatable(1f) }
-    val replacingRows = presentedRows.isShuffled != liveRows.isShuffled
-    val rows = if (replacingRows) presentedRows else liveRows
-    val shuffling = replacingRows || shuffleFade.isRunning
-    SideEffect {
-        if (!replacingRows) presentedRows = liveRows
+    val isShuffled = playlistState.isShuffled
+    var animatedShuffle by remember(playlistState) { mutableStateOf(isShuffled) }
+    val shuffleMotion = remember(playlistState) { Animatable(0f) }
+    val settlingShuffle by remember(shuffleMotion) {
+        derivedStateOf { shuffleMotion.value != 0f }
     }
-    LaunchedEffect(
-        playlistState,
-        liveRows.isShuffled,
-    ) {
-        if (presentedRows.isShuffled != liveRows.isShuffled) {
-            if (presentedRows.count > 1 && liveRows.count > 1) {
-                shuffleFade.animateTo(
-                    QueueShuffleSwapAlpha,
-                    QueueShuffleFade,
-                )
-            }
-            val currentIndex = playlistState.currentQueueIndex
-            if (currentIndex in 0 until playlistState.mediaItemCount) {
-                lazyListState.requestScrollToItem(currentIndex)
-            }
-            presentedRows = playlistState.rows
-            if (shuffleFade.value == QueueShuffleSwapAlpha) {
-                // Let the lazy list lay out the new rows before spending any of the fade-in.
-                withFrameNanos {}
-            }
-        }
-        if (shuffleFade.value != 1f) {
-            shuffleFade.animateTo(
-                1f,
-                QueueShuffleFade,
-            )
-        }
-    }
+    val shuffling = animatedShuffle != isShuffled || settlingShuffle
     val reorderableLazyListState =
         rememberReorderableLazyListState(lazyListState = lazyListState) { from, to ->
-            if (!replacingRows && playlistState.previewMove(
+            if (playlistState.previewMove(
                     from.index,
                     to.index,
                 )
@@ -204,10 +167,25 @@ internal fun PlaybackQueueContent(
             }
         }
 
-    LaunchedEffect(playlistState) {
+    LaunchedEffect(
+        playlistState,
+        isShuffled,
+    ) {
         val currentIndex = playlistState.currentQueueIndex
-        if (currentIndex in 0 until playlistState.mediaItemCount) {
-            lazyListState.scrollToItem(index = currentIndex)
+        val firstVisibleKey = lazyListState.layoutInfo.visibleItemsInfo
+            .firstOrNull { it.index == lazyListState.firstVisibleItemIndex }?.key
+        val alreadyAnchored = firstVisibleKey == playlistState.currentRowKey &&
+            lazyListState.firstVisibleItemScrollOffset == 0
+        if (!alreadyAnchored && currentIndex in 0 until playlistState.mediaItemCount) {
+            lazyListState.requestScrollToItem(currentIndex)
+        }
+        if (animatedShuffle != isShuffled) {
+            shuffleMotion.snapTo(if (isShuffled) 1f else -1f)
+            animatedShuffle = isShuffled
+            shuffleMotion.animateTo(
+                0f,
+                QueueShuffleMotion,
+            )
         }
     }
 
@@ -220,7 +198,7 @@ internal fun PlaybackQueueContent(
     }
 
     Box(modifier) {
-        if (rows.count == 0) {
+        if (playlistState.mediaItemCount == 0) {
             NextEmptyState(
                 icon = NextIcons.Video,
                 title = stringResource(R.string.no_videos_in_queue),
@@ -244,21 +222,28 @@ internal fun PlaybackQueueContent(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     items(
-                        count = rows.count,
-                        key = rows::keyAt,
+                        count = playlistState.mediaItemCount,
+                        key = playlistState::getRowKey,
                     ) { index ->
-                        val mediaItem = rows.mediaAt(index)
-                        val rowKey = rows.keyAt(index)
+                        val mediaItem = playlistState.getMediaItemAt(index)
+                        val rowKey = playlistState.getRowKey(index)
                         val isCurrentItem = rowKey == currentItemKey
-                        val canEdit = !replacingRows && playlistState.canEditQueue
+                        val canEdit = playlistState.canEditQueue
                         ReorderableItem(
                             state = reorderableLazyListState,
                             key = rowKey,
-                            animateItemModifier = Modifier
-                                .then(if (shuffling) Modifier else Modifier.animateItem())
-                                .graphicsLayer {
-                                    alpha = if (isCurrentItem) 1f else shuffleFade.value
-                                },
+                            // Incoming rows can come from far outside the viewport. Settle them
+                            // in place instead of animating them in from their old positions.
+                            animateItemModifier = if (shuffling) {
+                                Modifier.graphicsLayer {
+                                    if (!isCurrentItem) {
+                                        translationY =
+                                            QueueShuffleTravel.toPx() * shuffleMotion.value
+                                    }
+                                }
+                            } else {
+                                Modifier.animateItem()
+                            },
                         ) {
                             val uri = mediaItem.localConfiguration?.uri
                             PlaylistItemView(
@@ -266,7 +251,7 @@ internal fun PlaybackQueueContent(
                                 thumbnailWidth = thumbnailWidth,
                                 renamedTitle = renamedVideoTitles[uri],
                                 isFirstItem = groupRows && index == 0,
-                                isLastItem = groupRows && index == rows.count - 1,
+                                isLastItem = groupRows && index == playlistState.mediaItemCount - 1,
                                 shape = if (groupRows) {
                                     MaterialTheme.shapes.small
                                 } else {
@@ -279,18 +264,17 @@ internal fun PlaybackQueueContent(
                                 },
                                 colors = rowColors,
                                 isCurrentItem = isCurrentItem,
-                                canReorder = canEdit && rows.count > 1,
+                                canReorder = canEdit && playlistState.mediaItemCount > 1,
                                 onReorderDragChanged = onReorderDragChanged,
-                                showRemoveButton = !hasTouchscreen && canEdit && rows.count > 1,
+                                showRemoveButton =
+                                    !hasTouchscreen && canEdit && playlistState.mediaItemCount > 1,
                                 allowSwipe = hasTouchscreen && canEdit &&
                                     playlistState.isUpcomingItem(index),
                                 onSwipeRemove = {
                                     playlistState.swipeRemoveItem(mediaItem.playlistQueueKey)
                                 },
                                 onDrop = playlistState::commitMove,
-                                onClick = {
-                                    if (!replacingRows) playlistState.seekToItem(index = index)
-                                },
+                                onClick = { playlistState.seekToItem(index = index) },
                                 onDelete = { playlistState.removeItem(index = index) },
                             )
                         }
@@ -299,8 +283,7 @@ internal fun PlaybackQueueContent(
                 QueueRemovalUndo(
                     item = removedItem,
                     renamedVideoTitles = renamedVideoTitles,
-                    canUndo =
-                        !replacingRows && playlistState.canEditQueue && !playlistState.isReordering,
+                    canUndo = playlistState.canEditQueue && !playlistState.isReordering,
                     onUndo = playlistState::undoQueueRemoval,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
