@@ -113,6 +113,8 @@
     <string name="largest">Largest</string>
     <string name="dark_theme">Dark theme</string>
     <string name="dark_theme_description">Choose when Next Player uses dark colors. System follows your device’s theme.</string>
+    <string name="app_language">App language</string>
+    <string name="app_language_description">Choose the language Next Player uses for menus and settings.</string>
     <string name="video_zoom">Video zoom</string>
     <string name="dynamic_theme">Dynamic color theme</string>
     <string name="dynamic_theme_description">Apply colors from system wallpaper to the application theme</string>

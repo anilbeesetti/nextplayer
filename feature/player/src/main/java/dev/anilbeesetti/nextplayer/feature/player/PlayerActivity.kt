@@ -10,11 +10,11 @@ import android.os.Bundle
 import android.util.Log
 import android.view.WindowManager
 import android.widget.Toast
-import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -100,7 +100,7 @@ internal fun shouldResumeExistingPlayback(
     (isRequestedUriCurrent && !hasExplicitPlaylist && hasNextMediaItem)
 
 @SuppressLint("UnsafeOptInUsageError")
-class PlayerActivity : ComponentActivity() {
+class PlayerActivity : AppCompatActivity() {
 
     private val getSavedPlaylistPlayback: GetSavedPlaylistPlaybackUseCase by inject()
     private val preferencesRepository: PreferencesRepository by inject()

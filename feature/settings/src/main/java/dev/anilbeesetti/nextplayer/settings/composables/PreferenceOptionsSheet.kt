@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -63,6 +64,7 @@ internal fun <T> PreferenceOptionsSheet(
     onDismiss: () -> Unit,
     onSelect: (T) -> Unit,
     searchLabel: String? = null,
+    selectAfterDismiss: Boolean = false,
 ) {
     val searchState = if (searchLabel != null) rememberTextFieldState() else null
     val query = searchState?.text?.toString().orEmpty()
@@ -184,11 +186,16 @@ internal fun <T> PreferenceOptionsSheet(
                     onClick = {
                         if (!isClosing) {
                             isClosing = true
-                            onSelect(value)
+                            if (!selectAfterDismiss) onSelect(value)
                             scope.launch {
                                 try {
                                     sheetState.hide()
-                                    if (!sheetState.isVisible) onDismiss()
+                                    if (!sheetState.isVisible) {
+                                        // A locale change can save the sheet state before it leaves composition.
+                                        if (selectAfterDismiss) searchState?.clearText()
+                                        onDismiss()
+                                        if (selectAfterDismiss) onSelect(value)
+                                    }
                                 } finally {
                                     isClosing = false
                                 }

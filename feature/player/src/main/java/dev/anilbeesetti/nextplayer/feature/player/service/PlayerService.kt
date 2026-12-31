@@ -15,6 +15,7 @@ import android.os.Process
 import android.os.SystemClock
 import android.view.Display
 import androidx.annotation.OptIn
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.BundleListRetriever
@@ -1774,7 +1775,12 @@ class PlayerService : MediaSessionService() {
                     listOf(
                         CommandButton.Builder(ICON_UNDEFINED)
                             .setCustomIconResId(coreUiR.drawable.ic_close)
-                            .setDisplayName(getString(coreUiR.string.stop_player_session))
+                            .setDisplayName(
+                                ContextCompat.getString(
+                                    this@PlayerService,
+                                    coreUiR.string.stop_player_session,
+                                ),
+                            )
                             .setSessionCommand(CustomCommands.STOP_PLAYER_SESSION.sessionCommand)
                             .setEnabled(true)
                             .build(),

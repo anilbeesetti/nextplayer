@@ -6,6 +6,7 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import dev.anilbeesetti.nextplayer.core.common.service.SuspendActivityResultLauncher
@@ -50,13 +51,16 @@ class LocalSystemService(private val context: Context) : SystemService {
         }
     }
 
-    override fun getString(stringResId: Int): String = context.getString(stringResId)
+    override fun getString(stringResId: Int): String = ContextCompat.getString(
+        context,
+        stringResId,
+    )
 
     override fun getQuantityString(
         pluralsResId: Int,
         quantity: Int,
         vararg formatArgs: Any,
-    ): String = context.resources.getQuantityString(
+    ): String = ContextCompat.getContextForLanguage(context).resources.getQuantityString(
         pluralsResId,
         quantity,
         *formatArgs,

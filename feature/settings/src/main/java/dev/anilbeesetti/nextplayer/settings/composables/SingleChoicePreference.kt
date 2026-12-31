@@ -19,6 +19,8 @@ internal fun <T> SingleChoicePreference(
     onSelect: (T) -> Unit,
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
+    searchLabel: String? = null,
+    selectAfterDismiss: Boolean = false,
 ) {
     var showOptions by rememberSaveable { mutableStateOf(false) }
     PreferenceItem(
@@ -38,6 +40,8 @@ internal fun <T> SingleChoicePreference(
             selectedValue = selectedOption,
             onDismiss = { showOptions = false },
             onSelect = { if (it != selectedOption) onSelect(it) },
+            searchLabel = searchLabel,
+            selectAfterDismiss = selectAfterDismiss,
         )
     }
 }

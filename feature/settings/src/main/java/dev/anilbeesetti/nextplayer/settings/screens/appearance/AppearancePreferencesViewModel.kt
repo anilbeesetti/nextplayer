@@ -12,6 +12,8 @@ import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import dev.anilbeesetti.nextplayer.core.model.VideoTitleEllipsis
 import dev.anilbeesetti.nextplayer.core.model.VideoTitleLineLimit
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
+import dev.anilbeesetti.nextplayer.settings.utils.AppLanguage
+import dev.anilbeesetti.nextplayer.settings.utils.AppLanguageManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +25,7 @@ import org.koin.core.annotation.KoinViewModel
 @KoinViewModel
 class AppearancePreferencesViewModel(
     private val preferencesRepository: PreferencesRepository,
+    private val appLanguageManager: AppLanguageManager,
     @InjectedParam internal var output: Output,
 ) : MviViewModel<AppearancePreferencesUiState, AppearancePreferencesEvent>() {
 
@@ -31,6 +34,8 @@ class AppearancePreferencesViewModel(
     private val stateInternal = MutableStateFlow(
         value = AppearancePreferencesUiState(
             preferences = preferencesRepository.applicationPreferences.value,
+            appLanguage = appLanguageManager.selectedLanguage(),
+            supportedAppLanguages = appLanguageManager.supportedLanguages,
         ),
     )
     override val state: StateFlow<AppearancePreferencesUiState> = stateInternal.asStateFlow()
@@ -46,6 +51,13 @@ class AppearancePreferencesViewModel(
     override fun onAction(action: AppearancePreferencesEvent) {
         when (action) {
             is AppearancePreferencesEvent.NavigateUp -> output.navigateUp()
+
+            AppearancePreferencesEvent.RefreshAppLanguage -> refreshAppLanguage()
+
+            is AppearancePreferencesEvent.UpdateAppLanguage -> {
+                appLanguageManager.selectLanguage(action.language)
+                refreshAppLanguage()
+            }
 
             is AppearancePreferencesEvent.UpdateThemeConfig -> updateThemeConfig(action.themeConfig)
 
@@ -98,6 +110,10 @@ class AppearancePreferencesViewModel(
         }
     }
 
+    private fun refreshAppLanguage() {
+        stateInternal.update { it.copy(appLanguage = appLanguageManager.selectedLanguage()) }
+    }
+
     private fun updateThemeConfig(themeConfig: ThemeConfig) {
         viewModelScope.launch {
             preferencesRepository.updateApplicationPreferences {
@@ -126,10 +142,14 @@ class AppearancePreferencesViewModel(
 @Stable
 data class AppearancePreferencesUiState(
     val preferences: ApplicationPreferences = ApplicationPreferences(),
+    val appLanguage: AppLanguage? = null,
+    val supportedAppLanguages: List<AppLanguage> = emptyList(),
 )
 
 sealed interface AppearancePreferencesEvent {
     data object NavigateUp : AppearancePreferencesEvent
+    data object RefreshAppLanguage : AppearancePreferencesEvent
+    data class UpdateAppLanguage(val language: AppLanguage?) : AppearancePreferencesEvent
 
     data object ToggleBottomBarBlur : AppearancePreferencesEvent
     data class UpdateBottomBarStyle(val style: BottomBarStyle) : AppearancePreferencesEvent

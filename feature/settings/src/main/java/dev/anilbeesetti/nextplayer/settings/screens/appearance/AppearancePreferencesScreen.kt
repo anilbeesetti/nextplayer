@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -39,6 +41,9 @@ import dev.anilbeesetti.nextplayer.settings.extensions.name
 @Composable
 fun AppearancePreferencesScreen(viewModel: AppearancePreferencesViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.onAction(AppearancePreferencesEvent.RefreshAppLanguage)
+    }
 
     AppearancePreferencesScreenContent(
         state = state,
@@ -103,6 +108,17 @@ private fun AppearancePreferencesScreenContent(
                     selectedOption = state.preferences.themeConfig,
                     onSelect = { onAction(AppearancePreferencesEvent.UpdateThemeConfig(it)) },
                     label = { it.name() },
+                )
+                SingleChoicePreference(
+                    title = stringResource(R.string.app_language),
+                    description = stringResource(R.string.app_language_description),
+                    icon = NextIcons.Language,
+                    options = listOf(null) + state.supportedAppLanguages,
+                    selectedOption = state.appLanguage,
+                    onSelect = { onAction(AppearancePreferencesEvent.UpdateAppLanguage(it)) },
+                    label = { it?.label ?: stringResource(R.string.system_default) },
+                    searchLabel = stringResource(R.string.search_languages),
+                    selectAfterDismiss = true,
                 )
                 PreferenceSwitch(
                     title = stringResource(R.string.high_contrast_dark_theme),
