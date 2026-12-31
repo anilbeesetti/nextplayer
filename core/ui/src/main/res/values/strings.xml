@@ -225,6 +225,7 @@
     <string name="extension">Extension</string>
     <string name="path">Path</string>
     <string name="resolution">Resolution</string>
+    <string name="detailed_resolution">Detailed resolution</string>
     <string name="thumbnail">Thumbnail</string>
     <string name="require_audio_focus">Require audio focus</string>
     <string name="require_audio_focus_desc">Pause other players while this player is playing videos, and vice versa.</string>
