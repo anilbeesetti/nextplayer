@@ -105,6 +105,7 @@ fun MediaView(
         }
         val showFolderHeader = showHeaders && mediaHolder.folders.isNotEmpty()
         val showVideoHeader = showHeaders && mediaHolder.videos.isNotEmpty()
+        val firstHeaderTopPadding = 4.dp
         val folderGapSize = 8.dp
         val showFolderGap = preferences.mediaViewMode == MediaViewMode.FOLDER_TREE &&
             mediaHolder.folders.isNotEmpty()
@@ -163,7 +164,7 @@ fun MediaView(
             if (showFolderHeader) {
                 item(key = FOLDER_HEADER) {
                     ListSectionTitle(
-                        modifier = Modifier.padding(top = ListSectionTopSpacing),
+                        modifier = Modifier.padding(top = firstHeaderTopPadding),
                         text =
                             stringResource(
                                 id = R.string.folders,
@@ -216,16 +217,14 @@ fun MediaView(
             }
 
             if (showVideoHeader) {
-                val precedingSpacing = when {
-                    showFolderGap -> folderGapSize + itemSpacing * 2
-                    mediaHolder.folders.isNotEmpty() -> itemSpacing
-                    else -> 0.dp
+                val headerTopPadding = when {
+                    showFolderGap -> ListSectionTopSpacing - folderGapSize - itemSpacing * 2
+                    mediaHolder.folders.isNotEmpty() -> ListSectionTopSpacing - itemSpacing
+                    else -> firstHeaderTopPadding
                 }
                 item(key = VIDEO_HEADER) {
                     ListSectionTitle(
-                        modifier = Modifier.padding(
-                            top = ListSectionTopSpacing - precedingSpacing,
-                        ),
+                        modifier = Modifier.padding(top = headerTopPadding),
                         text =
                             stringResource(id = R.string.videos) + " (${mediaHolder.videos.size})",
                     )
