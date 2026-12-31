@@ -12,9 +12,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -93,7 +91,7 @@ class PlayerEditorPlaybackTest {
 
     @Test
     @Config(qualifiers = "w915dp-h411dp-land")
-    fun landscapeCarouselShowsSettingsInTheHeaderAndCustomizesFromTheCardDialog() {
+    fun landscapeCarouselShowsLayoutActionsOnlyInTheCardDialog() {
         val player = composeRule.runOnIdle { TestPlayer() }
         try {
             showPlayer(player)
@@ -110,11 +108,9 @@ class PlayerEditorPlaybackTest {
                 .fetchSemanticsNode().boundsInRoot
             val inUse = composeRule.onNodeWithText(context.getString(R.string.player_layout_in_use))
                 .fetchSemanticsNode().boundsInRoot
-            val layoutSettings = composeRule.onNode(
-                hasContentDescription(context.getString(R.string.layout_settings)) and isEnabled(),
-            ).fetchSemanticsNode().boundsInRoot
-            assertTrue(title.left >= exit.right && title.right <= layoutSettings.left)
-            assertTrue(layoutSettings.right <= inUse.left)
+            composeRule.onNodeWithContentDescription(context.getString(R.string.layout_settings))
+                .assertDoesNotExist()
+            assertTrue(title.left >= exit.right && title.right <= inUse.left)
             assertEquals(
                 exit.center.y,
                 title.center.y,
@@ -133,6 +129,7 @@ class PlayerEditorPlaybackTest {
             customize.assertDoesNotExist()
             card.performClick()
             composeRule.onNodeWithText(context.getString(R.string.settings)).assertIsDisplayed()
+            composeRule.onNodeWithText(context.getString(R.string.cancel)).assertIsDisplayed()
             composeRule.onNodeWithText(context.getString(R.string.copy_player_layout_action))
                 .assertIsDisplayed()
             customize.performClick()

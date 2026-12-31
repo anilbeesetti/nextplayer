@@ -39,7 +39,6 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -91,12 +90,12 @@ import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.model.bottomControls
 import dev.anilbeesetti.nextplayer.core.model.layoutOptions
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.ActionChooserDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.ActionChooserOption
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
-import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetAction
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
-import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
@@ -384,38 +383,21 @@ internal fun PlayerLayoutStudio(
                 if (landscape) {
                     layoutTitle(Modifier.weight(1f))
                 }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                Button(
+                    shapes = actionShapes,
+                    enabled = actionsEnabled && current != null && !isCurrentLayoutInUse,
+                    onClick = { current?.let(onApply) },
                 ) {
-                    if (current != null) {
-                        FilledTonalIconButton(
-                            onClick = { settingsLayoutId = current.id },
-                            enabled = actionsEnabled,
-                            modifier = Modifier.tvFocusRing(),
-                        ) {
-                            Icon(
-                                imageVector = NextIcons.Settings,
-                                contentDescription = stringResource(R.string.layout_settings),
-                            )
-                        }
-                    }
-                    Button(
-                        shapes = actionShapes,
-                        enabled = actionsEnabled && current != null && !isCurrentLayoutInUse,
-                        onClick = { current?.let(onApply) },
-                    ) {
-                        LayoutActionLabel(
-                            NextIcons.Check,
-                            stringResource(
-                                if (isCurrentLayoutInUse) {
-                                    R.string.player_layout_in_use
-                                } else {
-                                    R.string.apply
-                                },
-                            ),
-                        )
-                    }
+                    LayoutActionLabel(
+                        NextIcons.Check,
+                        stringResource(
+                            if (isCurrentLayoutInUse) {
+                                R.string.player_layout_in_use
+                            } else {
+                                R.string.apply
+                            },
+                        ),
+                    )
                 }
             }
             if (!landscape) {
@@ -578,34 +560,35 @@ private fun LayoutActionsDialog(
     onCopy: () -> Unit,
     onCustomize: (() -> Unit)?,
 ) {
-    NextDialog(
+    val colors = MaterialTheme.colorScheme
+    ActionChooserDialog(
         onDismissRequest = onDismissRequest,
         title = title,
-        content = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SelectionSheetAction(
-                    icon = NextIcons.Settings,
-                    label = stringResource(R.string.settings),
-                    onClick = onSettings,
-                    isFirstItem = true,
-                )
-                SelectionSheetAction(
-                    icon = NextIcons.Copy,
-                    label = stringResource(R.string.copy_player_layout_action),
-                    onClick = onCopy,
-                    isLastItem = onCustomize == null,
-                )
-                if (onCustomize != null) {
-                    SelectionSheetAction(
-                        icon = NextIcons.CustomizeLayout,
-                        label = stringResource(R.string.customize_layout),
-                        onClick = onCustomize,
-                        isLastItem = true,
-                    )
-                }
-            }
-        },
-    )
+    ) {
+        ActionChooserOption(
+            icon = NextIcons.Settings,
+            label = stringResource(R.string.settings),
+            containerColor = colors.secondaryContainer,
+            contentColor = colors.onSecondaryContainer,
+            onClick = onSettings,
+        )
+        ActionChooserOption(
+            icon = NextIcons.Copy,
+            label = stringResource(R.string.copy_player_layout_action),
+            containerColor = colors.tertiaryContainer,
+            contentColor = colors.onTertiaryContainer,
+            onClick = onCopy,
+        )
+        if (onCustomize != null) {
+            ActionChooserOption(
+                icon = NextIcons.CustomizeLayout,
+                label = stringResource(R.string.customize_layout),
+                containerColor = colors.primaryContainer,
+                contentColor = colors.onPrimaryContainer,
+                onClick = onCustomize,
+            )
+        }
+    }
 }
 
 @kotlin.OptIn(ExperimentalMaterial3Api::class)

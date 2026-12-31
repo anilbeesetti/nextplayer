@@ -74,21 +74,7 @@ class MainActivityNavigationTest {
         composeRule.onNodeWithContentDescription(label = settings).performClick()
         composeRule.onNodeWithText(text = player).performClick()
         composeRule.onNodeWithText(text = customizeControls).performClick()
-        val settingsButton = composeRule.onNodeWithContentDescription(label = layoutSettings)
-        val inUse = composeRule.onNodeWithText(
-            text = activity.getString(R.string.player_layout_in_use),
-        )
-        assertTrue(
-            settingsButton.fetchSemanticsNode().boundsInRoot.right <=
-                inUse.fetchSemanticsNode().boundsInRoot.left,
-        )
-        settingsButton.performClick()
-        composeRule.onNodeWithText(
-            text = activity.getString(R.string.material_you_controls),
-        ).assertIsDisplayed()
-        composeRule.onNodeWithText(text = activity.getString(R.string.done)).assertDoesNotExist()
-        pressBack()
-
+        composeRule.onNodeWithContentDescription(label = layoutSettings).assertDoesNotExist()
         val repository = GlobalContext.get().get<PreferencesRepository>()
         val layouts = repository.playerPreferences.value.playerLayouts
         val carousel = composeRule.onNode(
@@ -96,7 +82,16 @@ class MainActivityNavigationTest {
         )
         val layoutCount = layouts.size
         carousel.performScrollToIndex(layouts.indexOfFirst { it.id == PlayerLayoutPresets.YouTube })
-        composeRule.onNodeWithContentDescription(label = youTubeStyle).performClick()
+        val youTubeCard = composeRule.onNodeWithContentDescription(label = youTubeStyle)
+        youTubeCard.performClick()
+        composeRule.onNodeWithText(text = settings).performClick()
+        composeRule.onNodeWithText(
+            text = activity.getString(R.string.material_you_controls),
+        ).assertIsDisplayed()
+        composeRule.onNodeWithText(text = activity.getString(R.string.done)).assertDoesNotExist()
+        pressBack()
+
+        youTubeCard.performClick()
         composeRule.onNodeWithText(text = settings).assertIsDisplayed()
         composeRule.onNodeWithText(text = customizeLayout).assertDoesNotExist()
         composeRule.onNodeWithText(
@@ -241,10 +236,11 @@ class MainActivityNavigationTest {
             controls = PlayerLayoutControls(),
         )
         val activity = composeRule.activity
-        val layoutSettings = activity.getString(R.string.layout_settings)
         val deleteLayout = activity.getString(R.string.delete_player_layout)
         val delete = activity.getString(R.string.delete)
         val cancel = activity.getString(R.string.cancel)
+        val settings = activity.getString(R.string.settings)
+        val youTubeStyle = activity.getString(R.string.player_layout_youtube)
         try {
             runBlocking {
                 repository.updatePlayerPreferences {
@@ -265,12 +261,13 @@ class MainActivityNavigationTest {
             composeRule.onNodeWithContentDescription(label = layout.name).performClick()
             composeRule.onNodeWithText(text = activity.getString(R.string.customize_layout))
                 .assertIsDisplayed()
-            composeRule.onNodeWithText(text = activity.getString(R.string.settings)).performClick()
+            composeRule.onNodeWithText(text = settings).performClick()
             composeRule.onNodeWithText(text = deleteLayout).performClick()
             composeRule.onNodeWithText(text = cancel).performClick()
             composeRule.onNodeWithText(text = layout.name).assertIsDisplayed()
 
-            composeRule.onNodeWithContentDescription(label = layoutSettings).performClick()
+            composeRule.onNodeWithContentDescription(label = layout.name).performClick()
+            composeRule.onNodeWithText(text = settings).performClick()
             composeRule.onNodeWithText(text = deleteLayout).performClick()
             composeRule.onNodeWithText(text = delete).performClick()
             composeRule.waitUntil(timeoutMillis = 5_000) {
@@ -278,9 +275,9 @@ class MainActivityNavigationTest {
                     PlayerLayoutPresets.YouTube
             }
             composeRule.onNodeWithText(text = layout.name).assertDoesNotExist()
-            composeRule.onNodeWithText(text = activity.getString(R.string.player_layout_youtube))
-                .assertIsDisplayed()
-            composeRule.onNodeWithContentDescription(label = layoutSettings).performClick()
+            composeRule.onNodeWithText(text = youTubeStyle).assertIsDisplayed()
+            composeRule.onNodeWithContentDescription(label = youTubeStyle).performClick()
+            composeRule.onNodeWithText(text = settings).performClick()
             composeRule.onNodeWithText(text = deleteLayout).assertDoesNotExist()
         } finally {
             runBlocking { repository.updatePlayerPreferences { original } }
