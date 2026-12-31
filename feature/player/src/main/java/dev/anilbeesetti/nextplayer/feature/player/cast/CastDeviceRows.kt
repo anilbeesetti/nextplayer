@@ -55,9 +55,13 @@ internal fun CastDeviceRows(
     deviceName: String?,
     receiverId: String?,
     controller: MediaController?,
+    precedingOutputCount: Int,
+    precedingOutputs: @Composable (totalOutputCount: Int) -> Unit,
 ) {
-    if (controller == null) return
-    if (controller.currentMediaItem?.canCastDirectly() != true) return
+    if (controller?.currentMediaItem?.canCastDirectly() != true) {
+        precedingOutputs(precedingOutputCount)
+        return
+    }
     val context = LocalContext.current
     var permitted by remember {
         mutableStateOf(
@@ -75,17 +79,25 @@ internal fun CastDeviceRows(
                 it
         }
     if (!permitted) {
+        val outputCount = precedingOutputCount + 1
+        precedingOutputs(outputCount)
         PlaybackOutputRow(
             icon = Icons.Rounded.Cast,
             title = stringResource(R.string.cast_to_device),
             summary = stringResource(R.string.allow_nearby_devices),
             selected = false,
+            index = precedingOutputCount,
+            count = outputCount,
             onClick = { permission.launch(Manifest.permission.ACCESS_LOCAL_NETWORK) },
         )
         return
     }
 
-    val manager = remember(context) { context.getSystemService(NsdManager::class.java) } ?: return
+    val manager = remember(context) { context.getSystemService(NsdManager::class.java) }
+    if (manager == null) {
+        precedingOutputs(precedingOutputCount)
+        return
+    }
     val devices = remember(manager) { mutableStateMapOf<String, CastEndpoint>() }
     val main = remember { Handler(Looper.getMainLooper()) }
     var searching by remember { mutableStateOf(true) }
@@ -181,19 +193,9 @@ internal fun CastDeviceRows(
         }
     }
 
-    if (devices.isEmpty() || transferFailed) {
-        val status = when {
-            transferFailed -> R.string.cast_transfer_failed
-            discoveryFailed -> R.string.cast_discovery_failed
-            searching -> R.string.searching_for_cast_devices
-            else -> R.string.no_cast_devices_found
-        }
-        CastDiscoveryStatus(
-            text = stringResource(status),
-            showProgress = status == R.string.searching_for_cast_devices,
-        )
-    }
     val sortedDevices = devices.values.sortedBy { it.name }
+    val outputCount = precedingOutputCount + sortedDevices.size
+    precedingOutputs(outputCount)
     sortedDevices.forEachIndexed { index, device ->
         val isCurrentReceiver = receiverId == device.serviceName
         val name = deviceName.takeIf { isCurrentReceiver } ?: device.name
@@ -201,8 +203,8 @@ internal fun CastDeviceRows(
             icon = Icons.Rounded.Cast,
             title = name,
             summary = null,
-            index = index,
-            count = sortedDevices.size,
+            index = precedingOutputCount + index,
+            count = outputCount,
             selected =
                 isCurrentReceiver &&
                     connection in setOf(
@@ -229,6 +231,18 @@ internal fun CastDeviceRows(
                     )
                 }
             },
+        )
+    }
+    if (sortedDevices.isEmpty() || transferFailed) {
+        val status = when {
+            transferFailed -> R.string.cast_transfer_failed
+            discoveryFailed -> R.string.cast_discovery_failed
+            searching -> R.string.searching_for_cast_devices
+            else -> R.string.no_cast_devices_found
+        }
+        CastDiscoveryStatus(
+            text = stringResource(status),
+            showProgress = status == R.string.searching_for_cast_devices,
         )
     }
 }

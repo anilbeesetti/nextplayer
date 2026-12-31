@@ -139,43 +139,40 @@ internal fun PlaybackOutputContent(
             Modifier.testTag("playback_output_devices"),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
-            outputs.forEachIndexed { index, device ->
-                PlaybackOutputRow(
-                    icon = if (isTv && device.kind() == OutputKind.SPEAKER) {
-                        Icons.Rounded.VolumeUp
-                    } else {
-                        device.icon()
-                    },
-                    title = device.label(isTv),
-                    summary = null,
-                    selected = onPhone && device.id == active,
-                    index = index,
-                    count = outputs.size,
-                    modifier = if (isTv && device.id == initialOutput) {
-                        Modifier.focusRequester(firstOutputFocus)
-                    } else {
-                        Modifier
-                    },
-                    onClick = {
-                        onAudioOutput(
-                            if (device.id ==
-                                routed
-                            ) {
+            CastDeviceRows(
+                connection = presentation.connection,
+                deviceName = presentation.deviceName,
+                receiverId = presentation.receiverId,
+                controller = controller.takeUnless { isTv },
+                precedingOutputCount = outputs.size,
+            ) { outputCount ->
+                outputs.forEachIndexed { index, device ->
+                    PlaybackOutputRow(
+                        icon = if (isTv && device.kind() == OutputKind.SPEAKER) {
+                            Icons.Rounded.VolumeUp
+                        } else {
+                            device.icon()
+                        },
+                        title = device.label(isTv),
+                        summary = null,
+                        selected = onPhone && device.id == active,
+                        index = index,
+                        count = outputCount,
+                        modifier = if (isTv && device.id == initialOutput) {
+                            Modifier.focusRequester(firstOutputFocus)
+                        } else {
+                            Modifier
+                        },
+                        onClick = {
+                            val outputId = if (device.id == routed) {
                                 CustomCommands.SYSTEM_AUDIO_OUTPUT
                             } else {
                                 device.id
-                            },
-                        )
-                    },
-                )
-            }
-            if (!isTv) {
-                CastDeviceRows(
-                    presentation.connection,
-                    presentation.deviceName,
-                    presentation.receiverId,
-                    controller,
-                )
+                            }
+                            onAudioOutput(outputId)
+                        },
+                    )
+                }
             }
         }
         if (Build.VERSION.SDK_INT >= 34) {
@@ -263,7 +260,7 @@ internal fun PlaybackOutputRow(
                 role = if (isShortcut) Role.Button else Role.RadioButton
                 if (!isShortcut) this.selected = selected
             },
-        shapes = shapes,
+        shapes = shapes.copy(selectedShape = shapes.shape),
         selected = selected,
         colors = ListItemDefaults.segmentedColors(
             containerColor = colors.surfaceContainerHigh,
