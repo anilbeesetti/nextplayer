@@ -92,6 +92,8 @@ import dev.anilbeesetti.nextplayer.core.model.layoutOptions
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
+import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSectionTitle
+import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetAction
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
@@ -244,20 +246,17 @@ internal fun PlayerLayoutStudio(
     )
 
     pages.firstOrNull { it.id == actionsLayoutId }?.let { layout ->
-        LayoutActionsDialog(
+        LayoutActionsSheet(
             title = layout.displayName(),
             onDismissRequest = { actionsLayoutId = null },
             onSettings = {
-                actionsLayoutId = null
                 settingsLayoutId = layout.id
             },
             onCopy = {
-                actionsLayoutId = null
                 openNewLayout(layout)
             },
             onCustomize = if (PlayerLayoutPresets.find(layout.id) == null) {
                 {
-                    actionsLayoutId = null
                     session.edit(
                         session.effectiveLayout(
                             layout,
@@ -552,41 +551,55 @@ internal fun PlayerLayoutStudio(
 }
 
 @Composable
-private fun LayoutActionsDialog(
+private fun LayoutActionsSheet(
     title: String,
     onDismissRequest: () -> Unit,
     onSettings: () -> Unit,
     onCopy: () -> Unit,
     onCustomize: (() -> Unit)?,
 ) {
-    NextDialog(
-        onDismissRequest = onDismissRequest,
-        title = title,
-        content = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SelectionSheetAction(
-                    icon = NextIcons.Settings,
-                    label = stringResource(R.string.settings),
-                    onClick = onSettings,
-                    isFirstItem = true,
-                )
-                SelectionSheetAction(
-                    icon = NextIcons.Copy,
-                    label = stringResource(R.string.copy_player_layout_action),
-                    onClick = onCopy,
-                    isLastItem = onCustomize == null,
-                )
-                if (onCustomize != null) {
-                    SelectionSheetAction(
-                        icon = NextIcons.CustomizeLayout,
-                        label = stringResource(R.string.customize_layout),
-                        onClick = onCustomize,
-                        isLastItem = true,
-                    )
-                }
-            }
+    var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    QuickSettingsSheet(
+        onDismiss = {
+            val action = pendingAction
+            pendingAction = null
+            onDismissRequest()
+            action?.invoke()
         },
-    )
+    ) { closeSheet ->
+        fun select(action: () -> Unit) {
+            if (pendingAction != null) return
+            pendingAction = action
+            closeSheet()
+        }
+        QuickSettingsSectionTitle(
+            text = title,
+            topPadding = 0.dp,
+            bottomPadding = 16.dp,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            SelectionSheetAction(
+                icon = NextIcons.Settings,
+                label = stringResource(R.string.settings),
+                onClick = { select(onSettings) },
+                isFirstItem = true,
+            )
+            SelectionSheetAction(
+                icon = NextIcons.Copy,
+                label = stringResource(R.string.copy_player_layout_action),
+                onClick = { select(onCopy) },
+                isLastItem = onCustomize == null,
+            )
+            if (onCustomize != null) {
+                SelectionSheetAction(
+                    icon = NextIcons.CustomizeLayout,
+                    label = stringResource(R.string.customize_layout),
+                    onClick = { select(onCustomize) },
+                    isLastItem = true,
+                )
+            }
+        }
+    }
 }
 
 @kotlin.OptIn(ExperimentalMaterial3Api::class)

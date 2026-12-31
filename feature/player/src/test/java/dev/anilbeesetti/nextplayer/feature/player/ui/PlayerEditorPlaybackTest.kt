@@ -91,7 +91,7 @@ class PlayerEditorPlaybackTest {
 
     @Test
     @Config(qualifiers = "w915dp-h411dp-land")
-    fun landscapeCarouselShowsLayoutActionsOnlyInTheCardDialog() {
+    fun landscapeCarouselShowsLayoutActionsOnlyInTheCardSheet() {
         val player = composeRule.runOnIdle { TestPlayer() }
         try {
             showPlayer(player)
@@ -128,6 +128,7 @@ class PlayerEditorPlaybackTest {
             assertTrue(card.fetchSemanticsNode().boundsInRoot.height >= windowHeight * 0.7f)
             customize.assertDoesNotExist()
             card.performClick()
+            composeRule.onNodeWithContentDescription("Drag handle").assertIsDisplayed()
             composeRule.onNodeWithText(context.getString(R.string.settings)).assertIsDisplayed()
             composeRule.onNodeWithText(context.getString(R.string.cancel)).assertDoesNotExist()
             composeRule.onNodeWithText(context.getString(R.string.copy_player_layout_action))
