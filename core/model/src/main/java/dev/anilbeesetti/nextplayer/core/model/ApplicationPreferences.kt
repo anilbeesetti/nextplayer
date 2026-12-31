@@ -10,6 +10,7 @@ data class ApplicationPreferences(
     val useHighContrastDarkTheme: Boolean = false,
     val useDynamicColors: Boolean = true,
     val markLastPlayedMedia: Boolean = true,
+    val selectByThumbnailTap: Boolean = false,
     val isHistoryPaused: Boolean = false,
     val includeNetworkWatchHistory: Boolean = true,
     val excludeFolders: List<String> = emptyList(),

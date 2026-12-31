@@ -116,6 +116,21 @@ private fun MediaLibraryPreferencesScreenContent(
                     isFirstItem = true,
                     isLastItem = false,
                 )
+                PreferenceSwitch(
+                    modifier = Modifier.restorableFocusItem(
+                        state = focusState,
+                        key = "select_by_thumbnail_tap",
+                    ),
+                    title = stringResource(id = R.string.select_by_thumbnail_tap),
+                    description = stringResource(
+                        id = R.string.select_by_thumbnail_tap_description,
+                    ),
+                    icon = NextIcons.Selection,
+                    isChecked = preferences.selectByThumbnailTap,
+                    onClick = {
+                        onAction(MediaLibraryPreferencesUiEvent.ToggleSelectByThumbnailTap)
+                    },
+                )
                 PreferenceSlider(
                     modifier = Modifier.restorableFocusItem(
                         state = focusState,

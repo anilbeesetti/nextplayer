@@ -285,6 +285,8 @@
     <string name="error_renaming_video">Could not rename this video</string>
     <string name="mark_last_played_media">Mark last played media</string>
     <string name="mark_last_played_media_desc">Mark last played media in home and in each folder</string>
+    <string name="select_by_thumbnail_tap">Tap thumbnail to select</string>
+    <string name="select_by_thumbnail_tap_description">Tapping the thumbnail of a video selects it instead of playing it</string>
     <string name="open_local_video">Open local video</string>
     <string name="open_network_stream">Open network stream</string>
     <string name="pick_file">Pick file</string>
