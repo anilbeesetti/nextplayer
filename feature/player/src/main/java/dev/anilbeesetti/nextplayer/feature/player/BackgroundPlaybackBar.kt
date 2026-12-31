@@ -436,9 +436,11 @@ internal fun PlaybackPlayPauseButton(
     iconSize: Dp = 22.dp,
     interactionSource: MutableInteractionSource? = null,
     colors: IconButtonColors = playbackPlayPauseColors(),
+    onToggle: (playing: Boolean) -> Unit = {},
 ) {
     FilledIconButton(
         onClick = {
+            onToggle(!snapshot.playWhenReady)
             if (snapshot.playWhenReady) {
                 player.pause()
             } else {

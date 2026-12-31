@@ -47,7 +47,6 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -88,14 +87,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -108,6 +110,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -123,6 +126,7 @@ import dev.anilbeesetti.nextplayer.feature.player.service.setQueueShuffleEnabled
 import dev.anilbeesetti.nextplayer.feature.player.state.PlaybackSnapshot
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlaylistState
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -1150,7 +1154,7 @@ private fun PlaybackArtworkCarousel(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun PlaybackTransportControls(
+internal fun PlaybackTransportControls(
     player: Player,
     snapshot: PlaybackSnapshot,
     enabled: Boolean,
@@ -1158,6 +1162,37 @@ private fun PlaybackTransportControls(
     val previous = remember { MutableInteractionSource() }
     val play = remember { MutableInteractionSource() }
     val next = remember { MutableInteractionSource() }
+    val scope = rememberCoroutineScope()
+    val press = remember(scope) { ExpandedTransportPress(scope) }
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(press) {
+        launch {
+            press.observe(
+                previous,
+                ExpandedTransportButton.PREVIOUS,
+            )
+        }
+        launch {
+            press.observe(
+                play,
+                ExpandedTransportButton.PLAY_PAUSE,
+            )
+        }
+        launch {
+            press.observe(
+                next,
+                ExpandedTransportButton.NEXT,
+            )
+        }
+    }
+    val spring = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    val weights = ExpandedTransportButton.entries.map { button ->
+        animateFloatAsState(
+            targetValue = press.weightFor(button),
+            animationSpec = spring,
+            label = button.name,
+        )
+    }
     val playCorner by animateDpAsState(
         if (snapshot.playWhenReady) 26.dp else 40.dp,
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
@@ -1165,80 +1200,100 @@ private fun PlaybackTransportControls(
     )
     val skipColors = playbackSkipColors()
     val playColors = expandedPlayPauseColors()
-    ButtonGroup(
-        overflowIndicator = {},
-        modifier = Modifier.fillMaxWidth().height(
-            80.dp,
-        ).testTag("playback_transport").padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        expandedRatio = .375f,
-    ) {
-        customItem(
-            buttonGroupContent = {
-                FilledIconButton(
-                    onClick = player::seekToPrevious,
-                    enabled = enabled &&
-                        snapshot.commands.contains(Player.COMMAND_SEEK_TO_PREVIOUS),
-                    modifier = Modifier.weight(
-                        1f,
-                    ).fillMaxHeight().animateWidth(previous)
-                        .tvFocusRing(
-                            CircleShape,
-                            color = skipColors.contentColor,
-                        ),
-                    shape = CircleShape,
-                    colors = skipColors,
-                    interactionSource = previous,
-                ) {
-                    Icon(
-                        Icons.Rounded.SkipPrevious,
-                        stringResource(R.string.player_controls_previous),
-                        Modifier.size(32.dp),
-                    )
-                }
-            },
-            menuContent = {},
-        )
-        customItem(
-            buttonGroupContent = {
-                PlaybackPlayPauseButton(
-                    player,
-                    snapshot,
-                    Modifier.weight(1.25f).fillMaxHeight().animateWidth(play),
-                    enabled,
-                    RoundedCornerShape(playCorner),
-                    36.dp,
-                    play,
-                    colors = playColors,
+    Layout(
+        modifier = Modifier.fillMaxWidth().height(80.dp)
+            .testTag("playback_transport").padding(horizontal = 12.dp),
+        content = {
+            FilledIconButton(
+                onClick = {
+                    press.click(ExpandedTransportButton.PREVIOUS)
+                    haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                    player.seekToPrevious()
+                },
+                enabled = enabled && snapshot.commands.contains(Player.COMMAND_SEEK_TO_PREVIOUS),
+                modifier = Modifier.tvFocusRing(
+                    CircleShape,
+                    color = skipColors.contentColor,
+                ),
+                shape = CircleShape,
+                colors = skipColors,
+                interactionSource = previous,
+            ) {
+                Icon(
+                    Icons.Rounded.SkipPrevious,
+                    stringResource(R.string.player_controls_previous),
+                    Modifier.size(32.dp),
                 )
-            },
-            menuContent = {},
-        )
-        customItem(
-            buttonGroupContent = {
-                FilledIconButton(
-                    onClick = player::seekToNext,
-                    enabled = enabled && snapshot.commands.contains(Player.COMMAND_SEEK_TO_NEXT),
-                    modifier = Modifier.weight(
-                        1f,
-                    ).fillMaxHeight().animateWidth(next)
-                        .tvFocusRing(
-                            CircleShape,
-                            color = skipColors.contentColor,
-                        ),
-                    shape = CircleShape,
-                    colors = skipColors,
-                    interactionSource = next,
-                ) {
-                    Icon(
-                        Icons.Rounded.SkipNext,
-                        stringResource(R.string.player_controls_next),
-                        Modifier.size(32.dp),
+            }
+            PlaybackPlayPauseButton(
+                player = player,
+                snapshot = snapshot,
+                enabled = enabled,
+                shape = RoundedCornerShape(playCorner),
+                iconSize = 36.dp,
+                interactionSource = play,
+                colors = playColors,
+                onToggle = { playing ->
+                    press.click(ExpandedTransportButton.PLAY_PAUSE)
+                    haptics.performHapticFeedback(
+                        if (playing) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff,
                     )
-                }
-            },
-            menuContent = {},
-        )
+                },
+            )
+            FilledIconButton(
+                onClick = {
+                    press.click(ExpandedTransportButton.NEXT)
+                    haptics.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                    player.seekToNext()
+                },
+                enabled = enabled && snapshot.commands.contains(Player.COMMAND_SEEK_TO_NEXT),
+                modifier = Modifier.tvFocusRing(
+                    CircleShape,
+                    color = skipColors.contentColor,
+                ),
+                shape = CircleShape,
+                colors = skipColors,
+                interactionSource = next,
+            ) {
+                Icon(
+                    Icons.Rounded.SkipNext,
+                    stringResource(R.string.player_controls_next),
+                    Modifier.size(32.dp),
+                )
+            }
+        },
+    ) { measurables, constraints ->
+        // Read the animated values during measurement rather than recomposing on every frame.
+        val gap = 6.dp.roundToPx()
+        val availableWidth = (constraints.maxWidth - gap * (measurables.size - 1)).coerceAtLeast(0)
+        val totalWeight = weights.sumOf { it.value.toDouble() }
+        var weightSoFar = 0.0
+        var start = 0
+        val buttons = measurables.mapIndexed { index, measurable ->
+            weightSoFar += weights[index].value
+            val end = (availableWidth * weightSoFar / totalWeight).roundToInt()
+            measurable.measure(
+                Constraints.fixed(
+                    end - start,
+                    constraints.maxHeight,
+                ),
+            )
+                .also { start = end }
+        }
+        layout(
+            constraints.maxWidth,
+            constraints.maxHeight,
+        ) {
+            var x = 0
+            buttons.forEach { button ->
+                // Media controls keep their Previous–Play–Next order in RTL too.
+                button.place(
+                    x,
+                    0,
+                )
+                x += button.width + gap
+            }
+        }
     }
 }
 
