@@ -228,6 +228,7 @@ internal fun PlaylistDetailSelection(
                             icon = NextIcons.Playlist,
                             label = target.name,
                             titleStyle = mediaListTitleStyle,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                             isFirstItem = index == 0,
                             isLastItem = index == targets.lastIndex,
                             enabled = enabled,

@@ -29,10 +29,12 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +44,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -83,6 +86,7 @@ internal fun PlaylistTargetSheet(
     onCloseEditor: () -> Unit,
     onCreatePlaylist: (String, PlaylistArtwork?, List<String>) -> Unit,
 ) {
+    val pickerContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val searchState = rememberTextFieldState()
     val query = searchState.text.toString().trim()
     val listState = rememberLazyListState()
@@ -172,6 +176,15 @@ internal fun PlaylistTargetSheet(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 12.dp),
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = pickerContainerColor,
+                unfocusedContainerColor = pickerContainerColor,
+                disabledContainerColor = pickerContainerColor,
+                focusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
+            ),
         )
         state.errorRes?.let { errorRes ->
             Text(
@@ -231,6 +244,11 @@ internal fun PlaylistTargetSheet(
                     isFirstItem = index == 0,
                     isLastItem = index == playlists.lastIndex,
                     onClick = { onPlaylistSelected(playlist.id) },
+                    colors = ListItemDefaults.segmentedColors(
+                        containerColor = pickerContainerColor,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        supportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
                     leadingContent = {
                         PlaylistArtworkImage(
                             artwork = playlist.artwork,

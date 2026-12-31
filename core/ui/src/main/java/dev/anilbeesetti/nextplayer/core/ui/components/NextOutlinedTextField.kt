@@ -100,6 +100,7 @@ fun NextFilledTextField(
     shape: Shape = TextFieldDefaults.roundedShape,
     trailingIcon: @Composable (() -> Unit)? = null,
     leadingIcon: @Composable (() -> Unit)? = null,
+    colors: TextFieldColors = TextFieldDefaults.tonalColors(),
 ) {
     val (inputModifier, readOnly) = tvTextFieldInput(enabled)
     TextField(
@@ -114,22 +115,25 @@ fun NextFilledTextField(
         leadingIcon = leadingIcon,
         lineLimits = TextFieldLineLimits.SingleLine,
         shape = shape,
-        colors = TextFieldDefaults.tonalColors(),
+        colors = colors,
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun NextSearchTextField(
     state: TextFieldState,
     label: String,
     modifier: Modifier = Modifier,
     showSearchIcon: Boolean = false,
+    colors: TextFieldColors = TextFieldDefaults.tonalColors(),
 ) {
     NextFilledTextField(
         state = state,
         label = label,
         modifier = modifier,
         shape = CircleShape,
+        colors = colors,
         leadingIcon = if (showSearchIcon) {
             {
                 Icon(

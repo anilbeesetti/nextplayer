@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
@@ -67,6 +68,7 @@ fun SelectionSheetAction(
     enabled: Boolean = true,
     destructive: Boolean = false,
     titleStyle: TextStyle? = null,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
 ) {
     val colors = MaterialTheme.colorScheme
     NextSegmentedListItem(
@@ -76,7 +78,7 @@ fun SelectionSheetAction(
         isLastItem = isLastItem,
         onClick = onClick,
         colors = ListItemDefaults.segmentedColors(
-            containerColor = colors.surfaceContainerLow,
+            containerColor = containerColor,
             contentColor = if (destructive) colors.error else colors.onSurface,
             leadingContentColor = if (destructive) colors.error else colors.onSurfaceVariant,
         ),
