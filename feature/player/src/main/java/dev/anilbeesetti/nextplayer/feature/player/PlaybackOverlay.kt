@@ -30,8 +30,6 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -668,8 +666,7 @@ internal fun PlaybackOverlayContent(
                 if (showTransitionProgress && miniPlayerProgressStyle in cardProgressStyles) {
                     Spacer(
                         Modifier
-                            .fillMaxWidth()
-                            .height(compactHeight)
+                            .matchParentSize()
                             .graphicsLayer { alpha = miniPlayerProgressAlpha(expansion.value) }
                             .miniPlayerCardProgress(
                                 style = miniPlayerProgressStyle,
@@ -836,20 +833,6 @@ internal fun PlaybackOverlayContent(
             )
         }
         if (morphArtwork) {
-            if (showTransitionProgress && miniPlayerProgressStyle == MiniPlayerProgressStyle.RING) {
-                Spacer(
-                    Modifier.align(AbsoluteAlignment.TopLeft).followBounds(artworkBounds)
-                        .graphicsLayer {
-                            alpha = miniPlayerProgressAlpha(expansion.value)
-                            compositingStrategy = CompositingStrategy.ModulateAlpha
-                        }
-                        .miniPlayerProgressRing(
-                            color = progressColor,
-                            trackColor = progressTrackColor,
-                            progress = { playbackProgress },
-                        ),
-                )
-            }
             PlaybackArtwork(
                 snapshot,
                 Modifier.align(AbsoluteAlignment.TopLeft).followBounds(artworkBounds)
@@ -872,6 +855,24 @@ internal fun PlaybackOverlayContent(
                 RectangleShape,
                 artworkPainter,
             )
+            if (showTransitionProgress && miniPlayerProgressStyle == MiniPlayerProgressStyle.RING) {
+                Spacer(
+                    Modifier.align(AbsoluteAlignment.TopLeft)
+                        .followBounds {
+                            val compact = compactArtwork
+                            compact.translate(artworkBounds().center - compact.center)
+                        }
+                        .graphicsLayer {
+                            alpha = miniPlayerProgressAlpha(expansion.value)
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                        }
+                        .miniPlayerProgressRing(
+                            color = progressColor,
+                            trackColor = progressTrackColor,
+                            progress = { playbackProgress },
+                        ),
+                )
+            }
         }
         if (morphMetadata) {
             PlaybackMorphingMetadata(
