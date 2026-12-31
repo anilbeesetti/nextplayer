@@ -159,6 +159,7 @@
     <string name="videos">Videos</string>
     <string name="screen_rotation">Screen Rotation</string>
     <string name="player_screen_orientation">Player screen orientation</string>
+    <string name="player_screen_orientation_description">Choose how the screen rotates during video playback.</string>
     <string name="automatic">Automatic (sensor)</string>
     <string name="landscape">Landscape</string>
     <string name="landscape_reverse">Landscape reverse</string>
@@ -169,6 +170,7 @@
     <string name="oldest">Oldest</string>
     <string name="date">Date</string>
     <string name="default_playback_speed">Default playback speed</string>
+    <string name="default_playback_speed_description">Choose the starting speed for a new playback session.</string>
     <string name="enter_a_network_url">Enter a network URL:</string>
     <string name="example_url" translatable="false">https://example.com/v.mp4</string>
     <string name="network_stream">Network Stream</string>
@@ -185,9 +187,13 @@
     <string name="sans_serif">Sans Serif</string>
     <string name="serif">Serif</string>
     <string name="subtitle_font">Subtitle font</string>
+    <string name="subtitle_font_description">Choose the typeface used for subtitles.</string>
     <string name="subtitle_text_bold">Bold subtitle text</string>
     <string name="subtitle_text_bold_desc">Use bold text for subtitle</string>
     <string name="subtitle_text_size">Subtitle text size</string>
+    <string name="subtitle_text_size_description">Adjust how large subtitle text appears during playback.</string>
+    <string name="subtitle_text_size_value">%1$d sp</string>
+    <string name="reset_subtitle_text_size">Reset subtitle text size</string>
     <string name="reset_subtitle_position">Reset subtitle position</string>
     <string name="reset_subtitle_position_desc">Drag subtitles up or down while playing to move them</string>
     <string name="subtitle_desc">Subtitle appearance, playback options</string>
@@ -224,7 +230,9 @@
     <string name="embedded_styles">Embedded styles</string>
     <string name="embedded_styles_desc">Apply the embedded styles that are present in subtitle files, such as ASS and so on</string>
     <string name="controller_timeout">Controller timeout</string>
+    <string name="controller_timeout_description">Choose how long playback controls stay visible during playback. Set to 0 to keep them visible until you hide them.</string>
     <string name="seek_increment">Seek increment</string>
+    <string name="seek_increment_description">Choose how far playback jumps when you skip forward or backward.</string>
     <string name="seconds">%1$s seconds</string>
     <string name="share">Share</string>
     <string name="error_sharing_video">Could not share this video</string>
@@ -258,10 +266,12 @@
     <string name="trash_empty_description">Videos you move to trash will show up here. You can restore them or delete them permanently.</string>
     <string name="delete_file">The following file will be deleted permanently</string>
     <string name="subtitle_text_encoding">Subtitle text encoding</string>
+    <string name="subtitle_text_encoding_description">Choose how subtitle files are decoded if characters display incorrectly.</string>
     <string name="fast_playback_speed">%.1fx speed</string>
     <string name="swipe_to_adjust_playback_speed">Slide left or right to adjust speed</string>
     <string name="long_press_gesture">Long press gesture</string>
     <string name="long_press_gesture_desc">Long press to play at %.1fx speed</string>
+    <string name="long_press_gesture_description">Choose the temporary playback speed while you touch and hold the video. Set to 0 to turn the gesture off.</string>
     <string name="best_fit">Best fit</string>
     <string name="stretch">Stretch</string>
     <string name="crop">Crop</string>
@@ -411,10 +421,13 @@
     <string name="reset_controller_timeout">Reset controller timeout</string>
     <string name="reset_default_playback_speed">Reset default playback speed</string>
     <string name="seek_gesture_sensitivity">Seek gesture sensitivity</string>
+    <string name="seek_gesture_sensitivity_description">Adjust how far playback moves when you swipe horizontally.</string>
     <string name="reset_seek_sensitivity">Reset seek sensitivity</string>
     <string name="volume_gesture_sensitivity">Volume gesture sensitivity</string>
+    <string name="volume_gesture_sensitivity_description">Adjust how much the volume changes when you swipe vertically.</string>
     <string name="reset_volume_gesture_sensitivity">Reset volume gesture sensitivity</string>
     <string name="brightness_gesture_sensitivity">Brightness gesture sensitivity</string>
+    <string name="brightness_gesture_sensitivity_description">Adjust how much the screen brightness changes when you swipe vertically.</string>
     <string name="reset_brightness_gesture_sensitivity">Reset brightness gesture sensitivity</string>
     <string name="shuffle_on">Shuffle on</string>
     <string name="shuffle_off">Shuffle off</string>
@@ -491,6 +504,9 @@
     <string name="hybrid_slow">Slower</string>
     <string name="frame_position">Frame position</string>
     <string name="frame_position_value">Frame at %1$.0f%% of the video duration</string>
+    <string name="frame_position_description">Choose where in the video to capture its thumbnail.</string>
+    <string name="frame_position_percentage">%1$.0f%%</string>
+    <string name="reset_frame_position">Reset thumbnail frame position</string>
     <string name="thumbnail_setting_change_confirmation">Changing this setting will clear the thumbnail cache. Thumbnails will be generated again when media list is opened. Continue?</string>
     <string name="material_you_controls">Material You controls</string>
     <string name="material_you_controls_description">Use material you style controls</string>

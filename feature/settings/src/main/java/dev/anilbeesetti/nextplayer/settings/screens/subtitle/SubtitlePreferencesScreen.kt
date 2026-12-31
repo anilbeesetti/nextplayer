@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -133,6 +132,7 @@ private fun SubtitlePreferencesScreenContent(
                 )
                 ClickablePreferenceItem(
                     title = stringResource(R.string.subtitle_text_encoding),
+                    description = stringResource(R.string.subtitle_text_encoding_description),
                     valueLabel = encodings.firstOrNull { it.second == encoding }?.first ?: encoding,
                     icon = NextIcons.Subtitle,
                     onClick = {
@@ -167,6 +167,7 @@ private fun SubtitlePreferencesScreenContent(
                 )
                 ClickablePreferenceItem(
                     title = stringResource(id = R.string.subtitle_font),
+                    description = stringResource(R.string.subtitle_font_description),
                     valueLabel = state.preferences.subtitleFont.name(),
                     icon = NextIcons.Font,
                     enabled = state.preferences.useSystemCaptionStyle.not(),
@@ -188,7 +189,11 @@ private fun SubtitlePreferencesScreenContent(
                 )
                 PreferenceSlider(
                     title = stringResource(id = R.string.subtitle_text_size),
-                    description = state.preferences.subtitleTextSize.toString(),
+                    description = stringResource(R.string.subtitle_text_size_description),
+                    titleValue = stringResource(
+                        R.string.subtitle_text_size_value,
+                        state.preferences.subtitleTextSize,
+                    ),
                     icon = NextIcons.FontSize,
                     enabled = state.preferences.useSystemCaptionStyle.not(),
                     value = state.preferences.subtitleTextSize.toFloat(),
@@ -196,25 +201,14 @@ private fun SubtitlePreferencesScreenContent(
                     onValueChange = {
                         onAction(SubtitlePreferencesUiEvent.UpdateSubtitleFontSize(it.toInt()))
                     },
-                    trailingContent = {
-                        FilledIconButton(
-                            enabled = state.preferences.useSystemCaptionStyle.not(),
-                            onClick = {
-                                onAction(
-                                    SubtitlePreferencesUiEvent.UpdateSubtitleFontSize(
-                                        PlayerPreferences.DEFAULT_SUBTITLE_TEXT_SIZE,
-                                    ),
-                                )
-                            },
-                        ) {
-                            Icon(
-                                imageVector = NextIcons.History,
-                                contentDescription = stringResource(
-                                    id = R.string.reset_seek_increment,
-                                ),
-                            )
-                        }
+                    onReset = {
+                        onAction(
+                            SubtitlePreferencesUiEvent.UpdateSubtitleFontSize(
+                                PlayerPreferences.DEFAULT_SUBTITLE_TEXT_SIZE,
+                            ),
+                        )
                     },
+                    resetButtonLabel = stringResource(R.string.reset_subtitle_text_size),
                 )
                 PreferenceSwitch(
                     title = stringResource(id = R.string.subtitle_background),

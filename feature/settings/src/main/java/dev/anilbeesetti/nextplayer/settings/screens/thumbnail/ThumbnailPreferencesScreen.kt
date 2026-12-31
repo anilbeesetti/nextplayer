@@ -7,7 +7,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -177,8 +176,9 @@ private fun ThumbnailPreferencesScreenContent(
                         ThumbnailGenerationStrategy.FIRST_FRAME,
                 modifier = Modifier.padding(top = 16.dp),
                 title = stringResource(R.string.frame_position),
-                description = stringResource(
-                    R.string.frame_position_value,
+                description = stringResource(R.string.frame_position_description),
+                titleValue = stringResource(
+                    R.string.frame_position_percentage,
                     frameSliderValue,
                 ),
                 icon = NextIcons.Frame,
@@ -194,32 +194,16 @@ private fun ThumbnailPreferencesScreenContent(
                             ThumbnailPreferenceChange.FramePosition(position = newPosition)
                     }
                 },
-                trailingContent = {
-                    FilledIconButton(
-                        enabled =
-                            preferences.thumbnailGenerationStrategy !=
-                                ThumbnailGenerationStrategy.FIRST_FRAME,
-                        onClick = {
-                            val defaultPosition =
-                                ApplicationPreferences.DEFAULT_THUMBNAIL_FRAME_POSITION
-                            if (abs(x = defaultPosition - preferences.thumbnailFramePosition) >
-                                0.0001f
-                            ) {
-                                frameSliderValue = defaultPosition * 100f
-                                pendingChange = ThumbnailPreferenceChange.FramePosition(
-                                    position = defaultPosition,
-                                )
-                            }
-                        },
-                    ) {
-                        Icon(
-                            imageVector = NextIcons.History,
-                            contentDescription = stringResource(
-                                id = R.string.reset_seek_sensitivity,
-                            ),
+                onReset = {
+                    val defaultPosition = ApplicationPreferences.DEFAULT_THUMBNAIL_FRAME_POSITION
+                    if (abs(x = defaultPosition - preferences.thumbnailFramePosition) > 0.0001f) {
+                        frameSliderValue = defaultPosition * 100f
+                        pendingChange = ThumbnailPreferenceChange.FramePosition(
+                            position = defaultPosition,
                         )
                     }
                 },
+                resetButtonLabel = stringResource(R.string.reset_frame_position),
             )
         }
 

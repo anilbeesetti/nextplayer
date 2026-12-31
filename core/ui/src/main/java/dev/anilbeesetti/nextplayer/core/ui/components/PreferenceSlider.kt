@@ -6,13 +6,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -30,7 +25,8 @@ import kotlin.math.roundToInt
 fun PreferenceSlider(
     modifier: Modifier = Modifier,
     title: String,
-    description: String? = null,
+    description: String,
+    titleValue: String,
     icon: ImageVector? = null,
     enabled: Boolean = true,
     isFirstItem: Boolean = false,
@@ -40,16 +36,11 @@ fun PreferenceSlider(
     steps: Int = 0,
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit = {},
-    onReset: (() -> Unit)? = null,
-    titleValue: String? = null,
-    resetButtonLabel: String? = null,
-    trailingContent: @Composable () -> Unit = {},
+    onReset: () -> Unit,
+    resetButtonLabel: String,
 ) {
     val span = valueRange.endInclusive - valueRange.start
     val keyStep = if (span <= 5f) 0.1f else 1f
-    val colors = ListItemDefaults.segmentedColors()
-    val trailingColor =
-        if (enabled) colors.trailingContentColor else colors.disabledTrailingContentColor
 
     fun nudged(direction: Int): Float {
         if (steps > 0) {
@@ -80,10 +71,8 @@ fun PreferenceSlider(
                 }
 
                 Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
-                    onReset?.let {
-                        it()
-                        true
-                    } ?: false
+                    onReset()
+                    true
                 }
 
                 else -> false
@@ -112,21 +101,13 @@ fun PreferenceSlider(
                     onValueChange = onValueChange,
                     onValueChangeFinished = onValueChangeFinished,
                 )
-                if (onReset != null && resetButtonLabel != null) {
-                    FilledIconButton(
-                        onClick = onReset,
-                        enabled = enabled,
-                    ) {
-                        Icon(
-                            imageVector = NextIcons.History,
-                            contentDescription = resetButtonLabel,
-                        )
-                    }
-                }
-                CompositionLocalProvider(LocalContentColor provides trailingColor) {
-                    ProvideTextStyle(
-                        value = MaterialTheme.typography.labelSmall,
-                        content = trailingContent,
+                FilledIconButton(
+                    onClick = onReset,
+                    enabled = enabled,
+                ) {
+                    Icon(
+                        imageVector = NextIcons.History,
+                        contentDescription = resetButtonLabel,
                     )
                 }
             }

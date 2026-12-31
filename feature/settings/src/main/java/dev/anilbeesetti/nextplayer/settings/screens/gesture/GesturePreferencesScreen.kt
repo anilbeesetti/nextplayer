@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -101,7 +100,8 @@ private fun GesturePreferencesScreenContent(
                 )
                 PreferenceSlider(
                     title = stringResource(R.string.seek_gesture_sensitivity),
-                    description = state.preferences.seekSensitivity.toString(decimalPlaces = 2),
+                    description = stringResource(R.string.seek_gesture_sensitivity_description),
+                    titleValue = state.preferences.seekSensitivity.toString(decimalPlaces = 2),
                     icon = NextIcons.Sensitivity,
                     enabled = state.preferences.useSeekControls,
                     value = state.preferences.seekSensitivity,
@@ -109,25 +109,14 @@ private fun GesturePreferencesScreenContent(
                     onValueChange = {
                         onAction(GesturePreferencesUiEvent.UpdateSeekSensitivity(value = it))
                     },
-                    trailingContent = {
-                        FilledIconButton(
-                            enabled = state.preferences.useSeekControls,
-                            onClick = {
-                                onAction(
-                                    GesturePreferencesUiEvent.UpdateSeekSensitivity(
-                                        PlayerPreferences.DEFAULT_SEEK_SENSITIVITY,
-                                    ),
-                                )
-                            },
-                        ) {
-                            Icon(
-                                imageVector = NextIcons.History,
-                                contentDescription = stringResource(
-                                    id = R.string.reset_seek_sensitivity,
-                                ),
-                            )
-                        }
+                    onReset = {
+                        onAction(
+                            GesturePreferencesUiEvent.UpdateSeekSensitivity(
+                                PlayerPreferences.DEFAULT_SEEK_SENSITIVITY,
+                            ),
+                        )
                     },
+                    resetButtonLabel = stringResource(R.string.reset_seek_sensitivity),
                 )
                 PreferenceSwitch(
                     title = stringResource(id = R.string.brightness_gesture),
@@ -140,7 +129,10 @@ private fun GesturePreferencesScreenContent(
                 )
                 PreferenceSlider(
                     title = stringResource(R.string.brightness_gesture_sensitivity),
-                    description = state.preferences.brightnessGestureSensitivity.toString(
+                    description = stringResource(
+                        R.string.brightness_gesture_sensitivity_description,
+                    ),
+                    titleValue = state.preferences.brightnessGestureSensitivity.toString(
                         decimalPlaces = 2,
                     ),
                     icon = NextIcons.Sensitivity,
@@ -154,25 +146,16 @@ private fun GesturePreferencesScreenContent(
                             ),
                         )
                     },
-                    trailingContent = {
-                        FilledIconButton(
-                            enabled = state.preferences.enableBrightnessSwipeGesture,
-                            onClick = {
-                                onAction(
-                                    GesturePreferencesUiEvent.UpdateBrightnessGestureSensitivity(
-                                        PlayerPreferences.DEFAULT_BRIGHTNESS_GESTURE_SENSITIVITY,
-                                    ),
-                                )
-                            },
-                        ) {
-                            Icon(
-                                imageVector = NextIcons.History,
-                                contentDescription = stringResource(
-                                    id = R.string.reset_brightness_gesture_sensitivity,
-                                ),
-                            )
-                        }
+                    onReset = {
+                        onAction(
+                            GesturePreferencesUiEvent.UpdateBrightnessGestureSensitivity(
+                                PlayerPreferences.DEFAULT_BRIGHTNESS_GESTURE_SENSITIVITY,
+                            ),
+                        )
                     },
+                    resetButtonLabel = stringResource(
+                        R.string.reset_brightness_gesture_sensitivity,
+                    ),
                 )
                 PreferenceSwitch(
                     title = stringResource(id = R.string.volume_gesture),
@@ -185,7 +168,8 @@ private fun GesturePreferencesScreenContent(
                 )
                 PreferenceSlider(
                     title = stringResource(R.string.volume_gesture_sensitivity),
-                    description = state.preferences.volumeGestureSensitivity.toString(
+                    description = stringResource(R.string.volume_gesture_sensitivity_description),
+                    titleValue = state.preferences.volumeGestureSensitivity.toString(
                         decimalPlaces = 2,
                     ),
                     icon = NextIcons.Sensitivity,
@@ -197,25 +181,14 @@ private fun GesturePreferencesScreenContent(
                             GesturePreferencesUiEvent.UpdateVolumeGestureSensitivity(value = it),
                         )
                     },
-                    trailingContent = {
-                        FilledIconButton(
-                            enabled = state.preferences.enableVolumeSwipeGesture,
-                            onClick = {
-                                onAction(
-                                    GesturePreferencesUiEvent.UpdateVolumeGestureSensitivity(
-                                        PlayerPreferences.DEFAULT_VOLUME_GESTURE_SENSITIVITY,
-                                    ),
-                                )
-                            },
-                        ) {
-                            Icon(
-                                imageVector = NextIcons.History,
-                                contentDescription = stringResource(
-                                    id = R.string.reset_volume_gesture_sensitivity,
-                                ),
-                            )
-                        }
+                    onReset = {
+                        onAction(
+                            GesturePreferencesUiEvent.UpdateVolumeGestureSensitivity(
+                                PlayerPreferences.DEFAULT_VOLUME_GESTURE_SENSITIVITY,
+                            ),
+                        )
                     },
+                    resetButtonLabel = stringResource(R.string.reset_volume_gesture_sensitivity),
                 )
                 PreferenceSwitch(
                     title = stringResource(id = R.string.zoom_gesture),
@@ -252,21 +225,15 @@ private fun GesturePreferencesScreenContent(
                 } else {
                     0f
                 }
-                val resetLongPressSpeed = {
-                    onAction(
-                        GesturePreferencesUiEvent.UpdateLongPressControlsSpeed(
-                            PlayerPreferences.DEFAULT_LONG_PRESS_SPEED,
-                        ),
-                    )
-                }
                 PreferenceSlider(
                     title = stringResource(R.string.long_press_gesture),
-                    description = if (longPressSpeed == 0f) {
+                    description = stringResource(R.string.long_press_gesture_description),
+                    titleValue = if (longPressSpeed == 0f) {
                         stringResource(R.string.off)
                     } else {
                         stringResource(
-                            R.string.long_press_gesture_desc,
-                            longPressSpeed,
+                            R.string.playback_speed_multiplier,
+                            longPressSpeed.toString(decimalPlaces = 1),
                         )
                     },
                     icon = NextIcons.Tap,
@@ -275,21 +242,19 @@ private fun GesturePreferencesScreenContent(
                     onValueChange = {
                         onAction(GesturePreferencesUiEvent.UpdateLongPressControlsSpeed(it))
                     },
-                    onReset = resetLongPressSpeed,
-                    trailingContent = {
-                        FilledIconButton(onClick = resetLongPressSpeed) {
-                            Icon(
-                                imageVector = NextIcons.History,
-                                contentDescription = stringResource(
-                                    R.string.reset_long_press_speed,
-                                ),
-                            )
-                        }
+                    onReset = {
+                        onAction(
+                            GesturePreferencesUiEvent.UpdateLongPressControlsSpeed(
+                                PlayerPreferences.DEFAULT_LONG_PRESS_SPEED,
+                            ),
+                        )
                     },
+                    resetButtonLabel = stringResource(R.string.reset_long_press_speed),
                 )
                 PreferenceSlider(
                     title = stringResource(R.string.seek_increment),
-                    description = stringResource(
+                    description = stringResource(R.string.seek_increment_description),
+                    titleValue = stringResource(
                         R.string.seconds,
                         state.preferences.seekIncrement,
                     ),
@@ -307,22 +272,7 @@ private fun GesturePreferencesScreenContent(
                             ),
                         )
                     },
-                    trailingContent = {
-                        FilledIconButton(onClick = {
-                            onAction(
-                                GesturePreferencesUiEvent.UpdateSeekIncrement(
-                                    PlayerPreferences.DEFAULT_SEEK_INCREMENT,
-                                ),
-                            )
-                        }) {
-                            Icon(
-                                imageVector = NextIcons.History,
-                                contentDescription = stringResource(
-                                    id = R.string.reset_seek_increment,
-                                ),
-                            )
-                        }
-                    },
+                    resetButtonLabel = stringResource(R.string.reset_seek_increment),
                 )
             }
         }

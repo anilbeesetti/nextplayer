@@ -14,7 +14,7 @@ data class PlayerPreferences(
     val rememberSelections: Boolean = true,
     val playerScreenOrientation: ScreenOrientation = ScreenOrientation.VIDEO_ORIENTATION,
     val playerVideoZoom: VideoContentScale = VideoContentScale.BEST_FIT,
-    val defaultPlaybackSpeed: Float = 1.0f,
+    val defaultPlaybackSpeed: Float = DEFAULT_PLAYBACK_SPEED,
     val autoplay: Boolean = true,
     val enableFastSeeking: Boolean = true,
     val enableTunneledPlayback: Boolean = false,
@@ -106,6 +106,7 @@ data class PlayerPreferences(
         get() = seekbarLayout ?: activePlayerLayout.controls.seekbarLayout
 
     companion object {
+        const val DEFAULT_PLAYBACK_SPEED = 1.0f
         const val DEFAULT_LONG_PRESS_SPEED = 2.0f
         const val DEFAULT_SEEK_INCREMENT = 10
         const val DEFAULT_SEEK_SENSITIVITY = 0.50f

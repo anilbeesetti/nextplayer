@@ -80,10 +80,14 @@ class PreferenceSliderTest {
             NextPlayerTheme {
                 PreferenceSlider(
                     title = "Max lines",
+                    description = "Choose how many lines to show.",
+                    titleValue = value.floatValue.toInt().toString(),
                     value = value.floatValue,
                     valueRange = 0f..5f,
                     steps = 4,
                     onValueChange = { value.floatValue = it },
+                    onReset = { value.floatValue = 2f },
+                    resetButtonLabel = "Reset max lines",
                 )
             }
         }
@@ -102,6 +106,14 @@ class PreferenceSliderTest {
         composeRule.runOnIdle {
             assertEquals(
                 0f,
+                value.floatValue,
+                0f,
+            )
+        }
+        row.performKeyInput { pressKey(Key.Enter) }
+        composeRule.runOnIdle {
+            assertEquals(
+                2f,
                 value.floatValue,
                 0f,
             )

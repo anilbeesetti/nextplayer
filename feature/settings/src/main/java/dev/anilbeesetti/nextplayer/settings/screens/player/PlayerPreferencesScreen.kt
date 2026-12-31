@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -19,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.common.extensions.isPipFeatureSupported
+import dev.anilbeesetti.nextplayer.core.common.extensions.toString
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.Resume
@@ -110,7 +110,8 @@ private fun PlayerPreferencesScreenContent(
                 )
                 PreferenceSlider(
                     title = stringResource(R.string.controller_timeout),
-                    description = if (state.preferences.controllerAutoHideTimeout == 0) {
+                    description = stringResource(R.string.controller_timeout_description),
+                    titleValue = if (state.preferences.controllerAutoHideTimeout == 0) {
                         stringResource(R.string.off)
                     } else {
                         stringResource(
@@ -131,22 +132,7 @@ private fun PlayerPreferencesScreenContent(
                             ),
                         )
                     },
-                    trailingContent = {
-                        FilledIconButton(onClick = {
-                            onAction(
-                                PlayerPreferencesUiEvent.UpdateControlAutoHideTimeout(
-                                    PlayerPreferences.DEFAULT_CONTROLLER_AUTO_HIDE_TIMEOUT,
-                                ),
-                            )
-                        }) {
-                            Icon(
-                                imageVector = NextIcons.History,
-                                contentDescription = stringResource(
-                                    id = R.string.reset_controller_timeout,
-                                ),
-                            )
-                        }
-                    },
+                    resetButtonLabel = stringResource(R.string.reset_controller_timeout),
                 )
                 PreferenceSwitch(
                     title = stringResource(R.string.avoid_overlay_display_cutout),
@@ -183,7 +169,11 @@ private fun PlayerPreferencesScreenContent(
                 )
                 PreferenceSlider(
                     title = stringResource(id = R.string.default_playback_speed),
-                    description = state.preferences.defaultPlaybackSpeed.toString(),
+                    description = stringResource(R.string.default_playback_speed_description),
+                    titleValue = stringResource(
+                        R.string.playback_speed_multiplier,
+                        state.preferences.defaultPlaybackSpeed.toString(decimalPlaces = 1),
+                    ),
                     icon = NextIcons.Speed,
                     value = state.preferences.defaultPlaybackSpeed,
                     valueRange = 0.2f..4.0f,
@@ -191,22 +181,13 @@ private fun PlayerPreferencesScreenContent(
                         onAction(PlayerPreferencesUiEvent.UpdateDefaultPlaybackSpeed(value = it))
                     },
                     onReset = {
-                        onAction(PlayerPreferencesUiEvent.UpdateDefaultPlaybackSpeed(value = 1f))
+                        onAction(
+                            PlayerPreferencesUiEvent.UpdateDefaultPlaybackSpeed(
+                                value = PlayerPreferences.DEFAULT_PLAYBACK_SPEED,
+                            ),
+                        )
                     },
-                    trailingContent = {
-                        FilledIconButton(onClick = {
-                            onAction(
-                                PlayerPreferencesUiEvent.UpdateDefaultPlaybackSpeed(value = 1f),
-                            )
-                        }) {
-                            Icon(
-                                imageVector = NextIcons.History,
-                                contentDescription = stringResource(
-                                    id = R.string.reset_default_playback_speed,
-                                ),
-                            )
-                        }
-                    },
+                    resetButtonLabel = stringResource(R.string.reset_default_playback_speed),
                 )
                 PreferenceSwitch(
                     title = stringResource(id = R.string.autoplay_settings),
@@ -269,6 +250,7 @@ private fun PlayerPreferencesScreenContent(
                 )
                 ClickablePreferenceItem(
                     title = stringResource(id = R.string.player_screen_orientation),
+                    description = stringResource(R.string.player_screen_orientation_description),
                     valueLabel = state.preferences.playerScreenOrientation.name(),
                     icon = NextIcons.Rotation,
                     onClick = {
