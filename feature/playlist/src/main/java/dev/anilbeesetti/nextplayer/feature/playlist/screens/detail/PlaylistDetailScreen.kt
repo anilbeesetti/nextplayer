@@ -100,9 +100,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.request.ImageRequest
@@ -1057,7 +1059,7 @@ private fun PlaylistOverviewAppBar(
             ) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 14.sp),
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1126,6 +1128,7 @@ private fun PlaylistOverviewActions(
                 modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                 text = stringResource(R.string.play),
                 icon = NextIcons.Play,
+                iconSize = 24.dp,
                 shape = RoundedCornerShape(
                     topStart = 60.dp,
                     topEnd = 14.dp,
@@ -1149,6 +1152,7 @@ private fun PlaylistOverviewActions(
                 modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                 text = stringResource(R.string.playlist_shuffle),
                 icon = Icons.Rounded.Shuffle,
+                iconSize = 24.dp,
                 shape = RoundedCornerShape(
                     topStart = 14.dp,
                     topEnd = 60.dp,
@@ -1208,6 +1212,7 @@ private fun PlaylistOverviewButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     iconDescription: String = text,
+    iconSize: Dp = 18.dp,
     shape: Shape = MaterialTheme.shapes.large,
 ) {
     Button(
@@ -1224,7 +1229,7 @@ private fun PlaylistOverviewButton(
         Icon(
             icon,
             contentDescription = iconDescription,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(iconSize),
         )
         Spacer(Modifier.width(6.dp))
         Text(
