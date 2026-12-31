@@ -7,7 +7,7 @@ import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
@@ -53,6 +54,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -64,9 +67,11 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import androidx.compose.ui.util.lerp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -92,6 +97,8 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 private val QueueRowHorizontalInset = 16.dp
+private val QueueCurrentItemCorner = CornerSize(60.dp)
+private val QueueNextUpShape = RoundedCornerShape(10.dp)
 private val QueueShuffleTravel = 6.dp
 private val QueueShuffleMotion = tween<Float>(
     durationMillis = 200,
@@ -133,17 +140,15 @@ internal fun PlaybackQueueContent(
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val colorScheme = MaterialTheme.colorScheme
-    val cornerMotion = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
-    val rowColors = if (groupRows) {
-        null
-    } else {
-        ListItemDefaults.segmentedColors(
-            containerColor = colorScheme.surfaceContainerLowest,
-            contentColor = colorScheme.onSurface,
-            selectedContainerColor = colorScheme.surfaceContainerLowest,
-            selectedContentColor = colorScheme.primary,
-        )
-    }
+    val cornerMotion = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    val innerCorners = if (groupRows) MaterialTheme.shapes.small else QueueNextUpShape
+    val outerCorners = MaterialTheme.shapes.large
+    val rowColors = ListItemDefaults.segmentedColors(
+        containerColor = if (groupRows) Color.Unspecified else colorScheme.surfaceContainerLowest,
+        contentColor = if (groupRows) Color.Unspecified else colorScheme.onSurface,
+        selectedContainerColor = colorScheme.surfaceContainerLowest,
+        selectedContentColor = colorScheme.primary,
+    )
     val context = LocalContext.current
     val hasTouchscreen = remember(context) {
         context.packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
@@ -228,6 +233,8 @@ internal fun PlaybackQueueContent(
                         val mediaItem = playlistState.getMediaItemAt(index)
                         val rowKey = playlistState.getRowKey(index)
                         val isCurrentItem = rowKey == currentItemKey
+                        val isFirstItem = index == 0
+                        val isLastItem = index == playlistState.mediaItemCount - 1
                         val canEdit = playlistState.canEditQueue
                         ReorderableItem(
                             state = reorderableLazyListState,
@@ -246,22 +253,23 @@ internal fun PlaybackQueueContent(
                             },
                         ) {
                             val uri = mediaItem.localConfiguration?.uri
+                            val progress by animateFloatAsState(
+                                targetValue = if (isCurrentItem) 1f else 0f,
+                                animationSpec = cornerMotion,
+                                label = "Queue row corners",
+                            )
+                            val top = if (groupRows && isFirstItem) outerCorners else innerCorners
+                            val bottom = if (groupRows && isLastItem) outerCorners else innerCorners
                             PlaylistItemView(
                                 mediaItem = mediaItem,
                                 thumbnailWidth = thumbnailWidth,
                                 renamedTitle = renamedVideoTitles[uri],
-                                isFirstItem = groupRows && index == 0,
-                                isLastItem = groupRows && index == playlistState.mediaItemCount - 1,
-                                shape = if (groupRows) {
-                                    MaterialTheme.shapes.small
-                                } else {
-                                    val radius by animateDpAsState(
-                                        targetValue = if (isCurrentItem) 60.dp else 10.dp,
-                                        animationSpec = cornerMotion,
-                                        label = "queue row corner",
-                                    )
-                                    RoundedCornerShape(radius.coerceAtLeast(0.dp))
-                                },
+                                shape = RoundedCornerShape(
+                                    topStart = top.topStart.toCurrentCorner(progress),
+                                    topEnd = top.topEnd.toCurrentCorner(progress),
+                                    bottomStart = bottom.bottomStart.toCurrentCorner(progress),
+                                    bottomEnd = bottom.bottomEnd.toCurrentCorner(progress),
+                                ),
                                 colors = rowColors,
                                 isCurrentItem = isCurrentItem,
                                 canReorder = canEdit && playlistState.mediaItemCount > 1,
@@ -342,16 +350,33 @@ private fun QueuePlaybackActions(player: Player) {
     }
 }
 
+private fun CornerSize.toCurrentCorner(progress: Float): CornerSize {
+    if (progress == 0f) return this
+    if (progress == 1f) return QueueCurrentItemCorner
+    val restingCorner = this
+    return object : CornerSize {
+        override fun toPx(shapeSize: Size, density: Density): Float = lerp(
+            restingCorner.toPx(
+                shapeSize,
+                density,
+            ),
+            QueueCurrentItemCorner.toPx(
+                shapeSize,
+                density,
+            ),
+            progress,
+        ).coerceAtLeast(0f)
+    }
+}
+
 @kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ReorderableCollectionItemScope.PlaylistItemView(
     mediaItem: MediaItem,
     thumbnailWidth: Dp,
     renamedTitle: String?,
-    isFirstItem: Boolean = false,
-    isLastItem: Boolean = false,
     shape: Shape,
-    colors: ListItemColors?,
+    colors: ListItemColors,
     isCurrentItem: Boolean,
     canReorder: Boolean,
     onReorderDragChanged: ((Boolean) -> Unit)?,
@@ -402,8 +427,8 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
                 bottom = 8.dp,
             ),
             interactionSource = interactionSource,
-            isFirstItem = isFirstItem,
-            isLastItem = isLastItem,
+            isFirstItem = false,
+            isLastItem = false,
             shape = shape,
             colors = colors,
             onClick = { if (canPlay) onClick() },

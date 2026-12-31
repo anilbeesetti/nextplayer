@@ -68,11 +68,7 @@ fun SortSheet(
                     bottom = 16.dp,
                 ),
         ) {
-            QuickSettingsSectionTitle(
-                text = stringResource(R.string.sort_by),
-                topPadding = 0.dp,
-                bottomPadding = 12.dp,
-            )
+            SortSheetHeading()
             SortSettings(
                 sort = selectedSort,
                 sortOptions = sortOptions,

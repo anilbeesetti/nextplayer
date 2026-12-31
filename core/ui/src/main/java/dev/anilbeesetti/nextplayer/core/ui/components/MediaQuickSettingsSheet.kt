@@ -156,10 +156,7 @@ fun QuickSettingsSortSection(
         ),
     dateLabel: Int = R.string.date,
 ) {
-    QuickSettingsSectionTitle(
-        text = stringResource(R.string.sort_by),
-        topPadding = 8.dp,
-    )
+    SortSheetHeading()
     SortSettings(
         sort = sort,
         sortOptions = sortOptions,
@@ -350,6 +347,14 @@ private fun <T> QuickSettingsChoiceList(
             )
         }
     }
+}
+
+@Composable
+internal fun SortSheetHeading() {
+    QuickSettingsSectionTitle(
+        text = stringResource(R.string.sort_by),
+        topPadding = 0.dp,
+    )
 }
 
 @Composable
