@@ -176,7 +176,6 @@ internal fun PlaylistIconOptions(
                         PlaylistArtwork.Icon(
                             icon = artwork.icon,
                             shape = option,
-                            starScale = 1.45f,
                         ).coverShape()
                 }
                 Box(

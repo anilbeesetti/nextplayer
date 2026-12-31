@@ -14,7 +14,7 @@ sealed interface PlaylistArtwork {
         val starSides: Int = 5,
         val starCurve: Float = 0.15f,
         val starRotation: Float = 0f,
-        val starScale: Float = 1f,
+        val starScale: Float = 1.45f,
     ) : PlaylistArtwork
 
     @Serializable
