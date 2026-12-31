@@ -23,6 +23,8 @@ data class NetworkUiState(
     val isLoading: Boolean = true,
 )
 
+data class NetworkStreamRequest(val uri: Uri, val title: String?, val headers: Map<String, String>)
+
 @KoinViewModel
 class NetworkViewModel(
     private val repository: NetworkConnectionRepository,
@@ -35,7 +37,7 @@ class NetworkViewModel(
         val editConnection: (Long) -> Unit,
         val openConnection: (Long) -> Unit,
         val openSettings: () -> Unit,
-        val openStream: (Uri) -> Unit,
+        val openStream: (NetworkStreamRequest) -> Unit,
     )
 
     private val stateInternal = MutableStateFlow(value = NetworkUiState())
@@ -60,7 +62,7 @@ class NetworkViewModel(
             is NetworkAction.EditConnection -> output.editConnection(action.id)
             is NetworkAction.OpenConnection -> output.openConnection(action.id)
             is NetworkAction.OpenSettings -> output.openSettings()
-            is NetworkAction.OpenStream -> output.openStream(action.uri)
+            is NetworkAction.OpenStream -> output.openStream(action.request)
             is NetworkAction.DeleteConnection -> deleteConnection(action.id)
         }
     }
@@ -87,8 +89,7 @@ sealed interface NetworkAction {
     data class EditConnection(val id: Long) : NetworkAction
     data class OpenConnection(val id: Long) : NetworkAction
     data object OpenSettings : NetworkAction
-    data class OpenStream(val uri: Uri) : NetworkAction
-
+    data class OpenStream(val request: NetworkStreamRequest) : NetworkAction
     data class DeleteConnection(val id: Long) : NetworkAction
 }
 
