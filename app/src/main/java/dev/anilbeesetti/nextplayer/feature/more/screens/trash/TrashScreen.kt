@@ -25,8 +25,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SplitButtonDefaults
-import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,9 +68,12 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.listActionLabelStyle
 import dev.anilbeesetti.nextplayer.feature.more.components.moreListBottomPadding
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.CenterCircularProgressBar
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.MediaDragSelection
+import dev.anilbeesetti.nextplayer.feature.videopicker.composables.SelectionBarAction
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.VideoListItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaPickerActionsHorizontalPadding
+import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaSelectionMoreButton
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaSelectionToolbar
+import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.SelectionActionsSheet
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.rememberSelectionManager
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.toSelectedVideo
@@ -102,6 +103,9 @@ internal fun TrashScreenContent(
         )
     }
     val navigationBottomPadding = LocalNavigationBottomPadding.current
+    val selection = selectionManager.selectionItems
+    val hasSelection = selectionManager.isInSelectionMode && selection.isNotEmpty()
+    var showSelectionActions by rememberSaveable(hasSelection) { mutableStateOf(false) }
     var showSortSheet by rememberSaveable { mutableStateOf(false) }
     var pendingDeletion by remember { mutableStateOf<Set<SelectionItem>?>(null) }
     val sort = state.sort
@@ -197,7 +201,7 @@ internal fun TrashScreenContent(
                 contentAlignment = Alignment.CenterStart,
             ) {
                 AnimatedListSelectionToolbar(
-                    selectionCount = selectionManager.selectionItems.size
+                    selectionCount = selection.size
                         .takeIf { selectionManager.isInSelectionMode },
                     normalActions = {
                         TrashListActions(
@@ -220,13 +224,9 @@ internal fun TrashScreenContent(
                         ),
                         focusModifier = Modifier.tvFocusRing(),
                     ) {
-                        TrashSelectionActions(
-                            enabled = count > 0,
-                            onRestore = {
-                                onAction(TrashAction.Restore(selectionManager.selectionItems))
-                                selectionManager.exitSelectionMode()
-                            },
-                            onDelete = { pendingDeletion = selectionManager.selectionItems },
+                        MediaSelectionMoreButton(
+                            enabled = hasSelection,
+                            onClick = { showSelectionActions = true },
                         )
                     }
                 }
@@ -332,6 +332,29 @@ internal fun TrashScreenContent(
         )
     }
 
+    if (showSelectionActions && hasSelection) {
+        SelectionActionsSheet(
+            selection = selection,
+            showThumbnails = state.preferences.showThumbnailField,
+            onDismiss = { showSelectionActions = false },
+            actions = listOf(
+                SelectionBarAction(
+                    label = R.string.restore,
+                    icon = NextIcons.History,
+                    onClick = {
+                        onAction(TrashAction.Restore(selection))
+                        selectionManager.exitSelectionMode()
+                    },
+                ),
+                SelectionBarAction(
+                    label = R.string.delete,
+                    icon = NextIcons.Delete,
+                    onClick = { pendingDeletion = selection },
+                ),
+            ),
+        )
+    }
+
     pendingDeletion?.let { items ->
         ExpressiveDialog(
             title = stringResource(R.string.delete_permanently),
@@ -369,56 +392,6 @@ internal fun TrashScreenContent(
             }
         }
     }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun TrashSelectionActions(enabled: Boolean, onRestore: () -> Unit, onDelete: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val buttonColors = ButtonDefaults.filledTonalButtonColors(
-        containerColor = colors.primaryContainer,
-        contentColor = colors.onPrimaryContainer,
-    )
-    val contentPadding = PaddingValues(horizontal = 12.dp)
-    SplitButtonLayout(
-        spacing = 4.dp,
-        leadingButton = {
-            SplitButtonDefaults.TonalLeadingButton(
-                onClick = onRestore,
-                enabled = enabled,
-                modifier = Modifier.tvFocusRing(
-                    shape = SplitButtonDefaults.leadingButtonShapesFor(
-                        SplitButtonDefaults.SmallContainerHeight,
-                    ).shape,
-                ),
-                colors = buttonColors,
-                contentPadding = contentPadding,
-            ) {
-                Icon(
-                    NextIcons.History,
-                    contentDescription = stringResource(R.string.restore),
-                )
-            }
-        },
-        trailingButton = {
-            SplitButtonDefaults.TrailingButton(
-                onClick = onDelete,
-                enabled = enabled,
-                modifier = Modifier.tvFocusRing(
-                    shape = SplitButtonDefaults.trailingButtonShapesFor(
-                        SplitButtonDefaults.SmallContainerHeight,
-                    ).shape,
-                ),
-                colors = buttonColors,
-                contentPadding = contentPadding,
-            ) {
-                Icon(
-                    NextIcons.Delete,
-                    contentDescription = stringResource(R.string.delete),
-                )
-            }
-        },
-    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

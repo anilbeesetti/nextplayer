@@ -32,7 +32,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -73,14 +72,12 @@ import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaInfoSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialogDefaults
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
-import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistCreationForm
 import dev.anilbeesetti.nextplayer.core.ui.components.RenameDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.TopAppBarActionStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
-import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultBiometricSetupDialog
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultPinPad
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultPinPrompt
@@ -155,21 +152,16 @@ fun MediaSelectionScaffold(
                     },
                     focusModifier = topBarDownModifier,
                 ) {
-                    NextTopAppBarAction(
+                    MediaSelectionMoreButton(
                         onClick = { showSelectionActions = true },
-                        modifier = topBarDownModifier.tvFocusRing(),
+                        modifier = topBarDownModifier,
                         enabled = hasSelection,
                         style = if (listActions == null) {
                             TopAppBarActionStyle.TONAL
                         } else {
                             TopAppBarActionStyle.PRIMARY
                         },
-                    ) {
-                        Icon(
-                            imageVector = NextIcons.MoreVert,
-                            contentDescription = stringResource(R.string.more),
-                        )
-                    }
+                    )
                 }
             }
             if (listActions == null) {

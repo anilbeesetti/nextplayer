@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -79,7 +80,7 @@ class TrashScreenTest {
     }
 
     @Test
-    fun longPressDragSelectsRowsAndShowsRestoreAndDelete() {
+    fun longPressDragSelectsRowsAndMoreRestoresThem() {
         showTrash()
         val first = composeRule.onNodeWithText("Clip 3").fetchSemanticsNode().boundsInRoot.center
         val last = composeRule.onNodeWithText("Clip 1").fetchSemanticsNode().boundsInRoot.center
@@ -90,8 +91,12 @@ class TrashScreenTest {
             up()
         }
         composeRule.onNodeWithText("3/3").assertExists()
-        composeRule.onNodeWithContentDescription("Delete").assertIsEnabled()
-        composeRule.onNodeWithContentDescription("Restore").performClick()
+        composeRule.onNodeWithContentDescription("Restore").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Delete").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("More").performClick()
+        composeRule.onNodeWithText("3 videos selected").assertExists()
+        composeRule.onNodeWithText("Delete").assertIsEnabled()
+        composeRule.onNodeWithText("Restore").performClick()
         composeRule.runOnIdle {
             val action = actions.single() as TrashAction.Restore
             assertEquals(
@@ -99,6 +104,32 @@ class TrashScreenTest {
                     it.uriString
                 }.toSet(),
                 action.selectionItems.map { it.id }.toSet(),
+            )
+        }
+        composeRule.onNodeWithText("Delete all").assertExists()
+    }
+
+    @Test
+    fun deletingFromMoreRequiresConfirmationAndUsesTheSelection() {
+        showTrash()
+        composeRule.onNodeWithText("Clip 2").performTouchInput { longClick() }
+        composeRule.onNodeWithContentDescription("More").performClick()
+        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onNodeWithText("Delete permanently").assertExists()
+        composeRule.onNodeWithText("Cancel").performClick()
+
+        composeRule.runOnIdle { assertTrue(actions.isEmpty()) }
+        composeRule.onNodeWithText("1/3").assertExists()
+        composeRule.onNodeWithContentDescription("More").performClick()
+        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onNodeWithText("Delete permanently").assertExists()
+        composeRule.onNodeWithText("Delete").performClick()
+
+        composeRule.runOnIdle {
+            val action = actions.single() as TrashAction.DeletePermanently
+            assertEquals(
+                listOf(videos[1].uriString),
+                action.selectionItems.map { it.id },
             )
         }
         composeRule.onNodeWithText("Delete all").assertExists()

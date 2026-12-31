@@ -166,12 +166,12 @@ internal fun SelectionActionsSheet(
     ExperimentalMaterial3ExpressiveApi::class,
 )
 @Composable
-internal fun SelectionActionsSheet(
+fun SelectionActionsSheet(
     selection: Set<SelectionItem>,
     showThumbnails: Boolean,
     onDismiss: () -> Unit,
     actions: List<SelectionBarAction>,
-    onPlayAction: () -> Unit,
+    onPlayAction: (() -> Unit)? = null,
     isLiked: Boolean = false,
     likeEnabled: Boolean = true,
     onLikeChange: ((Boolean) -> Unit)? = null,
@@ -264,65 +264,69 @@ internal fun SelectionActionsSheet(
                     }
                 }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Button(
-                    onClick = { runAction(onPlayAction) },
-                    enabled = !applyingAction,
-                    modifier = Modifier
-                        .weight(2f)
-                        .fillMaxHeight()
-                        .heightIn(min = 64.dp)
-                        .tvFocusRing(shape = playShapes.shape),
-                    shapes = playShapes,
-                    contentPadding = PaddingValues(
-                        horizontal = 16.dp,
-                        vertical = 8.dp,
-                    ),
+            if (onPlayAction != null || onLikeChange != null || onShareAction != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        imageVector = NextIcons.Play,
-                        contentDescription = null,
-                        modifier = Modifier.size(32.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(
-                            if (playsMultiple) R.string.play_all else R.string.play,
-                        ),
-                        style = MaterialTheme.typography.titleMediumEmphasized,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                if (onLikeChange != null) {
-                    LikeButton(
-                        isLiked = isLiked,
-                        onCheckedChange = { liked -> runAction { onLikeChange(liked) } },
-                        enabled = likeEnabled && !applyingAction,
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                    )
-                }
-                if (onShareAction != null) {
-                    FilledTonalIconButton(
-                        onClick = { runAction(onShareAction) },
-                        enabled = !applyingAction,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .tvFocusRing(shape = actionIconShapes.shape),
-                        shapes = actionIconShapes,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = colors.secondaryContainer,
-                            contentColor = colors.onSecondaryContainer,
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = NextIcons.Share,
-                            contentDescription = stringResource(R.string.share),
+                    if (onPlayAction != null) {
+                        Button(
+                            onClick = { runAction(onPlayAction) },
+                            enabled = !applyingAction,
+                            modifier = Modifier
+                                .weight(2f)
+                                .fillMaxHeight()
+                                .heightIn(min = 64.dp)
+                                .tvFocusRing(shape = playShapes.shape),
+                            shapes = playShapes,
+                            contentPadding = PaddingValues(
+                                horizontal = 16.dp,
+                                vertical = 8.dp,
+                            ),
+                        ) {
+                            Icon(
+                                imageVector = NextIcons.Play,
+                                contentDescription = null,
+                                modifier = Modifier.size(32.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(
+                                    if (playsMultiple) R.string.play_all else R.string.play,
+                                ),
+                                style = MaterialTheme.typography.titleMediumEmphasized,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                    if (onLikeChange != null) {
+                        LikeButton(
+                            isLiked = isLiked,
+                            onCheckedChange = { liked -> runAction { onLikeChange(liked) } },
+                            enabled = likeEnabled && !applyingAction,
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
                         )
+                    }
+                    if (onShareAction != null) {
+                        FilledTonalIconButton(
+                            onClick = { runAction(onShareAction) },
+                            enabled = !applyingAction,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .tvFocusRing(shape = actionIconShapes.shape),
+                            shapes = actionIconShapes,
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = colors.secondaryContainer,
+                                contentColor = colors.onSecondaryContainer,
+                            ),
+                        ) {
+                            Icon(
+                                imageVector = NextIcons.Share,
+                                contentDescription = stringResource(R.string.share),
+                            )
+                        }
                     }
                 }
             }
