@@ -73,6 +73,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.RestorableFocusState
 import dev.anilbeesetti.nextplayer.core.ui.components.mediaListItemShapes
+import dev.anilbeesetti.nextplayer.core.ui.components.playbackScreenInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -156,6 +157,7 @@ internal fun SearchScreenContent(
         mediaHolder = mediaHolder,
         selectionManager = selectionManager,
         onAction = onSelectionAction,
+        contentWindowInsets = playbackScreenInsets(),
         topBarDownModifier = Modifier
             .focusProperties { if (isTv) down = focusState.requester }
             .tvFocusRing(isTv = isTv),

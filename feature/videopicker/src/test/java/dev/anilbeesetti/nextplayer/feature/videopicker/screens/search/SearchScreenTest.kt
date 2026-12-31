@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.feature.videopicker.screens.search
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -30,6 +31,7 @@ import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaPickerAction
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.toSelectedVideo
@@ -46,6 +48,38 @@ class SearchScreenTest {
 
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun lastSearchResultScrollsAboveTheMiniPlayer() {
+        val videos = (1L..20L).map(::video)
+        val playbackInset = 112.dp
+        composeRule.setContent {
+            NextPlayerTheme {
+                CompositionLocalProvider(LocalNavigationBottomPadding provides playbackInset) {
+                    SearchScreenContent(
+                        state = SearchUiState(
+                            query = "Movie",
+                            searchResults = SearchResults(videos = videos),
+                        ),
+                        onAction = {},
+                    )
+                }
+            }
+        }
+
+        val results = composeRule.onNode(hasScrollToIndexAction())
+        val lastResult = composeRule.onNodeWithText(videos.last().displayName)
+        results.performScrollToIndex(videos.size)
+        lastResult.assertIsDisplayed()
+
+        val gap = results.fetchSemanticsNode().boundsInRoot.bottom -
+            lastResult.fetchSemanticsNode().boundsInRoot.bottom
+        val insetPixels = with(composeRule.density) { playbackInset.roundToPx() }
+        assertTrue(
+            "Expected at least ${insetPixels}px below the last result, got ${gap}px",
+            gap >= insetPixels,
+        )
+    }
 
     @Test
     fun selectAllAndPlaySearchResults() {
