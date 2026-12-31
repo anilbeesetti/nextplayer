@@ -632,7 +632,7 @@ internal fun PlaybackOverlayContent(
                     }
                     .graphicsLayer {
                         shape = RoundedCornerShape(
-                            24.dp * (1f - expansion.value).coerceIn(
+                            CompactPlaybackContainerCorner * (1f - expansion.value).coerceIn(
                                 0f,
                                 1f,
                             ),

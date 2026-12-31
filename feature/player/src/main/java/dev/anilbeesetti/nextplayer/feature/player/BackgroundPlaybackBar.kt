@@ -66,7 +66,9 @@ import dev.anilbeesetti.nextplayer.feature.player.state.PlaybackSnapshot
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlaybackSnapshot
 
 internal const val PlaybackArtworkAspectRatio = 16f / 10f
-internal val CompactPlaybackArtworkCorner = 12.dp
+private val CompactPlaybackArtworkHeight = 44.dp
+internal val CompactPlaybackArtworkCorner = CompactPlaybackArtworkHeight / 2
+internal val CompactPlaybackContainerCorner = 32.dp
 
 @Composable
 internal fun MiniPlayer(
@@ -102,7 +104,8 @@ internal fun MiniPlayer(
             ?: stringResource(R.string.background_play)
     }
     val stopLabel = stringResource(R.string.stop_player_session)
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(CompactPlaybackContainerCorner)
+    val artworkWidth = CompactPlaybackArtworkHeight * LocalControlsArtworkAspectRatio.current
     Surface(
         modifier = modifier
             .testTag("mini_player")
@@ -139,8 +142,8 @@ internal fun MiniPlayer(
                 PlaybackArtwork(
                     snapshot,
                     Modifier.size(
-                        width = 44.dp * LocalControlsArtworkAspectRatio.current,
-                        height = 44.dp,
+                        width = artworkWidth,
+                        height = CompactPlaybackArtworkHeight,
                     )
                         .testTag("compact_artwork").then(artworkModifier),
                     RoundedCornerShape(CompactPlaybackArtworkCorner),

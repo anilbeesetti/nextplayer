@@ -24,7 +24,7 @@ class PlaybackArtworkStyleTest {
             ),
         )
         assertEquals(
-            15.dp,
+            20.dp,
             morphArtworkCorner(
                 expandedCorner,
                 0.5f,
