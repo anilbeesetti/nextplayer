@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
+import dev.anilbeesetti.nextplayer.core.ui.components.AnimatedListSelectionToolbar
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
@@ -62,7 +63,6 @@ import dev.anilbeesetti.nextplayer.feature.more.components.moreListBottomPadding
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.CenterCircularProgressBar
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.MediaDragSelection
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.VideoListItem
-import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.AnimatedMediaSelectionToolbar
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaPickerActionsHorizontalPadding
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaSelectionToolbar
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.rememberSelectionManager
@@ -165,7 +165,7 @@ internal fun HistoryScreenContent(
                     .heightIn(min = 48.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                AnimatedMediaSelectionToolbar(
+                AnimatedListSelectionToolbar(
                     selectionCount = selectionManager.selectionItems.size
                         .takeIf { selectionManager.isInSelectionMode },
                     normalActions = {

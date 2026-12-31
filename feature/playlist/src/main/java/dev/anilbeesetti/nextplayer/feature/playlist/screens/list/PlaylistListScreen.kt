@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.playlist.screens.list
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -62,6 +63,7 @@ import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
+import dev.anilbeesetti.nextplayer.core.ui.components.AnimatedListSelectionToolbar
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.ListActionsWithSort
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
@@ -104,6 +106,9 @@ internal fun PlaylistListScreenContent(
             uri?.let { onAction(PlaylistUiAction.LoadM3UFile(uri = it)) }
         }
     var showSortSheet by rememberSaveable { mutableStateOf(false) }
+    var showSelectionSheet by rememberSaveable { mutableStateOf(false) }
+    val selectionCount = state.selectedIds.size
+    BackHandler(enabled = selectionCount > 0) { onAction(PlaylistUiAction.ClearSelection) }
     val sort = state.sort
     val playlistListState = rememberLazyListState()
     val scrollToTopOnSort = rememberScrollToTopOnSort(
@@ -141,14 +146,28 @@ internal fun PlaylistListScreenContent(
                 .background(MaterialTheme.colorScheme.background)
                 .tvListFocus(),
         ) {
-            ListActionsWithSort(
-                leadingLabel = stringResource(R.string.playlist_add),
-                leadingIcon = NextIcons.PlaylistAdd,
-                onLeadingClick = { onAction(PlaylistUiAction.ChooseLocalPlaylist) },
-                trailingLabel = stringResource(R.string.import_action),
-                trailingIcon = NextIcons.FileOpen,
-                onTrailingClick = { onAction(PlaylistUiAction.ShowImportChooser) },
-                onSort = { showSortSheet = true },
+            AnimatedListSelectionToolbar(
+                selectionCount = selectionCount.takeIf { it > 0 },
+                normalActions = {
+                    ListActionsWithSort(
+                        leadingLabel = stringResource(R.string.playlist_add),
+                        leadingIcon = NextIcons.PlaylistAdd,
+                        onLeadingClick = { onAction(PlaylistUiAction.ChooseLocalPlaylist) },
+                        trailingLabel = stringResource(R.string.import_action),
+                        trailingIcon = NextIcons.FileOpen,
+                        onTrailingClick = { onAction(PlaylistUiAction.ShowImportChooser) },
+                        onSort = { showSortSheet = true },
+                    )
+                },
+                selectionActions = { count ->
+                    PlaylistSelectionToolbar(
+                        count = count,
+                        enabled = !state.batchRunning,
+                        onSelectAll = { onAction(PlaylistUiAction.SelectAll) },
+                        onDeselect = { onAction(PlaylistUiAction.ClearSelection) },
+                        onOptions = { showSelectionSheet = true },
+                    )
+                },
             )
             if (state.playlistsDataState is DataState.Loading) {
                 Box(
@@ -156,8 +175,7 @@ internal fun PlaylistListScreenContent(
                     contentAlignment = Alignment.Center,
                 ) { CircularProgressIndicator() }
             } else {
-                val sortedPlaylists = (state.playlistsDataState as? DataState.Success)
-                    ?.value.orEmpty()
+                val sortedPlaylists = state.playlists
                 val playlistEndPadding = if (sortedPlaylists.isEmpty()) 0.dp else 96.dp
                 LazyColumn(
                     state = playlistListState,
@@ -191,6 +209,10 @@ internal fun PlaylistListScreenContent(
                                 playlist = playlist,
                                 isFirstItem = index == 0,
                                 isLastItem = index == sortedPlaylists.lastIndex,
+                                selected = playlist.id in state.selectedIds,
+                                onLongClick = {
+                                    onAction(PlaylistUiAction.ToggleSelection(playlist.id))
+                                },
                                 onClick = {
                                     onAction(
                                         PlaylistUiAction.OnPlaylistClick(playlist = playlist),
@@ -202,6 +224,25 @@ internal fun PlaylistListScreenContent(
                 }
             }
         }
+    }
+
+    if (showSelectionSheet && selectionCount > 0) {
+        PlaylistSelectionSheet(
+            playlists = state.selectedPlaylists,
+            onDismiss = { showSelectionSheet = false },
+            onAction = { action ->
+                showSelectionSheet = false
+                onAction(action)
+            },
+        )
+    }
+
+    state.batchDialog?.let {
+        PlaylistBatchConfirmation(
+            state,
+            it,
+            onAction,
+        )
     }
 
     if (showSortSheet) {
@@ -491,6 +532,8 @@ private fun PlaylistRow(
     playlist: PlaylistSummary,
     isFirstItem: Boolean,
     isLastItem: Boolean,
+    selected: Boolean,
+    onLongClick: () -> Unit,
     onClick: () -> Unit,
 ) {
     val videoCount = pluralStringResource(
@@ -508,8 +551,15 @@ private fun PlaylistRow(
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
         onClick = onClick,
+        onLongClick = onLongClick,
+        selected = selected,
+        animateSelection = true,
         contentPadding = PaddingValues(12.dp),
-        colors = ListItemDefaults.segmentedColors(containerColor = colors.surfaceContainerLow),
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = colors.surfaceContainerLow,
+            selectedContainerColor = colors.secondaryContainer,
+            selectedContentColor = colors.onSecondaryContainer,
+        ),
         shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.small),
         leadingContent = {
             if (hasArtwork) {

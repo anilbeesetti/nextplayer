@@ -23,6 +23,10 @@ internal data class CreateM3UCall(
 internal class FakePlaylistRepository : PlaylistRepository {
     val playlists = MutableStateFlow<List<PlaylistSummary>>(value = emptyList())
     val playlist = MutableStateFlow<PlaylistRecord?>(value = null)
+    val records = mutableMapOf<Long, PlaylistRecord>()
+    val deletedIds = mutableListOf<Long>()
+    var deleteFailureId: Long? = null
+    var createdUris: List<String>? = null
     val createM3UCalls = mutableListOf<CreateM3UCall>()
     val replacementCalls = mutableListOf<Pair<Long, List<M3UPlaylistItem>>>()
     var createM3UFailure: Throwable? = null
@@ -33,13 +37,17 @@ internal class FakePlaylistRepository : PlaylistRepository {
 
     override fun observePlaylist(playlistId: Long): Flow<PlaylistRecord?> = playlist
 
-    override suspend fun getPlaylist(playlistId: Long): PlaylistRecord? = playlist.value
+    override suspend fun getPlaylist(playlistId: Long): PlaylistRecord? =
+        records[playlistId] ?: playlist.value
 
     override suspend fun create(
         name: String,
         videoUris: List<String>,
         artwork: PlaylistArtwork?,
-    ): Long = createdId
+    ): Long {
+        createdUris = videoUris
+        return createdId
+    }
 
     override suspend fun createM3U(
         type: PlaylistType,
@@ -73,6 +81,10 @@ internal class FakePlaylistRepository : PlaylistRepository {
     }
 
     override suspend fun delete(playlistId: Long) {
+        check(deleteFailureId != playlistId)
+        deletedIds += playlistId
+        records.remove(playlistId)
+        playlists.value = playlists.value.filterNot { it.id == playlistId }
         if (playlist.value?.id == playlistId) playlist.value = null
     }
 

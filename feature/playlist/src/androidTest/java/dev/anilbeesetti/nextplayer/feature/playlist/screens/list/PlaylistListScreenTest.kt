@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
@@ -34,6 +36,38 @@ import org.junit.Test
 class PlaylistListScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun longPressReplacesTheToolbarAndTheCountOpensPlaylistActions() {
+        val playlist = playlistSummary().copy(name = "Weekend")
+        val selected = mutableStateOf(emptySet<Long>())
+        composeRule.setContent {
+            NextPlayerTheme {
+                PlaylistListScreenContent(
+                    state = PlaylistListUiState(
+                        playlistsDataState = DataState.Success(listOf(playlist)),
+                        selectedIds = selected.value,
+                    ),
+                    onAction = {
+                        when (it) {
+                            is PlaylistUiAction.ToggleSelection -> selected.value = setOf(it.id)
+                            PlaylistUiAction.ClearSelection -> selected.value = emptySet()
+                            else -> Unit
+                        }
+                    },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Weekend").performTouchInput { longClick() }
+        composeRule.onNodeWithText("Import").assertDoesNotExist()
+        composeRule.onNodeWithText("All").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("1 playlist selected").performClick()
+        composeRule.onNodeWithText("Share").assertIsDisplayed()
+        composeRule.onNodeWithText("Export").assertIsDisplayed()
+        composeRule.onNodeWithText("Merge playlists").assertIsDisplayed()
+        composeRule.onNodeWithText("Delete").assertIsDisplayed()
+    }
 
     @Test
     fun toolbarAddAndImportOpenTheirOwnFlows() {

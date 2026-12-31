@@ -710,6 +710,20 @@
     <string name="last_refreshed">Last refreshed %1$s</string>
     <string name="rename_playlist">Rename playlist</string>
     <string name="edit_playlist">Edit playlist</string>
+    <string name="delete_playlists">Delete playlists</string>
+    <string name="merge_playlists">Merge playlists</string>
+    <string name="playlist_merge_local_only">Only local playlists can be merged.</string>
+    <string name="playlist_export_failed">Couldn\'t export all selected playlists.</string>
+    <string name="playlist_share_failed">Couldn\'t share the selected playlists.</string>
+    <string name="playlists_exported">Playlists exported</string>
+    <plurals name="playlists_selected">
+        <item quantity="one">%d playlist selected</item>
+        <item quantity="other">%d playlists selected</item>
+    </plurals>
+    <plurals name="delete_playlists_confirmation">
+        <item quantity="one">Delete %d playlist? Its videos will stay in your library.</item>
+        <item quantity="other">Delete %d playlists? Their videos will stay in your library.</item>
+    </plurals>
     <string name="playlist_name">Playlist name</string>
     <string name="playlist_artwork">Artwork</string>
     <string name="playlist_artwork_default">Default</string>

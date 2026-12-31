@@ -24,6 +24,8 @@ import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
 import dev.anilbeesetti.nextplayer.core.ui.base.SavedListSort
+import dev.anilbeesetti.nextplayer.feature.playlist.PlaylistFileActions
+import dev.anilbeesetti.nextplayer.feature.playlist.deleteWithDocumentGrant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -54,11 +56,12 @@ class PlaylistListViewModel(
     private val mediaSynchronizer: MediaSynchronizer,
     private val systemService: SystemService,
     private val getSortedVideos: GetSortedVideosUseCase,
+    private val playlistFileActions: PlaylistFileActions,
     @InjectedParam internal var output: Output,
     savedStateHandle: SavedStateHandle = SavedStateHandle(),
     @Named(
         DiQualifiers.DEFAULT_DISPATCHER,
-    ) defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    ) private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : MviViewModel<PlaylistListUiState, PlaylistUiAction>() {
 
     data class Output(val openPlaylist: (Long) -> Unit, val openSettings: () -> Unit)
@@ -98,9 +101,16 @@ class PlaylistListViewModel(
                 .flowOn(defaultDispatcher)
                 .collect { (sort, items) ->
                     stateInternal.update {
+                        val selectedIds = items.filter { item -> item.id in it.selectedIds }
+                            .mapTo(
+                                mutableSetOf(),
+                                PlaylistSummary::id,
+                            )
                         it.copy(
                             sort = sort,
                             playlistsDataState = DataState.Success(value = items),
+                            selectedIds = selectedIds,
+                            batchDialog = it.batchDialog.takeIf { selectedIds.isNotEmpty() },
                         )
                     }
                 }
@@ -117,7 +127,76 @@ class PlaylistListViewModel(
 
             is PlaylistUiAction.OnSettingsClick -> output.openSettings()
 
-            is PlaylistUiAction.OnPlaylistClick -> output.openPlaylist(action.playlist.id)
+            is PlaylistUiAction.OnPlaylistClick -> {
+                if (state.value.selectedIds.isEmpty()) {
+                    output.openPlaylist(action.playlist.id)
+                } else {
+                    toggleSelection(action.playlist.id)
+                }
+            }
+
+            is PlaylistUiAction.ToggleSelection -> toggleSelection(action.id)
+
+            PlaylistUiAction.SelectAll -> stateInternal.update {
+                if (it.batchRunning) {
+                    it
+                } else {
+                    it.copy(
+                        selectedIds = it.playlists.mapTo(
+                            mutableSetOf(),
+                            PlaylistSummary::id,
+                        ),
+                    )
+                }
+            }
+
+            PlaylistUiAction.ClearSelection -> stateInternal.update {
+                if (it.batchRunning) {
+                    it
+                } else {
+                    it.copy(
+                        selectedIds = emptySet(),
+                        batchDialog = null,
+                    )
+                }
+            }
+
+            is PlaylistUiAction.ShowBatchDialog -> stateInternal.update {
+                if (it.batchRunning) {
+                    it
+                } else {
+                    it.copy(
+                        batchDialog = action.dialog,
+                        batchError = null,
+                    )
+                }
+            }
+
+            PlaylistUiAction.DeleteSelection -> deleteSelection()
+
+            is PlaylistUiAction.MergeSelection -> mergeSelection(action.name)
+
+            PlaylistUiAction.ExportSelection -> runBatch(
+                errorRes = R.string.playlist_export_failed,
+            ) { ids ->
+                val folder = systemService.pickFolder() ?: return@runBatch
+                playlistFileActions.export(
+                    ids.mapNotNull {
+                        playlistRepository.getPlaylist(it)
+                    },
+                    folder,
+                )
+                systemService.showToast(
+                    systemService.getString(R.string.playlists_exported),
+                    Toast.LENGTH_SHORT,
+                )
+            }
+
+            PlaylistUiAction.ShareSelection -> runBatch(
+                errorRes = R.string.playlist_share_failed,
+            ) { ids ->
+                playlistFileActions.share(ids.mapNotNull { playlistRepository.getPlaylist(it) })
+            }
 
             is PlaylistUiAction.ShowImportChooser -> showCreationDialog(
                 PlaylistCreationDialog.IMPORT_CHOOSER,
@@ -143,6 +222,93 @@ class PlaylistListViewModel(
                 action.name,
                 action.artwork,
             )
+        }
+    }
+
+    private fun toggleSelection(id: Long) {
+        stateInternal.update {
+            if (it.batchRunning || it.playlists.none { item -> item.id == id }) {
+                it
+            } else {
+                it.copy(
+                    selectedIds = if (id in
+                        it.selectedIds
+                    ) {
+                        it.selectedIds - id
+                    } else {
+                        it.selectedIds + id
+                    },
+                )
+            }
+        }
+    }
+
+    private fun deleteSelection() = runBatch(errorRes = R.string.playlist_delete_failed) { ids ->
+        for (id in ids) {
+            playlistRepository.getPlaylist(id)?.let { playlist ->
+                playlistRepository.deleteWithDocumentGrant(
+                    id,
+                    playlist.type,
+                    playlist.source,
+                    documentPermissionManager,
+                )
+            }
+            stateInternal.update { it.copy(selectedIds = it.selectedIds - id) }
+        }
+        stateInternal.update { it.copy(batchDialog = null) }
+    }
+
+    private fun mergeSelection(name: String) {
+        val selected = state.value.selectedPlaylists
+        if (selected.size < 2 || selected.any { it.type != PlaylistType.LOCAL }) return
+        runBatch(errorRes = R.string.playlist_save_failed) { ids ->
+            val uris = withContext(defaultDispatcher) {
+                ids.mapNotNull { playlistRepository.getPlaylist(it) }
+                    .flatMap { playlist -> playlist.items.map { it.uri } }
+            }
+            val id = playlistRepository.create(
+                name = name,
+                videoUris = uris,
+            )
+            stateInternal.update {
+                it.copy(
+                    batchDialog = null,
+                    selectedIds = emptySet(),
+                )
+            }
+            output.openPlaylist(id)
+        }
+    }
+
+    private fun runBatch(errorRes: Int, action: suspend (List<Long>) -> Unit) {
+        val current = state.value
+        if (current.batchRunning || current.selectedIds.isEmpty()) return
+        val ids = current.selectedPlaylists.map(PlaylistSummary::id)
+        if (ids.isEmpty()) return
+        stateInternal.update {
+            it.copy(
+                batchRunning = true,
+                batchError = null,
+            )
+        }
+        viewModelScope.launch {
+            try {
+                action(ids)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                val error = systemService.getString(errorRes)
+                if (state.value.batchDialog != null) {
+                    stateInternal.update { it.copy(batchError = error) }
+                } else {
+                    systemService.showToast(
+                        error,
+                        Toast.LENGTH_SHORT,
+                    )
+                }
+            } finally {
+                stateInternal.update { it.copy(batchRunning = false) }
+            }
         }
     }
 
@@ -335,6 +501,8 @@ enum class PlaylistCreationDialog {
 
 data class ImportedM3U(val type: PlaylistType, val source: String, val playlist: M3UPlaylist)
 
+enum class PlaylistBatchDialog { DELETE, MERGE }
+
 data class PlaylistListUiState(
     val sort: Sort = Sort(
         by = Sort.By.DATE,
@@ -346,7 +514,17 @@ data class PlaylistListUiState(
     val importedM3U: ImportedM3U? = null,
     val m3uUrlProgress: M3UUrlProgress? = null,
     val playlistVideos: List<Video> = emptyList(),
-)
+    val selectedIds: Set<Long> = emptySet(),
+    val batchDialog: PlaylistBatchDialog? = null,
+    val batchRunning: Boolean = false,
+    val batchError: String? = null,
+) {
+    val playlists: List<PlaylistSummary>
+        get() = (playlistsDataState as? DataState.Success)?.value.orEmpty()
+
+    val selectedPlaylists: List<PlaylistSummary>
+        get() = playlists.filter { it.id in selectedIds }
+}
 
 sealed interface PlaylistUiAction {
     data class ChangeSort(val sort: Sort) : PlaylistUiAction
@@ -355,6 +533,14 @@ sealed interface PlaylistUiAction {
 
     data object OnSettingsClick : PlaylistUiAction
     data class OnPlaylistClick(val playlist: PlaylistSummary) : PlaylistUiAction
+    data class ToggleSelection(val id: Long) : PlaylistUiAction
+    data object SelectAll : PlaylistUiAction
+    data object ClearSelection : PlaylistUiAction
+    data class ShowBatchDialog(val dialog: PlaylistBatchDialog?) : PlaylistUiAction
+    data object DeleteSelection : PlaylistUiAction
+    data class MergeSelection(val name: String) : PlaylistUiAction
+    data object ExportSelection : PlaylistUiAction
+    data object ShareSelection : PlaylistUiAction
     data object ShowImportChooser : PlaylistUiAction
     data object ChooseLocalPlaylist : PlaylistUiAction
     data object ChooseM3UUrl : PlaylistUiAction

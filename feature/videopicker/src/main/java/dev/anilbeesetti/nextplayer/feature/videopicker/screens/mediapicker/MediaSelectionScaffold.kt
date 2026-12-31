@@ -65,6 +65,7 @@ import dev.anilbeesetti.nextplayer.core.media.services.TransferMode
 import dev.anilbeesetti.nextplayer.core.media.services.TransferProgress
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.AnimatedListSelectionToolbar
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaInfoSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialogDefaults
@@ -109,7 +110,7 @@ fun MediaSelectionScaffold(
     val totalItemsSize = mediaHolder?.run { folders.size + videos.size } ?: 0
 
     val animatedActions: @Composable (@Composable () -> Unit) -> Unit = { normalActions ->
-        AnimatedMediaSelectionToolbar(
+        AnimatedListSelectionToolbar(
             selectionCount = selectedItemsSize.takeIf { selectionManager.isInSelectionMode },
             normalActions = normalActions,
         ) { selectionCount ->

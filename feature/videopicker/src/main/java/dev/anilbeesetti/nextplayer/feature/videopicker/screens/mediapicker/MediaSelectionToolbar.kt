@@ -1,11 +1,5 @@
 package dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,39 +17,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionManager
 
 val MediaPickerActionsHorizontalPadding = 14.dp
-
-@Composable
-fun AnimatedMediaSelectionToolbar(
-    selectionCount: Int?,
-    normalActions: @Composable () -> Unit,
-    selectionActions: @Composable (Int) -> Unit,
-) {
-    val slideDirection = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
-    AnimatedContent(
-        targetState = selectionCount,
-        modifier = Modifier.clipToBounds(),
-        contentKey = { it != null },
-        transitionSpec = {
-            (slideInHorizontally { -it * slideDirection } + fadeIn()) togetherWith
-                (slideOutHorizontally { it * slideDirection } + fadeOut())
-        },
-        label = "Media selection toolbar",
-    ) { count ->
-        if (count == null) normalActions() else selectionActions(count)
-    }
-}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

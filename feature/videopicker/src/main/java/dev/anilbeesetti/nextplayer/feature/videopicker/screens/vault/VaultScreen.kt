@@ -67,6 +67,7 @@ import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.AnimatedListSelectionToolbar
 import dev.anilbeesetti.nextplayer.core.ui.components.BindPlaybackOverlayHidden
 import dev.anilbeesetti.nextplayer.core.ui.components.CancelButton
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
@@ -100,7 +101,6 @@ import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultPi
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultPinPrompt
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultProgressDialog
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultSettingsSheet
-import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.AnimatedMediaSelectionToolbar
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaPickerActionsHorizontalPadding
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.MediaSelectionToolbar
 import dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker.SelectionActionsSheet
@@ -412,7 +412,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                     .heightIn(min = 48.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                AnimatedMediaSelectionToolbar(
+                AnimatedListSelectionToolbar(
                     selectionCount = selectedCount.takeIf { selectionManager.isInSelectionMode },
                     normalActions = {
                         VaultListActions(

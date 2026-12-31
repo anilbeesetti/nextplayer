@@ -23,6 +23,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
+import dev.anilbeesetti.nextplayer.feature.playlist.deleteWithDocumentGrant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -324,22 +325,12 @@ class PlaylistDetailViewModel(
         updatePlaylist(
             errorMessageRes = R.string.playlist_delete_failed,
             block = {
-                val source = playlist.source
-                if (playlist.type == PlaylistType.M3U_FILE && source != null) {
-                    documentPermissionManager.delete(source.toUri()) {
-                        playlistRepository.delete(input.playlistId)
-                        try {
-                            playlistRepository.countFilePlaylistsBySource(source) == 0
-                        } catch (cancellation: CancellationException) {
-                            throw cancellation
-                        } catch (_: Exception) {
-                            // The playlist was deleted even if the grant could not be released.
-                            false
-                        }
-                    }
-                } else {
-                    playlistRepository.delete(input.playlistId)
-                }
+                playlistRepository.deleteWithDocumentGrant(
+                    input.playlistId,
+                    playlist.type,
+                    playlist.source,
+                    documentPermissionManager,
+                )
             },
             onSuccess = {
                 closeManagementDialog()

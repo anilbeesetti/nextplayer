@@ -11,10 +11,14 @@ import dev.anilbeesetti.nextplayer.core.domain.GetSortedVideosUseCase
 import dev.anilbeesetti.nextplayer.core.media.sync.MediaSynchronizer
 import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistIcon
+import dev.anilbeesetti.nextplayer.core.model.PlaylistItemRecord
+import dev.anilbeesetti.nextplayer.core.model.PlaylistRecord
+import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
 import dev.anilbeesetti.nextplayer.feature.playlist.FakePlaylistRepository
 import dev.anilbeesetti.nextplayer.feature.playlist.FakeSystemService
+import dev.anilbeesetti.nextplayer.feature.playlist.PlaylistFileActions
 import java.net.InetSocketAddress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,6 +57,113 @@ class PlaylistListViewModelTest {
     @After
     fun tearDown() {
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun selectionTogglesWithoutOpeningRowsAndMergeUsesListOrder() = runTest(dispatcher) {
+        seedPlaylists()
+        val openedIds = mutableListOf<Long>()
+        val viewModel = viewModel(openedIds)
+        advanceUntilIdle()
+
+        val second = viewModel.state.value.playlists.last()
+        viewModel.onAction(PlaylistUiAction.ToggleSelection(second.id))
+        viewModel.onAction(PlaylistUiAction.OnPlaylistClick(second))
+        assertTrue(viewModel.state.value.selectedIds.isEmpty())
+        assertTrue(openedIds.isEmpty())
+
+        viewModel.onAction(PlaylistUiAction.SelectAll)
+        viewModel.onAction(PlaylistUiAction.ShowBatchDialog(PlaylistBatchDialog.MERGE))
+        viewModel.onAction(PlaylistUiAction.MergeSelection("Combined"))
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(
+                "content://first",
+                "content://second",
+            ),
+            repository.createdUris,
+        )
+        assertEquals(
+            listOf(repository.createdId),
+            openedIds,
+        )
+        assertTrue(viewModel.state.value.selectedIds.isEmpty())
+        assertTrue(repository.deletedIds.isEmpty())
+    }
+
+    @Test
+    fun failedBulkDeleteKeepsTheRemainingSelectionForRetry() = runTest(dispatcher) {
+        seedPlaylists()
+        repository.deleteFailureId = 2L
+        val viewModel = viewModel(mutableListOf())
+        advanceUntilIdle()
+        viewModel.onAction(PlaylistUiAction.SelectAll)
+        viewModel.onAction(PlaylistUiAction.ShowBatchDialog(PlaylistBatchDialog.DELETE))
+        viewModel.onAction(PlaylistUiAction.DeleteSelection)
+        viewModel.onAction(PlaylistUiAction.DeleteSelection)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(1L),
+            repository.deletedIds,
+        )
+        assertEquals(
+            setOf(2L),
+            viewModel.state.value.selectedIds,
+        )
+        assertEquals(
+            PlaylistBatchDialog.DELETE,
+            viewModel.state.value.batchDialog,
+        )
+        assertTrue(viewModel.state.value.batchError != null)
+        repository.deleteFailureId = null
+        viewModel.onAction(PlaylistUiAction.DeleteSelection)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(
+                1L,
+                2L,
+            ),
+            repository.deletedIds,
+        )
+        assertTrue(viewModel.state.value.selectedIds.isEmpty())
+        assertEquals(
+            null,
+            viewModel.state.value.batchDialog,
+        )
+    }
+
+    private fun seedPlaylists() {
+        repository.playlists.value = listOf(
+            "first",
+            "second",
+        ).mapIndexed { index, name ->
+            val id = index + 1L
+            repository.records[id] = PlaylistRecord(
+                id = id,
+                name = name,
+                type = PlaylistType.LOCAL,
+                source = null,
+                items = listOf(
+                    PlaylistItemRecord(
+                        id,
+                        0,
+                        "content://$name",
+                    ),
+                ),
+                lastRefreshedAt = null,
+            )
+            PlaylistSummary(
+                id,
+                name,
+                PlaylistType.LOCAL,
+                1,
+                null,
+                createdAt = id,
+            )
+        }
     }
 
     @Test
@@ -253,6 +364,11 @@ class PlaylistListViewModelTest {
             FakePreferencesRepository(),
             Dispatchers.Unconfined,
         ),
+        playlistFileActions = PlaylistFileActions(
+            context,
+            FakeMediaRepository(),
+        ),
+        defaultDispatcher = dispatcher,
         output = PlaylistListViewModel.Output(
             openPlaylist = openedIds::add,
             openSettings = {},
