@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 fun MediaTitle(
     title: String,
     style: TextStyle,
+    modifier: Modifier = Modifier,
     color: Color = Color.Unspecified,
     textAlign: TextAlign? = null,
 ) {
@@ -29,7 +30,7 @@ fun MediaTitle(
     }
     Text(
         text = displayTitle,
-        modifier = Modifier.semantics { text = AnnotatedString(title) },
+        modifier = modifier.semantics { text = AnnotatedString(title) },
         style = style.copy(lineBreak = LineBreak.Heading),
         color = color,
         textAlign = textAlign,

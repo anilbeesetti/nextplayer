@@ -29,6 +29,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -161,6 +162,7 @@ fun VideoListItem(
                     video.displayName
                 },
                 style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.alpha(video.titleAlpha(preferences)),
             )
         },
         supportingContent = if (showPath || showSize || showResolution) {
@@ -250,6 +252,7 @@ fun VideoGridItem(
                     },
                     style = textStyle,
                     textAlign = TextAlign.Center,
+                    modifier = Modifier.alpha(video.titleAlpha(preferences)),
                     color = if (isRecentlyPlayedVideo && preferences.markLastPlayedMedia) {
                         MaterialTheme.colorScheme.primary
                     } else {
@@ -260,6 +263,11 @@ fun VideoGridItem(
         },
     )
 }
+
+private fun Video.titleAlpha(preferences: ApplicationPreferences): Float =
+    if (preferences.dimFinishedVideos && isFinished) FINISHED_TITLE_ALPHA else 1f
+
+private const val FINISHED_TITLE_ALPHA = 0.45f
 
 /** True if the video is local. Remote videos avoid full download and use a placeholder. */
 private fun Video.isLocalUri(): Boolean {
