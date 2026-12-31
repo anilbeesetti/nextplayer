@@ -18,6 +18,7 @@ import dev.anilbeesetti.nextplayer.feature.network.screens.addconnection.AddConn
 import dev.anilbeesetti.nextplayer.feature.network.screens.browse.NetworkBrowseScreen
 import dev.anilbeesetti.nextplayer.feature.network.screens.browse.NetworkBrowseViewModel
 import dev.anilbeesetti.nextplayer.feature.network.screens.list.NetworkScreen
+import dev.anilbeesetti.nextplayer.feature.network.screens.list.NetworkStreamRequest
 import dev.anilbeesetti.nextplayer.feature.network.screens.list.NetworkViewModel
 import kotlinx.serialization.Serializable
 import org.koin.compose.viewmodel.koinViewModel
@@ -50,7 +51,7 @@ fun EntryProviderScope<NavKey>.networkEntry(
     onEditConnection: (connectionId: Long) -> Unit,
     onOpenConnection: (connectionId: Long) -> Unit,
     onSettingsClick: () -> Unit,
-    onOpenStream: (Uri) -> Unit,
+    onOpenStream: (NetworkStreamRequest) -> Unit,
 ) {
     entry<NetworkRoute> {
         val output = NetworkViewModel.Output(
