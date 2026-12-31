@@ -22,7 +22,7 @@ val mediaListTitleStyle: TextStyle
     )
 
 val mediaListDescriptionStyle: TextStyle
-    @Composable get() = MaterialTheme.typography.bodyMedium
+    @Composable get() = MaterialTheme.typography.bodySmall
 
 val listActionLabelStyle: TextStyle
     @Composable get() = MaterialTheme.typography.labelLarge.copy(
