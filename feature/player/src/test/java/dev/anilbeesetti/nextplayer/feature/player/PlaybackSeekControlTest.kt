@@ -1,0 +1,75 @@
+package dev.anilbeesetti.nextplayer.feature.player
+
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performSemanticsAction
+import dev.anilbeesetti.nextplayer.core.model.NowPlayingSeekbarStyle
+import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlaybackSnapshot
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class PlaybackSeekControlTest {
+    @get:Rule
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
+    private val player = MiniPlayerTestPlayer()
+
+    @After
+    fun tearDown() = composeRule.runOnIdle { player.release() }
+
+    @Test
+    fun stylesChangeTheTrackAndUseTheSameSeekAction() {
+        val style = mutableStateOf(NowPlayingSeekbarStyle.WAVY)
+        composeRule.setContent {
+            NextPlayerTheme {
+                PlaybackSeekControl(
+                    player = player,
+                    snapshot = rememberPlaybackSnapshot(player),
+                    style = style.value,
+                )
+            }
+        }
+
+        val track = composeRule.onNodeWithTag("playback_seek_track")
+        val wavy = track.captureToImage().toPixelMap().buffer
+        composeRule.runOnIdle { style.value = NowPlayingSeekbarStyle.FLAT }
+        val flat = track.captureToImage().toPixelMap().buffer
+        composeRule.runOnIdle { style.value = NowPlayingSeekbarStyle.CLASSIC }
+        val classic = track.captureToImage().toPixelMap().buffer
+        assertFalse(wavy.contentEquals(flat))
+        assertFalse(flat.contentEquals(classic))
+        assertFalse(wavy.contentEquals(classic))
+
+        val seek = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.player_controls_progress),
+        )
+        NowPlayingSeekbarStyle.entries.forEachIndexed { index, option ->
+            val fraction = (index + 1) * 0.25f
+            composeRule.runOnIdle { style.value = option }
+            seek.performSemanticsAction(SemanticsActions.SetProgress) { it(fraction) }
+            composeRule.runOnIdle {
+                assertEquals(
+                    (60_000 * fraction).toLong(),
+                    player.currentPosition,
+                )
+            }
+        }
+    }
+}

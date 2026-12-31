@@ -97,6 +97,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.MiniPlayerProgressStyle
+import dev.anilbeesetti.nextplayer.core.model.NowPlayingSeekbarStyle
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
 import dev.anilbeesetti.nextplayer.feature.player.service.EXTRA_WATCH_VIDEO
@@ -135,6 +136,7 @@ fun PlaybackOverlay(
     compactModifier: Modifier = Modifier,
     playerPreferences: PlayerPreferences = PlayerPreferences(),
     miniPlayerProgressStyle: MiniPlayerProgressStyle = MiniPlayerProgressStyle.DEFAULT,
+    nowPlayingSeekbarStyle: NowPlayingSeekbarStyle = NowPlayingSeekbarStyle.WAVY,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     var lastIntentExpansion by rememberSaveable { mutableStateOf(0L) }
@@ -284,6 +286,7 @@ fun PlaybackOverlay(
                 },
                 compactModifier = compactModifier,
                 miniPlayerProgressStyle = miniPlayerProgressStyle,
+                nowPlayingSeekbarStyle = nowPlayingSeekbarStyle,
                 audioOutput = extras.getInt(
                     CustomCommands.AUDIO_OUTPUT_KEY,
                     CustomCommands.SYSTEM_AUDIO_OUTPUT,
@@ -363,6 +366,7 @@ internal fun PlaybackOverlayContent(
     liked: Boolean? = null,
     onLikedChange: (Boolean) -> Unit = {},
     miniPlayerProgressStyle: MiniPlayerProgressStyle = MiniPlayerProgressStyle.DEFAULT,
+    nowPlayingSeekbarStyle: NowPlayingSeekbarStyle = NowPlayingSeekbarStyle.WAVY,
 ) {
     val density = LocalDensity.current
     val compactHeight = compactPlaybackHeight(density.fontScale)
@@ -855,6 +859,7 @@ internal fun PlaybackOverlayContent(
                 dragModifier = verticalDrag,
                 queueSheet = queueSheet,
                 audioOutput = audioOutput,
+                seekbarStyle = nowPlayingSeekbarStyle,
                 interactive = interactive,
                 transitionProgress = { expansion.value },
                 controlsTranslationY = {

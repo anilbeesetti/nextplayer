@@ -6,6 +6,7 @@ import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.BottomBarStyle
 import dev.anilbeesetti.nextplayer.core.model.MiniPlayerProgressStyle
+import dev.anilbeesetti.nextplayer.core.model.NowPlayingSeekbarStyle
 import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
 import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import dev.anilbeesetti.nextplayer.core.model.VideoTitleEllipsis
@@ -72,6 +73,12 @@ class AppearancePreferencesViewModel(
                 }
             }
 
+            is AppearancePreferencesEvent.UpdateNowPlayingSeekbarStyle -> viewModelScope.launch {
+                preferencesRepository.updateApplicationPreferences {
+                    it.copy(nowPlayingSeekbarStyle = action.style)
+                }
+            }
+
             is AppearancePreferencesEvent.UpdateVideoTitleEllipsis -> viewModelScope.launch {
                 preferencesRepository.updateApplicationPreferences {
                     it.copy(videoTitleEllipsis = action.ellipsis)
@@ -127,6 +134,8 @@ sealed interface AppearancePreferencesEvent {
     data object ToggleBottomBarBlur : AppearancePreferencesEvent
     data class UpdateBottomBarStyle(val style: BottomBarStyle) : AppearancePreferencesEvent
     data class UpdateMiniPlayerProgressStyle(val style: MiniPlayerProgressStyle) :
+        AppearancePreferencesEvent
+    data class UpdateNowPlayingSeekbarStyle(val style: NowPlayingSeekbarStyle) :
         AppearancePreferencesEvent
     data class UpdateThemeConfig(val themeConfig: ThemeConfig) : AppearancePreferencesEvent
     data class UpdateTypographyStyle(val style: TypographyStyle) : AppearancePreferencesEvent

@@ -41,6 +41,7 @@ data class ApplicationPreferences(
     val bottomBarStyle: BottomBarStyle = BottomBarStyle.FLOATING,
     val useBottomBarBlur: Boolean = false,
     val miniPlayerProgressStyle: MiniPlayerProgressStyle = MiniPlayerProgressStyle.DEFAULT,
+    val nowPlayingSeekbarStyle: NowPlayingSeekbarStyle = NowPlayingSeekbarStyle.WAVY,
     val videoTitleLineLimit: VideoTitleLineLimit = VideoTitleLineLimit.TWO,
     val videoTitleEllipsis: VideoTitleEllipsis = VideoTitleEllipsis.END,
     val playlistItemSorts: Map<Long, Sort> = emptyMap(),

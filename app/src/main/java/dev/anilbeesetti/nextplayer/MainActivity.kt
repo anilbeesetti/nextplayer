@@ -88,6 +88,7 @@ import dev.anilbeesetti.nextplayer.core.common.service.system.SystemService
 import dev.anilbeesetti.nextplayer.core.media.services.MediaOperationsService
 import dev.anilbeesetti.nextplayer.core.model.BottomBarStyle
 import dev.anilbeesetti.nextplayer.core.model.MiniPlayerProgressStyle
+import dev.anilbeesetti.nextplayer.core.model.NowPlayingSeekbarStyle
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
 import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
@@ -260,6 +261,8 @@ class MainActivity : FragmentActivity() {
                         useBottomBarBlur = preferences?.useBottomBarBlur == true,
                         miniPlayerProgressStyle =
                             preferences?.miniPlayerProgressStyle ?: MiniPlayerProgressStyle.DEFAULT,
+                        nowPlayingSeekbarStyle =
+                            preferences?.nowPlayingSeekbarStyle ?: NowPlayingSeekbarStyle.WAVY,
                         expansionRequest = playbackExpansionRequest,
                         playerPreferences = playerPreferences,
                         onPlayerExpandedChanged = { playbackExpanded = it },
@@ -361,6 +364,7 @@ fun NavigationLayout(
     bottomBarStyle: BottomBarStyle = BottomBarStyle.FLOATING,
     useBottomBarBlur: Boolean = false,
     miniPlayerProgressStyle: MiniPlayerProgressStyle = MiniPlayerProgressStyle.DEFAULT,
+    nowPlayingSeekbarStyle: NowPlayingSeekbarStyle = NowPlayingSeekbarStyle.WAVY,
     onPlayerExpandedChanged: (Boolean) -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
@@ -518,6 +522,7 @@ fun NavigationLayout(
             expansionRequest = expansionRequest,
             playerPreferences = playerPreferences,
             miniPlayerProgressStyle = miniPlayerProgressStyle,
+            nowPlayingSeekbarStyle = nowPlayingSeekbarStyle,
             focusRequester = miniPlayerFocusRequester,
             compactModifier = Modifier.focusProperties {
                 if (isTv) {

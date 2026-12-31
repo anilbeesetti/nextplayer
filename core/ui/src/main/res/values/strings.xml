@@ -462,6 +462,11 @@
     <string name="mini_player_progress_ring">Ring</string>
     <string name="mini_player_progress_fill">Fill</string>
     <string name="mini_player_progress_line">Line</string>
+    <string name="now_playing_seekbar_style">Seek bar style</string>
+    <string name="now_playing_seekbar_style_description">Choose how the seek bar looks in expanded Now playing</string>
+    <string name="now_playing_seekbar_wavy">Wavy</string>
+    <string name="now_playing_seekbar_flat">Flat</string>
+    <string name="now_playing_seekbar_classic">Classic</string>
     <string name="undo">Undo</string>
     <string name="redo">Redo</string>
     <string name="no_videos_in_queue">No videos in queue</string>

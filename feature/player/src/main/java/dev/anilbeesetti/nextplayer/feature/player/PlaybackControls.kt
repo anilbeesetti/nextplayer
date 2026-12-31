@@ -49,6 +49,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.common.Utils
+import dev.anilbeesetti.nextplayer.core.model.NowPlayingSeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.feature.player.state.PlaybackSnapshot
@@ -67,6 +68,7 @@ internal fun PlaybackSeekControl(
     snapshot: PlaybackSnapshot,
     controlsEnabled: Boolean = true,
     modifier: Modifier = Modifier,
+    style: NowPlayingSeekbarStyle = NowPlayingSeekbarStyle.WAVY,
 ) {
     val observedPlayer = player.takeIf { controlsEnabled }
     val scope = rememberCoroutineScope { Dispatchers.Main.immediate }
@@ -90,30 +92,6 @@ internal fun PlaybackSeekControl(
     val pressed by interaction.collectIsPressedAsState()
     val dragging by interaction.collectIsDraggedAsState()
     val seeking = pressed || dragging || dragged != null
-    val thumbWidth by animateDpAsState(
-        if (seeking) 6.dp else 16.dp,
-        animationSpec = tween(
-            250,
-            easing = FastOutSlowInEasing,
-        ),
-        label = "seek_thumb_width",
-    )
-    val thumbHeight by animateDpAsState(
-        if (seeking) 24.dp else 16.dp,
-        animationSpec = tween(
-            250,
-            easing = FastOutSlowInEasing,
-        ),
-        label = "seek_thumb_height",
-    )
-    val waving = enabled && snapshot.playWhenReady &&
-        snapshot.playbackState == Player.STATE_READY && !seeking
-    val stroke = with(LocalDensity.current) {
-        Stroke(
-            5.dp.toPx(),
-            cap = StrokeCap.Round,
-        )
-    }
     val color = if (enabled) {
         MaterialTheme.colorScheme.onPrimaryContainer
     } else {
@@ -134,45 +112,26 @@ internal fun PlaybackSeekControl(
                 Modifier.fillMaxWidth().height(24.dp).testTag("playback_seek_track"),
                 contentAlignment = Alignment.Center,
             ) {
-                LinearWavyProgressIndicator(
-                    progress = { value },
-                    modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
-                    color = color,
-                    trackColor = playbackInactiveTrackColor(
-                        MaterialTheme.colorScheme.onPrimaryContainer,
-                    ),
-                    stroke = stroke,
-                    trackStroke = stroke,
-                    gapSize = when {
-                        seeking -> 8.4.dp
-                        waving -> 14.dp
-                        else -> 12.dp
-                    },
-                    stopSize = 3.dp,
-                    amplitude = { if (waving) 1f else 0f },
-                    wavelength = 40.dp,
-                    waveSpeed = if (waving) 20.dp else 0.dp,
-                )
-                Canvas(Modifier.matchParentSize().clearAndSetSemantics {}) {
-                    val width = thumbWidth.toPx()
-                    val height = thumbHeight.toPx()
-                    val center = playbackThumbCenter(
-                        value,
-                        size.width,
-                        width,
-                        layoutDirection == LayoutDirection.Rtl,
+                val trackColor =
+                    playbackInactiveTrackColor(MaterialTheme.colorScheme.onPrimaryContainer)
+                when (style) {
+                    NowPlayingSeekbarStyle.WAVY -> WavyPlaybackSeekTrack(
+                        value = value,
+                        color = color,
+                        trackColor = trackColor,
+                        seeking = seeking,
+                        waving = enabled && snapshot.playWhenReady &&
+                            snapshot.playbackState == Player.STATE_READY && !seeking,
                     )
-                    drawRoundRect(
-                        color,
-                        topLeft = Offset(
-                            center - width / 2,
-                            (size.height - height) / 2,
-                        ),
-                        size = Size(
-                            width,
-                            height,
-                        ),
-                        cornerRadius = CornerRadius(width / 2),
+
+                    NowPlayingSeekbarStyle.FLAT,
+                    NowPlayingSeekbarStyle.CLASSIC,
+                    -> StraightPlaybackSeekTrack(
+                        value = value,
+                        color = color,
+                        trackColor = trackColor,
+                        seeking = seeking,
+                        showThumb = style == NowPlayingSeekbarStyle.CLASSIC,
                     )
                 }
             }
@@ -222,6 +181,147 @@ internal fun PlaybackSeekControl(
             Text(
                 if (duration > 0) Utils.formatDurationMillis(duration) else "—",
                 style = MaterialTheme.typography.labelMedium,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun WavyPlaybackSeekTrack(
+    value: Float,
+    color: Color,
+    trackColor: Color,
+    seeking: Boolean,
+    waving: Boolean,
+) {
+    val thumbWidth by animateDpAsState(
+        if (seeking) 6.dp else 16.dp,
+        animationSpec = tween(
+            250,
+            easing = FastOutSlowInEasing,
+        ),
+        label = "seek_thumb_width",
+    )
+    val thumbHeight by animateDpAsState(
+        if (seeking) 24.dp else 16.dp,
+        animationSpec = tween(
+            250,
+            easing = FastOutSlowInEasing,
+        ),
+        label = "seek_thumb_height",
+    )
+    val stroke = with(LocalDensity.current) {
+        Stroke(
+            5.dp.toPx(),
+            cap = StrokeCap.Round,
+        )
+    }
+    LinearWavyProgressIndicator(
+        progress = { value },
+        modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+        color = color,
+        trackColor = trackColor,
+        stroke = stroke,
+        trackStroke = stroke,
+        gapSize = when {
+            seeking -> 8.4.dp
+            waving -> 14.dp
+            else -> 12.dp
+        },
+        stopSize = 3.dp,
+        amplitude = { if (waving) 1f else 0f },
+        wavelength = 40.dp,
+        waveSpeed = if (waving) 20.dp else 0.dp,
+    )
+    Canvas(Modifier.fillMaxWidth().height(24.dp).clearAndSetSemantics {}) {
+        val width = thumbWidth.toPx()
+        val height = thumbHeight.toPx()
+        val center = playbackThumbCenter(
+            value,
+            size.width,
+            width,
+            layoutDirection == LayoutDirection.Rtl,
+        )
+        drawRoundRect(
+            color,
+            topLeft = Offset(
+                center - width / 2,
+                (size.height - height) / 2,
+            ),
+            size = Size(
+                width,
+                height,
+            ),
+            cornerRadius = CornerRadius(width / 2),
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun StraightPlaybackSeekTrack(
+    value: Float,
+    color: Color,
+    trackColor: Color,
+    seeking: Boolean,
+    showThumb: Boolean,
+) {
+    val thickness = if (showThumb) {
+        4.dp
+    } else {
+        animateDpAsState(
+            targetValue = if (seeking) 12.dp else 4.dp,
+            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            label = "flat_seek_thickness",
+        ).value
+    }
+    Canvas(Modifier.fillMaxWidth().height(24.dp).clearAndSetSemantics {}) {
+        val height = thickness.toPx()
+        val top = (size.height - height) / 2
+        val corners = CornerRadius(2.dp.toPx())
+        val rtl = layoutDirection == LayoutDirection.Rtl
+        val playedWidth = size.width * value
+        drawRoundRect(
+            color = trackColor,
+            topLeft = Offset(
+                0f,
+                top,
+            ),
+            size = Size(
+                size.width,
+                height,
+            ),
+            cornerRadius = corners,
+        )
+        if (playedWidth > 0f) {
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(
+                    if (rtl) size.width - playedWidth else 0f,
+                    top,
+                ),
+                size = Size(
+                    playedWidth,
+                    height,
+                ),
+                cornerRadius = corners,
+            )
+        }
+        if (showThumb) {
+            val diameter = 16.dp.toPx()
+            drawCircle(
+                color = color,
+                radius = diameter / 2,
+                center = Offset(
+                    playbackThumbCenter(
+                        value,
+                        size.width,
+                        diameter,
+                        rtl,
+                    ),
+                    center.y,
+                ),
             )
         }
     }

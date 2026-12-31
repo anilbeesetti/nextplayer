@@ -7,6 +7,21 @@ import org.junit.Test
 
 class ApplicationPreferencesTest {
     @Test
+    fun `the Now playing seek bar defaults to wavy and saves each style`() {
+        assertEquals(
+            NowPlayingSeekbarStyle.WAVY,
+            Json.decodeFromString<ApplicationPreferences>("{}").nowPlayingSeekbarStyle,
+        )
+        for (style in NowPlayingSeekbarStyle.entries) {
+            val preferences = ApplicationPreferences(nowPlayingSeekbarStyle = style)
+            assertEquals(
+                preferences,
+                Json.decodeFromString<ApplicationPreferences>(Json.encodeToString(preferences)),
+            )
+        }
+    }
+
+    @Test
     fun `existing preferences default to the mini player progress ring`() {
         val preferences = Json.decodeFromString<ApplicationPreferences>("{}")
         assertEquals(
