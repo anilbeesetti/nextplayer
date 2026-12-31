@@ -102,11 +102,7 @@ fun NextSegmentedListItem(
                 other = if (borderWidth > 0.dp) {
                     Modifier.border(
                         width = borderWidth,
-                        color = if (isFocused) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.tertiary
-                        },
+                        color = MaterialTheme.colorScheme.primary,
                         shape = outlineShape,
                     )
                 } else {
