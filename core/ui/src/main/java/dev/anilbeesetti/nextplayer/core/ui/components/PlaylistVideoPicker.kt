@@ -85,8 +85,8 @@ fun PlaylistVideoPicker(
     val colors = MaterialTheme.colorScheme
     val itemColors = ListItemDefaults.segmentedColors(
         containerColor = colors.surfaceContainerLowest,
-        selectedContainerColor = colors.tertiaryContainer,
-        selectedContentColor = colors.onTertiaryContainer,
+        selectedContainerColor = colors.secondaryContainer,
+        selectedContentColor = colors.onSecondaryContainer,
     )
     val itemShapes = ListItemDefaults.shapes().copy(shape = MaterialTheme.shapes.small)
     LaunchedEffect(query) { listState.requestScrollToItem(0) }

@@ -206,7 +206,7 @@ internal fun SelectionActionsSheet(
         onDismissRequest = onDismiss,
         modifier = Modifier.statusBarsPadding(),
         sheetState = sheetState,
-        containerColor = colors.surfaceContainerLow,
+        containerColor = colors.surfaceContainer,
         contentWindowInsets = {
             BottomSheetDefaults.modalWindowInsets.union(bottomSheetHorizontalInsets())
         },
@@ -368,7 +368,7 @@ private fun SelectionActionRow(
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
         colors = ListItemDefaults.segmentedColors(
-            containerColor = colors.surfaceContainer,
+            containerColor = colors.surfaceContainerLow,
             contentColor = if (destructive) colors.error else colors.onSurface,
             leadingContentColor = if (destructive) colors.error else colors.onSurfaceVariant,
         ),
@@ -447,10 +447,10 @@ private fun SelectedMediaPreview(items: List<SelectionItem>, showThumbnails: Boo
                     .offset(x = step * index)
                     .size(tileSize)
                     .clip(shape)
-                    .background(colors.surfaceContainerHighest)
+                    .background(colors.secondaryContainer)
                     .border(
                         width = 2.dp,
-                        color = colors.surfaceContainerLow,
+                        color = colors.surfaceContainer,
                         shape = shape,
                     ),
                 contentAlignment = Alignment.Center,
@@ -461,7 +461,7 @@ private fun SelectedMediaPreview(items: List<SelectionItem>, showThumbnails: Boo
                         is SelectionItem.Video -> NextIcons.Video
                     },
                     contentDescription = null,
-                    tint = colors.onSurfaceVariant,
+                    tint = colors.onSecondaryContainer,
                 )
                 if (showThumbnails && item is SelectionItem.Video) {
                     val uri = item.uriString.toUri().normalizeScheme()

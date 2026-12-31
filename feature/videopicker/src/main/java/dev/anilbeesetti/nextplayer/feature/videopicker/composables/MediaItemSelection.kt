@@ -30,7 +30,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 @Composable
 internal fun mediaSelectionScrimColor(selected: Boolean): Color {
     val scrimColor by animateColorAsState(
-        targetValue = MaterialTheme.colorScheme.tertiary.copy(
+        targetValue = MaterialTheme.colorScheme.secondary.copy(
             alpha = if (selected) 0.7f else 0f,
         ),
         animationSpec = tween(
@@ -103,7 +103,7 @@ internal fun BoxScope.MediaSelectionOverlay(selectionNumber: Int?, showScrim: Bo
                     modifier = Modifier.clearAndSetSemantics {
                         if (number == selectionNumber) contentDescription = description
                     },
-                    color = MaterialTheme.colorScheme.onTertiary,
+                    color = MaterialTheme.colorScheme.onSecondary,
                     style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,

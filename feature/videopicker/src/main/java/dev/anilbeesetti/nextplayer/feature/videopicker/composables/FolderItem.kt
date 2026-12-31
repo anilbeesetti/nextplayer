@@ -125,7 +125,8 @@ private fun FolderListItem(
             } else {
                 ListItemDefaults.colors().supportingContentColor
             },
-            selectedContainerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f),
+            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+            selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ),
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
@@ -269,7 +270,8 @@ private fun FolderGridItem(
             } else {
                 ListItemDefaults.colors().supportingContentColor
             },
-            selectedContainerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f),
+            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+            selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ),
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
@@ -310,11 +312,6 @@ private fun FolderGridItem(
                     VideoTitle(
                         text = folder.name,
                         style = mediaListTitleStyle.copy(
-                            color = if (isRecentlyPlayedFolder && preferences.markLastPlayedMedia) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                ListItemDefaults.colors().contentColor
-                            },
                             textAlign = TextAlign.Center,
                         ),
                         lineLimit = preferences.videoTitleLineLimit,
