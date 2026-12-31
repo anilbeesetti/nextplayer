@@ -188,6 +188,14 @@
     <string name="embedded_styles_desc">Apply the embedded styles that are present in subtitle files, such as ASS and so on</string>
     <string name="controller_timeout">Controller timeout</string>
     <string name="seek_increment">Seek increment</string>
+    <string name="previous_next_buttons">Previous and next buttons</string>
+    <string name="previous_next_buttons_description">Show buttons to switch to the previous or next video</string>
+    <string name="skip_buttons">Skip buttons</string>
+    <string name="skip_buttons_description">Buttons to skip back and forward by the seek increment</string>
+    <string name="playback_buttons_at_bottom">Playback buttons at the bottom</string>
+    <string name="playback_buttons_at_bottom_description">Show play controls below the seek bar instead of over the video</string>
+    <string name="skip_back_seconds">Skip back %d seconds</string>
+    <string name="skip_forward_seconds">Skip forward %d seconds</string>
     <string name="seconds">%1$s seconds</string>
     <string name="share">Share</string>
     <string name="error_sharing_video">Could not share this video</string>

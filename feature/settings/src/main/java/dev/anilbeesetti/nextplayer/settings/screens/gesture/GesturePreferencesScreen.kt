@@ -39,6 +39,7 @@ import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.preview.DayNightPreview
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.settings.composables.OptionsDialog
+import dev.anilbeesetti.nextplayer.settings.composables.SeekIncrementPreference
 import dev.anilbeesetti.nextplayer.settings.extensions.name
 
 @Composable
@@ -290,42 +291,10 @@ private fun GesturePreferencesScreenContent(
                         }
                     },
                 )
-                PreferenceSlider(
-                    title = stringResource(R.string.seek_increment),
-                    description = stringResource(
-                        R.string.seconds,
-                        state.preferences.seekIncrement,
-                    ),
+                SeekIncrementPreference(
+                    seekIncrement = state.preferences.seekIncrement,
+                    onValueChange = { onAction(GesturePreferencesUiEvent.UpdateSeekIncrement(it)) },
                     isLastItem = true,
-                    icon = NextIcons.Replay,
-                    value = state.preferences.seekIncrement.toFloat(),
-                    valueRange = 1.0f..60.0f,
-                    onValueChange = {
-                        onAction(GesturePreferencesUiEvent.UpdateSeekIncrement(it.toInt()))
-                    },
-                    onReset = {
-                        onAction(
-                            GesturePreferencesUiEvent.UpdateSeekIncrement(
-                                PlayerPreferences.DEFAULT_SEEK_INCREMENT,
-                            ),
-                        )
-                    },
-                    trailingContent = {
-                        FilledIconButton(onClick = {
-                            onAction(
-                                GesturePreferencesUiEvent.UpdateSeekIncrement(
-                                    PlayerPreferences.DEFAULT_SEEK_INCREMENT,
-                                ),
-                            )
-                        }) {
-                            Icon(
-                                imageVector = NextIcons.History,
-                                contentDescription = stringResource(
-                                    id = R.string.reset_seek_increment,
-                                ),
-                            )
-                        }
-                    },
                 )
             }
         }

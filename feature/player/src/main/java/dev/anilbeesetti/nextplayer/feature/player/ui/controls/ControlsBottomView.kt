@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
@@ -24,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -33,10 +35,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
 import androidx.media3.common.Player
@@ -62,6 +67,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlay
 import dev.anilbeesetti.nextplayer.feature.player.ui.titleOrDefault
 
 private const val MILLISECONDS_PER_SECOND = 1_000L
+private const val BOTTOM_BUTTON_SCALE = 1.3f
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -84,6 +90,8 @@ fun ControlsBottomView(
     onPlayInBackgroundClick: () -> Unit,
     onSeek: (Long) -> Unit,
     onSeekEnd: () -> Unit,
+    playbackButtons: (@Composable (Modifier) -> Unit)? = null,
+    playbackButtonsWidth: Dp = 0.dp,
 ) {
     val systemBarsPadding = WindowInsets.systemBars.union(
         WindowInsets.displayCutout,
@@ -93,6 +101,17 @@ fun ControlsBottomView(
     val timeButtonFocusRequester = remember { FocusRequester() }
     BoxWithConstraints(modifier = modifier) {
         val useCompactControls = maxWidth < 600.dp && !isTv
+        val buttonScale = when {
+            playbackButtons == null -> 1f
+
+            !useCompactControls -> BOTTOM_BUTTON_SCALE
+
+            // All playback buttons have to fit next to each other on a narrow screen.
+            else -> ((maxWidth - 32.dp) / playbackButtonsWidth).coerceIn(
+                1f,
+                BOTTOM_BUTTON_SCALE,
+            )
+        }
         Column(
             modifier = Modifier
                 .padding(systemBarsPadding.copy(top = 0.dp))
@@ -104,8 +123,15 @@ fun ControlsBottomView(
                 ),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            // The tall play button leaves a wide gap below the seekbar, so move it closer to the
+            // buttons. They are drawn later and keep priority where the touch areas overlap.
+            val seekbarModifier = if (playbackButtons != null && !useCompactControls) {
+                Modifier.offset(y = 16.dp)
+            } else {
+                Modifier
+            }
             Row(
-                modifier = Modifier
+                modifier = seekbarModifier
                     .focusProperties { onEnter = { timeButtonFocusRequester.requestFocus() } }
                     .focusGroup(),
                 verticalAlignment = Alignment.Bottom,
@@ -215,22 +241,14 @@ fun ControlsBottomView(
                 }
             }
             PlayerSeekbar(
+                modifier = seekbarModifier,
                 position = progressState.currentPositionMs.toFloat(),
                 duration = progressState.durationMs.toFloat(),
                 chapters = chaptersState.chapters,
                 onSeek = { onSeek(it.toLong()) },
                 onSeekFinished = { onSeekEnd() },
             )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(state = rememberScrollState()),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(
-                    8.dp,
-                    alignment = controlsAlignment,
-                ),
-            ) {
+            val leadingActions: @Composable () -> Unit = {
                 PlayerButton(onClick = onLockControlsClick) {
                     Icon(
                         painter = painterResource(R.drawable.ic_lock_open),
@@ -246,6 +264,8 @@ fun ControlsBottomView(
                         contentDescription = null,
                     )
                 }
+            }
+            val trailingActions: @Composable () -> Unit = {
                 if (isPipSupported) {
                     PlayerButton(onClick = onPictureInPictureClick) {
                         Icon(
@@ -271,7 +291,57 @@ fun ControlsBottomView(
                     RotateButton(useBottomRowStyle = true)
                 }
             }
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(
+                    density.density * buttonScale,
+                    density.fontScale,
+                ),
+            ) {
+                if (playbackButtons != null && !useCompactControls) {
+                    // Wide screens have room for everything in one line, which covers less video.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ActionRow(
+                            Modifier.weight(1f),
+                            Alignment.Start,
+                        ) { leadingActions() }
+                        playbackButtons(Modifier)
+                        ActionRow(
+                            Modifier.weight(1f),
+                            Alignment.End,
+                        ) { trailingActions() }
+                    }
+                } else {
+                    ActionRow(
+                        Modifier.fillMaxWidth(),
+                        controlsAlignment,
+                    ) {
+                        leadingActions()
+                        trailingActions()
+                    }
+                    // Lowest row, closest to the thumbs.
+                    playbackButtons?.invoke(Modifier.fillMaxWidth())
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun ActionRow(
+    modifier: Modifier,
+    alignment: Alignment.Horizontal,
+    content: @Composable () -> Unit,
+) {
+    Row(
+        modifier = modifier.horizontalScroll(state = rememberScrollState()),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(
+            8.dp,
+            alignment = alignment,
+        ),
+    ) {
+        content()
     }
 }
 

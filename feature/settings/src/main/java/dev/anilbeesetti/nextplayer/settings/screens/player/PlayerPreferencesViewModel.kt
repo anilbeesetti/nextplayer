@@ -84,6 +84,15 @@ class PlayerPreferencesViewModel(
 
             is PlayerPreferencesUiEvent.ToggleUseMaterialYouControls ->
                 toggleUseMaterialYouControls()
+
+            is PlayerPreferencesUiEvent.TogglePreviousNextButtons -> togglePreviousNextButtons()
+
+            is PlayerPreferencesUiEvent.ToggleSkipButtons -> toggleSkipButtons()
+
+            is PlayerPreferencesUiEvent.UpdateSeekIncrement -> updateSeekIncrement(action.value)
+
+            is PlayerPreferencesUiEvent.TogglePlaybackButtonsAtBottom ->
+                togglePlaybackButtonsAtBottom()
         }
     }
 
@@ -192,6 +201,36 @@ class PlayerPreferencesViewModel(
             }
         }
     }
+
+    private fun updateSeekIncrement(value: Int) {
+        viewModelScope.launch {
+            preferencesRepository.updatePlayerPreferences { it.copy(seekIncrement = value) }
+        }
+    }
+
+    private fun togglePreviousNextButtons() {
+        viewModelScope.launch {
+            preferencesRepository.updatePlayerPreferences {
+                it.copy(showPreviousNextButtons = !it.showPreviousNextButtons)
+            }
+        }
+    }
+
+    private fun toggleSkipButtons() {
+        viewModelScope.launch {
+            preferencesRepository.updatePlayerPreferences {
+                it.copy(showSkipButtons = !it.showSkipButtons)
+            }
+        }
+    }
+
+    private fun togglePlaybackButtonsAtBottom() {
+        viewModelScope.launch {
+            preferencesRepository.updatePlayerPreferences {
+                it.copy(playbackButtonsAtBottom = !it.playbackButtonsAtBottom)
+            }
+        }
+    }
 }
 
 @Stable
@@ -225,4 +264,8 @@ sealed interface PlayerPreferencesUiEvent {
     data class UpdateDefaultPlaybackSpeed(val value: Float) : PlayerPreferencesUiEvent
     data class UpdateControlAutoHideTimeout(val value: Int) : PlayerPreferencesUiEvent
     data object ToggleUseMaterialYouControls : PlayerPreferencesUiEvent
+    data object TogglePreviousNextButtons : PlayerPreferencesUiEvent
+    data object ToggleSkipButtons : PlayerPreferencesUiEvent
+    data class UpdateSeekIncrement(val value: Int) : PlayerPreferencesUiEvent
+    data object TogglePlaybackButtonsAtBottom : PlayerPreferencesUiEvent
 }

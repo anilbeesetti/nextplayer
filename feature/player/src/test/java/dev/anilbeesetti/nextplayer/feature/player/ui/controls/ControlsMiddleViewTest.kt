@@ -124,6 +124,53 @@ class ControlsMiddleViewTest {
         }
     }
 
+    @Test
+    fun previousAndNextButtonsCanBeHidden() {
+        composeRule.setContent {
+            ControlsMiddleView(
+                player = null,
+                showPreviousNext = false,
+            )
+        }
+
+        listOf(
+            R.string.player_controls_previous,
+            R.string.player_controls_next,
+        ).forEach {
+            composeRule.onNodeWithContentDescription(composeRule.activity.getString(it))
+                .assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun skipButtonsAreOutsidePreviousAndNext() {
+        composeRule.setContent {
+            ControlsMiddleView(
+                player = null,
+                skipSeconds = 10,
+            )
+        }
+
+        val positions = listOf(
+            composeRule.activity.getString(
+                R.string.skip_back_seconds,
+                10,
+            ),
+            composeRule.activity.getString(R.string.player_controls_previous),
+            composeRule.activity.getString(R.string.player_controls_next),
+            composeRule.activity.getString(
+                R.string.skip_forward_seconds,
+                10,
+            ),
+        ).map {
+            composeRule.onNodeWithContentDescription(it).fetchSemanticsNode().positionInRoot.x
+        }
+        assertEquals(
+            positions.sorted(),
+            positions,
+        )
+    }
+
     private fun showControls(player: Player, groupFocusRequester: FocusRequester) {
         composeRule.setContent {
             NextPlayerTheme {
