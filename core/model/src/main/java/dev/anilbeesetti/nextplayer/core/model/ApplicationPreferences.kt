@@ -45,6 +45,7 @@ data class ApplicationPreferences(
     val videoTitleLineLimit: VideoTitleLineLimit = VideoTitleLineLimit.TWO,
     val videoTitleEllipsis: VideoTitleEllipsis = VideoTitleEllipsis.END,
     val playlistItemSorts: Map<Long, Sort> = emptyMap(),
+    val showVideoListItemBackgrounds: Boolean = false,
 ) {
 
     companion object {

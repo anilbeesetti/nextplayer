@@ -7,6 +7,19 @@ import org.junit.Test
 
 class ApplicationPreferencesTest {
     @Test
+    fun `video list backgrounds default to off and the enabled value survives serialization`() {
+        assertFalse(
+            Json.decodeFromString<ApplicationPreferences>("{}").showVideoListItemBackgrounds,
+        )
+
+        val enabled = ApplicationPreferences(showVideoListItemBackgrounds = true)
+        assertEquals(
+            enabled,
+            Json.decodeFromString<ApplicationPreferences>(Json.encodeToString(enabled)),
+        )
+    }
+
+    @Test
     fun `the Now playing seek bar defaults to wavy and saves each style`() {
         assertEquals(
             SeekbarStyle.WAVY,

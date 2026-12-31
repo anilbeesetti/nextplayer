@@ -64,6 +64,7 @@ fun FolderItem(
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
     selectionNumber: Int? = null,
+    showListItemBackground: Boolean = false,
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -76,6 +77,7 @@ fun FolderItem(
             isFirstItem = isFirstItem,
             isLastItem = isLastItem,
             selectionNumber = selectionNumber,
+            showBackground = showListItemBackground,
             onClick = onClick,
             onLongClick = onLongClick,
         )
@@ -107,6 +109,7 @@ private fun FolderListItem(
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
     selectionNumber: Int? = null,
+    showBackground: Boolean = false,
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -119,6 +122,7 @@ private fun FolderListItem(
         colors = mediaPickerItemColors(
             recentlyPlayed = isRecentlyPlayedFolder && preferences.markLastPlayedMedia,
             defaultContentColor = ListItemDefaults.colors().contentColor,
+            showBackground = showBackground,
         ),
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,

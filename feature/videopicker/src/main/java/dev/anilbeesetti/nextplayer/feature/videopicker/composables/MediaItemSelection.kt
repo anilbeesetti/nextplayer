@@ -13,9 +13,15 @@ import dev.anilbeesetti.nextplayer.core.ui.components.selectableMediaListColors
 internal fun mediaPickerItemColors(
     recentlyPlayed: Boolean,
     defaultContentColor: Color = ListItemDefaults.segmentedColors().contentColor,
+    showBackground: Boolean = false,
 ): ListItemColors {
     val highlight = MaterialTheme.colorScheme.primary
     return selectableMediaListColors(
+        containerColor = if (showBackground) {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        } else {
+            Color.Unspecified
+        },
         contentColor = if (recentlyPlayed) highlight else defaultContentColor,
         supportingContentColor = if (recentlyPlayed) {
             highlight

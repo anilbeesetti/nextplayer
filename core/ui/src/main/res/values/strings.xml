@@ -2,6 +2,8 @@
 <resources>
     <string name="developer_settings">Developer settings</string>
     <string name="developer_settings_description">Experimental playback appearance</string>
+    <string name="video_list_item_backgrounds">List item backgrounds</string>
+    <string name="video_list_item_backgrounds_description">Show a background behind video and folder rows in the Videos list.</string>
     <string name="controls_artwork_style">Controls artwork style</string>
     <string name="queue_artwork_style">Queue artwork style</string>
     <string name="artwork_audio_style">Audio style (square)</string>

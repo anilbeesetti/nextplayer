@@ -71,6 +71,7 @@ fun VideoItem(
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
     selectionNumber: Int? = null,
+    showListItemBackground: Boolean = false,
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -83,6 +84,7 @@ fun VideoItem(
             isFirstItem = isFirstItem,
             isLastItem = isLastItem,
             selectionNumber = selectionNumber,
+            showBackground = showListItemBackground,
             onClick = onClick,
             onLongClick = onLongClick,
         )
@@ -115,6 +117,7 @@ fun VideoListItem(
     isLastItem: Boolean = false,
     selectionNumber: Int? = null,
     extraTag: String? = null,
+    showBackground: Boolean = false,
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
@@ -132,6 +135,7 @@ fun VideoListItem(
         contentPadding = PaddingValues(8.dp),
         colors = mediaPickerItemColors(
             recentlyPlayed = isRecentlyPlayedVideo && preferences.markLastPlayedMedia,
+            showBackground = showBackground,
         ),
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,

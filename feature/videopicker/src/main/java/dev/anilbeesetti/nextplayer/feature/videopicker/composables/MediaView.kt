@@ -71,6 +71,7 @@ fun MediaView(
     modifier: Modifier = Modifier,
     focusState: RestorableFocusState = rememberRestorableFocusState(),
     autoFocus: Boolean = true,
+    showListItemBackgrounds: Boolean = false,
     onFolderClick: (String) -> Unit,
     onVideoClick: (Uri) -> Unit,
 ) {
@@ -190,6 +191,7 @@ fun MediaView(
                     folder = folder,
                     isRecentlyPlayedFolder = folder.path == recentlyPlayedFolder?.path,
                     preferences = preferences,
+                    showListItemBackground = showListItemBackgrounds,
                     modifier = cellModifier
                         .then(dragSelection.trackCell(folder.path))
                         .restorableFocusItem(
@@ -249,6 +251,7 @@ fun MediaView(
                 VideoItem(
                     video = video,
                     preferences = preferences,
+                    showListItemBackground = showListItemBackgrounds,
                     isRecentlyPlayedVideo = video.path == recentlyPlayedVideo?.path,
                     modifier = cellModifier
                         .then(dragSelection.trackCell(video.uriString))

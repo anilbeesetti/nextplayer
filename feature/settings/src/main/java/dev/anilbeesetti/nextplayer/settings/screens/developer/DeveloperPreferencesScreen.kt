@@ -24,12 +24,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.model.ArtworkStyle
-import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionFirstTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
+import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSwitch
 import dev.anilbeesetti.nextplayer.core.ui.components.SingleSelectablePreference
 import dev.anilbeesetti.nextplayer.core.ui.components.playbackScreenInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
@@ -40,9 +40,9 @@ import dev.anilbeesetti.nextplayer.settings.composables.PreferenceScreenColumn
 
 @Composable
 fun DeveloperPreferencesScreen(viewModel: DeveloperPreferencesViewModel) {
-    val preferences by viewModel.state.collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     DeveloperPreferencesScreenContent(
-        preferences,
+        state,
         viewModel::onAction,
     )
 }
@@ -50,7 +50,7 @@ fun DeveloperPreferencesScreen(viewModel: DeveloperPreferencesViewModel) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DeveloperPreferencesScreenContent(
-    preferences: PlayerPreferences,
+    state: DeveloperPreferencesUiState,
     onAction: (DeveloperPreferencesEvent) -> Unit,
 ) {
     val focusRequester = rememberTvListFocusRequester()
@@ -83,15 +83,28 @@ internal fun DeveloperPreferencesScreenContent(
                 title = stringResource(R.string.controls_artwork_style),
                 tag = "controls_artwork_style",
                 topPadding = ListSectionFirstTopSpacing,
-                selected = preferences.controlsArtworkStyle,
+                selected = state.playerPreferences.controlsArtworkStyle,
                 onSelect = { onAction(DeveloperPreferencesEvent.ControlsArtwork(it)) },
             )
             ArtworkStylePreference(
                 title = stringResource(R.string.queue_artwork_style),
                 tag = "queue_artwork_style",
                 topPadding = ListSectionTopSpacing + 16.dp,
-                selected = preferences.queueArtworkStyle,
+                selected = state.playerPreferences.queueArtworkStyle,
                 onSelect = { onAction(DeveloperPreferencesEvent.QueueArtwork(it)) },
+            )
+            ListSectionTitle(
+                modifier = Modifier.padding(top = ListSectionTopSpacing + 16.dp),
+                text = stringResource(R.string.videos),
+            )
+            PreferenceSwitch(
+                title = stringResource(R.string.video_list_item_backgrounds),
+                description = stringResource(R.string.video_list_item_backgrounds_description),
+                icon = NextIcons.Background,
+                isChecked = state.showVideoListItemBackgrounds,
+                isFirstItem = true,
+                isLastItem = true,
+                onClick = { onAction(DeveloperPreferencesEvent.ToggleVideoListItemBackgrounds) },
             )
         }
     }

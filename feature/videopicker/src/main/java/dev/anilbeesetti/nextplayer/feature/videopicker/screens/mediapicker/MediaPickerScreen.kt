@@ -303,6 +303,8 @@ internal fun MediaPickerScreenContent(
                                     recentlyPlayedFolder = state.recentlyPlayedFolder,
                                     mediaHolder = mediaHolder,
                                     preferences = state.preferences,
+                                    showListItemBackgrounds =
+                                        state.preferences.showVideoListItemBackgrounds,
                                     onFolderClick = {
                                         onAction(MediaPickerAction.OnFolderClick(folderPath = it))
                                     },
