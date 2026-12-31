@@ -299,14 +299,9 @@ private fun NetworkStreamCard(
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
         )
-        Text(
-            text = stringResource(R.string.enter_a_network_url),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
 
         // URL
-        NextOutlinedTextField(
+        NetworkTextField(
             value = url,
             onValueChange = onUrlChange,
             modifier = Modifier
@@ -314,12 +309,18 @@ private fun NetworkStreamCard(
                 .thenIf(condition = !enabled) {
                     focusRequester(focusRequester = fabUpFocusRequester)
                 },
-            placeholder = { Text(text = stringResource(R.string.example_url)) },
+            label = { Text(text = stringResource(R.string.enter_media_url)) },
             singleLine = true,
         )
 
+        Text(
+            text = stringResource(R.string.example_url),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
         // Name (optional)
-        NextOutlinedTextField(
+        NetworkTextField(
             value = name,
             onValueChange = onNameChange,
             modifier = Modifier.fillMaxWidth(),
@@ -328,7 +329,7 @@ private fun NetworkStreamCard(
         )
 
         // User-Agent (optional)
-        NextOutlinedTextField(
+        NetworkTextField(
             value = userAgent,
             onValueChange = onUserAgentChange,
             modifier = Modifier.fillMaxWidth(),
@@ -337,7 +338,7 @@ private fun NetworkStreamCard(
         )
 
         // Cookies (optional)
-        NextOutlinedTextField(
+        NetworkTextField(
             value = cookies,
             onValueChange = onCookiesChange,
             modifier = Modifier.fillMaxWidth(),
@@ -346,7 +347,7 @@ private fun NetworkStreamCard(
         )
 
         // Referer (optional)
-        NextOutlinedTextField(
+        NetworkTextField(
             value = referer,
             onValueChange = onRefererChange,
             modifier = Modifier.fillMaxWidth(),
@@ -367,7 +368,7 @@ private fun NetworkStreamCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    NextOutlinedTextField(
+                    NetworkTextField(
                         value = key,
                         onValueChange = {
                             onHeaderChange(
@@ -380,7 +381,7 @@ private fun NetworkStreamCard(
                         label = { Text(text = stringResource(R.string.header_key)) },
                         singleLine = true,
                     )
-                    NextOutlinedTextField(
+                    NetworkTextField(
                         value = value,
                         onValueChange = {
                             onHeaderChange(
@@ -428,6 +429,35 @@ private fun NetworkStreamCard(
             Text(text = stringResource(R.string.open_network_stream))
         }
     }
+}
+
+@Composable
+private fun NetworkTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    label: @Composable (() -> Unit)? = null,
+    singleLine: Boolean = true,
+) {
+    NextOutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        label = label,
+        singleLine = singleLine,
+        trailingIcon = {
+            if (value.isNotEmpty()) {
+                IconButton(
+                    onClick = { onValueChange("") },
+                ) {
+                    Icon(
+                        imageVector = NextIcons.Close,
+                        contentDescription = "Clear text",
+                    )
+                }
+            }
+        },
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
