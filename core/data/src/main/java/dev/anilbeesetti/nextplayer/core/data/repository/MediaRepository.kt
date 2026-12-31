@@ -39,6 +39,7 @@ interface MediaRepository {
     fun observePlaybackHistory(): Flow<List<Video>>
     fun observeTrashVideos(): Flow<List<Video>>
     fun observeLikedVideos(): Flow<List<Video>>
+    fun observeVideoLiked(uri: String): Flow<Boolean>
     suspend fun setVideosLiked(uris: Set<String>, liked: Boolean)
 
     /**

@@ -117,6 +117,7 @@ import androidx.media3.common.Player
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
+import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackConnection
 import dev.anilbeesetti.nextplayer.feature.player.service.setQueueShuffleEnabled
@@ -152,6 +153,8 @@ internal fun ExpandedPlaybackControls(
     queueSheet: PlaybackQueueSheet = rememberPlaybackQueueSheet(),
     onSelectTrack: (@C.TrackType Int) -> Unit = {},
     audioOutput: Int = CustomCommands.SYSTEM_AUDIO_OUTPUT,
+    liked: Boolean? = null,
+    onLikedChange: (Boolean) -> Unit = {},
 ) {
     val artworkAspectRatio = LocalControlsArtworkAspectRatio.current
     var titleWidth by remember(title) { mutableIntStateOf(0) }
@@ -273,6 +276,8 @@ internal fun ExpandedPlaybackControls(
                     onStop,
                     onSelectTrack,
                     showSubtitles = connection == PlaybackConnection.CAST,
+                    liked = liked,
+                    onLikedChange = onLikedChange,
                 )
             }
         }
@@ -1297,6 +1302,8 @@ private fun PlaybackModeControls(
     onStop: () -> Unit,
     onSelectTrack: (@C.TrackType Int) -> Unit,
     showSubtitles: Boolean,
+    liked: Boolean?,
+    onLikedChange: (Boolean) -> Unit,
 ) {
     val repeatDescription = stringResource(
         when (snapshot.repeatMode) {
@@ -1307,7 +1314,7 @@ private fun PlaybackModeControls(
     )
     val colorScheme = MaterialTheme.colorScheme
     val colors = IconButtonDefaults.filledIconToggleButtonColors(
-        containerColor = colorScheme.surfaceContainerHighest,
+        containerColor = colorScheme.onPrimary,
         contentColor = colorScheme.onSurface,
         checkedContainerColor = colorScheme.primary,
         checkedContentColor = colorScheme.onPrimary,
@@ -1316,7 +1323,7 @@ private fun PlaybackModeControls(
     val repeatEnabled = snapshot.repeatMode != Player.REPEAT_MODE_OFF
     val focusColor = colorScheme.primary
     val actionColors = IconButtonDefaults.filledIconButtonColors(
-        containerColor = colorScheme.surfaceContainerHighest,
+        containerColor = colorScheme.onPrimary,
         contentColor = colorScheme.onSurface,
     )
     val canSelectTracks = enabled &&
@@ -1351,6 +1358,15 @@ private fun PlaybackModeControls(
             )
         }
         val middle = ButtonGroupDefaults.connectedMiddleButtonShapes().shape
+        val middleToggleShapes = IconToggleButtonShapes(
+            shape = middle,
+            pressedShape = ButtonGroupDefaults.connectedMiddleButtonPressShape,
+            checkedShape = checkedShape,
+        )
+        val repeatColors = colors.copy(
+            checkedContainerColor = colorScheme.secondary,
+            checkedContentColor = colorScheme.onSecondary,
+        )
         FilledIconToggleButton(
             checked = repeatEnabled,
             onCheckedChange = { player.repeatMode = (player.repeatMode + 1) % 3 },
@@ -1359,14 +1375,10 @@ private fun PlaybackModeControls(
                 stateDescription = repeatDescription
             }.tvFocusRing(
                 if (repeatEnabled) checkedShape else middle,
-                color = if (repeatEnabled) colors.checkedContentColor else focusColor,
+                color = if (repeatEnabled) repeatColors.checkedContentColor else focusColor,
             ),
-            shapes = IconToggleButtonShapes(
-                shape = middle,
-                pressedShape = ButtonGroupDefaults.connectedMiddleButtonPressShape,
-                checkedShape = checkedShape,
-            ),
-            colors = colors,
+            shapes = middleToggleShapes,
+            colors = repeatColors,
         ) {
             Icon(
                 if (snapshot.repeatMode == Player.REPEAT_MODE_ONE) {
@@ -1375,6 +1387,27 @@ private fun PlaybackModeControls(
                     Icons.Rounded.Repeat
                 },
                 stringResource(R.string.player_controls_repeat),
+                Modifier.size(24.dp),
+            )
+        }
+        val isLiked = liked == true
+        FilledIconToggleButton(
+            checked = isLiked,
+            onCheckedChange = onLikedChange,
+            enabled = enabled && liked != null,
+            modifier = Modifier.weight(1f).height(48.dp).tvFocusRing(
+                if (isLiked) checkedShape else middle,
+                color = if (isLiked) colorScheme.onTertiary else focusColor,
+            ),
+            shapes = middleToggleShapes,
+            colors = colors.copy(
+                checkedContainerColor = colorScheme.tertiary,
+                checkedContentColor = colorScheme.onTertiary,
+            ),
+        ) {
+            Icon(
+                if (isLiked) NextIcons.Favorite else NextIcons.FavoriteOutline,
+                stringResource(if (isLiked) R.string.unlike_video else R.string.like_video),
                 Modifier.size(24.dp),
             )
         }

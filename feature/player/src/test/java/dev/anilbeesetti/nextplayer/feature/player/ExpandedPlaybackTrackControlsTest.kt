@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -82,6 +83,7 @@ class ExpandedPlaybackTrackControlsTest {
         }
 
         val connection = mutableStateOf(PlaybackConnection.LOCAL)
+        val liked = mutableStateOf(false)
         try {
             composeRule.setContent {
                 NextPlayerTheme {
@@ -100,6 +102,8 @@ class ExpandedPlaybackTrackControlsTest {
                         onCommand = {},
                         onStop = {},
                         onWatchVideo = {},
+                        liked = liked.value,
+                        onLikedChange = { liked.value = it },
                     )
                 }
             }
@@ -142,6 +146,15 @@ class ExpandedPlaybackTrackControlsTest {
             )
 
             val audioButton = buttons[1].getUnclippedBoundsInRoot()
+            val likeLabel = composeRule.activity.getString(R.string.like_video)
+            val like = composeRule.onNode(hasContentDescription(likeLabel) and inModeRow)
+            val likeBounds = like.getUnclippedBoundsInRoot()
+            assertTrue(buttons[0].getUnclippedBoundsInRoot().right <= likeBounds.left)
+            assertTrue(likeBounds.right <= audioButton.left)
+            like.performClick()
+            val unlikeLabel = composeRule.activity.getString(R.string.unlike_video)
+            composeRule.onNode(hasContentDescription(unlikeLabel) and inModeRow).assertIsOn()
+
             assertEquals(
                 48.dp,
                 audioButton.bottom - audioButton.top,

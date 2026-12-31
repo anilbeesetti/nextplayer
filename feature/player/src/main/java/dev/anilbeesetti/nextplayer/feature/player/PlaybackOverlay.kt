@@ -116,6 +116,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
+import org.koin.compose.viewmodel.koinViewModel
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -172,6 +173,18 @@ fun PlaybackOverlay(
         presentation,
         lastSnapshot,
     )
+    val likeViewModel = koinViewModel<NowPlayingLikeViewModel>()
+    val playableUri = snapshot.item?.localConfiguration?.uri?.toString()
+    val like = playableUri?.let { uri ->
+        key(uri) {
+            val likeFlow = remember(
+                likeViewModel,
+                uri,
+            ) { likeViewModel.observeLike(uri) }
+            val currentLike by likeFlow.collectAsStateWithLifecycle(initialValue = null)
+            currentLike
+        }
+    }
     LaunchedEffect(expansionRequest) {
         if (expansionRequest > lastIntentExpansion) {
             expanded = true
@@ -257,6 +270,15 @@ fun PlaybackOverlay(
                 onDismissPlayback = ::dismiss,
                 onCommand = { controller.playbackCommand(it) },
                 onStop = controller::stopPlayerSession,
+                liked = like?.liked,
+                onLikedChange = { liked ->
+                    like?.let {
+                        likeViewModel.setLiked(
+                            it,
+                            liked,
+                        )
+                    }
+                },
                 compactModifier = compactModifier,
                 audioOutput = extras.getInt(
                     CustomCommands.AUDIO_OUTPUT_KEY,
@@ -334,6 +356,8 @@ internal fun PlaybackOverlayContent(
     audioOutput: Int = CustomCommands.SYSTEM_AUDIO_OUTPUT,
     onAudioOutput: (Int) -> Unit = {},
     queueSheet: PlaybackQueueSheet = rememberPlaybackQueueSheet(),
+    liked: Boolean? = null,
+    onLikedChange: (Boolean) -> Unit = {},
 ) {
     val density = LocalDensity.current
     val compactHeight = compactPlaybackHeight(density.fontScale)
@@ -717,6 +741,8 @@ internal fun PlaybackOverlayContent(
                 onOutput = { output = true },
                 onSelectTrack = { trackSelection = it },
                 onStop = onStop,
+                liked = liked,
+                onLikedChange = onLikedChange,
                 onWatchVideo = onWatchVideo,
                 onCommand = onCommand,
                 dragModifier = verticalDrag,

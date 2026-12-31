@@ -31,6 +31,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -115,6 +116,10 @@ class LocalMediaRepository(
             likedByUri[video.uri.toString()]?.let { video.toVideo(mediaState = it) }
         }
     }.flowOn(Dispatchers.Default)
+
+    override fun observeVideoLiked(uri: String): Flow<Boolean> = mediumStateDao.getAsFlow(uri)
+        .map { it?.likedAt != null }
+        .distinctUntilChanged()
 
     override suspend fun setVideosLiked(uris: Set<String>, liked: Boolean) {
         mediumStateDao.setVideosLiked(

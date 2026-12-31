@@ -41,6 +41,10 @@ class FakeMediaRepository : MediaRepository {
         videos.filter { it.likedAt != null }
     }
 
+    override fun observeVideoLiked(uri: String): Flow<Boolean> = updates.map {
+        videos.any { it.uriString == uri && it.likedAt != null }
+    }
+
     override suspend fun setVideosLiked(uris: Set<String>, liked: Boolean) {
         val likedAt = if (liked) System.currentTimeMillis() else null
         videos.replaceAll { video ->
