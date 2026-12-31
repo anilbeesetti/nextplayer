@@ -47,6 +47,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.settings.PreferenceScreenBottomPadding
 import kotlin.math.abs
 
 @Composable
@@ -112,7 +113,8 @@ private fun ThumbnailPreferencesScreenContent(
                 .verticalScroll(state = rememberScrollState())
                 .tvListFocus(focusRequester = listFocusRequester)
                 .padding(paddingValues = innerPadding)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 16.dp)
+                .padding(bottom = PreferenceScreenBottomPadding),
         ) {
             ListSectionTitle(
                 modifier = Modifier.padding(top = ListSectionFirstTopSpacing),
@@ -181,7 +183,7 @@ private fun ThumbnailPreferencesScreenContent(
                 enabled =
                     preferences.thumbnailGenerationStrategy !=
                         ThumbnailGenerationStrategy.FIRST_FRAME,
-                modifier = Modifier.padding(vertical = 16.dp),
+                modifier = Modifier.padding(top = 16.dp),
                 title = stringResource(R.string.frame_position),
                 description = stringResource(
                     R.string.frame_position_value,

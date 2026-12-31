@@ -76,6 +76,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.withExactExpressiveFontWeight
+import dev.anilbeesetti.nextplayer.settings.PreferenceScreenBottomPadding
 import kotlinx.coroutines.launch
 
 private const val GITHUB_URL = "https://github.com/anilbeesetti/nextplayer"
@@ -137,7 +138,8 @@ private fun AboutPreferencesScreenContent(
                 .tvListFocus(focusRequester = listFocusRequester)
                 .padding(paddingValues = innerPadding)
                 .padding(horizontal = 16.dp)
-                .padding(vertical = 16.dp),
+                .padding(top = 16.dp)
+                .padding(bottom = PreferenceScreenBottomPadding),
         ) {
             AboutApp(
                 appVersion = state.appVersion,

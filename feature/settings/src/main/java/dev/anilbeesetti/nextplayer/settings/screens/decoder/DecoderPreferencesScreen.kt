@@ -30,6 +30,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequest
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusDown
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.settings.PreferenceScreenBottomPadding
 import dev.anilbeesetti.nextplayer.settings.composables.PreferenceOptionsSheet
 
 @OptIn(
@@ -68,7 +69,9 @@ internal fun DecoderPreferencesScreen(
                 .verticalScroll(rememberScrollState())
                 .tvListFocus(focusRequester = listFocusRequester)
                 .padding(innerPadding)
-                .padding(16.dp),
+                .padding(horizontal = 16.dp)
+                .padding(top = 16.dp)
+                .padding(bottom = PreferenceScreenBottomPadding),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
             DecoderPreferenceItem(

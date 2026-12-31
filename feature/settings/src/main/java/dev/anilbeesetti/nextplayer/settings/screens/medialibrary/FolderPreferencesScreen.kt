@@ -35,6 +35,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.plus
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.settings.PreferenceScreenBottomPadding
 
 @Composable
 fun FolderPreferencesScreen(viewModel: FolderPreferencesViewModel) {
@@ -92,7 +93,11 @@ private fun FolderPreferencesScreenContent(
                     modifier = Modifier
                         .fillMaxSize()
                         .tvListFocus(focusRequester = listFocusRequester),
-                    contentPadding = innerPadding + PaddingValues(horizontal = 16.dp),
+                    contentPadding = innerPadding + PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = PreferenceScreenBottomPadding,
+                    ),
                     verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                 ) {
                     itemsIndexed(state.foldersDataState.value) { index, folder ->

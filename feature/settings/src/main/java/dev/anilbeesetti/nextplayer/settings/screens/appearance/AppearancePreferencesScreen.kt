@@ -2,9 +2,7 @@ package dev.anilbeesetti.nextplayer.settings.screens.appearance
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -38,6 +36,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.core.ui.theme.supportsDynamicTheming
+import dev.anilbeesetti.nextplayer.settings.PreferenceScreenBottomPadding
 import dev.anilbeesetti.nextplayer.settings.composables.ConnectedOptionPreference
 import dev.anilbeesetti.nextplayer.settings.extensions.name
 
@@ -90,7 +89,8 @@ private fun AppearancePreferencesScreenContent(
                 .verticalScroll(state = rememberScrollState())
                 .tvListFocus(focusRequester = listFocusRequester)
                 .padding(paddingValues = innerPadding)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 16.dp)
+                .padding(bottom = PreferenceScreenBottomPadding),
         ) {
             ListSectionTitle(
                 modifier = Modifier.padding(top = ListSectionFirstTopSpacing),
@@ -164,7 +164,6 @@ private fun AppearancePreferencesScreenContent(
                 preferences = state.preferences,
                 onAction = onAction,
             )
-            Spacer(Modifier.height(16.dp))
         }
     }
 }

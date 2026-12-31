@@ -46,6 +46,8 @@ import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.settings.BuildConfig
 
+internal val PreferenceScreenBottomPadding = 16.dp
+
 data class SettingsOutput(val navigateUp: () -> Unit, val openSetting: (Setting) -> Unit)
 
 private sealed interface SettingsAction {
@@ -111,7 +113,8 @@ private fun SettingsScreenContent(onAction: (SettingsAction) -> Unit) {
                         start = 16.dp,
                         top = 12.dp,
                         end = 16.dp,
-                        bottom = 12.dp + innerPadding.calculateBottomPadding(),
+                        bottom = PreferenceScreenBottomPadding +
+                            innerPadding.calculateBottomPadding(),
                     ),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {

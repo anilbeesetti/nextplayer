@@ -41,6 +41,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.restorableFocusItem
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusDown
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.settings.PreferenceScreenBottomPadding
 import kotlin.math.roundToInt
 
 @Composable
@@ -95,7 +96,8 @@ private fun MediaLibraryPreferencesScreenContent(
                 .verticalScroll(state = rememberScrollState())
                 .restorableFocusGroup(state = focusState)
                 .padding(paddingValues = innerPadding)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 16.dp)
+                .padding(bottom = PreferenceScreenBottomPadding),
         ) {
             ListSectionTitle(
                 modifier = Modifier.padding(top = ListSectionFirstTopSpacing),

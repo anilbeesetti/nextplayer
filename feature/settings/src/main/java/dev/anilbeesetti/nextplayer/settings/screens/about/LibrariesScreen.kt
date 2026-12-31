@@ -34,6 +34,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.playbackScreenInsets
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.plus
+import dev.anilbeesetti.nextplayer.settings.PreferenceScreenBottomPadding
 
 @Composable
 fun LibrariesScreen(viewModel: LibrariesViewModel) {
@@ -72,7 +73,11 @@ private fun LibrariesScreenContent(state: LibrariesUiState, onAction: (Libraries
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = innerPadding + PaddingValues(horizontal = 16.dp),
+            contentPadding = innerPadding + PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                bottom = PreferenceScreenBottomPadding,
+            ),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
             itemsIndexed(

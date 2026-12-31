@@ -39,6 +39,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequest
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusDown
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.settings.PreferenceScreenBottomPadding
 
 @Composable
 fun DeveloperPreferencesScreen(viewModel: DeveloperPreferencesViewModel) {
@@ -79,7 +80,9 @@ internal fun DeveloperPreferencesScreenContent(
     ) { padding ->
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .tvListFocus(focusRequester).padding(padding).padding(horizontal = 16.dp),
+                .tvListFocus(focusRequester).padding(padding)
+                .padding(horizontal = 16.dp)
+                .padding(bottom = PreferenceScreenBottomPadding),
         ) {
             ArtworkStylePreference(
                 title = stringResource(R.string.controls_artwork_style),
@@ -91,6 +94,7 @@ internal fun DeveloperPreferencesScreenContent(
             ArtworkStylePreference(
                 title = stringResource(R.string.queue_artwork_style),
                 tag = "queue_artwork_style",
+                topPadding = ListSectionTopSpacing + 16.dp,
                 selected = preferences.queueArtworkStyle,
                 onSelect = { onAction(DeveloperPreferencesEvent.QueueArtwork(it)) },
             )
@@ -105,14 +109,14 @@ private fun ArtworkStylePreference(
     tag: String,
     selected: ArtworkStyle,
     onSelect: (ArtworkStyle) -> Unit,
-    topPadding: Dp = ListSectionTopSpacing,
+    topPadding: Dp,
 ) {
     ListSectionTitle(
         modifier = Modifier.padding(top = topPadding),
         text = title,
     )
     Column(
-        Modifier.selectableGroup().padding(bottom = 16.dp),
+        Modifier.selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
     ) {
         ArtworkStyle.entries.forEachIndexed { index, style ->
