@@ -193,13 +193,16 @@ internal fun CastDeviceRows(
             showProgress = status == R.string.searching_for_cast_devices,
         )
     }
-    devices.values.sortedBy { it.name }.forEach { device ->
+    val sortedDevices = devices.values.sortedBy { it.name }
+    sortedDevices.forEachIndexed { index, device ->
         val isCurrentReceiver = receiverId == device.serviceName
         val name = deviceName.takeIf { isCurrentReceiver } ?: device.name
         PlaybackOutputRow(
             icon = Icons.Rounded.Cast,
             title = name,
             summary = null,
+            index = index,
+            count = sortedDevices.size,
             selected =
                 isCurrentReceiver &&
                     connection in setOf(
