@@ -4,7 +4,6 @@ import dev.anilbeesetti.nextplayer.core.common.di.DiQualifiers
 import dev.anilbeesetti.nextplayer.core.common.extensions.prettyName
 import dev.anilbeesetti.nextplayer.core.data.repository.MediaRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
-import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.model.Video
@@ -39,58 +38,61 @@ class GetFolderTreeMediaUseCase(
         preferencesRepository.applicationPreferences,
         flow3 = newVideoClock(),
     ) { videos, preferences, nowMillis ->
-        val included = videos.filterNot { it.parentPath in preferences.excludeFolders }
-        mediaForFolder(
+        val excludedFolders = preferences.excludeFolders.toSet()
+        val included = videos.filterNot { it.parentPath in excludedFolders }
+        val sort = Sort(
+            preferences.sortBy,
+            preferences.sortOrder,
+        )
+        val media = buildFolderMedia(
             folderPath,
             included,
-            preferences,
+            excludedFolders,
+            preferences.newVideoThresholdDays,
             nowMillis,
+        )
+        media.copy(
+            videos = media.videos.sortedWith(sort.videoComparator()),
+            folders = media.folders.sortedWith(sort.folderComparator()),
         )
     }.flowOn(context = defaultDispatcher)
 
-    internal fun mediaForFolder(
+    internal fun buildFolderMedia(
         folderPath: String?,
         includedVideos: List<Video>,
-        preferences: ApplicationPreferences,
+        excludedFolders: Set<String>,
+        thresholdDays: Int,
         nowMillis: Long,
-    ): MediaHolder {
-        val sort = Sort(
-            by = preferences.sortBy,
-            order = preferences.sortOrder,
+    ): MediaHolder = if (folderPath != null) {
+        mediaUnder(
+            root = folderPath,
+            videos = includedVideos,
+            excludedFolders,
+            thresholdDays = thresholdDays,
+            nowMillis = nowMillis,
         )
-        val thresholdDays = preferences.newVideoThresholdDays
-
-        return if (folderPath != null) {
-            mediaUnder(
-                root = folderPath,
-                videos = includedVideos,
-                preferences.excludeFolders,
-                sort = sort,
-                thresholdDays = thresholdDays,
-                nowMillis = nowMillis,
-            )
-        } else {
-            topLevelMedia(
-                videos = includedVideos,
-                preferences.excludeFolders,
-                sort = sort,
-                thresholdDays = thresholdDays,
-                nowMillis = nowMillis,
-            )
-        }
+    } else {
+        topLevelMedia(
+            videos = includedVideos,
+            excludedFolders,
+            thresholdDays = thresholdDays,
+            nowMillis = nowMillis,
+        )
     }
 
     /** Visits each subfolder in display order, then adds the videos shown at the current level. */
     suspend fun getPlaybackVideos(folderPath: String): List<Video> =
         withContext(defaultDispatcher) {
             val preferences = preferencesRepository.applicationPreferences.first()
-            val excludedFolders = preferences.excludeFolders
+            val excludedFolders = preferences.excludeFolders.toSet()
             val videos = mediaRepository.observeVideos(folderPath = folderPath).first()
                 .filterNot { it.parentPath in excludedFolders }
             val sort = Sort(
                 by = preferences.sortBy,
                 order = preferences.sortOrder,
             )
+            val folderComparator = sort.folderComparator()
+            val videoComparator = sort.videoComparator()
             val nowMillis = System.currentTimeMillis()
 
             buildList {
@@ -99,11 +101,10 @@ class GetFolderTreeMediaUseCase(
                         root = path,
                         videos = videos,
                         excludedFolders = excludedFolders,
-                        sort = sort,
                         thresholdDays = preferences.newVideoThresholdDays,
                         nowMillis = nowMillis,
                     )
-                    media.folders.forEach { folder ->
+                    media.folders.sortedWith(folderComparator).forEach { folder ->
                         visit(
                             path = folder.path,
                             videos = videosUnder(
@@ -112,7 +113,7 @@ class GetFolderTreeMediaUseCase(
                             ),
                         )
                     }
-                    addAll(media.videos)
+                    addAll(media.videos.sortedWith(videoComparator))
                 }
                 visit(
                     path = folderPath,
@@ -123,8 +124,7 @@ class GetFolderTreeMediaUseCase(
 
     private fun topLevelMedia(
         videos: List<Video>,
-        excludedFolders: Collection<String>,
-        sort: Sort,
+        excludedFolders: Set<String>,
         thresholdDays: Int,
         nowMillis: Long,
     ): MediaHolder {
@@ -140,7 +140,6 @@ class GetFolderTreeMediaUseCase(
                 root = root,
                 videos = videosByVolume.getValue(root),
                 excludedFolders = excludedFolders,
-                sort = sort,
                 thresholdDays = thresholdDays,
                 nowMillis = nowMillis,
             )
@@ -157,7 +156,7 @@ class GetFolderTreeMediaUseCase(
             }
         return MediaHolder(
             videos = emptyList(),
-            folders = folders.sortedWith(sort.folderComparator()),
+            folders = folders,
         )
     }
 
@@ -165,8 +164,7 @@ class GetFolderTreeMediaUseCase(
     private fun mediaUnder(
         root: String,
         videos: List<Video>,
-        excludedFolders: Collection<String>,
-        sort: Sort,
+        excludedFolders: Set<String>,
         thresholdDays: Int,
         nowMillis: Long,
     ): MediaHolder {
@@ -195,8 +193,8 @@ class GetFolderTreeMediaUseCase(
         }
 
         return MediaHolder(
-            videos = directVideos.sortedWith(sort.videoComparator()),
-            folders = folders.sortedWith(sort.folderComparator()),
+            videos = directVideos,
+            folders = folders,
         )
     }
 

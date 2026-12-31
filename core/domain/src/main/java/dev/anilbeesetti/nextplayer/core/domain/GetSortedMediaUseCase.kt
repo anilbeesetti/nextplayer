@@ -10,13 +10,18 @@ import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.model.Video
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.yield
 import org.koin.core.annotation.Factory
 import org.koin.core.annotation.Named
 
@@ -31,72 +36,120 @@ class GetSortedMediaUseCase(
     @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(folderPath: String? = null): Flow<MediaPickerContent> {
         val preferences = preferencesRepository.applicationPreferences
-            .distinctUntilChanged { previous, next ->
-                previous.mediaViewMode == next.mediaViewMode &&
-                    previous.excludeFolders == next.excludeFolders &&
-                    previous.newVideoThresholdDays == next.newVideoThresholdDays &&
-                    previous.sortBy == next.sortBy &&
-                    previous.sortOrder == next.sortOrder
-            }
-        val clock = preferences
+        val librarySettings = preferences.map {
+            LibrarySettings(
+                it.mediaViewMode,
+                it.excludeFolders.toSet(),
+                it.newVideoThresholdDays,
+            )
+        }.distinctUntilChanged()
+        val clock = librarySettings
             .map { settings ->
-                settings.mediaViewMode == MediaViewMode.FOLDER_TREE ||
-                    (settings.mediaViewMode == MediaViewMode.FOLDERS && folderPath == null)
+                settings.viewMode == MediaViewMode.FOLDER_TREE ||
+                    (settings.viewMode == MediaViewMode.FOLDERS && folderPath == null)
             }
             .distinctUntilChanged()
             .flatMapLatest { showFolders ->
                 if (showFolders) newVideoClock() else flowOf(System.currentTimeMillis())
             }
 
-        return combine(
+        val library = combine(
             mediaRepository.observePickerVideos(folderPath = folderPath),
-            preferences,
+            librarySettings,
             clock,
         ) { videos, settings, nowMillis ->
-            val directVideosOnly =
-                settings.mediaViewMode == MediaViewMode.FOLDERS && folderPath != null
+            val directVideosOnly = settings.viewMode == MediaViewMode.FOLDERS && folderPath != null
             val included = videos.filter {
-                it.parentPath !in settings.excludeFolders &&
+                it.parentPath !in settings.excludedFolders &&
                     (!directVideosOnly || it.parentPath == folderPath)
             }
-            val sort = Sort(
-                by = settings.sortBy,
-                order = settings.sortOrder,
-            )
-            val videoComparator = sort.videoComparator()
             val media = when {
-                settings.mediaViewMode == MediaViewMode.FOLDER_TREE ->
-                    getFolderTreeMediaUseCase.mediaForFolder(
+                settings.viewMode == MediaViewMode.FOLDER_TREE ->
+                    getFolderTreeMediaUseCase.buildFolderMedia(
                         folderPath,
                         included,
-                        settings,
+                        settings.excludedFolders,
+                        settings.newVideoThresholdDays,
                         nowMillis,
                     )
 
-                settings.mediaViewMode == MediaViewMode.FOLDERS && folderPath == null ->
+                settings.viewMode == MediaViewMode.FOLDERS && folderPath == null ->
                     MediaHolder(
                         videos = emptyList(),
-                        folders = sortedFolders(
+                        folders = summarizeFolders(
                             included,
-                            settings,
+                            settings.excludedFolders,
+                            settings.newVideoThresholdDays,
                             nowMillis,
                         ),
                     )
 
                 else -> MediaHolder(
-                    videos = included.sortedWith(videoComparator),
+                    videos = included,
                     folders = emptyList(),
                 )
             }
 
-            val recentlyPlayedVideo = included.asSequence()
-                .filter { it.lastPlayedAt != null }
-                .minWithOrNull(compareByDescending<Video> { it.lastPlayedAt }.then(videoComparator))
-            MediaPickerContent(
-                media.copy(sort = sort),
-                recentlyPlayedVideo,
+            val lastPlayedAt = included.maxOfOrNull { it.lastPlayedAt?.time ?: Long.MIN_VALUE }
+            val recentCandidates = included.filter {
+                it.lastPlayedAt?.time?.let { time -> time == lastPlayedAt } == true
+            }
+            MediaPickerContentSource(
+                media,
+                recentCandidates,
             )
-        }.distinctUntilChanged().flowOn(context = defaultDispatcher)
+        }.distinctUntilChanged()
+
+        return library.flatMapLatest { source ->
+            var previousMedia: MediaHolder? = null
+            preferences.mediaSorts()
+                .mapLatest { sort ->
+                    // Let mapLatest observe newer requests while the CPU-bound sort runs.
+                    yield()
+                    // Sorting the previous order gives TimSort an existing run when the
+                    // direction flips. Its stable ordering keeps equal items in place.
+                    val media = previousMedia?.takeIf { it.sort?.by == sort.by } ?: source.media
+                    val videoComparator = sort.videoComparator()
+                    val sorted = media.copy(
+                        videos = media.videos.sortedCancellable(videoComparator),
+                        folders = media.folders.sortedCancellable(sort.folderComparator()),
+                        sort = sort,
+                    )
+                    previousMedia = sorted
+                    MediaPickerContent(
+                        media = sorted,
+                        recentlyPlayedVideo = source.recentCandidates.minWithOrNull(
+                            videoComparator,
+                        ),
+                    )
+                }.buffer(0)
+        }
+            .distinctUntilChanged()
+            .flowOn(context = defaultDispatcher)
+    }
+}
+
+private data class LibrarySettings(
+    val viewMode: MediaViewMode,
+    val excludedFolders: Set<String>,
+    val newVideoThresholdDays: Int,
+)
+
+private data class MediaPickerContentSource(
+    val media: MediaHolder,
+    val recentCandidates: List<Video>,
+)
+
+private suspend fun <T> List<T>.sortedCancellable(comparator: Comparator<T>): List<T> {
+    val context = currentCoroutineContext()
+    var comparisons = 0
+    return sortedWith { first, second ->
+        // TimSort has no suspension points. Check cancellation periodically in large lists.
+        if (comparisons++ % 256 == 0) context.ensureActive()
+        comparator.compare(
+            first,
+            second,
+        )
     }
 }
 

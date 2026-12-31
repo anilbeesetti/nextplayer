@@ -2,7 +2,6 @@ package dev.anilbeesetti.nextplayer.core.model
 
 import kotlin.comparisons.reversed as kotlinReversed
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.Transient
 
 @Serializable
 data class Sort(val by: By, val order: Order) {
@@ -20,70 +19,18 @@ data class Sort(val by: By, val order: Order) {
         DESCENDING,
     }
 
-    @Transient
-    private val stringComparator = Comparator<String> { str1, str2 ->
-        var str1Marker = 0
-        var str2Marker = 0
-        val str1Length = str1.length
-        val str2Length = str2.length
-
-        while (str1Marker < str1Length && str2Marker < str2Length) {
-            val thisChunk = getChunk(
-                string = str1,
-                length = str1Length,
-                marker = str1Marker,
-            )
-            str1Marker += thisChunk.length
-
-            val thatChunk = getChunk(
-                string = str2,
-                length = str2Length,
-                marker = str2Marker,
-            )
-            str2Marker += thatChunk.length
-
-            // If both chunks contain numeric characters, sort them numerically.
-            val result: Int
-            if (thisChunk[0].isAsciiDigit() && thatChunk[0].isAsciiDigit()) {
-                // Simple chunk comparison by length.
-                val thisChunkLength = thisChunk.length
-                val lengthDiff = thisChunkLength - thatChunk.length
-                // If equal, the first different number counts.
-                if (lengthDiff == 0) {
-                    for (i in 0 until thisChunkLength) {
-                        val charDiff = thisChunk[i] - thatChunk[i]
-                        if (charDiff != 0) {
-                            return@Comparator charDiff
-                        }
-                    }
-                    result = 0
-                } else {
-                    result = lengthDiff
-                }
-            } else {
-                result = thisChunk.compareTo(other = thatChunk)
-            }
-
-            if (result != 0) {
-                return@Comparator result
-            }
-        }
-
-        return@Comparator str1Length - str2Length
-    }
-
     fun videoComparator(): Comparator<Video> {
         val videoTitleComparator: Comparator<Video> = Comparator { video1, video2 ->
-            return@Comparator stringComparator.compare(
-                video1.displayName.lowercase(),
-                video2.displayName.lowercase(),
+            return@Comparator compareNaturalOrderIgnoringCase(
+                video1.displayName,
+                video2.displayName,
             )
         }
 
         val videoPathComparator: Comparator<Video> = Comparator { video1, video2 ->
-            return@Comparator stringComparator.compare(
-                video1.path.lowercase(),
-                video2.path.lowercase(),
+            return@Comparator compareNaturalOrderIgnoringCase(
+                video1.path,
+                video2.path,
             )
         }
 
@@ -104,16 +51,16 @@ data class Sort(val by: By, val order: Order) {
 
     fun folderComparator(): Comparator<Folder> {
         val folderNameComparator: Comparator<Folder> = Comparator { folder1, folder2 ->
-            return@Comparator stringComparator.compare(
-                folder1.name.lowercase(),
-                folder2.name.lowercase(),
+            return@Comparator compareNaturalOrderIgnoringCase(
+                folder1.name,
+                folder2.name,
             )
         }
 
         val folderPathComparator: Comparator<Folder> = Comparator { folder1, folder2 ->
-            return@Comparator stringComparator.compare(
-                folder1.path.lowercase(),
-                folder2.path.lowercase(),
+            return@Comparator compareNaturalOrderIgnoringCase(
+                folder1.path,
+                folder2.path,
             )
         }
 
@@ -141,9 +88,9 @@ data class Sort(val by: By, val order: Order) {
 
     fun networkFileComparator(): Comparator<NetworkFile> {
         val nameComparator = Comparator<NetworkFile> { first, second ->
-            stringComparator.compare(
-                first.name.lowercase(),
-                second.name.lowercase(),
+            compareNaturalOrderIgnoringCase(
+                first.name,
+                second.name,
             )
         }
         val comparator = when (by) {
@@ -152,9 +99,9 @@ data class Sort(val by: By, val order: Order) {
             By.TITLE, By.LENGTH -> nameComparator
 
             By.PATH -> Comparator<NetworkFile> { first, second ->
-                stringComparator.compare(
-                    first.path.lowercase(),
-                    second.path.lowercase(),
+                compareNaturalOrderIgnoringCase(
+                    first.path,
+                    second.path,
                 )
             }
 
@@ -176,9 +123,9 @@ data class Sort(val by: By, val order: Order) {
 
     fun playlistItemComparator(): Comparator<PlaylistItem> {
         val byTitle = Comparator<PlaylistItem> { first, second ->
-            stringComparator.compare(
-                first.displayTitle.lowercase(),
-                second.displayTitle.lowercase(),
+            compareNaturalOrderIgnoringCase(
+                first.displayTitle,
+                second.displayTitle,
             )
         }
         val comparator = when (by) {
@@ -193,9 +140,9 @@ data class Sort(val by: By, val order: Order) {
             By.SIZE -> compareBy<PlaylistItem> { it.video?.size ?: 0L }.then(byTitle)
 
             By.PATH -> Comparator<PlaylistItem> { first, second ->
-                stringComparator.compare(
-                    first.supportingText.lowercase(),
-                    second.supportingText.lowercase(),
+                compareNaturalOrderIgnoringCase(
+                    first.supportingText,
+                    second.supportingText,
                 )
             }.then(byTitle)
         }
@@ -212,35 +159,76 @@ data class Sort(val by: By, val order: Order) {
             order = Order.ASCENDING,
         )
     }
+}
 
-    private fun getChunk(string: String, length: Int, marker: Int): String {
-        var current = marker
-        val chunk = StringBuilder()
-        var c = string[current]
-        chunk.append(c)
-        current++
-        if (c.isAsciiDigit()) {
-            while (current < length) {
-                c = string[current]
-                if (!c.isAsciiDigit()) {
-                    break
-                }
-                chunk.append(c)
-                current++
-            }
-        } else {
-            while (current < length) {
-                c = string[current]
-                if (c.isAsciiDigit()) {
-                    break
-                }
-                chunk.append(c)
-                current++
-            }
-        }
-        return chunk.toString()
+private fun compareNaturalOrderIgnoringCase(first: String, second: String): Int {
+    // Keep whole-string Unicode lowercasing for non-ASCII names, including contextual mappings.
+    return if (first.isAscii() && second.isAscii()) {
+        compareNaturalOrder(
+            first,
+            second,
+            ignoreAsciiCase = true,
+        )
+    } else {
+        compareNaturalOrder(
+            first.lowercase(),
+            second.lowercase(),
+            ignoreAsciiCase = false,
+        )
     }
 }
+
+private fun String.isAscii(): Boolean = all { it.code < 128 }
+
+private fun compareNaturalOrder(first: String, second: String, ignoreAsciiCase: Boolean): Int {
+    var firstStart = 0
+    var secondStart = 0
+    while (firstStart < first.length && secondStart < second.length) {
+        val firstNumeric = first[firstStart].isAsciiDigit()
+        val secondNumeric = second[secondStart].isAsciiDigit()
+        val firstEnd = first.chunkEnd(
+            firstStart,
+            firstNumeric,
+        )
+        val secondEnd = second.chunkEnd(
+            secondStart,
+            secondNumeric,
+        )
+        val firstLength = firstEnd - firstStart
+        val secondLength = secondEnd - secondStart
+
+        if (firstNumeric && secondNumeric && firstLength != secondLength) {
+            return firstLength - secondLength
+        }
+
+        for (offset in 0 until minOf(
+            firstLength,
+            secondLength,
+        )) {
+            val left = first[firstStart + offset]
+            val right = second[secondStart + offset]
+            val difference = if (ignoreAsciiCase && left != right) {
+                left.lowercaseAscii() - right.lowercaseAscii()
+            } else {
+                left - right
+            }
+            if (difference != 0) return difference
+        }
+        if (firstLength != secondLength) return firstLength - secondLength
+
+        firstStart = firstEnd
+        secondStart = secondEnd
+    }
+    return first.length - second.length
+}
+
+private fun String.chunkEnd(start: Int, numeric: Boolean): Int {
+    var end = start + 1
+    while (end < length && this[end].isAsciiDigit() == numeric) end++
+    return end
+}
+
+private fun Char.lowercaseAscii(): Char = if (this in 'A'..'Z') this + ('a' - 'A') else this
 
 // The length-based numeric ordering is contract-safe only for the contiguous ASCII digit range.
 private fun Char.isAsciiDigit(): Boolean = this in '0'..'9'
