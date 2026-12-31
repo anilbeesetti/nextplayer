@@ -43,6 +43,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistTargetRow
 import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetAction
 import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetContent
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
+import dev.anilbeesetti.nextplayer.core.ui.components.keepPlaylistScrollInSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.playlist.screens.list.PlaylistSelectionToolbar
@@ -225,10 +226,12 @@ internal fun PlaylistDetailSelection(
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
             ) {
                 LazyColumn(
-                    modifier = Modifier.weight(
-                        1f,
-                        fill = false,
-                    ),
+                    modifier = Modifier
+                        .weight(
+                            1f,
+                            fill = false,
+                        )
+                        .keepPlaylistScrollInSheet(),
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
@@ -255,7 +258,7 @@ internal fun PlaylistDetailSelection(
                             onToggle = {
                                 onAction(PlaylistDetailUiAction.TogglePlaylistTarget(target.id))
                             },
-                            showDetails = false,
+                            showVideoCount = false,
                         )
                     }
                 }

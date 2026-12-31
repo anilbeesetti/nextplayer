@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -79,8 +78,8 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
-import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistEditorScreen
+import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistRowArtwork
 import dev.anilbeesetti.nextplayer.core.ui.components.mediaListItemShapes
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopLevelAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberScrollToTopOnSort
@@ -576,10 +575,6 @@ private fun PlaylistRow(
         playlist.itemCount,
     )
     val colors = MaterialTheme.colorScheme
-    val showCollagePlaceholder = playlist.type != PlaylistType.LOCAL
-    val hasArtwork = showCollagePlaceholder ||
-        playlist.artwork != null ||
-        playlist.collageVideoUris.isNotEmpty()
 
     NextSegmentedListItem(
         modifier = modifier,
@@ -594,34 +589,7 @@ private fun PlaylistRow(
             containerColor = colors.surfaceContainerLow,
         ),
         shapes = mediaListItemShapes(),
-        leadingContent = {
-            if (hasArtwork) {
-                PlaylistArtworkImage(
-                    artwork = playlist.artwork,
-                    collageVideoUris = playlist.collageVideoUris,
-                    showCollagePlaceholder = showCollagePlaceholder,
-                    tint = colors.onSecondaryContainer,
-                    modifier = Modifier.size(48.dp).clip(MaterialTheme.shapes.small),
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .background(
-                            color = colors.secondaryContainer,
-                            shape = CircleShape,
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = NextIcons.Playlist,
-                        contentDescription = null,
-                        tint = colors.onSecondaryContainer,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
-        },
+        leadingContent = { PlaylistRowArtwork(playlist) },
         content = {
             Text(
                 text = playlist.name,

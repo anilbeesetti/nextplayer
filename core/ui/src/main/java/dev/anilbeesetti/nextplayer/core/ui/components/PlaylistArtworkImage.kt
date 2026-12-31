@@ -86,6 +86,39 @@ fun PlaylistArtworkImage(
 }
 
 @Composable
+fun PlaylistRowArtwork(playlist: PlaylistSummary) {
+    val colors = MaterialTheme.colorScheme
+    val showCollagePlaceholder = playlist.type != PlaylistType.LOCAL
+    val size = Modifier.size(48.dp)
+    if (showCollagePlaceholder || playlist.artwork != null ||
+        playlist.collageVideoUris.isNotEmpty()
+    ) {
+        PlaylistArtworkImage(
+            artwork = playlist.artwork,
+            collageVideoUris = playlist.collageVideoUris,
+            showCollagePlaceholder = showCollagePlaceholder,
+            tint = colors.onSecondaryContainer,
+            modifier = size.clip(MaterialTheme.shapes.small),
+        )
+    } else {
+        Box(
+            modifier = size.background(
+                color = colors.secondaryContainer,
+                shape = CircleShape,
+            ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = NextIcons.Playlist,
+                contentDescription = null,
+                tint = colors.onSecondaryContainer,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+    }
+}
+
+@Composable
 fun CapturePlaylistShortcutArtwork(playlist: PlaylistSummary, onCaptured: (Bitmap?) -> Unit) {
     val side = with(LocalDensity.current) { PlaylistOverviewArtworkSize.roundToPx() }
     val bitmap = remember(side) {

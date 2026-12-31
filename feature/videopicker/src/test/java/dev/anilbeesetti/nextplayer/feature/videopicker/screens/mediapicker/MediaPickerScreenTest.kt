@@ -26,6 +26,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.net.toUri
@@ -348,6 +349,44 @@ class MediaPickerScreenTest {
         composeRule.onNodeWithContentDescription("Create new playlist").performClick()
         composeRule.onNodeWithText("Playlist name").assertIsDisplayed()
         composeRule.onNodeWithText("Auto-generated collage").assertIsDisplayed()
+    }
+
+    @Test
+    fun pullingDownAtTopOfPlaylistListKeepsTheSheetOpen() {
+        var visible by mutableStateOf(true)
+        val playlists = List(24) { index ->
+            PlaylistSummary(
+                id = index.toLong(),
+                name = "Playlist $index",
+                type = PlaylistType.LOCAL,
+                itemCount = 0,
+                lastRefreshedAt = null,
+            )
+        }
+        composeRule.setContent {
+            NextPlayerTheme {
+                if (visible) {
+                    PlaylistTargetSheet(
+                        playlists = playlists,
+                        state = AddToPlaylistState(
+                            isVisible = true,
+                            hasVideos = true,
+                        ),
+                        onDismissRequest = { visible = false },
+                        onTogglePlaylist = {},
+                        onDone = {},
+                        onSearch = {},
+                        onOpenEditor = {},
+                        onCloseEditor = {},
+                        onCreatePlaylist = { _, _, _ -> },
+                    )
+                }
+            }
+        }
+
+        composeRule.onNode(hasScrollToIndexAction()).performTouchInput { swipeDown() }
+        composeRule.onNodeWithText("Playlist 0").assertIsDisplayed()
+        composeRule.onNodeWithText("Done").assertIsDisplayed()
     }
 
     @Test

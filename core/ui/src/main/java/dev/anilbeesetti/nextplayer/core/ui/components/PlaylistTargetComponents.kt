@@ -1,10 +1,13 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -14,11 +17,15 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -35,7 +42,7 @@ fun PlaylistTargetRow(
     isFirstItem: Boolean,
     isLastItem: Boolean,
     onToggle: () -> Unit,
-    showDetails: Boolean = true,
+    showVideoCount: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
     val shapes = groupedListItemShapes(
@@ -63,21 +70,8 @@ fun PlaylistTargetRow(
             selectedLeadingContentColor = colors.onSurfaceVariant,
             selectedSupportingContentColor = colors.onSurfaceVariant,
         ),
-        leadingContent = {
-            if (showDetails) {
-                PlaylistArtworkImage(
-                    artwork = playlist.artwork,
-                    collageVideoUris = playlist.collageVideoUris,
-                    modifier = Modifier.size(24.dp).clip(MaterialTheme.shapes.extraSmall),
-                )
-            } else {
-                Icon(
-                    imageVector = NextIcons.Playlist,
-                    contentDescription = null,
-                )
-            }
-        },
-        supportingContent = if (showDetails) {
+        leadingContent = { PlaylistRowArtwork(playlist) },
+        supportingContent = if (showVideoCount) {
             {
                 Text(
                     text = pluralStringResource(
@@ -109,18 +103,47 @@ fun PlaylistTargetRow(
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PlaylistTargetDoneButton(enabled: Boolean, onDone: () -> Unit, verticalPadding: Dp = 8.dp) {
+    val buttonHeight = 56.dp
+    val shapes = ButtonDefaults.shapesFor(buttonHeight)
     Button(
         onClick = onDone,
         enabled = enabled,
+        shapes = shapes,
         modifier = Modifier.fillMaxWidth()
             .padding(
                 horizontal = 16.dp,
                 vertical = verticalPadding,
             )
-            .tvFocusRing(),
+            .heightIn(min = buttonHeight)
+            .tvFocusRing(shape = shapes.shape),
     ) {
+        Icon(
+            imageVector = NextIcons.Save,
+            contentDescription = null,
+        )
+        Spacer(Modifier.width(8.dp))
         Text(text = stringResource(R.string.done))
     }
+}
+
+fun Modifier.keepPlaylistScrollInSheet(): Modifier = nestedScroll(PlaylistTargetScrollConnection)
+
+// Downward scroll left over at the top of the list would otherwise drag the sheet.
+private object PlaylistTargetScrollConnection : NestedScrollConnection {
+    override fun onPostScroll(
+        consumed: Offset,
+        available: Offset,
+        source: NestedScrollSource,
+    ): Offset = Offset(
+        x = 0f,
+        y = available.y.coerceAtLeast(0f),
+    )
+
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity = Velocity(
+        x = 0f,
+        y = available.y.coerceAtLeast(0f),
+    )
 }

@@ -63,6 +63,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistEditorScreen
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistTargetDoneButton
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistTargetRow
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
+import dev.anilbeesetti.nextplayer.core.ui.components.keepPlaylistScrollInSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -211,6 +212,7 @@ internal fun PlaylistTargetSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
+                    .keepPlaylistScrollInSheet()
                     .tvListFocus(),
                 contentPadding = PaddingValues(
                     start = 16.dp,
