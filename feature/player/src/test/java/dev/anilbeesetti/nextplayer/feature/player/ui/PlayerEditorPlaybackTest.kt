@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
@@ -109,7 +110,11 @@ class PlayerEditorPlaybackTest {
                 .fetchSemanticsNode().boundsInRoot
             val inUse = composeRule.onNodeWithText(context.getString(R.string.player_layout_in_use))
                 .fetchSemanticsNode().boundsInRoot
-            assertTrue(title.left >= exit.right && title.right <= inUse.left)
+            val layoutSettings = composeRule.onNode(
+                hasContentDescription(context.getString(R.string.layout_settings)) and isEnabled(),
+            ).fetchSemanticsNode().boundsInRoot
+            assertTrue(title.left >= exit.right && title.right <= layoutSettings.left)
+            assertTrue(layoutSettings.right <= inUse.left)
             assertEquals(
                 exit.center.y,
                 title.center.y,
@@ -125,23 +130,11 @@ class PlayerEditorPlaybackTest {
                 .fetchSemanticsNode().boundsInRoot
             val customize = composeRule.onNodeWithText(context.getString(R.string.customize_layout))
             val action = customize.fetchSemanticsNode().boundsInRoot
-            val layoutSettings = composeRule.onNode(
-                hasContentDescription(context.getString(R.string.layout_settings)) and isEnabled(),
-            ).fetchSemanticsNode().boundsInRoot
             val windowHeight = composeRule.onRoot().fetchSemanticsNode().boundsInRoot.height
             assertTrue(card.height >= windowHeight * 0.7f)
             assertEquals(
                 card.center.x,
-                (
-                    minOf(
-                        action.left,
-                        layoutSettings.left,
-                    ) + maxOf(
-                        action.right,
-                        layoutSettings.right,
-                    )
-                    ) /
-                    2,
+                action.center.x,
                 2f,
             )
             assertEquals(
@@ -328,7 +321,10 @@ class PlayerEditorPlaybackTest {
                 }
             }
             openCarousel()
-            composeRule.onNodeWithText(context.getString(R.string.create)).performClick()
+            composeRule.onNodeWithContentDescription(context.getString(R.string.new_player_layout))
+                .performClick()
+            composeRule.onNodeWithText(context.getString(R.string.player_layout_blank))
+                .assertIsDisplayed()
             composeRule.onNode(hasSetTextAction()).performTextInput("My layout")
             composeRule.onNodeWithText(context.getString(R.string.customize_layout)).performClick()
             composeRule.onNodeWithContentDescription(

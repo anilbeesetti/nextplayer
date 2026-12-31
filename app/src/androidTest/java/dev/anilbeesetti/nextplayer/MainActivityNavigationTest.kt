@@ -5,7 +5,6 @@ import android.content.res.Configuration
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
@@ -22,7 +21,6 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeLeft
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
@@ -65,23 +63,43 @@ class MainActivityNavigationTest {
         val settings = activity.getString(R.string.settings)
         val player = activity.getString(R.string.player_name)
         val customizeControls = activity.getString(R.string.customize_controls)
-        val copyLayout = activity.getString(R.string.copy_player_layout_action)
-        val copyAndCustomize = activity.getString(R.string.copy_and_customize_player_layout)
+        val layoutSettings = activity.getString(R.string.layout_settings)
+        val newLayout = activity.getString(R.string.new_player_layout)
+        val copyFrom = activity.getString(R.string.player_layout_copy_from)
+        val youTubeStyle = activity.getString(R.string.player_layout_youtube)
+        val customizeLayout = activity.getString(R.string.customize_layout)
         val layoutName = activity.getString(R.string.player_layout_name)
         composeRule.onNodeWithContentDescription(label = settings).performClick()
         composeRule.onNodeWithText(text = player).performClick()
         composeRule.onNodeWithText(text = customizeControls).performClick()
-        composeRule.onNodeWithContentDescription(
-            label = activity.getString(R.string.layout_settings),
-        ).performClick()
+        val settingsButton = composeRule.onNodeWithContentDescription(label = layoutSettings)
+        val inUse = composeRule.onNodeWithText(
+            text = activity.getString(R.string.player_layout_in_use),
+        )
+        assertTrue(
+            settingsButton.fetchSemanticsNode().boundsInRoot.right <=
+                inUse.fetchSemanticsNode().boundsInRoot.left,
+        )
+        settingsButton.performClick()
         composeRule.onNodeWithText(
             text = activity.getString(R.string.material_you_controls),
         ).assertIsDisplayed()
         composeRule.onNodeWithText(text = activity.getString(R.string.done)).assertDoesNotExist()
         pressBack()
-        composeRule.onNodeWithText(text = copyLayout).performClick()
+
+        val repository = GlobalContext.get().get<PreferencesRepository>()
+        val layoutCount = repository.playerPreferences.value.playerLayouts.size
+        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
+            .performScrollToIndex(layoutCount)
+        composeRule.onNodeWithText(text = activity.getString(R.string.create)).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(label = layoutSettings).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(label = newLayout).performClick()
+        composeRule.onNodeWithText(text = activity.getString(R.string.player_layout_blank))
+            .assertIsDisplayed()
         composeRule.onNode(hasText(layoutName) and hasSetTextAction())
             .performTextReplacement("Rotation test copy")
+        composeRule.onNodeWithText(text = copyFrom).performClick()
+        composeRule.onNodeWithText(text = youTubeStyle).performClick()
 
         composeRule.activityRule.scenario.onActivity {
             assertEquals(
@@ -95,7 +113,8 @@ class MainActivityNavigationTest {
                 Configuration.ORIENTATION_LANDSCAPE
         }
         composeRule.onNodeWithText(text = "Rotation test copy").assertIsDisplayed()
-        composeRule.onNodeWithText(text = copyAndCustomize)
+        composeRule.onNodeWithText(text = youTubeStyle).assertIsDisplayed()
+        composeRule.onNodeWithText(text = customizeLayout)
             .performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.activity.requestedOrientation ==
@@ -114,39 +133,11 @@ class MainActivityNavigationTest {
         )
 
         pressBack()
-        composeRule.onAllNodesWithText(text = copyLayout).assertCountEquals(2)
-        val selectedAction = composeRule.onNode(hasText(copyLayout) and isEnabled())
-        val youTubeStyle = activity.getString(R.string.player_layout_youtube)
-        val preview = composeRule.onNodeWithContentDescription(label = youTubeStyle)
-            .fetchSemanticsNode().boundsInRoot
-        assertEquals(
-            preview.center.y,
-            selectedAction.fetchSemanticsNode().boundsInRoot.center.y,
-            2f,
-        )
-        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
-            .performTouchInput {
-                swipeLeft(
-                    startX = width * 0.8f,
-                    endX = width * 0.2f,
-                )
-            }
-        val mxStyle = activity.getString(R.string.player_layout_mx)
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText(text = mxStyle).fetchSemanticsNodes().isNotEmpty()
-        }
-        composeRule.onNodeWithText(text = mxStyle).assertIsDisplayed()
-        composeRule.onAllNodesWithText(text = copyLayout).assertCountEquals(2)
-        composeRule.onNode(hasText(copyLayout) and isEnabled()).assertIsDisplayed()
-        val layoutCount = GlobalContext.get().get<PreferencesRepository>()
-            .playerPreferences.value.playerLayouts.size
-        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
-            .performScrollToIndex(layoutCount)
-        val newLayout = activity.getString(R.string.new_player_layout)
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText(text = newLayout).fetchSemanticsNodes().isNotEmpty()
-        }
         composeRule.onNodeWithText(text = newLayout).assertIsDisplayed()
+        assertEquals(
+            layoutCount,
+            repository.playerPreferences.value.playerLayouts.size,
+        )
         composeRule.onNodeWithText(text = activity.getString(R.string.create)).assertDoesNotExist()
         composeRule.onNodeWithContentDescription(label = newLayout).performClick()
         composeRule.onNode(hasText(layoutName) and hasSetTextAction()).assertIsDisplayed()

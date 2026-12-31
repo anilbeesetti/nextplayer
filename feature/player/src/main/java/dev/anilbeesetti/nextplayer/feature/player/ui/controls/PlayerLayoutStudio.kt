@@ -33,11 +33,17 @@ import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SplitButtonDefaults
-import androidx.compose.material3.SplitButtonLayout
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -88,9 +94,9 @@ import dev.anilbeesetti.nextplayer.core.model.layoutOptions
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
-import dev.anilbeesetti.nextplayer.core.ui.components.TertiaryLeadingActionButton
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
+import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
@@ -143,7 +149,6 @@ internal fun PlayerLayoutStudio(
         pageCount = { session.pages.size + 1 },
     )
     var nameRequest by rememberSaveable { mutableStateOf(false) }
-    var copySourceId by rememberSaveable { mutableStateOf<String?>(null) }
     var settingsLayoutId by rememberSaveable { mutableStateOf<String?>(null) }
     var deleteLayoutId by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -234,11 +239,6 @@ internal fun PlayerLayoutStudio(
         onBack = onDismiss,
     )
 
-    fun openNameDialog(sourceId: String?) {
-        copySourceId = sourceId
-        nameRequest = true
-    }
-
     pages.firstOrNull { it.id == settingsLayoutId }?.let { layout ->
         val settingsLayout = session.effectiveLayout(
             layout,
@@ -262,81 +262,29 @@ internal fun PlayerLayoutStudio(
     }
 
     if (nameRequest) {
-        var name by rememberSaveable { mutableStateOf("") }
-        val copySource = pages.firstOrNull { it.id == copySourceId }?.let {
-            session.effectiveLayout(
-                it,
-                preferences,
-            )
-        }
-        val sourceName = copySource?.displayName()
-        NextDialog(
-            title = if (sourceName == null) {
-                stringResource(R.string.new_player_layout)
-            } else {
-                stringResource(
-                    R.string.copy_player_layout,
-                    sourceName,
-                )
-            },
+        NewLayoutDialog(
+            layouts = pages,
             onDismissRequest = { nameRequest = false },
-            content = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (sourceName != null) {
-                        Text(stringResource(R.string.copy_player_layout_description))
-                    }
-                    NextOutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it },
-                        label = { Text(stringResource(R.string.player_layout_name)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.large,
-                    )
-                }
-            },
-            dismissButton = {
-                FilledTonalButton(
-                    onClick = { nameRequest = false },
-                    shapes = actionShapes,
-                ) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
-            confirmButton = {
-                Button(
-                    shapes = actionShapes,
-                    enabled = name.isNotBlank(),
-                    onClick = {
-                        session.create(
-                            name,
-                            copySource,
+            onCustomize = { name, source ->
+                session.create(
+                    name,
+                    source?.let {
+                        session.effectiveLayout(
+                            it,
+                            preferences,
                         )
-                        nameRequest = false
                     },
-                ) {
-                    Text(
-                        stringResource(
-                            if (copySource == null) {
-                                R.string.customize_layout
-                            } else {
-                                R.string.copy_and_customize_player_layout
-                            },
-                        ),
-                    )
-                }
+                )
+                nameRequest = false
             },
         )
     }
 
     val current = pages.getOrNull(pager.currentPage)
     val isCurrentLayoutInUse = current?.id == session.activeId
+    val actionsEnabled = activeScreen && !pager.isScrollInProgress && !sharedTransitionRunning
     val landscape = orientation == BottomControlsOrientation.LANDSCAPE
     val colors = MaterialTheme.colorScheme
-    val tonalActionColors = ButtonDefaults.filledTonalButtonColors(
-        disabledContainerColor = if (landscape) colors.secondaryContainer else Color.Unspecified,
-        disabledContentColor = if (landscape) colors.onSecondaryContainer else Color.Unspecified,
-    )
     val leadingActionColors = ButtonDefaults.filledTonalButtonColors(
         containerColor = colors.tertiaryContainer,
         contentColor = colors.onTertiaryContainer,
@@ -373,73 +321,30 @@ internal fun PlayerLayoutStudio(
         }
     }
     val editLayoutButton: @Composable (
-        SavedPlayerLayout?,
+        SavedPlayerLayout,
         Boolean,
     ) -> Unit = { layout, isSelected ->
-        val enabled = isSelected && activeScreen &&
-            !pager.isScrollInProgress && !sharedTransitionRunning
-        if (layout == null) {
+        if (PlayerLayoutPresets.find(layout.id) == null) {
             FilledTonalButton(
                 modifier = Modifier.heightIn(min = 40.dp),
                 shapes = actionShapes,
-                enabled = enabled,
-                colors = tonalActionColors,
+                enabled = isSelected && actionsEnabled,
+                colors = leadingActionColors,
                 elevation = landscapeButtonElevation ?: ButtonDefaults.filledTonalButtonElevation(),
-                onClick = { openNameDialog(null) },
-            ) {
-                LayoutActionLabel(
-                    NextIcons.Add,
-                    stringResource(R.string.create),
-                )
-            }
-        } else {
-            val isBuiltIn = PlayerLayoutPresets.find(layout.id) != null
-            SplitButtonLayout(
-                spacing = 4.dp,
-                leadingButton = {
-                    TertiaryLeadingActionButton(
-                        icon = if (isBuiltIn) NextIcons.Copy else NextIcons.CustomizeLayout,
-                        label = stringResource(
-                            if (isBuiltIn) {
-                                R.string.copy_player_layout_action
-                            } else {
-                                R.string.customize_layout
-                            },
+                onClick = {
+                    session.edit(
+                        session.effectiveLayout(
+                            layout,
+                            preferences,
                         ),
-                        enabled = enabled,
-                        colors = leadingActionColors,
-                        elevation =
-                            landscapeButtonElevation ?: ButtonDefaults.filledTonalButtonElevation(),
-                        onClick = {
-                            if (isBuiltIn) {
-                                openNameDialog(layout.id)
-                            } else {
-                                session.edit(
-                                    session.effectiveLayout(
-                                        layout,
-                                        preferences,
-                                    ),
-                                )
-                            }
-                        },
                     )
                 },
-                trailingButton = {
-                    SplitButtonDefaults.TrailingButton(
-                        enabled = enabled,
-                        elevation = landscapeButtonElevation ?: ButtonDefaults.buttonElevation(),
-                        onClick = { settingsLayoutId = layout.id },
-                        colors = tonalActionColors,
-                        contentPadding = PaddingValues(horizontal = 14.dp),
-                    ) {
-                        Icon(
-                            imageVector = NextIcons.Settings,
-                            contentDescription = stringResource(R.string.layout_settings),
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                },
-            )
+            ) {
+                LayoutActionLabel(
+                    NextIcons.CustomizeLayout,
+                    stringResource(R.string.customize_layout),
+                )
+            }
         }
     }
     Box(
@@ -488,24 +393,38 @@ internal fun PlayerLayoutStudio(
                 if (landscape) {
                     layoutTitle(Modifier.weight(1f))
                 }
-                Button(
-                    shapes = actionShapes,
-                    enabled = activeScreen && current != null && !isCurrentLayoutInUse &&
-                        !pager.isScrollInProgress,
-                    onClick = {
-                        current?.let(onApply)
-                    },
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    LayoutActionLabel(
-                        NextIcons.Check,
-                        stringResource(
-                            if (isCurrentLayoutInUse) {
-                                R.string.player_layout_in_use
-                            } else {
-                                R.string.apply
-                            },
-                        ),
-                    )
+                    if (current != null) {
+                        FilledTonalIconButton(
+                            onClick = { settingsLayoutId = current.id },
+                            enabled = actionsEnabled,
+                            modifier = Modifier.tvFocusRing(),
+                        ) {
+                            Icon(
+                                imageVector = NextIcons.Settings,
+                                contentDescription = stringResource(R.string.layout_settings),
+                            )
+                        }
+                    }
+                    Button(
+                        shapes = actionShapes,
+                        enabled = actionsEnabled && current != null && !isCurrentLayoutInUse,
+                        onClick = { current?.let(onApply) },
+                    ) {
+                        LayoutActionLabel(
+                            NextIcons.Check,
+                            stringResource(
+                                if (isCurrentLayoutInUse) {
+                                    R.string.player_layout_in_use
+                                } else {
+                                    R.string.apply
+                                },
+                            ),
+                        )
+                    }
                 }
             }
             if (!landscape) {
@@ -580,10 +499,11 @@ internal fun PlayerLayoutStudio(
                                     (PreviewBorderWidth - OffCenterPreviewBorderWidth) * pageOffset,
                             )
                             .clickable(enabled = activeScreen && !sharedTransitionRunning) {
-                                if (!isCurrent) {
-                                    scope.launch { pager.animateScrollToPage(index) }
-                                } else if (layout == null) {
-                                    openNameDialog(null)
+                                scope.launch {
+                                    if (!isCurrent || pager.currentPageOffsetFraction != 0f) {
+                                        pager.animateScrollToPage(index)
+                                    }
+                                    if (layout == null) nameRequest = true
                                 }
                             }
                             .semantics { contentDescription = label },
@@ -657,7 +577,7 @@ internal fun PlayerLayoutStudio(
                     }
                 }
             }
-            if (!landscape) {
+            if (!landscape && current != null) {
                 editLayoutButton(
                     current,
                     true,
@@ -665,6 +585,95 @@ internal fun PlayerLayoutStudio(
             }
         }
     }
+}
+
+@kotlin.OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NewLayoutDialog(
+    layouts: List<SavedPlayerLayout>,
+    onDismissRequest: () -> Unit,
+    onCustomize: (String, SavedPlayerLayout?) -> Unit,
+) {
+    var name by rememberSaveable { mutableStateOf("") }
+    var sourceId by rememberSaveable { mutableStateOf<String?>(null) }
+    var expanded by remember { mutableStateOf(false) }
+    val source = layouts.firstOrNull { it.id == sourceId }
+    val blankLabel = stringResource(R.string.player_layout_blank)
+    val shapes = ButtonDefaults.shapes()
+    NextDialog(
+        title = stringResource(R.string.new_player_layout),
+        onDismissRequest = onDismissRequest,
+        content = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                NextOutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.player_layout_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                )
+                ExposedDropdownMenuBox(
+                    expanded = expanded,
+                    onExpandedChange = { expanded = it },
+                ) {
+                    OutlinedTextField(
+                        value = source?.displayName() ?: blankLabel,
+                        onValueChange = {},
+                        readOnly = true,
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.player_layout_copy_from)) },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+                        shape = MaterialTheme.shapes.large,
+                    )
+                    ExposedDropdownMenu(
+                        expanded = expanded,
+                        onDismissRequest = { expanded = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(blankLabel) },
+                            onClick = {
+                                sourceId = null
+                                expanded = false
+                            },
+                        )
+                        layouts.forEach { layout ->
+                            DropdownMenuItem(
+                                text = { Text(layout.displayName()) },
+                                onClick = {
+                                    sourceId = layout.id
+                                    expanded = false
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        dismissButton = {
+            FilledTonalButton(
+                onClick = onDismissRequest,
+                shapes = shapes,
+            ) { Text(stringResource(R.string.cancel)) }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onCustomize(
+                        name,
+                        source,
+                    )
+                },
+                shapes = shapes,
+                enabled = name.isNotBlank(),
+            ) { Text(stringResource(R.string.customize_layout)) }
+        },
+    )
 }
 
 private fun Modifier.drawPreviewBorder(color: Color, radius: Dp, width: Dp): Modifier = drawBehind {
