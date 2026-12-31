@@ -60,6 +60,7 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.IconToggleButtonShapes
@@ -91,6 +92,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -942,7 +944,7 @@ private fun PlaybackCollapseButton(onCollapse: () -> Unit, modifier: Modifier) {
             onClick = onCollapse,
             modifier = Modifier.size(42.dp).tvFocusRing(CircleShape),
             colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.onPrimary,
+                containerColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = .7f),
                 contentColor = MaterialTheme.colorScheme.primary,
             ),
         ) {
@@ -989,7 +991,7 @@ private fun PlaybackHeaderActions(
         bottomEnd = 50.dp,
     )
     val colors = IconButtonDefaults.filledIconButtonColors(
-        containerColor = MaterialTheme.colorScheme.onPrimary,
+        containerColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = .7f),
         contentColor = MaterialTheme.colorScheme.primary,
     )
     Row(
@@ -1217,7 +1219,12 @@ private fun PlaybackTransportControls(
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "playback_play_shape",
     )
-    val skipColors = playbackSkipColors()
+    val colorScheme = MaterialTheme.colorScheme
+    val skipColors = IconButtonDefaults.filledIconButtonColors(
+        containerColor = colorScheme.secondaryFixedDim,
+        contentColor = colorScheme.onSecondaryFixed,
+    )
+    val playColors = expandedPlayPauseColors()
     ButtonGroup(
         overflowIndicator = {},
         modifier = Modifier.fillMaxWidth().height(
@@ -1260,8 +1267,16 @@ private fun PlaybackTransportControls(
                     Modifier.weight(1f).fillMaxHeight().animateWidth(play),
                     enabled,
                     RoundedCornerShape(playCorner),
-                    36.dp,
+                    44.dp,
                     play,
+                    colors = playColors,
+                    icon = { playing, label, size ->
+                        ExpandedPlayPauseIcon(
+                            playing,
+                            label,
+                            size,
+                        )
+                    },
                 )
             },
             menuContent = {},
@@ -1291,6 +1306,38 @@ private fun PlaybackTransportControls(
             },
             menuContent = {},
         )
+    }
+}
+
+@Composable
+private fun expandedPlayPauseColors(): IconButtonColors {
+    val colors = MaterialTheme.colorScheme
+    val backgroundLuminance = colors.primaryContainer.luminance()
+    fun contrastsWithBackground(color: Color): Boolean {
+        val luminance = color.luminance()
+        return (
+            maxOf(
+                luminance,
+                backgroundLuminance,
+            ) + .05f
+            ) /
+            (
+                minOf(
+                    luminance,
+                    backgroundLuminance,
+                ) + .05f
+                ) >= 1.2f
+    }
+
+    return when {
+        contrastsWithBackground(colors.tertiaryFixedDim) -> playbackPlayPauseColors()
+
+        contrastsWithBackground(colors.tertiary) -> IconButtonDefaults.filledIconButtonColors(
+            containerColor = colors.tertiary,
+            contentColor = colors.onTertiary,
+        )
+
+        else -> playbackSkipColors()
     }
 }
 

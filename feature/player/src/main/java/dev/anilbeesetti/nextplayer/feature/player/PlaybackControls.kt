@@ -227,7 +227,7 @@ internal fun PlaybackSeekControl(
     }
 }
 
-internal fun playbackInactiveTrackColor(onContainer: Color): Color = onContainer.copy(alpha = .7f)
+internal fun playbackInactiveTrackColor(onContainer: Color): Color = onContainer.copy(alpha = .2f)
 
 internal fun playbackThumbCenter(
     progress: Float,

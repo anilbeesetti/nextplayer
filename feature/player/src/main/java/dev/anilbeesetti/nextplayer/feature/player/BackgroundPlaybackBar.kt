@@ -362,6 +362,13 @@ internal fun PlaybackPlayPauseButton(
     iconSize: Dp = 22.dp,
     interactionSource: MutableInteractionSource? = null,
     colors: IconButtonColors = playbackPlayPauseColors(),
+    icon: @Composable (Boolean, String, Dp) -> Unit = { playing, label, size ->
+        Icon(
+            if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+            label,
+            Modifier.size(size),
+        )
+    },
 ) {
     FilledIconButton(
         onClick = {
@@ -385,10 +392,10 @@ internal fun PlaybackPlayPauseButton(
         interactionSource = interactionSource,
         colors = colors,
     ) {
-        Icon(
-            if (snapshot.playWhenReady) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+        icon(
+            snapshot.playWhenReady,
             stringResource(if (snapshot.playWhenReady) R.string.pause_playback else R.string.play),
-            Modifier.size(iconSize),
+            iconSize,
         )
     }
 }
