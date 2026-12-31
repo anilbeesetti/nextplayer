@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,6 +74,9 @@ fun MediaPickerQuickSettingsSheet(
             selectedOption = preferences.mediaViewMode,
             onSelect = { mode -> applyChange { it.copy(mediaViewMode = mode) } },
             label = { it.name() },
+            colors = ToggleButtonDefaults.colors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ),
         )
         QuickSettingsLayoutSection(
             layoutMode = preferences.mediaLayoutMode,
