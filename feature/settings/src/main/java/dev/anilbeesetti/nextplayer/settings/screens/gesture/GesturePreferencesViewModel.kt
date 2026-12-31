@@ -48,8 +48,6 @@ class GesturePreferencesViewModel(
                 action.gesture,
             )
 
-            is GesturePreferencesUiEvent.ToggleDoubleTapGesture -> toggleDoubleTapGesture()
-
             is GesturePreferencesUiEvent.ToggleEnableBrightnessSwipeGesture ->
                 toggleEnableBrightnessSwipeGesture()
 
@@ -92,20 +90,6 @@ class GesturePreferencesViewModel(
     private fun updateDoubleTapGesture(gesture: DoubleTapGesture) {
         viewModelScope.launch {
             preferencesRepository.updatePlayerPreferences { it.copy(doubleTapGesture = gesture) }
-        }
-    }
-
-    private fun toggleDoubleTapGesture() {
-        viewModelScope.launch {
-            preferencesRepository.updatePlayerPreferences {
-                it.copy(
-                    doubleTapGesture = if (it.doubleTapGesture == DoubleTapGesture.NONE) {
-                        DoubleTapGesture.FAST_FORWARD_AND_REWIND
-                    } else {
-                        DoubleTapGesture.NONE
-                    },
-                )
-            }
         }
     }
 
@@ -211,7 +195,6 @@ sealed interface GesturePreferencesUiEvent {
 
     data class ShowDialog(val value: GesturePreferenceDialog?) : GesturePreferencesUiEvent
     data class UpdateDoubleTapGesture(val gesture: DoubleTapGesture) : GesturePreferencesUiEvent
-    data object ToggleDoubleTapGesture : GesturePreferencesUiEvent
     data object ToggleEnableBrightnessSwipeGesture : GesturePreferencesUiEvent
     data object ToggleEnableVolumeSwipeGesture : GesturePreferencesUiEvent
     data object ToggleUseSeekControls : GesturePreferencesUiEvent

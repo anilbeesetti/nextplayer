@@ -20,12 +20,12 @@ import dev.anilbeesetti.nextplayer.core.common.extensions.toString
 import dev.anilbeesetti.nextplayer.core.model.DoubleTapGesture
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.ClickablePreferenceItem
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionFirstTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSlider
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSwitch
-import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSwitchWithDivider
 import dev.anilbeesetti.nextplayer.core.ui.components.playbackScreenInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusDown
@@ -205,13 +205,11 @@ private fun GesturePreferencesScreenContent(
                     isChecked = state.preferences.enablePanGesture,
                     onClick = { onAction(GesturePreferencesUiEvent.ToggleEnablePanGesture) },
                 )
-                PreferenceSwitchWithDivider(
+                ClickablePreferenceItem(
                     title = stringResource(id = R.string.double_tap),
                     description = stringResource(id = R.string.double_tap_description),
                     valueLabel = state.preferences.doubleTapGesture.name(),
                     icon = NextIcons.DoubleTap,
-                    isChecked = (state.preferences.doubleTapGesture != DoubleTapGesture.NONE),
-                    onChecked = { onAction(GesturePreferencesUiEvent.ToggleDoubleTapGesture) },
                     onClick = {
                         onAction(
                             GesturePreferencesUiEvent.ShowDialog(
