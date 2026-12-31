@@ -1,26 +1,36 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,7 +39,6 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListDescriptionStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListTitleStyle
 
@@ -105,31 +114,60 @@ fun PlaylistTargetRow(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun PlaylistTargetDoneButton(enabled: Boolean, onDone: () -> Unit, verticalPadding: Dp = 8.dp) {
+fun PlaylistTargetList(
+    doneEnabled: Boolean,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+    state: LazyListState = rememberLazyListState(),
+    topPadding: Dp = 0.dp,
+    compact: Boolean = false,
+    content: LazyListScope.() -> Unit,
+) {
     val buttonHeight = 56.dp
+    val buttonBottomMargin = if (compact) 0.dp else 18.dp
     val shapes = ButtonDefaults.shapesFor(buttonHeight)
-    Button(
-        onClick = onDone,
-        enabled = enabled,
-        shapes = shapes,
-        modifier = Modifier.fillMaxWidth()
-            .padding(
-                horizontal = 16.dp,
-                vertical = verticalPadding,
-            )
-            .heightIn(min = buttonHeight)
-            .tvFocusRing(shape = shapes.shape),
+    val density = LocalDensity.current
+    var measuredButtonHeight by remember(density) { mutableStateOf(buttonHeight) }
+    Box(
+        modifier = modifier.fillMaxWidth(),
+        propagateMinConstraints = true,
     ) {
-        Icon(
-            imageVector = NextIcons.Save,
-            contentDescription = null,
+        LazyColumn(
+            state = state,
+            modifier = Modifier.fillMaxWidth()
+                .nestedScroll(PlaylistTargetScrollConnection)
+                .tvListFocus(),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                top = topPadding,
+                end = 16.dp,
+                bottom = measuredButtonHeight + buttonBottomMargin + 8.dp,
+            ),
+            verticalArrangement = Arrangement.spacedBy(MediaListItemSpacing),
+            content = content,
         )
-        Spacer(Modifier.width(8.dp))
-        Text(text = stringResource(R.string.done))
+        Box(
+            modifier = Modifier.matchParentSize(),
+            contentAlignment = Alignment.BottomEnd,
+        ) {
+            Button(
+                onClick = onDone,
+                enabled = doneEnabled,
+                shapes = shapes,
+                modifier = Modifier
+                    .padding(
+                        end = 8.dp,
+                        bottom = buttonBottomMargin,
+                    )
+                    .heightIn(min = buttonHeight)
+                    .onSizeChanged { measuredButtonHeight = with(density) { it.height.toDp() } }
+                    .tvFocusRing(shape = shapes.shape),
+            ) {
+                Text(text = stringResource(R.string.done))
+            }
+        }
     }
 }
-
-fun Modifier.keepPlaylistScrollInSheet(): Modifier = nestedScroll(PlaylistTargetScrollConnection)
 
 // Downward scroll left over at the top of the list would otherwise drag the sheet.
 private object PlaylistTargetScrollConnection : NestedScrollConnection {

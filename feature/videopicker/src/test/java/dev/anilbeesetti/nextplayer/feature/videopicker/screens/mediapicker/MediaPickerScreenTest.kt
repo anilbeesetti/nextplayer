@@ -384,9 +384,18 @@ class MediaPickerScreenTest {
             }
         }
 
-        composeRule.onNode(hasScrollToIndexAction()).performTouchInput { swipeDown() }
+        val list = composeRule.onNode(hasScrollToIndexAction())
+        list.performTouchInput { swipeDown() }
         composeRule.onNodeWithText("Playlist 0").assertIsDisplayed()
-        composeRule.onNodeWithText("Done").assertIsDisplayed()
+        val done = composeRule.onNodeWithText("Done").assertIsDisplayed()
+        val listBounds = list.fetchSemanticsNode().boundsInRoot
+        val buttonBounds = done.fetchSemanticsNode().boundsInRoot
+        assertTrue(buttonBounds.left > listBounds.center.x)
+        assertTrue(buttonBounds.bottom < listBounds.bottom)
+
+        list.performScrollToIndex(playlists.lastIndex)
+        val lastPlaylist = composeRule.onNodeWithText("Playlist 23").assertIsDisplayed()
+        assertTrue(lastPlaylist.fetchSemanticsNode().boundsInRoot.bottom < buttonBounds.top)
     }
 
     @Test

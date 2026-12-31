@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,17 +54,14 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.MediaListItemSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextModalBottomSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSearchTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistEditorScreen
-import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistTargetDoneButton
+import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistTargetList
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistTargetRow
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
-import dev.anilbeesetti.nextplayer.core.ui.components.keepPlaylistScrollInSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
-import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 
 @OptIn(
@@ -207,18 +203,13 @@ internal fun PlaylistTargetSheet(
                         .padding(horizontal = 16.dp),
                 )
             }
-            LazyColumn(
+            PlaylistTargetList(
+                modifier = Modifier.weight(1f),
                 state = listState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .keepPlaylistScrollInSheet()
-                    .tvListFocus(),
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(MediaListItemSpacing),
+                compact = compact,
+                doneEnabled =
+                    !state.isSaving && state.hasVideos && state.checkedPlaylistIds.isNotEmpty(),
+                onDone = onDone,
             ) {
                 if (playlists.isEmpty() && !state.isSaving) {
                     item {
@@ -254,11 +245,6 @@ internal fun PlaylistTargetSheet(
                 }
             }
         }
-        PlaylistTargetDoneButton(
-            enabled = !state.isSaving && state.hasVideos && state.checkedPlaylistIds.isNotEmpty(),
-            onDone = onDone,
-            verticalPadding = if (compact) 0.dp else 8.dp,
-        )
     }
 
     if (state.isEditing) {

@@ -7,11 +7,9 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
@@ -38,12 +36,11 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextModalBottomSheet
-import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistTargetDoneButton
+import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistTargetList
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistTargetRow
 import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetAction
 import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetContent
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
-import dev.anilbeesetti.nextplayer.core.ui.components.keepPlaylistScrollInSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.playlist.screens.list.PlaylistSelectionToolbar
@@ -225,15 +222,14 @@ internal fun PlaylistDetailSelection(
                 ),
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
             ) {
-                LazyColumn(
-                    modifier = Modifier
-                        .weight(
-                            1f,
-                            fill = false,
-                        )
-                        .keepPlaylistScrollInSheet(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                PlaylistTargetList(
+                    modifier = Modifier.weight(
+                        1f,
+                        fill = false,
+                    ),
+                    topPadding = 16.dp,
+                    doneEnabled = enabled && state.checkedPlaylistIds.isNotEmpty(),
+                    onDone = { onAction(PlaylistDetailUiAction.AddSelectedToPlaylists) },
                 ) {
                     item {
                         Text(
@@ -262,10 +258,6 @@ internal fun PlaylistDetailSelection(
                         )
                     }
                 }
-                PlaylistTargetDoneButton(
-                    enabled = enabled && state.checkedPlaylistIds.isNotEmpty(),
-                    onDone = { onAction(PlaylistDetailUiAction.AddSelectedToPlaylists) },
-                )
             }
         }
     }
