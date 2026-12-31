@@ -211,7 +211,9 @@ class MainActivity : FragmentActivity() {
                 ) {
                     val preferences = (state as? MainActivityUiState.Success)?.preferences
                     val navState = rememberTopLevelNavState()
-                    val hasInAppBackDestination = navState.hasInAppBackDestination
+                    var playbackExpanded by remember { mutableStateOf(false) }
+                    val hasInAppBackDestination =
+                        navState.hasInAppBackDestination || playbackExpanded
                     LaunchedEffect(hasInAppBackDestination) {
                         colorOsPredictiveBack.setInAppBackDestination(hasInAppBackDestination)
                     }
@@ -260,6 +262,7 @@ class MainActivity : FragmentActivity() {
                             preferences?.miniPlayerProgressStyle ?: MiniPlayerProgressStyle.DEFAULT,
                         expansionRequest = playbackExpansionRequest,
                         playerPreferences = playerPreferences,
+                        onPlayerExpandedChanged = { playbackExpanded = it },
                     ) { layoutPaddingValues ->
                         val layoutDirection = LocalLayoutDirection.current
                         val railPadding = layoutPaddingValues.calculateStartPadding(
@@ -358,6 +361,7 @@ fun NavigationLayout(
     bottomBarStyle: BottomBarStyle = BottomBarStyle.FLOATING,
     useBottomBarBlur: Boolean = false,
     miniPlayerProgressStyle: MiniPlayerProgressStyle = MiniPlayerProgressStyle.DEFAULT,
+    onPlayerExpandedChanged: (Boolean) -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val isTv = LocalContext.current.isTelevision
@@ -522,7 +526,10 @@ fun NavigationLayout(
             },
             onCompactHeightChanged = { compactHeight = it },
             onVisibilityChanged = { miniPlayerVisible = it },
-            onExpandedChanged = { playerExpanded = it },
+            onExpandedChanged = {
+                playerExpanded = it
+                onPlayerExpandedChanged(it)
+            },
         )
     }
 }

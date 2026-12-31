@@ -3,7 +3,7 @@ package dev.anilbeesetti.nextplayer.feature.player
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
@@ -113,6 +113,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.PlaybackDismissUndoBar
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlaybackSwipeToDismiss
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.guava.await
@@ -377,14 +378,6 @@ internal fun PlaybackOverlayContent(
     queueSheet.settleSpec =
         MaterialTheme.motionScheme.defaultSpatialSpec<Float>() as SpringSpec<Float>
     queueSheet.flingThreshold = with(density) { 400.dp.toPx() }
-    BackHandler(expanded && !hidden && snapshot.visible) {
-        when {
-            queueSheet.engaged -> queueSheet.stepBack()
-            trackSelection != null -> trackSelection = null
-            output -> output = false
-            else -> onExpandedChanged(false)
-        }
-    }
     if (!snapshot.visible || hidden) return
     val controlsEnabled = presentation.connection != PlaybackConnection.CONNECTING &&
         presentation.connection != PlaybackConnection.LOST
@@ -436,8 +429,60 @@ internal fun PlaybackOverlayContent(
         }
         val isCollapsed by remember { derivedStateOf { expansion.value == 0f } }
         val isFullyOpen by remember { derivedStateOf { expansion.value == 1f } }
-        val interactive by remember { derivedStateOf { expansion.value >= .99f } }
         val currentlyExpanded by rememberUpdatedState(expanded)
+        var backGestureActive by remember { mutableStateOf(false) }
+        val interactive by remember {
+            derivedStateOf { expansion.value >= .99f && !backGestureActive }
+        }
+        // Register above the current screen's back handler when Now Playing opens.
+        if (expanded) {
+            PredictiveBackHandler { events ->
+                val dismissPanel: (() -> Unit)? = when {
+                    queueSheet.engaged -> queueSheet::stepBack
+                    trackSelection != null -> ({ trackSelection = null })
+                    output -> ({ output = false })
+                    else -> null
+                }
+                if (dismissPanel != null) {
+                    events.collect {}
+                    dismissPanel()
+                    return@PredictiveBackHandler
+                }
+
+                backGestureActive = true
+                try {
+                    expansion.stop()
+                    motion.carryVelocity(0f)
+                    val start = expansion.value.coerceIn(
+                        0f,
+                        1f,
+                    )
+                    events.collect { event ->
+                        expansion.snapTo(
+                            start * (
+                                1f - event.progress.coerceIn(
+                                    0f,
+                                    1f,
+                                )
+                                ),
+                        )
+                    }
+                    onExpandedChanged(false)
+                } catch (cancelled: CancellationException) {
+                    if (currentlyExpanded) {
+                        gestureScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                            motion.settle(
+                                true,
+                                expansionSpring,
+                            )
+                        }
+                    }
+                    throw cancelled
+                } finally {
+                    backGestureActive = false
+                }
+            }
+        }
         val queueEnabled by rememberUpdatedState(controlsEnabled)
         val isTv = LocalContext.current.isTelevision
         var restoreCompactFocus by remember { mutableStateOf(false) }
@@ -467,6 +512,7 @@ internal fun PlaybackOverlayContent(
             }
         }
         val dragState = rememberDraggableState { delta ->
+            if (backGestureActive) return@rememberDraggableState
             val toQueue = queueGesture ?: (
                 queueEnabled && currentlyExpanded && expansion.value >= .99f &&
                     (queueSheet.engaged || delta < 0f)
@@ -494,13 +540,20 @@ internal fun PlaybackOverlayContent(
         val dragStarted: suspend kotlinx.coroutines.CoroutineScope.(
             androidx.compose.ui.geometry.Offset,
         ) -> Unit = {
-            expansion.stop()
-            queueGesture = null
-            dragging = true
+            if (!backGestureActive) {
+                expansion.stop()
+                queueGesture = null
+                dragging = true
+            }
         }
         val dragStopped: suspend kotlinx.coroutines.CoroutineScope.(
             Float,
         ) -> Unit = stop@{ velocity ->
+            if (!dragging || backGestureActive) {
+                dragging = false
+                queueGesture = null
+                return@stop
+            }
             if (queueGesture == true) {
                 queueGesture = null
                 dragging = false
