@@ -48,6 +48,9 @@ class MediaLibraryPreferencesViewModel(
             is MediaLibraryPreferencesUiEvent.ToggleMarkLastPlayedMedia ->
                 toggleMarkLastPlayedMedia()
 
+            is MediaLibraryPreferencesUiEvent.ToggleSelectByThumbnailTap ->
+                toggleSelectByThumbnailTap()
+
             is MediaLibraryPreferencesUiEvent.SetWatchHistoryEnabled -> setWatchHistoryEnabled(
                 action.enabled,
             )
@@ -65,6 +68,14 @@ class MediaLibraryPreferencesViewModel(
         viewModelScope.launch {
             preferencesRepository.updateApplicationPreferences {
                 it.copy(markLastPlayedMedia = !it.markLastPlayedMedia)
+            }
+        }
+    }
+
+    private fun toggleSelectByThumbnailTap() {
+        viewModelScope.launch {
+            preferencesRepository.updateApplicationPreferences {
+                it.copy(selectByThumbnailTap = !it.selectByThumbnailTap)
             }
         }
     }
@@ -110,6 +121,7 @@ sealed interface MediaLibraryPreferencesUiEvent {
     data object OpenThumbnails : MediaLibraryPreferencesUiEvent
 
     data object ToggleMarkLastPlayedMedia : MediaLibraryPreferencesUiEvent
+    data object ToggleSelectByThumbnailTap : MediaLibraryPreferencesUiEvent
     data class SetWatchHistoryEnabled(val enabled: Boolean) : MediaLibraryPreferencesUiEvent
     data object ToggleIncludeNetworkWatchHistory : MediaLibraryPreferencesUiEvent
     data class UpdateNewVideoThreshold(val days: Int) : MediaLibraryPreferencesUiEvent

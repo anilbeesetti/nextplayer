@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.videopicker.composables
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -68,6 +70,7 @@ fun VideoItem(
     selected: Boolean = false,
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
+    onThumbnailClick: (() -> Unit)? = null,
 ) {
     when (preferences.mediaLayoutMode) {
         MediaLayoutMode.LIST -> VideoListItem(
@@ -80,6 +83,7 @@ fun VideoItem(
             selected = selected,
             onClick = onClick,
             onLongClick = onLongClick,
+            onThumbnailClick = onThumbnailClick,
         )
 
         MediaLayoutMode.GRID -> VideoGridItem(
@@ -92,6 +96,7 @@ fun VideoItem(
             selected = selected,
             onClick = onClick,
             onLongClick = onLongClick,
+            onThumbnailClick = onThumbnailClick,
         )
     }
 }
@@ -111,6 +116,7 @@ fun VideoListItem(
     selected: Boolean = false,
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
+    onThumbnailClick: (() -> Unit)? = null,
 ) {
     val path = video.path.substringBeforeLast(delimiter = "/")
     val showPath = preferences.showPathField && path.isNotBlank()
@@ -144,6 +150,10 @@ fun VideoListItem(
                 video = video,
                 preferences = preferences,
                 modifier = Modifier
+                    .thumbnailClick(
+                        onThumbnailClick,
+                        onLongClick,
+                    )
                     .width(
                         width = min(
                             150.dp,
@@ -211,6 +221,7 @@ fun VideoGridItem(
     selected: Boolean = false,
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
+    onThumbnailClick: (() -> Unit)? = null,
 ) {
     NextSegmentedListItem(
         modifier = modifier.width(IntrinsicSize.Min),
@@ -241,6 +252,10 @@ fun VideoGridItem(
                 ThumbnailView(
                     video = video,
                     preferences = preferences,
+                    modifier = Modifier.thumbnailClick(
+                        onThumbnailClick,
+                        onLongClick,
+                    ),
                 )
                 MediaTitle(
                     title = if (preferences.showExtensionField) {
@@ -260,6 +275,18 @@ fun VideoGridItem(
         },
     )
 }
+
+/** Makes the thumbnail a touch target of its own, if it does something else than the item. */
+private fun Modifier.thumbnailClick(onClick: (() -> Unit)?, onLongClick: (() -> Unit)?): Modifier =
+    if (onClick == null) {
+        this
+    } else {
+        // Not focusable: keyboard and remote control users select with a long press on the item.
+        focusProperties { canFocus = false }.combinedClickable(
+            onClick = onClick,
+            onLongClick = onLongClick,
+        )
+    }
 
 /** True if the video is local. Remote videos avoid full download and use a placeholder. */
 private fun Video.isLocalUri(): Boolean {

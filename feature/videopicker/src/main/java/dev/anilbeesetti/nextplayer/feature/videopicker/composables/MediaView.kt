@@ -213,6 +213,10 @@ fun MediaView(
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         selectionManager.toggleVideoSelection(video = video)
                     },
+                    onThumbnailClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                        selectionManager.toggleVideoSelection(video = video)
+                    }.takeIf { preferences.selectByThumbnailTap },
                 )
             }
         }

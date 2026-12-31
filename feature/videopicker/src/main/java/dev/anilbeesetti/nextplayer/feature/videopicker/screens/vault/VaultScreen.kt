@@ -611,6 +611,9 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                                 onLongClick = {
                                     selectionManager.toggleVideoSelection(video = video)
                                 },
+                                onThumbnailClick = {
+                                    selectionManager.toggleVideoSelection(video = video)
+                                }.takeIf { state.preferences.selectByThumbnailTap },
                             )
                         }
                     }
