@@ -895,6 +895,19 @@
     <string name="player_controls_shuffle">Shuffle</string>
     <string name="player_controls_repeat">Repeat</string>
     <string name="queue_next_up">Next up</string>
+    <string name="queue_actions">Queue actions</string>
+    <string name="queue_locate_current_video">Go to current video</string>
+    <string name="queue_clear">Clear queue</string>
+    <string name="queue_clear_description">Remove every video from the queue except the current one?</string>
+    <string name="queue_save_as_playlist">Save as playlist</string>
+    <string name="queue_save_library_videos">Only videos in your media library can be saved to a playlist.</string>
+    <string name="queue_no_library_videos">There are no library videos in this queue.</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_timer_cancel">Turn off sleep timer</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
     <string name="this_phone">This phone</string>
     <string name="this_tv">This TV</string>
     <string name="headphones">Headphones</string>

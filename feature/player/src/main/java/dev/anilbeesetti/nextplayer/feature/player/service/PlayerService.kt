@@ -145,6 +145,8 @@ class PlayerService : MediaSessionService() {
     companion object {
         private val overlayAvailable = MutableStateFlow(false)
         internal val playbackOverlayAvailable = overlayAvailable.asStateFlow()
+        private val sleepTimerDeadline = MutableStateFlow(0L)
+        internal val playbackSleepTimerDeadline = sleepTimerDeadline.asStateFlow()
     }
 
     private val serviceScope: CoroutineScope = CoroutineScope(
@@ -156,6 +158,7 @@ class PlayerService : MediaSessionService() {
     private var castOutput: PlaybackOutput? = null
     private var dismissedPlayback: PlayerTransferState? = null
     private var dismissalExpiry: Job? = null
+    private var sleepTimer: Job? = null
     private var dismissalDeadline = 0L
     private var artworkLoadJob: Job? = null
 
@@ -1467,10 +1470,42 @@ class PlayerService : MediaSessionService() {
                     )
                 }
 
+                CustomCommands.SET_SLEEP_TIMER -> {
+                    if (controller.uid != Process.myUid()) {
+                        return@future SessionResult(SessionError.ERROR_PERMISSION_DENIED)
+                    }
+                    val minutes = args.getInt(
+                        CustomCommands.SLEEP_TIMER_MINUTES_KEY,
+                        -1,
+                    )
+                    if (minutes !in
+                        0..180
+                    ) {
+                        return@future SessionResult(SessionError.ERROR_BAD_VALUE)
+                    }
+                    setSleepTimer(minutes)
+                    return@future SessionResult(SessionResult.RESULT_SUCCESS)
+                }
+
                 CustomCommands.STOP_PLAYER_SESSION -> {
                     savePositionAndStopSession()
                     return@future SessionResult(SessionResult.RESULT_SUCCESS)
                 }
+            }
+        }
+    }
+
+    private fun setSleepTimer(minutes: Int) {
+        sleepTimer?.cancel()
+        sleepTimer = null
+        val duration = minutes * 60_000L
+        sleepTimerDeadline.value = if (minutes > 0) SystemClock.elapsedRealtime() + duration else 0
+        if (minutes > 0) {
+            sleepTimer = serviceScope.launch {
+                delay(duration)
+                sleepTimerDeadline.value = 0L
+                sleepTimer = null
+                mediaSession?.player?.pause()
             }
         }
     }
@@ -1869,6 +1904,7 @@ class PlayerService : MediaSessionService() {
     }
 
     private suspend fun savePositionAndStopSession() {
+        setSleepTimer(0)
         invalidateDismissal()
         cancelPendingMediaItems()
         val generation = ++playbackRequestGeneration
@@ -1908,6 +1944,7 @@ class PlayerService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        setSleepTimer(0)
         dismissalExpiry?.cancel()
         cancelPendingMediaItems()
         super.onDestroy()

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -22,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -56,6 +58,7 @@ import dev.anilbeesetti.nextplayer.feature.player.state.PlaybackSnapshot
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlaylistState
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlaybackQueueContent
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /** Where the artwork and the queue panel rest at each stage, in pixels within the player. */
 internal class QueueStageGeometry(
@@ -267,9 +270,12 @@ internal fun QueuePanel(
     sheet: PlaybackQueueSheet,
     bottomInset: Dp,
     modifier: Modifier = Modifier,
+    canChangeSpeed: Boolean = player.isCommandAvailable(Player.COMMAND_SET_SPEED_AND_PITCH),
 ) {
     val bottomInsetPx = with(LocalDensity.current) { bottomInset.roundToPx() }
     val queue = rememberPlaylistState(player)
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     val drag = rememberDraggableState { sheet.dragBy(it) }
     val reordering = remember { mutableStateOf(false) }
     val connection = remember(sheet) { QueueScrollConnection(sheet) { reordering.value } }
@@ -303,44 +309,68 @@ internal fun QueuePanel(
         color = BottomSheetDefaults.ContainerColor,
         shadowElevation = 6.dp,
     ) {
-        Column {
-            Column(
-                Modifier.fillMaxWidth().draggable(
-                    drag,
-                    Orientation.Vertical,
-                    enabled = !reordering.value,
-                    onDragStopped = { sheet.settle(it) },
-                ).padding(bottom = 8.dp),
-            ) {
-                BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally))
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+        Box {
+            Column(Modifier.fillMaxSize()) {
+                Column(
+                    Modifier.fillMaxWidth().draggable(
+                        drag,
+                        Orientation.Vertical,
+                        enabled = !reordering.value,
+                        onDragStopped = { sheet.settle(it) },
+                    ).padding(bottom = 8.dp),
                 ) {
-                    Text(
-                        stringResource(R.string.queue_next_up),
-                        Modifier.weight(1f),
-                        style = MaterialTheme.typography.headlineSmallEmphasized.copy(
-                            fontWeight = FontWeight.Bold,
-                        ),
-                    )
-                    Text(
-                        pluralStringResource(
-                            R.plurals.queue_videos_count,
-                            queue.mediaItemCount,
-                            queue.mediaItemCount,
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally))
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(R.string.queue_next_up),
+                            Modifier.weight(1f),
+                            style = MaterialTheme.typography.headlineSmallEmphasized.copy(
+                                fontWeight = FontWeight.Bold,
+                            ),
+                        )
+                        Text(
+                            pluralStringResource(
+                                R.plurals.queue_videos_count,
+                                queue.mediaItemCount,
+                                queue.mediaItemCount,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
+                PlaybackQueueContent(
+                    player,
+                    Modifier.weight(1f).nestedScroll(connection),
+                    bottomInset = bottomInset + QueueToolbarHeight + QueueToolbarBottomMargin,
+                    groupRows = false,
+                    onReorderDragChanged = { reordering.value = it },
+                    lazyListState = listState,
+                )
             }
-            PlaybackQueueContent(
-                player,
-                Modifier.weight(1f).nestedScroll(connection),
-                bottomInset = bottomInset,
-                groupRows = false,
-                onReorderDragChanged = { reordering.value = it },
+            PlaybackQueueToolbar(
+                player = player,
+                hasCurrentItem = queue.currentQueueIndex in 0 until queue.mediaItemCount,
+                canClearQueue = queue.canEditQueue && queue.mediaItemCount > 1,
+                hasQueue = queue.mediaItemCount > 0,
+                canChangeSpeed = canChangeSpeed,
+                onLocateCurrent = {
+                    val index = queue.currentQueueIndex
+                    if (index in 0 until queue.mediaItemCount) {
+                        scope.launch { listState.animateScrollToItem(index) }
+                    }
+                },
+                onClearQueue = queue::clearExceptCurrentItem,
+                queueVideoUris = queue::queueVideoUris,
+                modifier = Modifier.align(Alignment.BottomCenter)
+                    .padding(
+                        start = 8.dp,
+                        end = 8.dp,
+                        bottom = bottomInset + QueueToolbarBottomMargin,
+                    ),
             )
         }
     }

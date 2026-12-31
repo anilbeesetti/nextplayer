@@ -207,6 +207,26 @@ class PlaylistState(private val player: Player?) {
         if (physicalIndex >= 0) player.removeMediaItem(physicalIndex)
     }
 
+    fun clearExceptCurrentItem() {
+        val player = player ?: return
+        if (isReordering || !canEditQueue) return
+        val current = player.currentMediaItemIndex
+        val count = player.mediaItemCount
+        if (current !in 0 until count) return
+        player.removeMediaItems(
+            current + 1,
+            count,
+        )
+        player.removeMediaItems(
+            0,
+            current,
+        )
+    }
+
+    fun queueVideoUris(): List<String> = List(mediaItemCount) { index ->
+        getMediaItemAt(index).localConfiguration?.uri?.toString()
+    }.filterNotNull()
+
     fun swipeRemoveItem(key: Any): Boolean {
         val player = player ?: return false
         if (isReordering || !canEditQueue) return false

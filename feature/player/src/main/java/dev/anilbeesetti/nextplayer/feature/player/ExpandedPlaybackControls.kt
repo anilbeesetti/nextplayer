@@ -517,6 +517,9 @@ internal fun ExpandedPlaybackControls(
                         player,
                         queueSheet,
                         bottomInset = with(density) { bottomInset.toDp() },
+                        canChangeSpeed = snapshot.commands.contains(
+                            Player.COMMAND_SET_SPEED_AND_PITCH,
+                        ),
                         modifier = Modifier.expansionReveal(
                             .6f,
                             transitionProgress,
@@ -831,6 +834,9 @@ internal fun ExpandedPlaybackControls(
                         player,
                         queueSheet,
                         bottomInset = with(density) { bottomInset.toDp() },
+                        canChangeSpeed = snapshot.commands.contains(
+                            Player.COMMAND_SET_SPEED_AND_PITCH,
+                        ),
                         // Collapsing the player fades the queue out early, like the controls.
                         modifier = Modifier.expansionReveal(
                             .6f,

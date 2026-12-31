@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,6 +29,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +61,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.CancelButton
 import dev.anilbeesetti.nextplayer.core.ui.components.DoneButton
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.NextModalBottomSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSwitch
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
@@ -98,6 +101,62 @@ fun BoxScope.PlaybackSpeedSelectorView(
     show: Boolean,
     player: Player,
 ) {
+    PlaybackSpeedOptions(
+        show = show,
+        player = player,
+    ) { title, action, content ->
+        OverlayView(
+            modifier = modifier,
+            show = show,
+            title = title,
+            titleAction = action,
+            content = content,
+        )
+    }
+}
+
+@kotlin.OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PlaybackSpeedBottomSheet(player: Player, onDismiss: () -> Unit) {
+    PlaybackSpeedOptions(
+        show = true,
+        player = player,
+    ) { title, action, content ->
+        NextModalBottomSheet(
+            onDismissRequest = onDismiss,
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                action()
+            }
+            content()
+        }
+    }
+}
+
+@OptIn(UnstableApi::class)
+@kotlin.OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+)
+@Composable
+private fun PlaybackSpeedOptions(
+    show: Boolean,
+    player: Player,
+    container: @Composable (
+        String,
+        @Composable () -> Unit,
+        @Composable ColumnScope.() -> Unit,
+    ) -> Unit,
+) {
     val hapticFeedback = LocalHapticFeedback.current
     val playbackParametersState = rememberPlaybackParametersState(player = player)
     val speed = playbackParametersState.speed
@@ -106,11 +165,9 @@ fun BoxScope.PlaybackSpeedSelectorView(
     val title = stringResource(R.string.playback_speed)
     val editLabel = stringResource(R.string.edit_playback_speed)
 
-    OverlayView(
-        modifier = modifier,
-        show = show,
-        title = title,
-        titleAction = {
+    container(
+        title,
+        {
             TextButton(
                 onClick = { editingSpeed = true },
                 modifier = Modifier.tvFocusRing().semantics { contentDescription = editLabel },

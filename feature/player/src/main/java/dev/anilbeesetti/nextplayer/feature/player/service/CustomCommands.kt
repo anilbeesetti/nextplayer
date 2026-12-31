@@ -48,6 +48,7 @@ enum class CustomCommands(val customAction: String) {
     EDIT_SHUFFLED_QUEUE(customAction = "EDIT_SHUFFLED_QUEUE"),
     GET_VIDEO_ZOOM(customAction = "GET_VIDEO_ZOOM"),
     SET_VIDEO_ZOOM(customAction = "SET_VIDEO_ZOOM"),
+    SET_SLEEP_TIMER(customAction = "SET_SLEEP_TIMER"),
     ;
 
     val sessionCommand = SessionCommand(
@@ -66,6 +67,7 @@ enum class CustomCommands(val customAction: String) {
         internal const val RESUME_PROMPT_EXPIRY_KEY = "resume_prompt_expiry"
         internal const val RESUME_START_OVER_KEY = "resume_start_over"
         internal const val QUEUE_SHUFFLE_ENABLED_KEY = "queue_shuffle_enabled"
+        internal const val SLEEP_TIMER_MINUTES_KEY = "sleep_timer_minutes"
         internal const val VIDEO_ZOOM_MEDIA_ID_KEY = "video_zoom_media_id"
 
         const val CAST_PLATFORM_TOKEN_KEY = "cast_platform_token"

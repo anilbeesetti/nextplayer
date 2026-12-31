@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -114,9 +117,11 @@ internal fun PlaybackQueueContent(
     renamedVideoTitles: Map<Uri, String> = emptyMap(),
     groupRows: Boolean = true,
     onReorderDragChanged: ((Boolean) -> Unit)? = null,
+    lazyListState: LazyListState = rememberLazyListState(),
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val colorScheme = MaterialTheme.colorScheme
+    val cornerMotion = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
     val rowColors = if (groupRows) {
         null
     } else {
@@ -132,7 +137,6 @@ internal fun PlaybackQueueContent(
         context.packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
     }
     val playlistState = rememberPlaylistState(player = player)
-    val lazyListState = rememberLazyListState()
     val reorderableLazyListState =
         rememberReorderableLazyListState(lazyListState = lazyListState) { from, to ->
             if (playlistState.previewMove(
@@ -174,12 +178,12 @@ internal fun PlaybackQueueContent(
                     maxWidth * 0.25f,
                 )
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(bottom = bottomInset).clipToBounds(),
+                    modifier = Modifier.fillMaxSize().clipToBounds(),
                     state = lazyListState,
                     contentPadding = PaddingValues(
                         start = QueueRowHorizontalInset,
                         end = QueueRowHorizontalInset,
-                        bottom = 16.dp,
+                        bottom = 16.dp + bottomInset,
                     ),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
@@ -205,7 +209,12 @@ internal fun PlaybackQueueContent(
                                 shape = if (groupRows) {
                                     MaterialTheme.shapes.small
                                 } else {
-                                    RoundedCornerShape(if (isCurrentItem) 60.dp else 10.dp)
+                                    val radius by animateDpAsState(
+                                        targetValue = if (isCurrentItem) 60.dp else 10.dp,
+                                        animationSpec = cornerMotion,
+                                        label = "queue row corner",
+                                    )
+                                    RoundedCornerShape(radius.coerceAtLeast(0.dp))
                                 },
                                 colors = rowColors,
                                 isCurrentItem = isCurrentItem,
@@ -233,7 +242,13 @@ internal fun PlaybackQueueContent(
                     onUndo = playlistState::undoQueueRemoval,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
+                        .then(
+                            if (groupRows) {
+                                Modifier.navigationBarsPadding()
+                            } else {
+                                Modifier.padding(bottom = bottomInset)
+                            },
+                        )
                         .padding(16.dp),
                 )
             }

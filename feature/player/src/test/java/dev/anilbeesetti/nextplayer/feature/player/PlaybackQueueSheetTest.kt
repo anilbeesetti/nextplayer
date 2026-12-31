@@ -2,11 +2,21 @@ package dev.anilbeesetti.nextplayer.feature.player
 
 import android.content.pm.PackageManager
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
@@ -27,6 +37,74 @@ import org.robolectric.annotation.Config
 class PlaybackQueueSheetTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    @Config(qualifiers = "w400dp-h800dp-port")
+    fun queueScrollsBehindTheNavigationInsetAndClearKeepsTheCurrentVideo() {
+        val player = composeRule.runOnIdle {
+            ExoPlayer.Builder(composeRule.activity).build().apply {
+                setMediaItems(
+                    List(3) { index ->
+                        MediaItem.Builder().setMediaId("$index")
+                            .setUri("file:///$index.mp4").build()
+                    },
+                    1,
+                    3_000L,
+                )
+            }
+        }
+        lateinit var sheet: PlaybackQueueSheet
+        try {
+            composeRule.setContent {
+                NextPlayerTheme {
+                    Box(Modifier.fillMaxSize().padding(bottom = 24.dp)) {
+                        sheet = rememberPlaybackQueueSheet()
+                        QueuePanel(
+                            player = player,
+                            sheet = sheet,
+                            bottomInset = 24.dp,
+                        )
+                    }
+                }
+            }
+            composeRule.runOnIdle {
+                sheet.setAnchors(
+                    closed = 700f,
+                    half = 160f,
+                    full = 20f,
+                )
+                sheet.snapTo(QueueStage.HALF)
+            }
+            val viewport = composeRule.onNode(hasScrollToIndexAction()).getUnclippedBoundsInRoot()
+            assertEquals(
+                composeRule.onRoot().getUnclippedBoundsInRoot().bottom,
+                viewport.bottom,
+            )
+
+            val clear = composeRule.activity.getString(R.string.queue_clear)
+            composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.queue_actions),
+            ).performClick()
+            composeRule.onNodeWithText(clear).performClick()
+            composeRule.onNode(hasText(clear) and hasClickAction()).performClick()
+            composeRule.runOnIdle {
+                assertEquals(
+                    1,
+                    player.mediaItemCount,
+                )
+                assertEquals(
+                    "1",
+                    player.currentMediaItem?.mediaId,
+                )
+                assertEquals(
+                    3_000L,
+                    player.currentPosition,
+                )
+            }
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
 
     @Test
     @Config(qualifiers = "w400dp-h800dp-port")
