@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.feature.player
 
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,8 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsBottomView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsTopView
+
+internal const val CONTROLS_FADE_MILLIS = 150
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -64,8 +67,8 @@ fun PlayerControls(
         Column {
             AnimatedVisibility(
                 visible = controlsVisibilityState.controlsVisible,
-                enter = fadeIn(),
-                exit = fadeOut(),
+                enter = fadeIn(tween(CONTROLS_FADE_MILLIS)),
+                exit = fadeOut(tween(CONTROLS_FADE_MILLIS)),
             ) {
                 ControlsTopView(
                     title = title,
@@ -91,8 +94,8 @@ fun PlayerControls(
                 visible =
                     controlsVisibilityState.controlsVisible &&
                         !controlsVisibilityState.controlsLocked,
-                enter = fadeIn(),
-                exit = fadeOut(),
+                enter = fadeIn(tween(CONTROLS_FADE_MILLIS)),
+                exit = fadeOut(tween(CONTROLS_FADE_MILLIS)),
             ) {
                 ControlsBottomView(
                     player = player,

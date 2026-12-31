@@ -5,6 +5,8 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,14 +42,65 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.extractor.metadata.Chapter
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import dev.anilbeesetti.nextplayer.feature.player.state.currentChapterIndex
+
+private val MATERIAL_THUMB_WIDTH = 4.dp
+private val SIMPLE_THUMB_SIZE = 16.dp
+
+// The recommended touch target; the track itself is much thinner.
+private val SEEKBAR_TOUCH_HEIGHT = 48.dp
+
+/**
+ * The material slider moves on a tap only when the finger lifts. This reports the touched value as
+ * soon as the finger lands and leaves the events to the slider, which handles dragging.
+ */
+@Composable
+private fun Modifier.seekOnPress(
+    thumbWidth: Dp,
+    duration: Float,
+    onPress: (Float) -> Unit,
+    onRelease: () -> Unit,
+): Modifier {
+    val currentDuration by rememberUpdatedState(duration)
+    val currentOnPress by rememberUpdatedState(onPress)
+    val currentOnRelease by rememberUpdatedState(onRelease)
+    return pointerInput(thumbWidth) {
+        awaitEachGesture {
+            val down = awaitFirstDown(
+                requireUnconsumed = false,
+                pass = PointerEventPass.Initial,
+            )
+            // The thumb centre travels from half its width to the width minus that half.
+            val track = size.width - thumbWidth.toPx()
+            if (currentDuration <= 0f || track <= 0f) return@awaitEachGesture
+            val fraction = (down.position.x - thumbWidth.toPx() / 2) / track
+            currentOnPress(
+                fraction.coerceIn(
+                    0f,
+                    1f,
+                ) * currentDuration,
+            )
+            try {
+                do {
+                    val event = awaitPointerEvent(PointerEventPass.Final)
+                } while (event.changes.any { it.pressed })
+            } finally {
+                // The slider reports no end for a cancelled touch.
+                currentOnRelease()
+            }
+        }
+    }
+}
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -92,6 +145,12 @@ internal fun PlayerSeekbar(
     var isFocused by remember { mutableStateOf(value = false) }
     val focusModifier = modifier
         .fillMaxWidth()
+        .seekOnPress(
+            thumbWidth = if (useMaterialYouControls) MATERIAL_THUMB_WIDTH else SIMPLE_THUMB_SIZE,
+            duration = duration,
+            onPress = onValueChange,
+            onRelease = onValueChangeFinished,
+        )
         .onFocusChanged {
             if (isFocused && !it.isFocused) onValueChangeFinished()
             isFocused = it.isFocused
@@ -136,7 +195,7 @@ private fun MaterialYouSlider(
     val primaryColor = MaterialTheme.colorScheme.primary
     val interactionSource = remember { MutableInteractionSource() }
     val trackHeight = 8.dp
-    val thumbWidth = 4.dp
+    val thumbWidth = MATERIAL_THUMB_WIDTH
     val trackThumbGapWidth = 12.dp
     val focusedThumbWidth by animateDpAsState(
         targetValue = if (isFocused) 10.dp else thumbWidth,
@@ -155,7 +214,7 @@ private fun MaterialYouSlider(
         onValueChange = onValueChange,
         onValueChangeFinished = onValueChangeFinished,
         interactionSource = interactionSource,
-        modifier = modifier.size(24.dp),
+        modifier = modifier.height(SEEKBAR_TOUCH_HEIGHT),
         track = { sliderState ->
             val disabledAlpha = 0.4f
 
@@ -315,7 +374,7 @@ private fun SimpleSlider(
     chapters: List<Chapter> = emptyList(),
 ) {
     val thumbSize by animateDpAsState(
-        targetValue = if (isFocused) 22.dp else 16.dp,
+        targetValue = if (isFocused) 22.dp else SIMPLE_THUMB_SIZE,
         label = "thumbSize",
     )
     Slider(
@@ -325,7 +384,7 @@ private fun SimpleSlider(
         ),
         onValueChange = onValueChange,
         onValueChangeFinished = onValueChangeFinished,
-        modifier = modifier.height(24.dp),
+        modifier = modifier.height(SEEKBAR_TOUCH_HEIGHT),
         thumb = {
             Box(
                 modifier = Modifier
