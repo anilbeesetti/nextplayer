@@ -22,26 +22,31 @@ interface MediumStateDao {
     }
 
     @Transaction
-    suspend fun setVideosLiked(uris: Set<String>, likedAt: Long?) {
+    suspend fun setVideosLiked(uris: Set<String>, likedAt: Long?): Int {
+        var changedCount = 0
         for (batch in uris.chunked(999)) {
             if (likedAt == null) {
-                clearLikedTimes(batch)
+                changedCount += clearLikedTimes(batch)
             } else {
                 val states = getByUris(batch).associateBy { it.uriString }
                 val updates = batch.mapNotNull { uri ->
                     val state = states[uri] ?: MediumStateEntity(uriString = uri)
                     if (state.likedAt == null) state.copy(likedAt = likedAt) else null
                 }
-                if (updates.isNotEmpty()) upsertAll(updates)
+                if (updates.isNotEmpty()) {
+                    upsertAll(updates)
+                    changedCount += updates.size
+                }
             }
         }
+        return changedCount
     }
 
     @Query("SELECT * FROM media_state WHERE uri IN (:uris)")
     suspend fun getByUris(uris: List<String>): List<MediumStateEntity>
 
     @Query("UPDATE media_state SET liked_at = NULL WHERE uri IN (:uris) AND liked_at IS NOT NULL")
-    suspend fun clearLikedTimes(uris: List<String>)
+    suspend fun clearLikedTimes(uris: List<String>): Int
 
     @Query("SELECT * FROM media_state WHERE uri = :uri")
     suspend fun get(uri: String): MediumStateEntity?

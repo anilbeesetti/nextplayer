@@ -72,9 +72,13 @@ class LocalMediaRepositoryTest {
             ),
         )
 
-        dao.setVideosLiked(
+        val addedCount = dao.setVideosLiked(
             uris = entries,
             likedAt = 20L,
+        )
+        assertEquals(
+            entries.size - 1,
+            addedCount,
         )
         assertEquals(
             entries.size,
@@ -84,9 +88,13 @@ class LocalMediaRepositoryTest {
             5L,
             dao.get(first)?.likedAt,
         )
-        dao.setVideosLiked(
+        val removedCount = dao.setVideosLiked(
             uris = entries,
             likedAt = null,
+        )
+        assertEquals(
+            entries.size,
+            removedCount,
         )
         assertEquals(
             emptyList<MediumStateEntity>(),

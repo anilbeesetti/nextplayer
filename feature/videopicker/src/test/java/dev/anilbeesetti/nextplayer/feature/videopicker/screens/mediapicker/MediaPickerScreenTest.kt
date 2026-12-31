@@ -106,6 +106,7 @@ class MediaPickerScreenTest {
             )
         }
         composeRule.onNodeWithContentDescription("Unlike").assertIsOn().performClick()
+        composeRule.onNodeWithText("Shuffle").assertIsDisplayed()
 
         composeRule.runOnIdle {
             assertEquals(

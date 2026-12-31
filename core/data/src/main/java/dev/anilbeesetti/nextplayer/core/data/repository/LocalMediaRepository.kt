@@ -134,12 +134,11 @@ class LocalMediaRepository(
         .map { it?.likedAt != null }
         .distinctUntilChanged()
 
-    override suspend fun setVideosLiked(uris: Set<String>, liked: Boolean) {
+    override suspend fun setVideosLiked(uris: Set<String>, liked: Boolean): Int =
         mediumStateDao.setVideosLiked(
             uris = uris,
             likedAt = if (liked) System.currentTimeMillis() else null,
         )
-    }
 
     override fun observeTrashVideos(): Flow<List<Video>> =
         mediaService.observeTrashVideos().map { videos -> videos.map { it.toVideo() } }

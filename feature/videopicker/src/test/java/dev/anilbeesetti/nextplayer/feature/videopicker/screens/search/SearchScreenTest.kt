@@ -127,6 +127,54 @@ class SearchScreenTest {
     }
 
     @Test
+    fun likingVideosClosesTheSheetAndClearsSelection() {
+        val videos = listOf(
+            video(1),
+            video(2).copy(likedAt = 1L),
+        )
+        val actions = mutableListOf<MediaPickerAction>()
+        composeRule.setContent {
+            NextPlayerTheme {
+                SearchScreenContent(
+                    state = SearchUiState(
+                        query = "Movie",
+                        searchResults = SearchResults(videos = videos),
+                    ),
+                    onAction = {},
+                    onSelectionAction = actions::add,
+                )
+            }
+        }
+
+        val first = composeRule.onNodeWithText(videos.first().displayName)
+        val second = composeRule.onNodeWithText(videos.last().displayName)
+        first.performTouchInput { longClick() }
+        second.performClick()
+        composeRule.onNodeWithContentDescription(composeRule.activity.getString(R.string.more))
+            .performClick()
+        val like = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.like_video),
+        )
+        like.performClick()
+
+        like.assertDoesNotExist()
+        first.assertIsNotSelected()
+        second.assertIsNotSelected()
+        assertEquals(
+            listOf(
+                MediaPickerAction.SetVideosLiked(
+                    uris = videos.mapTo(
+                        mutableSetOf(),
+                        Video::uriString,
+                    ),
+                    liked = true,
+                ),
+            ),
+            actions,
+        )
+    }
+
+    @Test
     fun selectionCountKeepsItsWidthWithAThreeDigitTotal() {
         val videos = (1L..120L).map(::video)
         composeRule.setContent {

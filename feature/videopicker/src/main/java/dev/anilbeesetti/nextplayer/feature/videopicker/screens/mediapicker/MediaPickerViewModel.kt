@@ -155,9 +155,22 @@ class MediaPickerViewModel(
             )
 
             is MediaPickerAction.SetVideosLiked -> viewModelScope.launch {
-                mediaRepository.setVideosLiked(
+                val changedCount = mediaRepository.setVideosLiked(
                     uris = action.uris,
                     liked = action.liked,
+                )
+                val messageRes = if (action.liked) {
+                    R.plurals.videos_added_to_favorites
+                } else {
+                    R.plurals.videos_removed_from_favorites
+                }
+                systemService.showToast(
+                    text = systemService.getQuantityString(
+                        messageRes,
+                        changedCount,
+                        changedCount,
+                    ),
+                    duration = Toast.LENGTH_SHORT,
                 )
             }
 

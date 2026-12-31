@@ -300,13 +300,7 @@ internal fun SelectionActionsSheet(
                 if (onLikeChange != null) {
                     LikeButton(
                         isLiked = isLiked,
-                        onCheckedChange = { liked ->
-                            if (includesFolders) {
-                                runAction { onLikeChange(liked) }
-                            } else {
-                                onLikeChange(liked)
-                            }
-                        },
+                        onCheckedChange = { liked -> runAction { onLikeChange(liked) } },
                         enabled = likeEnabled && !applyingAction,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )

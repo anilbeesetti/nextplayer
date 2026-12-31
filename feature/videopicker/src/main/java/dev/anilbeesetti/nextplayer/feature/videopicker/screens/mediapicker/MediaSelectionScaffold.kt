@@ -222,6 +222,7 @@ fun MediaSelectionScaffold(
                         liked = liked,
                     ),
                 )
+                selectionManager.exitSelectionMode()
             },
             onPlayAction = {
                 onAction(MediaPickerAction.PlaySelectedItems(selectionManager.selectionItems))

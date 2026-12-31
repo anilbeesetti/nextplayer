@@ -49,16 +49,19 @@ class FakeMediaRepository : MediaRepository {
         videos.any { it.uriString == uri && it.likedAt != null }
     }
 
-    override suspend fun setVideosLiked(uris: Set<String>, liked: Boolean) {
+    override suspend fun setVideosLiked(uris: Set<String>, liked: Boolean): Int {
         val likedAt = if (liked) System.currentTimeMillis() else null
+        var changedCount = 0
         videos.replaceAll { video ->
-            if (video.uriString !in uris) {
+            if (video.uriString !in uris || (video.likedAt != null) == liked) {
                 video
             } else {
-                video.copy(likedAt = if (liked) video.likedAt ?: likedAt else null)
+                changedCount++
+                video.copy(likedAt = likedAt)
             }
         }
         notifyMediaChanged()
+        return changedCount
     }
 
     override fun observeTrashVideos(): Flow<List<Video>> = updates.map { emptyList() }

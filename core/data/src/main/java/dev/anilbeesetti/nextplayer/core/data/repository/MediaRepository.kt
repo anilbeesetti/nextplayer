@@ -43,7 +43,9 @@ interface MediaRepository {
     /** Maps indexed video URIs to their liked state. Absent URIs are outside the library index. */
     fun observeLibraryVideoLikes(): Flow<Map<String, Boolean>>
     fun observeVideoLiked(uri: String): Flow<Boolean>
-    suspend fun setVideosLiked(uris: Set<String>, liked: Boolean)
+
+    /** Returns the number of videos whose liked state changed. */
+    suspend fun setVideosLiked(uris: Set<String>, liked: Boolean): Int
 
     /**
      * Fetches all unique folders containing videos under the given path (one-shot).
