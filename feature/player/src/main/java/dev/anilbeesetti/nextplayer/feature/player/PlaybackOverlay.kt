@@ -623,6 +623,10 @@ internal fun PlaybackOverlayContent(
                 )
             }
         }
+        // At the collapsed endpoint, only the mini player draws.
+        val expandedClipBounds: () -> Rect = {
+            if (expansion.value == 0f) Rect.Zero else sheetBounds()
+        }
         val transitioning = !isCollapsed && !isFullyOpen
         // The expanded rects move every frame while the queue moves; only their presence recomposes.
         val artworkMeasured by remember {
@@ -886,20 +890,7 @@ internal fun PlaybackOverlayContent(
                     if (!interactive) hideFromAccessibility()
                 }.focusProperties {
                     if (!interactive) onEnter = { cancelFocusChange() }
-                }.drawWithContent {
-                    // Closed under a held finger, the sheet is the mini player; landscape's
-                    // centred artwork would otherwise show through it.
-                    if (expansion.value == 0f) return@drawWithContent
-                    val clip = sheetBounds()
-                    clipRect(
-                        left = clip.left,
-                        top = clip.top,
-                        right = clip.right,
-                        bottom = clip.bottom,
-                    ) {
-                        this@drawWithContent.drawContent()
-                    }
-                },
+                }.clipToPlaybackSheet(expandedClipBounds),
             )
         }
         if (morphArtwork) {
@@ -958,6 +949,7 @@ internal fun PlaybackOverlayContent(
             PlaybackCollapseButton(
                 onCollapse = null,
                 modifier = Modifier.align(AbsoluteAlignment.TopLeft)
+                    .clipToPlaybackSheet(expandedClipBounds)
                     .followBounds { landscapeCollapseBounds }
                     .graphicsLayer {
                         alpha = smoothStep(
@@ -1031,6 +1023,19 @@ private class ExpansionMotion(private val expansion: Animatable<Float, Animation
             initialVelocity = lastVelocity,
         ) { lastVelocity = velocity }
         lastVelocity = 0f
+    }
+}
+
+private fun Modifier.clipToPlaybackSheet(bounds: () -> Rect): Modifier = drawWithContent {
+    val clip = bounds()
+    if (clip.isEmpty) return@drawWithContent
+    clipRect(
+        left = clip.left,
+        top = clip.top,
+        right = clip.right,
+        bottom = clip.bottom,
+    ) {
+        this@drawWithContent.drawContent()
     }
 }
 

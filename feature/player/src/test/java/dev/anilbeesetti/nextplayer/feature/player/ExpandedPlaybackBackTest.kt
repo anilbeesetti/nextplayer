@@ -6,11 +6,14 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
@@ -27,6 +30,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(
@@ -106,7 +110,8 @@ class ExpandedPlaybackBackTest {
 
     @Test
     @Config(qualifiers = "w915dp-h411dp-land")
-    fun landscapeCollapseKeepsTheBackButtonAtItsHeaderPosition() {
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun landscapeCollapseClipsTheBackButtonAtTheSheetEdge() {
         expanded.value = true
         showPlayer()
         val restingBounds = composeRule.onNodeWithTag("landscape_collapse")
@@ -119,6 +124,16 @@ class ExpandedPlaybackBackTest {
             restingBounds,
             transitionButton.getUnclippedBoundsInRoot(),
         )
+        assertTrue(restingBounds.bottom < sheetTop())
+        val pixels = composeRule.onRoot().captureToImage().toPixelMap()
+        with(composeRule.density) {
+            val x = ((restingBounds.left + restingBounds.right) / 2).roundToPx()
+            val y = ((restingBounds.top + restingBounds.bottom) / 2).roundToPx()
+            assertEquals(
+                pixels[restingBounds.right.roundToPx() + 2, y],
+                pixels[x, y],
+            )
+        }
         composeRule.runOnIdle {
             composeRule.activity.onBackPressedDispatcher.dispatchOnBackCancelled()
         }
