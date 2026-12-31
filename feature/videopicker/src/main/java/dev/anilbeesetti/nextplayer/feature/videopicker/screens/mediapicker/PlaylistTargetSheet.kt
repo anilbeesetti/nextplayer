@@ -29,7 +29,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
@@ -54,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.MediaListItemSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextModalBottomSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSearchTextField
@@ -61,6 +61,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistEditorScreen
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
+import dev.anilbeesetti.nextplayer.core.ui.components.mediaListItemShapes
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -199,7 +200,7 @@ internal fun PlaylistTargetSheet(
                 bottom = 16.dp +
                     WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
             ),
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+            verticalArrangement = Arrangement.spacedBy(MediaListItemSpacing),
         ) {
             if (playlists.isEmpty() && !state.isSaving) {
                 item {
@@ -225,6 +226,7 @@ internal fun PlaylistTargetSheet(
                 key = { _, playlist -> playlist.id },
             ) { index, playlist ->
                 NextSegmentedListItem(
+                    shapes = mediaListItemShapes(),
                     enabled = !state.isSaving && state.hasVideos,
                     isFirstItem = index == 0,
                     isLastItem = index == playlists.lastIndex,

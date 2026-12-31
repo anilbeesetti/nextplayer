@@ -61,9 +61,11 @@ import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.NetworkFile
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionBottomSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionFirstTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTopSpacing
+import dev.anilbeesetti.nextplayer.core.ui.components.MediaListItemSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaQuickSettingsSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
@@ -71,6 +73,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.VideoTitle
+import dev.anilbeesetti.nextplayer.core.ui.components.mediaListItemShapes
 import dev.anilbeesetti.nextplayer.core.ui.components.playbackScreenInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberScrollToTopOnSort
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
@@ -234,7 +237,9 @@ internal fun NetworkBrowseScreenContent(
 
                 BoxWithConstraints(modifier = containerModifier) {
                     val horizontalPadding = 8.dp
-                    val itemSpacing = 2.dp
+                    val gridSpacing = 2.dp
+                    val itemSpacing = if (isGrid) gridSpacing else MediaListItemSpacing
+                    val headerBottomPadding = ListSectionBottomSpacing + gridSpacing - itemSpacing
                     val availableWidth = maxWidth - horizontalPadding * 2 - itemSpacing
                     val folderMinWidth = if (isTv) 160.dp else 90.dp
                     val videoMinWidth = if (isTv) 240.dp else 130.dp
@@ -286,6 +291,7 @@ internal fun NetworkBrowseScreenContent(
                                 .forEachIndexed { sectionIndex, (title, files) ->
                                     item(span = { GridItemSpan(currentLineSpan = maxLineSpan) }) {
                                         ListSectionTitle(
+                                            bottomPadding = headerBottomPadding,
                                             modifier = Modifier.padding(
                                                 top = if (sectionIndex == 0) {
                                                     ListSectionFirstTopSpacing
@@ -389,6 +395,7 @@ private fun NetworkFileItem(
     NextSegmentedListItem(
         modifier = if (isGrid) Modifier.width(IntrinsicSize.Min) else Modifier,
         contentPadding = PaddingValues(8.dp),
+        shapes = if (isGrid) ListItemDefaults.shapes() else mediaListItemShapes(),
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
         onClick = onClick,

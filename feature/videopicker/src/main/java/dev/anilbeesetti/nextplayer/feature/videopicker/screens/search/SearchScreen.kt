@@ -65,12 +65,14 @@ import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionBottomSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionFirstTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTopSpacing
+import dev.anilbeesetti.nextplayer.core.ui.components.MediaListItemSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.RestorableFocusState
+import dev.anilbeesetti.nextplayer.core.ui.components.mediaListItemShapes
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -279,6 +281,7 @@ private fun SuggestionsContent(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = 8.dp) + contentPadding,
+        verticalArrangement = Arrangement.spacedBy(MediaListItemSpacing),
     ) {
         if (searchHistory.isNotEmpty()) {
             item {
@@ -288,7 +291,7 @@ private fun SuggestionsContent(
                         .padding(horizontal = 16.dp)
                         .padding(
                             top = ListSectionFirstTopSpacing,
-                            bottom = ListSectionBottomSpacing,
+                            bottom = ListSectionBottomSpacing - MediaListItemSpacing,
                         ),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
@@ -322,10 +325,11 @@ private fun SuggestionsContent(
             val headerTopPadding = if (searchHistory.isEmpty()) {
                 ListSectionFirstTopSpacing
             } else {
-                ListSectionTopSpacing
+                ListSectionTopSpacing - MediaListItemSpacing
             }
             item {
                 ListSectionTitle(
+                    bottomPadding = ListSectionBottomSpacing - MediaListItemSpacing,
                     modifier = Modifier.padding(top = headerTopPadding),
                     text = stringResource(R.string.popular_folders),
                     startPadding = 16.dp,
@@ -371,6 +375,7 @@ private fun SearchHistoryItem(
 ) {
     NextSegmentedListItem(
         modifier = Modifier.padding(horizontal = 8.dp),
+        shapes = mediaListItemShapes(),
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
         contentPadding = PaddingValues(

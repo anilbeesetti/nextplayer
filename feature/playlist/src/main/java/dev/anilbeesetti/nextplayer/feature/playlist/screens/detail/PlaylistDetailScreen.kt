@@ -121,6 +121,7 @@ import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.CapturePlaylistShortcutArtwork
 import dev.anilbeesetti.nextplayer.core.ui.components.DragSelection
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.MediaListItemSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
@@ -134,6 +135,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistReorderHandle
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistThumbnailImage
 import dev.anilbeesetti.nextplayer.core.ui.components.SortSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.VideoTitle
+import dev.anilbeesetti.nextplayer.core.ui.components.mediaListItemShapes
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.playbackScreenInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberScrollToTopOnSort
@@ -859,7 +861,7 @@ private fun PlaylistDetailContent(
                         .tvListFocus(focusRequester = contentFocusRequester),
                     state = listState,
                     contentPadding = contentPadding,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(MediaListItemSpacing),
                 ) {
                     itemsIndexed(
                         items = rows,
@@ -1252,7 +1254,7 @@ private fun PlaylistVideoRow(
             selectedContainerColor = colors.secondaryContainer,
             selectedContentColor = colors.onSecondaryContainer,
         ),
-        shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.small),
+        shapes = mediaListItemShapes(),
         onClick = {
             when {
                 isRemoving && actionsEnabled -> onRemove()

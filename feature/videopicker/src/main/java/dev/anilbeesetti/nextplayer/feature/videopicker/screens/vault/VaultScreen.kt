@@ -72,6 +72,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.BindPlaybackOverlayHidden
 import dev.anilbeesetti.nextplayer.core.ui.components.CancelButton
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaInfoSheet
+import dev.anilbeesetti.nextplayer.core.ui.components.MediaListItemSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaQuickSettingsSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
@@ -461,9 +462,8 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
 
                 else -> {
                     BoxWithConstraints {
-                        val columns = if (state.preferences.mediaLayoutMode ==
-                            MediaLayoutMode.GRID
-                        ) {
+                        val isGrid = state.preferences.mediaLayoutMode == MediaLayoutMode.GRID
+                        val columns = if (isGrid) {
                             ((maxWidth - 16.dp) / 130.dp).toInt().coerceAtLeast(1)
                         } else {
                             1
@@ -490,6 +490,9 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                                 .restorableFocusGroup(state = focusState),
                             columns = GridCells.Fixed(1),
                             state = gridState,
+                            verticalArrangement = Arrangement.spacedBy(
+                                if (isGrid) 0.dp else MediaListItemSpacing,
+                            ),
                             contentPadding = PaddingValues(
                                 top = 4.dp,
                                 bottom = bottomPadding + 8.dp,

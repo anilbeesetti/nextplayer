@@ -42,6 +42,7 @@ import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
+import dev.anilbeesetti.nextplayer.core.ui.components.MediaListItemSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListViewportShape
@@ -232,7 +233,7 @@ internal fun LikedScreenContent(
                         top = 4.dp,
                         bottom = 8.dp + scaffoldPadding.calculateBottomPadding(),
                     ),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalArrangement = Arrangement.spacedBy(MediaListItemSpacing),
                 ) {
                     itemsIndexed(
                         items = sortedVideos,

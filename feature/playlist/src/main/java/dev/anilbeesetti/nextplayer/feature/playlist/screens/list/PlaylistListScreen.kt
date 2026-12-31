@@ -71,6 +71,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.DragSelection
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.ListActionsWithSort
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
+import dev.anilbeesetti.nextplayer.core.ui.components.MediaListItemSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.NameAndDateSortSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
@@ -81,6 +82,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistEditorScreen
+import dev.anilbeesetti.nextplayer.core.ui.components.mediaListItemShapes
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopLevelAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberScrollToTopOnSort
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
@@ -215,7 +217,7 @@ internal fun PlaylistListScreenContent(
                         bottom = scaffoldPadding.calculateBottomPadding() +
                             navigationBottomPadding + playlistEndPadding,
                     ),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(MediaListItemSpacing),
                 ) {
                     if (sortedPlaylists.isEmpty()) {
                         item {
@@ -593,7 +595,7 @@ private fun PlaylistRow(
             selectedContainerColor = colors.secondaryContainer,
             selectedContentColor = colors.onSecondaryContainer,
         ),
-        shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.small),
+        shapes = mediaListItemShapes(),
         leadingContent = {
             if (hasArtwork) {
                 PlaylistArtworkImage(

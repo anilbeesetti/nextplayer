@@ -55,6 +55,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.ListActionsWithSort
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
+import dev.anilbeesetti.nextplayer.core.ui.components.MediaListItemSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.NameAndDateSortSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
@@ -67,6 +68,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
+import dev.anilbeesetti.nextplayer.core.ui.components.mediaListItemShapes
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopLevelAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberScrollToTopOnSort
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
@@ -157,7 +159,7 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
                     top = 8.dp,
                     bottom = scaffoldPadding.calculateBottomPadding() + navigationBottomPadding,
                 ),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(MediaListItemSpacing),
             ) {
                 if (showEmptyState) {
                     item {
@@ -319,7 +321,7 @@ private fun ConnectionItem(
     NextSegmentedListItem(
         contentPadding = PaddingValues(12.dp),
         colors = ListItemDefaults.segmentedColors(containerColor = colors.surfaceContainerLow),
-        shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.small),
+        shapes = mediaListItemShapes(),
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
         onClick = onClick,

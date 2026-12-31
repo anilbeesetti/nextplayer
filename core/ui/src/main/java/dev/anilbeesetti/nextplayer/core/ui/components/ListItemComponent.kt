@@ -163,6 +163,13 @@ internal fun groupedListItemShapes(
     }
 }
 
+val MediaListItemSpacing = 4.dp
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun mediaListItemShapes(): ListItemShapes =
+    ListItemDefaults.shapes(shape = MaterialTheme.shapes.small)
+
 val ListSectionFirstTopSpacing = 4.dp
 val ListSectionTopSpacing = 20.dp
 val ListSectionBottomSpacing = 8.dp

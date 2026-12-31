@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -88,7 +87,7 @@ fun PlaylistVideoPicker(
         selectedContainerColor = colors.secondaryContainer,
         selectedContentColor = colors.onSecondaryContainer,
     )
-    val itemShapes = ListItemDefaults.shapes().copy(shape = MaterialTheme.shapes.small)
+    val itemShapes = mediaListItemShapes()
     LaunchedEffect(query) { listState.requestScrollToItem(0) }
     Column(modifier = modifier) {
         NextSearchTextField(
@@ -134,7 +133,7 @@ fun PlaylistVideoPicker(
                     end = 16.dp,
                     bottom = bottomContentPadding,
                 ),
-                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                verticalArrangement = Arrangement.spacedBy(MediaListItemSpacing),
             ) {
                 itemsIndexed(
                     matches,
@@ -239,8 +238,10 @@ internal fun ImportedPlaylistPreview(
     bottomContentPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
+    val itemShapes = mediaListItemShapes()
     LazyColumn(
         modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(MediaListItemSpacing),
         contentPadding = PaddingValues(
             start = 8.dp,
             top = 8.dp,
@@ -257,7 +258,7 @@ internal fun ImportedPlaylistPreview(
                 )
             }
         }
-        items(items) { entry ->
+        itemsIndexed(items) { index, entry ->
             val uri = remember(entry.uri) { Uri.parse(entry.uri) }
             val title = entry.title ?: uri.lastPathSegment ?: uri.host.orEmpty()
             val duration = entry.duration.takeIf { it >= 0 }?.let {
@@ -268,6 +269,11 @@ internal fun ImportedPlaylistPreview(
                 duration,
             ).joinToString(" · ")
             ListItem(
+                shapes = groupedListItemShapes(
+                    shapes = itemShapes,
+                    isFirstItem = index == 0,
+                    isLastItem = index == items.lastIndex,
+                ),
                 contentPadding = PaddingValues(
                     horizontal = 12.dp,
                     vertical = 8.dp,

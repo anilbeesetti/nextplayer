@@ -34,9 +34,11 @@ import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.MediaViewMode
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionBottomSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionFirstTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTopSpacing
+import dev.anilbeesetti.nextplayer.core.ui.components.MediaListItemSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.RestorableFocusState
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
 import dev.anilbeesetti.nextplayer.core.ui.components.restorableFocusGroup
@@ -91,9 +93,11 @@ fun MediaView(
 
     BoxWithConstraints {
         val contentHorizontalPadding = 8.dp
-        val itemSpacing = 2.dp
-        val availableWidth = maxWidth - (contentHorizontalPadding * 2) - itemSpacing
         val gridMode = preferences.mediaLayoutMode == MediaLayoutMode.GRID
+        val gridSpacing = 2.dp
+        val itemSpacing = if (gridMode) gridSpacing else MediaListItemSpacing
+        val headerBottomPadding = ListSectionBottomSpacing + gridSpacing - itemSpacing
+        val availableWidth = maxWidth - (contentHorizontalPadding * 2) - itemSpacing
         val folderColumns = if (gridMode) {
             (availableWidth / folderMinWidth).toInt().coerceAtLeast(1)
         } else {
@@ -164,6 +168,7 @@ fun MediaView(
             if (showFolderHeader) {
                 item(key = FOLDER_HEADER) {
                     ListSectionTitle(
+                        bottomPadding = headerBottomPadding,
                         modifier = Modifier.padding(top = ListSectionFirstTopSpacing),
                         text =
                             stringResource(
@@ -224,6 +229,7 @@ fun MediaView(
                 }
                 item(key = VIDEO_HEADER) {
                     ListSectionTitle(
+                        bottomPadding = headerBottomPadding,
                         modifier = Modifier.padding(top = headerTopPadding),
                         text =
                             stringResource(id = R.string.videos) + " (${mediaHolder.videos.size})",
