@@ -234,7 +234,10 @@ internal fun SearchScreenContent(
                 .clip(NextListBackgroundShape)
                 .background(MaterialTheme.colorScheme.background),
         ) {
-            val contentPadding = PaddingValues(bottom = scaffoldPadding.calculateBottomPadding())
+            val contentPadding = PaddingValues(
+                top = 8.dp,
+                bottom = scaffoldPadding.calculateBottomPadding(),
+            )
             if (state.query.isBlank()) {
                 SuggestionsContent(
                     searchHistory = state.searchHistory,
@@ -448,7 +451,7 @@ private fun SearchResultsContent(
                 title = stringResource(R.string.no_results_found),
                 description = stringResource(R.string.no_results_hint),
                 modifier = Modifier.fillMaxSize()
-                    .padding(contentPadding),
+                    .padding(bottom = contentPadding.calculateBottomPadding()),
             )
         } else {
             MediaView(
