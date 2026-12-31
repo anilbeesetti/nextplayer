@@ -833,6 +833,24 @@ internal fun PlaybackOverlayContent(
             )
         }
         if (morphArtwork) {
+            if (showTransitionProgress && miniPlayerProgressStyle == MiniPlayerProgressStyle.RING) {
+                Spacer(
+                    Modifier.align(AbsoluteAlignment.TopLeft)
+                        .followBounds {
+                            val compact = compactArtwork
+                            compact.translate(artworkBounds().center - compact.center)
+                        }
+                        .graphicsLayer {
+                            alpha = miniPlayerProgressAlpha(expansion.value)
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                        }
+                        .miniPlayerProgressRing(
+                            color = progressColor,
+                            trackColor = progressTrackColor,
+                            progress = { playbackProgress },
+                        ),
+                )
+            }
             PlaybackArtwork(
                 snapshot,
                 Modifier.align(AbsoluteAlignment.TopLeft).followBounds(artworkBounds)
@@ -855,24 +873,6 @@ internal fun PlaybackOverlayContent(
                 RectangleShape,
                 artworkPainter,
             )
-            if (showTransitionProgress && miniPlayerProgressStyle == MiniPlayerProgressStyle.RING) {
-                Spacer(
-                    Modifier.align(AbsoluteAlignment.TopLeft)
-                        .followBounds {
-                            val compact = compactArtwork
-                            compact.translate(artworkBounds().center - compact.center)
-                        }
-                        .graphicsLayer {
-                            alpha = miniPlayerProgressAlpha(expansion.value)
-                            compositingStrategy = CompositingStrategy.ModulateAlpha
-                        }
-                        .miniPlayerProgressRing(
-                            color = progressColor,
-                            trackColor = progressTrackColor,
-                            progress = { playbackProgress },
-                        ),
-                )
-            }
         }
         if (morphMetadata) {
             PlaybackMorphingMetadata(
