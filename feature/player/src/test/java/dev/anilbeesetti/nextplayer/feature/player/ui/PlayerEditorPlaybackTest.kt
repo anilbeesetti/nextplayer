@@ -129,7 +129,7 @@ class PlayerEditorPlaybackTest {
             customize.assertDoesNotExist()
             card.performClick()
             composeRule.onNodeWithText(context.getString(R.string.settings)).assertIsDisplayed()
-            composeRule.onNodeWithText(context.getString(R.string.cancel)).assertIsDisplayed()
+            composeRule.onNodeWithText(context.getString(R.string.cancel)).assertDoesNotExist()
             composeRule.onNodeWithText(context.getString(R.string.copy_player_layout_action))
                 .assertIsDisplayed()
             customize.performClick()

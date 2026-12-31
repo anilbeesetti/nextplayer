@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -29,7 +30,9 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
@@ -48,6 +53,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,8 +65,6 @@ import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
-import dev.anilbeesetti.nextplayer.core.ui.components.ActionChooserDialog
-import dev.anilbeesetti.nextplayer.core.ui.components.ActionChooserOption
 import dev.anilbeesetti.nextplayer.core.ui.components.AnimatedListSelectionToolbar
 import dev.anilbeesetti.nextplayer.core.ui.components.DragSelection
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
@@ -360,24 +364,75 @@ private fun ImportChooserDialog(
     onCreateFile: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    ActionChooserDialog(
+    ExpressiveDialog(
         title = stringResource(R.string.import_action),
         onDismissRequest = onDismissRequest,
     ) {
-        ActionChooserOption(
-            label = stringResource(R.string.add_m3u_url_playlist),
-            icon = NextIcons.Link,
-            containerColor = colors.secondaryContainer,
-            contentColor = colors.onSecondaryContainer,
-            onClick = onCreateUrl,
-        )
-        ActionChooserOption(
-            label = stringResource(R.string.add_m3u_file_playlist),
-            icon = NextIcons.FileOpen,
-            containerColor = colors.tertiaryContainer,
-            contentColor = colors.onTertiaryContainer,
-            onClick = onCreateFile,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            CreationChoice(
+                label = stringResource(R.string.add_m3u_url_playlist),
+                icon = NextIcons.Link,
+                containerColor = colors.secondaryContainer,
+                contentColor = colors.onSecondaryContainer,
+                onClick = onCreateUrl,
+            )
+            CreationChoice(
+                label = stringResource(R.string.add_m3u_file_playlist),
+                icon = NextIcons.FileOpen,
+                containerColor = colors.tertiaryContainer,
+                contentColor = colors.onTertiaryContainer,
+                onClick = onCreateFile,
+            )
+        }
+        TextButton(
+            onClick = onDismissRequest,
+            modifier = Modifier.align(Alignment.End).tvFocusRing(),
+        ) {
+            Text(text = stringResource(R.string.cancel))
+        }
+    }
+}
+
+@Composable
+private fun CreationChoice(
+    label: String,
+    icon: ImageVector,
+    containerColor: Color,
+    contentColor: Color,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(20.dp)
+    Surface(
+        onClick = onClick,
+        shape = shape,
+        modifier = Modifier.fillMaxWidth().tvFocusRing(shape = shape),
+        color = containerColor,
+        contentColor = contentColor,
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(contentColor.copy(alpha = 0.12f))
+                    .padding(10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
     }
 }
 
