@@ -1373,7 +1373,7 @@ private fun PlaybackModeControls(
         snapshot.commands.contains(Player.COMMAND_GET_TRACKS) &&
         snapshot.commands.contains(Player.COMMAND_SET_TRACK_SELECTION_PARAMETERS)
     Row(
-        Modifier.fillMaxWidth().padding(bottom = 6.dp).testTag("playback_modes"),
+        Modifier.fillMaxWidth().padding(bottom = 20.dp).testTag("playback_modes"),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
         val first = ButtonGroupDefaults.connectedLeadingButtonShape
