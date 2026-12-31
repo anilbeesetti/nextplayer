@@ -15,7 +15,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonColors
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -43,10 +42,12 @@ fun <T> ConnectedSingleChoiceButtonGroup(
     enabled: Boolean = true,
     notifyOnReselect: Boolean = false,
     contentPadding: PaddingValues? = null,
-    colors: ToggleButtonColors = ToggleButtonDefaults.colors(),
 ) {
     if (options.isEmpty()) return
 
+    val colors = ToggleButtonDefaults.colors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    )
     val labels = options.map { label(it) }
     val padding = contentPadding ?: ToggleButtonDefaults.contentPaddingFor(
         buttonSize = ToggleButtonDefaults.size,

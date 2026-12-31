@@ -41,7 +41,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -165,9 +164,6 @@ internal fun AddConnectionScreenContent(
     val fieldShape = TextFieldDefaults.roundedShape
     val saveButtonSize = ButtonDefaults.MediumContainerHeight
     val saveButtonShapes = ButtonDefaults.shapesFor(saveButtonSize)
-    val groupColors = ToggleButtonDefaults.colors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    )
     val storedPrivateKeyName = existing
         ?.privateKeyFileName
         .orEmpty()
@@ -303,7 +299,6 @@ internal fun AddConnectionScreenContent(
                 },
                 enabled = !isTesting,
                 notifyOnReselect = true,
-                colors = groupColors,
                 onSelect = { entry ->
                     onChange {
                         // Preserve custom paths when switching protocols.
@@ -459,7 +454,6 @@ internal fun AddConnectionScreenContent(
                     selectedOption = authentication,
                     enabled = !isTesting,
                     notifyOnReselect = true,
-                    colors = groupColors,
                     onSelect = { method ->
                         onChange {
                             authentication = method
