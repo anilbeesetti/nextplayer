@@ -151,6 +151,7 @@ fun PlayerGestures(
                 }
                 .pointerInput(
                     seekGestureState,
+                    volumeAndBrightnessGestureState,
                     gestureInsets,
                     density,
                     layoutDirection,
@@ -169,6 +170,12 @@ fun PlayerGestures(
                                 layoutDirection,
                             )
                         },
+                        competesWithVerticalDrag = {
+                            volumeAndBrightnessGestureState.gestureAt(
+                                it,
+                                size,
+                            ) != null
+                        },
                         onDragStart = seekGestureState::onDragStart,
                         onHorizontalDrag = seekGestureState::onDrag,
                         onDragCancel = seekGestureState::onDragEnd,
@@ -176,6 +183,7 @@ fun PlayerGestures(
                     )
                 }
                 .pointerInput(
+                    volumeAndBrightnessGestureState,
                     gestureInsets,
                     density,
                     layoutDirection,
@@ -187,12 +195,16 @@ fun PlayerGestures(
 
                     detectCustomVerticalDragGestures(
                         shouldStartGesture = {
-                            gestureInsets.isPlayerGestureStart(
+                            volumeAndBrightnessGestureState.gestureAt(
                                 it,
                                 size,
-                                density,
-                                layoutDirection,
-                            )
+                            ) != null &&
+                                gestureInsets.isPlayerGestureStart(
+                                    it,
+                                    size,
+                                    density,
+                                    layoutDirection,
+                                )
                         },
                         onDragStart = {
                             volumeAndBrightnessGestureState.onDragStart(

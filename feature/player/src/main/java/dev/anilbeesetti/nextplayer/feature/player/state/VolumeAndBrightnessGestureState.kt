@@ -30,6 +30,8 @@ fun rememberVolumeAndBrightnessGestureState(
     val volumeAndBrightnessGestureState = remember(
         volumeState,
         brightnessState,
+        enableVolumeGesture,
+        enableBrightnessGesture,
     ) {
         VolumeAndBrightnessGestureState(
             volumeState = volumeState,
@@ -68,13 +70,18 @@ class VolumeAndBrightnessGestureState(
     private var startBrightnessPercentage = 0
     private var job: Job? = null
 
+    /** The gesture a vertical swipe starting at [offset] would control, or null if disabled. */
+    fun gestureAt(offset: Offset, size: IntSize): VerticalGesture? = when {
+        offset.x < size.width / 2 -> VerticalGesture.BRIGHTNESS.takeIf { enableBrightnessGesture }
+        else -> VerticalGesture.VOLUME.takeIf { enableVolumeGesture }
+    }
+
     fun onDragStart(offset: Offset, size: IntSize) {
-        val viewCenterX = size.width / 2
         job?.cancel()
-        activeGesture = when {
-            offset.x < viewCenterX -> VerticalGesture.BRIGHTNESS.takeIf { enableBrightnessGesture }
-            else -> VerticalGesture.VOLUME.takeIf { enableVolumeGesture }
-        }
+        activeGesture = gestureAt(
+            offset,
+            size,
+        )
         startingY = offset.y
         volumeState.syncWithSystem()
         startVolumePercentage = volumeState.volumePercentage
