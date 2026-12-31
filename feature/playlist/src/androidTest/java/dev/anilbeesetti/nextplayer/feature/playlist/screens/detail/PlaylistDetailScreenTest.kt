@@ -16,6 +16,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -54,6 +55,51 @@ import org.junit.Test
 class PlaylistDetailScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun longPressShowsFloatingSelectionWithPlaylistActions() {
+        val video = item(
+            "content://one",
+            "One.mp4",
+            "/Movies",
+            0,
+        )
+        val playlist = playlist(video)
+        val selected = mutableStateOf(emptySet<Long>())
+        val actions = mutableListOf<PlaylistDetailUiAction>()
+        composeRule.setContent {
+            NextPlayerTheme {
+                PlaylistDetailScreenContent(
+                    state = PlaylistDetailUiState(
+                        playlistDataState = DataState.Success(playlist),
+                        selectedItemIds = selected.value,
+                        visibleItems = listOf(video),
+                        hasRemainingItems = true,
+                    ),
+                    readSelectedIds = { selected.value },
+                    onAction = {
+                        actions.add(it)
+                        if (it is PlaylistDetailUiAction.ToggleSelection) {
+                            selected.value =
+                                setOf(it.id)
+                        }
+                    },
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("One").performTouchInput { longClick() }
+        composeRule.onNodeWithContentDescription("1 video selected").performClick()
+        composeRule.onNodeWithText("Remove from playlist").performClick()
+        composeRule.onNodeWithText("Remove").performClick()
+        assertEquals(
+            listOf(
+                PlaylistDetailUiAction.ToggleSelection(video.id),
+                PlaylistDetailUiAction.RemoveSelected,
+            ),
+            actions,
+        )
+    }
 
     @Test
     fun playlistListMovesIntoPlaceWhenLoadingFinishes() {

@@ -628,6 +628,9 @@ class PlayerActivity : ComponentActivity() {
             ?.toMediaQueue(
                 selectedUri = uri.toString(),
                 itemId = itemId,
+                selectedItemIds = intent.getLongArrayExtra(
+                    PlaylistPlaybackContract.EXTRA_SELECTED_ITEM_IDS,
+                ),
             )
 
         if (playlistId != null) {

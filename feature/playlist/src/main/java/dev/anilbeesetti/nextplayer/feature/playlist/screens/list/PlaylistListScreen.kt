@@ -39,6 +39,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,6 +47,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -64,6 +67,7 @@ import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.AnimatedListSelectionToolbar
+import dev.anilbeesetti.nextplayer.core.ui.components.DragSelection
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.ListActionsWithSort
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
@@ -93,6 +97,7 @@ fun PlaylistListScreen(viewModel: PlaylistListViewModel) {
     PlaylistListScreenContent(
         state = state,
         onAction = viewModel::onAction,
+        readSelectedIds = { viewModel.state.value.selectedIds },
     )
 }
 
@@ -100,6 +105,7 @@ fun PlaylistListScreen(viewModel: PlaylistListViewModel) {
 internal fun PlaylistListScreenContent(
     state: PlaylistListUiState,
     onAction: (PlaylistUiAction) -> Unit = {},
+    readSelectedIds: () -> Set<Long> = { state.selectedIds },
 ) {
     val openM3UFileLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -116,6 +122,18 @@ internal fun PlaylistListScreenContent(
         state = playlistListState,
     )
 
+    val hapticFeedback = LocalHapticFeedback.current
+    val playlists = state.playlists
+    val latestSelection by rememberUpdatedState(readSelectedIds)
+    val latestAction by rememberUpdatedState(onAction)
+    val dragSelection = remember(playlists) {
+        DragSelection(
+            items = playlists.map(PlaylistSummary::id),
+            keyOf = { it },
+            selected = { latestSelection() },
+            onSelectionChange = { latestAction(PlaylistUiAction.SetDragSelection(it)) },
+        )
+    }
     val navigationBottomPadding = LocalNavigationBottomPadding.current
 
     Scaffold(
@@ -175,7 +193,7 @@ internal fun PlaylistListScreenContent(
                     contentAlignment = Alignment.Center,
                 ) { CircularProgressIndicator() }
             } else {
-                val sortedPlaylists = state.playlists
+                val sortedPlaylists = playlists
                 val playlistEndPadding = if (sortedPlaylists.isEmpty()) 0.dp else 96.dp
                 LazyColumn(
                     state = playlistListState,
@@ -183,7 +201,12 @@ internal fun PlaylistListScreenContent(
                         .weight(1f)
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp)
-                        .clip(NextListViewportShape),
+                        .clip(NextListViewportShape)
+                        .then(
+                            dragSelection.gestureModifier(playlistListState) {
+                                playlistListState.layoutInfo.afterContentPadding
+                            },
+                        ),
                     contentPadding = PaddingValues(
                         top = 8.dp,
                         bottom = scaffoldPadding.calculateBottomPadding() +
@@ -210,8 +233,13 @@ internal fun PlaylistListScreenContent(
                                 isFirstItem = index == 0,
                                 isLastItem = index == sortedPlaylists.lastIndex,
                                 selected = playlist.id in state.selectedIds,
+                                modifier = dragSelection.trackCell(playlist.id),
                                 onLongClick = {
+                                    hapticFeedback.performHapticFeedback(
+                                        HapticFeedbackType.LongPress,
+                                    )
                                     onAction(PlaylistUiAction.ToggleSelection(playlist.id))
+                                    dragSelection.arm(playlist.id)
                                 },
                                 onClick = {
                                     onAction(
@@ -535,6 +563,7 @@ private fun PlaylistRow(
     selected: Boolean,
     onLongClick: () -> Unit,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val videoCount = pluralStringResource(
         R.plurals.playlist_video_count,
@@ -548,6 +577,7 @@ private fun PlaylistRow(
         playlist.collageVideoUris.isNotEmpty()
 
     NextSegmentedListItem(
+        modifier = modifier,
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
         onClick = onClick,

@@ -11,6 +11,8 @@ object PlaylistPlaybackContract {
     const val EXTRA_SHUFFLED = "dev.anilbeesetti.nextplayer.extra.PLAYLIST_SHUFFLED"
     const val EXTRA_PLAYLIST_ID =
         "dev.anilbeesetti.nextplayer.extra.PLAYLIST_ID"
+    const val EXTRA_SELECTED_ITEM_IDS =
+        "dev.anilbeesetti.nextplayer.extra.SELECTED_PLAYLIST_ITEM_IDS"
     const val EXTRA_PLAYLIST_ITEM_ID =
         "dev.anilbeesetti.nextplayer.extra.PLAYLIST_ITEM_ID"
 }
@@ -62,17 +64,24 @@ internal data class PlaylistMediaQueue(val mediaItems: List<MediaItem>, val star
 internal fun PlaylistRecord.toMediaQueue(
     selectedUri: String,
     itemId: Long? = null,
+    selectedItemIds: LongArray? = null,
 ): PlaylistMediaQueue? {
+    val entries = if (selectedItemIds == null) {
+        items
+    } else {
+        val byId = items.associateBy { it.id }
+        selectedItemIds.asSequence().distinct().mapNotNull(byId::get).toList()
+    }
     val exact = if (itemId == null) {
         -1
     } else {
-        items.indexOfFirst { it.id == itemId && it.uri == selectedUri }
+        entries.indexOfFirst { it.id == itemId && it.uri == selectedUri }
     }
-    val startIndex = if (exact >= 0) exact else items.indexOfFirst { it.uri == selectedUri }
+    val startIndex = if (exact >= 0) exact else entries.indexOfFirst { it.uri == selectedUri }
     if (startIndex < 0) return null
 
     return PlaylistMediaQueue(
-        mediaItems = items.map { item ->
+        mediaItems = entries.map { item ->
             MediaItem.Builder()
                 .setUri(item.uri)
                 .setMediaId(item.uri)

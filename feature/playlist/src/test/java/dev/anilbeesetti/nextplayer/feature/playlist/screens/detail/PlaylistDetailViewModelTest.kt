@@ -15,6 +15,7 @@ import dev.anilbeesetti.nextplayer.core.model.PlaylistRecord
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.model.Video
+import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.feature.playlist.FakePlaylistRepository
 import dev.anilbeesetti.nextplayer.feature.playlist.FakeSystemService
@@ -327,12 +328,84 @@ class PlaylistDetailViewModelTest {
         )
     }
 
-    private fun viewModel(navigateUp: () -> Unit = {}) = PlaylistDetailViewModel(
+    @Test
+    fun playbackOfSelectedRowsUsesOnlyTheirEntryIdsInDisplayOrder() =
+        runTest(context = dispatcher) {
+            val record = linkedRecord(source = null)
+            val first = record.items.single()
+            repository.playlist.value = record.copy(
+                items = listOf(
+                    first,
+                    first.copy(
+                        id = 2,
+                        position = 1,
+                    ),
+                    first.copy(
+                        id = 3,
+                        position = 2,
+                    ),
+                ),
+            )
+            val played = mutableListOf<Long>()
+            val viewModel = viewModel(playSelected = { _, _, ids -> played.addAll(ids.toList()) })
+            runCurrent()
+            viewModel.onAction(PlaylistDetailUiAction.ToggleSelection(3))
+            viewModel.onAction(PlaylistDetailUiAction.ToggleSelection(1))
+            viewModel.onAction(PlaylistDetailUiAction.PlaySelected)
+            runCurrent()
+
+            assertEquals(
+                listOf(
+                    1L,
+                    3L,
+                ),
+                played,
+            )
+            assertTrue(viewModel.state.value.selectedItemIds.isEmpty())
+        }
+
+    @Test
+    fun failedSelectionRemovalKeepsTheSelectionAndReorderClearsIt() =
+        runTest(context = dispatcher) {
+            val video = Video.sample.copy(uriString = "content://selected")
+            mediaRepository.videos.add(video)
+            val record = linkedRecord(source = null)
+            repository.playlist.value = record.copy(
+                type = PlaylistType.LOCAL,
+                items = listOf(record.items.single().copy(uri = video.uriString)),
+            )
+            val viewModel = viewModel()
+            runCurrent()
+            viewModel.onAction(PlaylistDetailUiAction.ToggleSelection(1))
+            repository.removalFailure = IllegalStateException("Could not remove")
+            viewModel.onAction(PlaylistDetailUiAction.RemoveSelected)
+            runCurrent()
+
+            assertEquals(
+                setOf(1L),
+                viewModel.state.value.selectedItemIds,
+            )
+            assertTrue(viewModel.state.value.updateActionState is ActionState.Failed)
+            viewModel.onAction(PlaylistDetailUiAction.EnterRemoveMode)
+            runCurrent()
+            assertTrue(viewModel.state.value.isRemoving)
+            assertTrue(viewModel.state.value.selectedItemIds.isEmpty())
+            viewModel.onAction(PlaylistDetailUiAction.ToggleSelection(1))
+            runCurrent()
+            assertTrue(viewModel.state.value.selectedItemIds.isEmpty())
+        }
+
+    private fun viewModel(
+        playSelected: (Long, Uri, LongArray) -> Unit = { _, _, _ -> },
+        navigateUp: () -> Unit = {},
+    ) = PlaylistDetailViewModel(
         observePlaylist = ObservePlaylistUseCase(
             playlistRepository = repository,
             mediaRepository = mediaRepository,
         ),
         playlistRepository = repository,
+        mediaRepository = mediaRepository,
+        mediaOperationsService = null,
         preferencesRepository = preferencesRepository,
         documentPermissionManager = M3UDocumentPermissionManager(
             context = context,
@@ -353,6 +426,7 @@ class PlaylistDetailViewModelTest {
         output = PlaylistDetailViewModel.Output(
             navigateUp = navigateUp,
             playPlaylist = { _, _, _, _ -> },
+            playSelected = playSelected,
         ),
     )
 

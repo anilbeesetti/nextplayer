@@ -9,16 +9,20 @@ import dev.anilbeesetti.nextplayer.core.common.di.DiQualifiers
 import dev.anilbeesetti.nextplayer.core.common.service.system.SystemService
 import dev.anilbeesetti.nextplayer.core.data.playlist.M3UDocumentPermissionManager
 import dev.anilbeesetti.nextplayer.core.data.playlist.M3UParser
+import dev.anilbeesetti.nextplayer.core.data.repository.MediaRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.PlaylistRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.domain.GetSortedVideosUseCase
 import dev.anilbeesetti.nextplayer.core.domain.ObservePlaylistUseCase
+import dev.anilbeesetti.nextplayer.core.media.services.MediaOperationsService
 import dev.anilbeesetti.nextplayer.core.model.M3UPlaylist
 import dev.anilbeesetti.nextplayer.core.model.Playlist
 import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistItem
+import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.model.Sort
+import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
@@ -34,6 +38,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -51,6 +56,8 @@ import org.koin.core.annotation.Named
 class PlaylistDetailViewModel(
     observePlaylist: ObservePlaylistUseCase,
     private val playlistRepository: PlaylistRepository,
+    private val mediaRepository: MediaRepository,
+    private val mediaOperationsService: MediaOperationsService?,
     private val preferencesRepository: PreferencesRepository,
     private val m3uParser: M3UParser,
     private val documentPermissionManager: M3UDocumentPermissionManager,
@@ -71,9 +78,12 @@ class PlaylistDetailViewModel(
             itemId: Long,
             shuffled: Boolean,
         ) -> Unit,
+        val playSelected: (Long, Uri, LongArray) -> Unit = { _, _, _ -> },
     )
 
     private val stateInternal = MutableStateFlow(value = PlaylistDetailUiState())
+
+    internal fun selectedItemIds(): Set<Long> = stateInternal.value.selectedItemIds
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override val state: StateFlow<PlaylistDetailUiState> = stateInternal
@@ -135,6 +145,13 @@ class PlaylistDetailViewModel(
                         playlistDataState = DataState.Success(value = playlist),
                         sort = sort,
                         sortedItems = items,
+                        selectedItemIds = if (currentState.selectedItemIds.isEmpty()) {
+                            emptySet()
+                        } else {
+                            items.mapNotNullTo(mutableSetOf()) {
+                                it.id.takeIf(currentState.selectedItemIds::contains)
+                            }
+                        },
                         isRemoving = currentState.isRemoving &&
                             playlist?.type == PlaylistType.LOCAL,
                         pendingRemovalUris = if (pendingRemovals.isEmpty()) {
@@ -165,13 +182,17 @@ class PlaylistDetailViewModel(
             }
 
             is PlaylistDetailUiAction.OnSearchQueryChange -> stateInternal.update {
-                it.copy(searchQuery = action.query)
+                it.copy(
+                    searchQuery = action.query,
+                    selectedItemIds = emptySet(),
+                )
             }
 
             is PlaylistDetailUiAction.OnCloseSearchClick -> stateInternal.update {
                 it.copy(
                     isSearching = false,
                     searchQuery = "",
+                    selectedItemIds = emptySet(),
                 )
             }
 
@@ -180,6 +201,7 @@ class PlaylistDetailViewModel(
                     stateInternal.update {
                         it.copy(
                             isReordering = true,
+                            selectedItemIds = emptySet(),
                             isSearching = false,
                             searchQuery = "",
                         )
@@ -195,10 +217,45 @@ class PlaylistDetailViewModel(
                 block = { saveSort(action.sort) },
             )
 
-            is PlaylistDetailUiAction.OnPlay -> play(
-                startUri = action.startUri,
-                itemId = action.itemId,
+            is PlaylistDetailUiAction.OnPlay -> {
+                if (selectedItemIds().isEmpty()) {
+                    play(
+                        startUri = action.startUri,
+                        itemId = action.itemId,
+                    )
+                } else {
+                    toggleSelection(action.itemId)
+                }
+            }
+
+            is PlaylistDetailUiAction.ToggleSelection -> toggleSelection(action.id)
+
+            is PlaylistDetailUiAction.SetDragSelection -> setSelection(action.ids)
+
+            PlaylistDetailUiAction.SelectAll -> setSelection(
+                state.value.visibleItems.mapTo(
+                    mutableSetOf(),
+                    PlaylistItem::id,
+                ),
             )
+
+            PlaylistDetailUiAction.ClearSelection -> setSelection(emptySet())
+
+            PlaylistDetailUiAction.PlaySelected -> playSelected()
+
+            PlaylistDetailUiAction.ToggleLikeSelected -> likeSelected()
+
+            PlaylistDetailUiAction.ShareSelected -> shareSelected()
+
+            PlaylistDetailUiAction.RemoveSelected -> removeSelected()
+
+            PlaylistDetailUiAction.ShowSelectionTargets -> loadSelectionTargets()
+
+            PlaylistDetailUiAction.CloseSelectionTargets -> stateInternal.update {
+                it.copy(selectionTargets = null)
+            }
+
+            is PlaylistDetailUiAction.AddSelectedTo -> addSelectedTo(action.playlistId)
 
             PlaylistDetailUiAction.Shuffle -> currentPlaylist()?.items?.randomOrNull()?.let {
                 play(
@@ -262,7 +319,12 @@ class PlaylistDetailViewModel(
                 if (currentPlaylist()?.type == PlaylistType.LOCAL &&
                     !stateInternal.value.updateActionState.isRunning
                 ) {
-                    stateInternal.update { it.copy(isRemoving = true) }
+                    stateInternal.update {
+                        it.copy(
+                            isRemoving = true,
+                            selectedItemIds = emptySet(),
+                        )
+                    }
                 }
             }
 
@@ -282,6 +344,127 @@ class PlaylistDetailViewModel(
             }
 
             is PlaylistDetailUiAction.ReplaceOrder -> replaceOrder(action.orderedUris)
+        }
+    }
+
+    private fun toggleSelection(id: Long) {
+        val selected = selectedItemIds()
+        setSelection(if (id in selected) selected - id else selected + id)
+    }
+
+    private fun setSelection(ids: Set<Long>) {
+        stateInternal.update {
+            if (it.isRemoving || it.isReordering || it.updateActionState.isRunning) {
+                it
+            } else {
+                it.copy(
+                    selectedItemIds = ids,
+                    selectionTargets = it.selectionTargets.takeIf {
+                        ids.isNotEmpty()
+                    },
+                )
+            }
+        }
+    }
+
+    private fun selectedItems(): List<PlaylistItem> {
+        val ids = selectedItemIds()
+        return state.value.visibleItems.filter { it.id in ids }
+    }
+
+    private fun playSelected() {
+        val items = selectedItems()
+        val first = items.firstOrNull() ?: return
+        setSelection(emptySet())
+        markVideoPlayed(first.id)
+        output.playSelected(
+            input.playlistId,
+            first.uri.toUri(),
+            items.map(PlaylistItem::id).toLongArray(),
+        )
+    }
+
+    private fun selectedVideos(): List<Video> =
+        selectedItems().mapNotNull(PlaylistItem::video).distinctBy(Video::uriString)
+
+    private fun likeSelected() {
+        val videos = selectedVideos()
+        if (videos.isEmpty()) return
+        updatePlaylist(
+            block = {
+                mediaRepository.setVideosLiked(
+                    uris = videos.mapTo(
+                        mutableSetOf(),
+                        Video::uriString,
+                    ),
+                    liked = videos.any { it.likedAt == null },
+                )
+            },
+            onSuccess = ::finishSelection,
+        )
+    }
+
+    private fun shareSelected() {
+        val uris = selectedVideos().map { it.uriString.toUri() }
+        val service = mediaOperationsService ?: return
+        if (uris.isEmpty()) return
+        updatePlaylist(
+            block = { service.shareMedia(uris) },
+            onSuccess = ::finishSelection,
+        )
+    }
+
+    private fun removeSelected() {
+        if (currentPlaylist()?.type != PlaylistType.LOCAL) return
+        val uris = selectedItems().mapTo(
+            mutableSetOf(),
+            PlaylistItem::uri,
+        )
+        if (uris.isEmpty()) return
+        updatePlaylist(
+            block = {
+                playlistRepository.removeVideos(
+                    input.playlistId,
+                    uris,
+                )
+            },
+            onSuccess = ::finishSelection,
+        )
+    }
+
+    private fun loadSelectionTargets() {
+        if (selectedVideos().isEmpty()) return
+        updatePlaylist(
+            block = {
+                val targets = playlistRepository.observePlaylists().first().filter {
+                    it.id != input.playlistId && it.type == PlaylistType.LOCAL
+                }
+                stateInternal.update { it.copy(selectionTargets = targets) }
+            },
+        )
+    }
+
+    private fun addSelectedTo(playlistId: Long) {
+        if (stateInternal.value.selectionTargets.orEmpty().none { it.id == playlistId }) return
+        val uris = selectedVideos().map(Video::uriString)
+        if (uris.isEmpty()) return
+        updatePlaylist(
+            block = {
+                playlistRepository.addVideos(
+                    playlistId,
+                    uris,
+                )
+            },
+            onSuccess = ::finishSelection,
+        )
+    }
+
+    private fun finishSelection() {
+        stateInternal.update {
+            it.copy(
+                selectedItemIds = emptySet(),
+                selectionTargets = null,
+            )
         }
     }
 
@@ -514,6 +697,8 @@ data class PlaylistDetailUiState(
     val playbackStart: PlaylistItem? = null,
     val hasRemainingItems: Boolean = false,
     val visibleItems: List<PlaylistItem> = emptyList(),
+    val selectedItemIds: Set<Long> = emptySet(),
+    val selectionTargets: List<PlaylistSummary>? = null,
 )
 
 internal fun PlaylistDetailUiState.withPresentation(
@@ -592,6 +777,17 @@ sealed interface PlaylistDetailUiAction {
     data object OnFinishReorderingClick : PlaylistDetailUiAction
     data class ChangeSort(val sort: Sort) : PlaylistDetailUiAction
     data class OnPlay(val startUri: Uri, val itemId: Long) : PlaylistDetailUiAction
+    data class ToggleSelection(val id: Long) : PlaylistDetailUiAction
+    data class SetDragSelection(val ids: Set<Long>) : PlaylistDetailUiAction
+    data object SelectAll : PlaylistDetailUiAction
+    data object ClearSelection : PlaylistDetailUiAction
+    data object PlaySelected : PlaylistDetailUiAction
+    data object ToggleLikeSelected : PlaylistDetailUiAction
+    data object ShareSelected : PlaylistDetailUiAction
+    data object RemoveSelected : PlaylistDetailUiAction
+    data object ShowSelectionTargets : PlaylistDetailUiAction
+    data object CloseSelectionTargets : PlaylistDetailUiAction
+    data class AddSelectedTo(val playlistId: Long) : PlaylistDetailUiAction
     data object Shuffle : PlaylistDetailUiAction
     data object ShowAddVideos : PlaylistDetailUiAction
     data object HideAddVideos : PlaylistDetailUiAction

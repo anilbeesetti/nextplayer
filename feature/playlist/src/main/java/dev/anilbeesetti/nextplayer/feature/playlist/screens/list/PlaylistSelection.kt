@@ -67,22 +67,21 @@ internal fun PlaylistSelectionToolbar(
     onSelectAll: () -> Unit,
     onDeselect: () -> Unit,
     onOptions: () -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    val selectionLabel = pluralStringResource(
+    selectionLabel: String = pluralStringResource(
         R.plurals.playlists_selected,
         count,
         count,
-    )
+    ),
+    modifier: Modifier = Modifier.padding(
+        start = 14.dp,
+        top = 13.dp,
+        end = 14.dp,
+        bottom = 8.dp,
+    ),
+) {
+    val colors = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier.fillMaxWidth()
-            .padding(
-                start = 14.dp,
-                top = 13.dp,
-                end = 14.dp,
-                bottom = 8.dp,
-            )
-            .heightIn(min = 48.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -246,7 +245,7 @@ internal fun PlaylistSelectionSheet(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun PlaylistBatchRow(
+internal fun PlaylistBatchRow(
     icon: ImageVector,
     label: String,
     onClick: () -> Unit,

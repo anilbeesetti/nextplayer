@@ -137,6 +137,10 @@ class PlaylistListViewModel(
 
             is PlaylistUiAction.ToggleSelection -> toggleSelection(action.id)
 
+            is PlaylistUiAction.SetDragSelection -> stateInternal.update {
+                if (it.batchRunning) it else it.copy(selectedIds = action.ids)
+            }
+
             PlaylistUiAction.SelectAll -> stateInternal.update {
                 if (it.batchRunning) {
                     it
@@ -534,6 +538,7 @@ sealed interface PlaylistUiAction {
     data object OnSettingsClick : PlaylistUiAction
     data class OnPlaylistClick(val playlist: PlaylistSummary) : PlaylistUiAction
     data class ToggleSelection(val id: Long) : PlaylistUiAction
+    data class SetDragSelection(val ids: Set<Long>) : PlaylistUiAction
     data object SelectAll : PlaylistUiAction
     data object ClearSelection : PlaylistUiAction
     data class ShowBatchDialog(val dialog: PlaylistBatchDialog?) : PlaylistUiAction

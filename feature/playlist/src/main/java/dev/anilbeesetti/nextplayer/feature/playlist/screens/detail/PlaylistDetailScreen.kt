@@ -73,6 +73,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -118,6 +119,7 @@ import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.CapturePlaylistShortcutArtwork
+import dev.anilbeesetti.nextplayer.core.ui.components.DragSelection
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
@@ -158,6 +160,7 @@ fun PlaylistDetailScreen(
         videosToAdd = videosToAdd,
         onAddToHomeScreen = onAddToHomeScreen,
         onAction = viewModel::onAction,
+        readSelectedIds = viewModel::selectedItemIds,
     )
 }
 
@@ -171,6 +174,7 @@ internal fun PlaylistDetailScreenContent(
     videosToAdd: List<Video> = emptyList(),
     onAddToHomeScreen: ((PlaylistSummary, Bitmap?) -> Unit)? = null,
     onAction: (PlaylistDetailUiAction) -> Unit = {},
+    readSelectedIds: () -> Set<Long> = { state.selectedItemIds },
 ) {
     val isTv = LocalContext.current.isTelevision
     val playlist = (state.playlistDataState as? DataState.Success)?.value
@@ -182,6 +186,7 @@ internal fun PlaylistDetailScreenContent(
         playlist?.type == PlaylistType.LOCAL &&
         !isTv
     val isRemoving = state.isRemoving
+    val isSelecting = state.selectedItemIds.isNotEmpty()
     var showPlaylistActions by rememberSaveable(playlist?.id) { mutableStateOf(false) }
     var pendingShortcut by remember(playlist?.id) { mutableStateOf<PlaylistSummary?>(null) }
     var showDiscardRemovalsDialog by rememberSaveable(playlist?.id) { mutableStateOf(false) }
@@ -246,10 +251,18 @@ internal fun PlaylistDetailScreenContent(
         onBack = exitEditing,
     )
 
+    BackHandler(enabled = isSelecting) {
+        onAction(PlaylistDetailUiAction.ClearSelection)
+    }
+    LaunchedEffect(isSelecting) {
+        if (isSelecting) keyboardController?.hide()
+    }
+
     val navigationIcon: @Composable () -> Unit = {
         FilledTonalIconButton(
             onClick = {
                 when {
+                    isSelecting -> onAction(PlaylistDetailUiAction.ClearSelection)
                     state.isSearching -> exitSearch()
                     isEditing -> exitEditing()
                     else -> onAction(PlaylistDetailUiAction.OnNavigateUpClick)
@@ -273,7 +286,7 @@ internal fun PlaylistDetailScreenContent(
                         exitEditing()
                     }
                 },
-                enabled = !state.updateActionState.isRunning,
+                enabled = !isSelecting && !state.updateActionState.isRunning,
                 modifier = Modifier.tvFocusRing(),
             ) {
                 Icon(
@@ -291,7 +304,7 @@ internal fun PlaylistDetailScreenContent(
             ) {
                 NextTopAppBarAction(
                     onClick = { onAction(PlaylistDetailUiAction.EnterRemoveMode) },
-                    enabled = !state.updateActionState.isRunning,
+                    enabled = !isSelecting && !state.updateActionState.isRunning,
                     modifier = Modifier.tvFocusRing(),
                 ) {
                     Icon(
@@ -311,6 +324,7 @@ internal fun PlaylistDetailScreenContent(
                 } else {
                     NextTopAppBarAction(
                         onClick = { onAction(PlaylistDetailUiAction.Refresh) },
+                        enabled = !isSelecting,
                         modifier = Modifier.tvFocusRing(),
                     ) {
                         Icon(
@@ -324,7 +338,7 @@ internal fun PlaylistDetailScreenContent(
             }
             NextTopAppBarAction(
                 onClick = { onAction(PlaylistDetailUiAction.OnSearchClick) },
-                enabled = playlist != null,
+                enabled = !isSelecting && playlist != null,
                 modifier = Modifier.tvFocusRing(),
             ) {
                 Icon(
@@ -335,7 +349,8 @@ internal fun PlaylistDetailScreenContent(
             if (playlist != null) {
                 NextTopAppBarAction(
                     onClick = { showSortSheet = true },
-                    enabled = !state.updateActionState.isRunning && !state.isRefreshing,
+                    enabled =
+                        !isSelecting && !state.updateActionState.isRunning && !state.isRefreshing,
                     modifier = Modifier.tvFocusRing(),
                 ) {
                     Icon(
@@ -345,7 +360,7 @@ internal fun PlaylistDetailScreenContent(
                 }
                 NextTopAppBarAction(
                     onClick = { showPlaylistActions = true },
-                    enabled = !state.updateActionState.isRunning,
+                    enabled = !isSelecting && !state.updateActionState.isRunning,
                     modifier = Modifier.tvFocusRing(),
                 ) {
                     Icon(
@@ -361,6 +376,7 @@ internal fun PlaylistDetailScreenContent(
         LaunchedEffect(Unit) { searchFocusRequester.requestFocus() }
         NextOutlinedTextField(
             value = state.searchQuery,
+            enabled = !isSelecting,
             onValueChange = {
                 onAction(
                     PlaylistDetailUiAction.OnSearchQueryChange(query = it),
@@ -502,7 +518,7 @@ internal fun PlaylistDetailScreenContent(
                     PlaylistOverviewActions(
                         playlist = playlist,
                         playbackStart = playbackStart,
-                        actionsEnabled = !state.updateActionState.isRunning,
+                        actionsEnabled = !isSelecting && !state.updateActionState.isRunning,
                         onRemove = { onAction(PlaylistDetailUiAction.EnterRemoveMode) },
                         onAction = onAction,
                     )
@@ -543,46 +559,64 @@ internal fun PlaylistDetailScreenContent(
                         if (loadedPlaylist == null) {
                             PlaylistUnavailable(modifier = Modifier.fillMaxSize())
                         } else {
-                            val content: @Composable (Modifier) -> Unit = { modifier ->
-                                PlaylistDetailContent(
-                                    playlist = loadedPlaylist,
-                                    sortedItems = sortedItems,
-                                    showLastRefreshed = !showOverview && !useCompactHeader,
-                                    listState = listState,
-                                    contentFocusRequester = contentFocusRequester,
-                                    isTv = isTv,
-                                    isReordering = isReordering,
-                                    isRemoving = isRemoving,
-                                    hasRemainingItems = state.hasRemainingItems,
-                                    visibleItems = state.visibleItems,
-                                    actionsEnabled = !state.updateActionState.isRunning,
-                                    scaffoldPadding = scaffoldPadding,
-                                    onAction = onAction,
-                                    modifier = modifier,
-                                )
-                            }
-                            if (loadedPlaylist.type == PlaylistType.LOCAL) {
-                                content(Modifier.fillMaxSize())
-                            } else {
-                                val pullToRefreshState = rememberPullToRefreshState()
-                                val headerExpanded by remember(scrollBehavior) {
-                                    derivedStateOf { scrollBehavior.state.collapsedFraction == 0f }
+                            Box(Modifier.fillMaxSize()) {
+                                val content: @Composable (Modifier) -> Unit = { modifier ->
+                                    PlaylistDetailContent(
+                                        playlist = loadedPlaylist,
+                                        sortedItems = sortedItems,
+                                        showLastRefreshed = !showOverview && !useCompactHeader,
+                                        listState = listState,
+                                        contentFocusRequester = contentFocusRequester,
+                                        isTv = isTv,
+                                        isReordering = isReordering,
+                                        isRemoving = isRemoving,
+                                        hasRemainingItems = state.hasRemainingItems,
+                                        visibleItems = state.visibleItems,
+                                        actionsEnabled = !state.updateActionState.isRunning,
+                                        scaffoldPadding = scaffoldPadding,
+                                        onAction = onAction,
+                                        selectedIds = state.selectedItemIds,
+                                        readSelectedIds = readSelectedIds,
+                                        modifier = modifier,
+                                    )
                                 }
-                                PullToRefreshBox(
-                                    isRefreshing = state.isRefreshing,
-                                    onRefresh = { onAction(PlaylistDetailUiAction.Refresh) },
-                                    enabled = !state.isSearching &&
-                                        (!showOverview || headerExpanded),
-                                    modifier = Modifier.fillMaxSize(),
-                                    state = pullToRefreshState,
-                                    indicator = {
-                                        PullToRefreshDefaults.LoadingIndicator(
-                                            state = pullToRefreshState,
-                                            isRefreshing = state.isRefreshing,
-                                            modifier = Modifier.align(Alignment.TopCenter),
+                                if (loadedPlaylist.type == PlaylistType.LOCAL) {
+                                    content(Modifier.fillMaxSize())
+                                } else {
+                                    val pullToRefreshState = rememberPullToRefreshState()
+                                    val headerExpanded by remember(scrollBehavior) {
+                                        derivedStateOf {
+                                            scrollBehavior.state.collapsedFraction ==
+                                                0f
+                                        }
+                                    }
+                                    PullToRefreshBox(
+                                        isRefreshing = state.isRefreshing,
+                                        onRefresh = { onAction(PlaylistDetailUiAction.Refresh) },
+                                        enabled = !isSelecting && !state.isSearching &&
+                                            (!showOverview || headerExpanded),
+                                        modifier = Modifier.fillMaxSize(),
+                                        state = pullToRefreshState,
+                                        indicator = {
+                                            PullToRefreshDefaults.LoadingIndicator(
+                                                state = pullToRefreshState,
+                                                isRefreshing = state.isRefreshing,
+                                                modifier = Modifier.align(Alignment.TopCenter),
+                                            )
+                                        },
+                                    ) { content(Modifier.fillMaxSize()) }
+                                }
+                                PlaylistDetailSelection(
+                                    state = state,
+                                    canRemove = loadedPlaylist.type == PlaylistType.LOCAL,
+                                    onAction = onAction,
+                                    modifier = Modifier.align(Alignment.BottomCenter)
+                                        .padding(
+                                            bottom =
+                                                scaffoldPadding.calculateBottomPadding() + 12.dp,
                                         )
-                                    },
-                                ) { content(Modifier.fillMaxSize()) }
+                                        .padding(horizontal = 12.dp),
+                                )
                             }
                         }
                     }
@@ -726,12 +760,26 @@ private fun PlaylistDetailContent(
     actionsEnabled: Boolean,
     scaffoldPadding: PaddingValues,
     onAction: (PlaylistDetailUiAction) -> Unit,
+    selectedIds: Set<Long>,
+    readSelectedIds: () -> Set<Long>,
     modifier: Modifier = Modifier,
 ) {
     var displayedItems by remember { mutableStateOf(sortedItems) }
     var isDragging by remember { mutableStateOf(value = false) }
     val hapticFeedback = LocalHapticFeedback.current
     val rows = if (isReordering) displayedItems else visibleItems
+    val currentSelection by rememberUpdatedState(readSelectedIds)
+    val currentAction by rememberUpdatedState(onAction)
+    val dragSelection = remember(rows) {
+        DragSelection(
+            items = rows.map(PlaylistItem::id),
+            keyOf = { it },
+            selected = { currentSelection() },
+            onSelectionChange = { currentAction(PlaylistDetailUiAction.SetDragSelection(it)) },
+        )
+    }
+    val canSelect = !isReordering && !isRemoving && actionsEnabled
+    val selectionBarPadding = if (selectedIds.isEmpty()) 0.dp else PlaylistDetailSelectionBarHeight
 
     LaunchedEffect(
         sortedItems,
@@ -786,16 +834,26 @@ private fun PlaylistDetailContent(
                 val contentPadding = remember(
                     listPadding,
                     scaffoldPadding,
+                    selectionBarPadding,
                 ) {
                     object : PaddingValues by PaddingValues(top = listPadding) {
                         override fun calculateBottomPadding() =
-                            scaffoldPadding.calculateBottomPadding() + 16.dp
+                            scaffoldPadding.calculateBottomPadding() + 16.dp + selectionBarPadding
                     }
                 }
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = listPadding)
+                        .then(
+                            if (canSelect) {
+                                dragSelection.gestureModifier(listState) {
+                                    listState.layoutInfo.afterContentPadding
+                                }
+                            } else {
+                                Modifier
+                            },
+                        )
                         .tvListFocus(focusRequester = contentFocusRequester),
                     state = listState,
                     contentPadding = contentPadding,
@@ -866,6 +924,25 @@ private fun PlaylistDetailContent(
                                 isLastItem = index == rows.lastIndex,
                                 isReordering = isReordering,
                                 isRemoving = isRemoving,
+                                modifier = if (canSelect) {
+                                    dragSelection.trackCell(
+                                        item.id,
+                                    )
+                                } else {
+                                    Modifier
+                                },
+                                selected = item.id in selectedIds,
+                                onLongClick = if (canSelect) {
+                                    {
+                                        hapticFeedback.performHapticFeedback(
+                                            HapticFeedbackType.LongPress,
+                                        )
+                                        onAction(PlaylistDetailUiAction.ToggleSelection(item.id))
+                                        dragSelection.arm(item.id)
+                                    }
+                                } else {
+                                    null
+                                },
                                 isEditable = playlist.type == PlaylistType.LOCAL,
                                 actionsEnabled = actionsEnabled,
                                 onClick = onPlay,
@@ -1037,7 +1114,7 @@ private fun PlaylistOverviewActions(
                     bottomStart = 60.dp,
                     bottomEnd = 14.dp,
                 ),
-                enabled = playbackStart != null,
+                enabled = playbackStart != null && actionsEnabled,
                 colors = ButtonDefaults.buttonColors(),
                 onClick = {
                     playbackStart?.let {
@@ -1060,7 +1137,7 @@ private fun PlaylistOverviewActions(
                     bottomStart = 14.dp,
                     bottomEnd = 60.dp,
                 ),
-                enabled = playlist.items.size > 1,
+                enabled = playlist.items.size > 1 && actionsEnabled,
                 colors = ButtonDefaults.filledTonalButtonColors(),
                 onClick = { onAction(PlaylistDetailUiAction.Shuffle) },
             )
@@ -1154,6 +1231,8 @@ private fun PlaylistVideoRow(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
     reorderHandle: (@Composable () -> Unit)? = null,
+    selected: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
@@ -1163,8 +1242,13 @@ private fun PlaylistVideoRow(
         contentPadding = PaddingValues(8.dp),
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
+        selected = selected,
+        animateSelection = !isReordering && !isRemoving,
+        onLongClick = onLongClick,
         colors = ListItemDefaults.segmentedColors(
             containerColor = colors.surfaceContainerLow,
+            selectedContainerColor = colors.secondaryContainer,
+            selectedContentColor = colors.onSecondaryContainer,
         ),
         shapes = ListItemDefaults.shapes(shape = MaterialTheme.shapes.small),
         onClick = {

@@ -35,6 +35,14 @@ fun EntryProviderScope<NavKey>.playlistNavGraph(
                 shuffled = shuffled,
             )
         },
+        onPlaySelected = { playlistId, startUri, ids ->
+            context.startPlaylistPlayback(
+                playlistId = playlistId,
+                startUri = startUri,
+                itemId = ids.first(),
+                selectedItemIds = ids,
+            )
+        },
         onAddToHomeScreen = if (PlaylistShortcut.isSupported(context = context)) {
             { playlist, artwork ->
                 if (!PlaylistShortcut.requestPin(
@@ -69,9 +77,16 @@ internal fun Context.startPlaylistPlayback(
     startUri: Uri,
     itemId: Long,
     shuffled: Boolean = false,
+    selectedItemIds: LongArray? = null,
 ) {
     launchLibraryPlayback(
         playbackIntent(startUri).apply {
+            selectedItemIds?.let {
+                putExtra(
+                    PlaylistPlaybackContract.EXTRA_SELECTED_ITEM_IDS,
+                    it,
+                )
+            }
             if (shuffled) {
                 putExtra(
                     PlaylistPlaybackContract.EXTRA_SHUFFLED,

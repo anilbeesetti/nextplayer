@@ -9,10 +9,10 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performKeyInput
@@ -38,19 +38,30 @@ class PlaylistListScreenTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun longPressReplacesTheToolbarAndTheCountOpensPlaylistActions() {
+    fun longPressDragSelectsPlaylistsAndTheCountOpensPlaylistActions() {
         val playlist = playlistSummary().copy(name = "Weekend")
+        val second = playlist.copy(
+            id = playlist.id + 1,
+            name = "Weeknight",
+        )
         val selected = mutableStateOf(emptySet<Long>())
         composeRule.setContent {
             NextPlayerTheme {
                 PlaylistListScreenContent(
                     state = PlaylistListUiState(
-                        playlistsDataState = DataState.Success(listOf(playlist)),
+                        playlistsDataState = DataState.Success(
+                            listOf(
+                                playlist,
+                                second,
+                            ),
+                        ),
                         selectedIds = selected.value,
                     ),
+                    readSelectedIds = { selected.value },
                     onAction = {
                         when (it) {
                             is PlaylistUiAction.ToggleSelection -> selected.value = setOf(it.id)
+                            is PlaylistUiAction.SetDragSelection -> selected.value = it.ids
                             PlaylistUiAction.ClearSelection -> selected.value = emptySet()
                             else -> Unit
                         }
@@ -59,10 +70,18 @@ class PlaylistListScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("Weekend").performTouchInput { longClick() }
+        val start = composeRule.onNodeWithText("Weekend").fetchSemanticsNode().boundsInRoot.center
+        val end = composeRule.onNodeWithText("Weeknight").fetchSemanticsNode().boundsInRoot.center
+        val root = composeRule.onRoot()
+        root.performTouchInput { down(start) }
+        composeRule.mainClock.advanceTimeBy(700)
+        root.performTouchInput {
+            moveTo(end)
+            up()
+        }
         composeRule.onNodeWithText("Import").assertDoesNotExist()
         composeRule.onNodeWithText("All").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("1 playlist selected").performClick()
+        composeRule.onNodeWithContentDescription("2 playlists selected").performClick()
         composeRule.onNodeWithText("Share").assertIsDisplayed()
         composeRule.onNodeWithText("Export").assertIsDisplayed()
         composeRule.onNodeWithText("Merge playlists").assertIsDisplayed()

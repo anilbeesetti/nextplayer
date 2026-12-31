@@ -15,6 +15,36 @@ import org.robolectric.annotation.Config
 class PlaylistPlaybackContractTest {
 
     @Test
+    fun selectedQueueKeepsChosenOrderAndDistinguishesRepeatedUris() {
+        val playlist = playlistRecord()
+        val repeated = playlist.items.first().copy(
+            id = 3,
+            position = 2,
+        )
+        val queue = checkNotNull(
+            playlist.copy(items = playlist.items + repeated).toMediaQueue(
+                selectedUri = repeated.uri,
+                itemId = repeated.id,
+                selectedItemIds = longArrayOf(
+                    3,
+                    1,
+                ),
+            ),
+        )
+        assertEquals(
+            0,
+            queue.startIndex,
+        )
+        assertEquals(
+            listOf(
+                3L,
+                1L,
+            ),
+            queue.mediaItems.map { it.playlistQueueKey },
+        )
+    }
+
+    @Test
     fun queueKeepsDatabaseOrderAndSelectsRequestedUri() {
         val queue = playlistRecord().toMediaQueue(selectedUri = "https://example.com/two")
 
