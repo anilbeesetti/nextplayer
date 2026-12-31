@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -130,19 +129,8 @@ fun VideoListItem(
         animateSelection = true,
         shapes = mediaListItemShapes(),
         contentPadding = PaddingValues(8.dp),
-        colors = ListItemDefaults.segmentedColors(
-            contentColor = if (isRecentlyPlayedVideo && preferences.markLastPlayedMedia) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                ListItemDefaults.segmentedColors().contentColor
-            },
-            supportingContentColor = if (isRecentlyPlayedVideo && preferences.markLastPlayedMedia) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                ListItemDefaults.colors().supportingContentColor
-            },
-            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        colors = mediaPickerItemColors(
+            recentlyPlayed = isRecentlyPlayedVideo && preferences.markLastPlayedMedia,
         ),
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
@@ -233,19 +221,8 @@ fun VideoGridItem(
         selected = selectionNumber != null,
         animateSelection = true,
         contentPadding = PaddingValues(8.dp),
-        colors = ListItemDefaults.segmentedColors(
-            contentColor = if (isRecentlyPlayedVideo && preferences.markLastPlayedMedia) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                ListItemDefaults.segmentedColors().contentColor
-            },
-            supportingContentColor = if (isRecentlyPlayedVideo && preferences.markLastPlayedMedia) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                ListItemDefaults.colors().supportingContentColor
-            },
-            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        colors = mediaPickerItemColors(
+            recentlyPlayed = isRecentlyPlayedVideo && preferences.markLastPlayedMedia,
         ),
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,

@@ -2,10 +2,7 @@ package dev.anilbeesetti.nextplayer.settings.screens.medialibrary
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
@@ -41,7 +38,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.restorableFocusItem
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusDown
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
-import dev.anilbeesetti.nextplayer.settings.PreferenceScreenBottomPadding
+import dev.anilbeesetti.nextplayer.settings.composables.PreferenceScreenColumn
 import kotlin.math.roundToInt
 
 @Composable
@@ -90,14 +87,9 @@ private fun MediaLibraryPreferencesScreenContent(
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(state = rememberScrollState())
-                .restorableFocusGroup(state = focusState)
-                .padding(paddingValues = innerPadding)
-                .padding(horizontal = 16.dp)
-                .padding(bottom = PreferenceScreenBottomPadding),
+        PreferenceScreenColumn(
+            innerPadding = innerPadding,
+            focusModifier = Modifier.restorableFocusGroup(state = focusState),
         ) {
             ListSectionTitle(
                 modifier = Modifier.padding(top = ListSectionFirstTopSpacing),

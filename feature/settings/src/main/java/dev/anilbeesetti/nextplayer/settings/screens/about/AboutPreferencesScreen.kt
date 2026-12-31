@@ -14,15 +14,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -76,7 +73,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.withExactExpressiveFontWeight
-import dev.anilbeesetti.nextplayer.settings.PreferenceScreenBottomPadding
+import dev.anilbeesetti.nextplayer.settings.composables.PreferenceScreenColumn
 import kotlinx.coroutines.launch
 
 private const val GITHUB_URL = "https://github.com/anilbeesetti/nextplayer"
@@ -131,15 +128,10 @@ private fun AboutPreferencesScreenContent(
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(state = rememberScrollState())
-                .tvListFocus(focusRequester = listFocusRequester)
-                .padding(paddingValues = innerPadding)
-                .padding(horizontal = 16.dp)
-                .padding(top = 16.dp)
-                .padding(bottom = PreferenceScreenBottomPadding),
+        PreferenceScreenColumn(
+            innerPadding = innerPadding,
+            focusModifier = Modifier.tvListFocus(focusRequester = listFocusRequester),
+            topPadding = 16.dp,
         ) {
             AboutApp(
                 appVersion = state.appVersion,

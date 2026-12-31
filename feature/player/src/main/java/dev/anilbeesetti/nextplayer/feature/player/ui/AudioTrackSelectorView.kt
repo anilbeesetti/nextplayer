@@ -73,31 +73,20 @@ fun BoxScope.AudioTrackSelectorView(
                 .selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            val tracks = audioTracksState.tracks
-            tracks.forEachIndexed { index, track ->
-                TrackSelectorRow(
-                    text = track.mediaTrackGroup.externalAudioIndex
+            PlaybackTrackOptions(
+                tracks = audioTracksState.tracks,
+                disableOption = DisableTrackOption.LAST,
+                onSelect = { index ->
+                    audioTracksState.switchTrack(index = index)
+                    onDismiss()
+                },
+                name = { track, index ->
+                    track.mediaTrackGroup.externalAudioIndex
                         ?.let { audioNames.getOrNull(index = it) }
                         ?: track.mediaTrackGroup.getName(
                             C.TRACK_TYPE_AUDIO,
                             index = index,
-                        ),
-                    selected = track.isSelected,
-                    isFirstItem = index == 0,
-                    onClick = {
-                        audioTracksState.switchTrack(index = index)
-                        onDismiss()
-                    },
-                )
-            }
-            TrackSelectorRow(
-                text = stringResource(R.string.disable),
-                selected = tracks.none { it.isSelected },
-                isFirstItem = tracks.isEmpty(),
-                isLastItem = true,
-                onClick = {
-                    audioTracksState.switchTrack(index = -1)
-                    onDismiss()
+                        )
                 },
             )
         }

@@ -54,7 +54,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -140,6 +139,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.playbackScreenInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberScrollToTopOnSort
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
+import dev.anilbeesetti.nextplayer.core.ui.components.selectableMediaListColors
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -1249,10 +1249,8 @@ private fun PlaylistVideoRow(
         selected = selected,
         animateSelection = !isReordering && !isRemoving,
         onLongClick = onLongClick,
-        colors = ListItemDefaults.segmentedColors(
+        colors = selectableMediaListColors(
             containerColor = colors.surfaceContainerLow,
-            selectedContainerColor = colors.secondaryContainer,
-            selectedContentColor = colors.onSecondaryContainer,
         ),
         shapes = mediaListItemShapes(),
         onClick = {

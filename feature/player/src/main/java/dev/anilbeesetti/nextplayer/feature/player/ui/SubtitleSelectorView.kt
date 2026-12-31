@@ -94,29 +94,18 @@ fun BoxScope.SubtitleSelectorView(
                 modifier = Modifier.fillMaxWidth().selectableGroup(),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                val tracks = subtitleTracksState.tracks
-                tracks.forEachIndexed { index, track ->
-                    TrackSelectorRow(
-                        text = track.mediaTrackGroup.getName(
+                PlaybackTrackOptions(
+                    tracks = subtitleTracksState.tracks,
+                    disableOption = DisableTrackOption.LAST,
+                    onSelect = { index ->
+                        subtitleTracksState.switchTrack(index = index)
+                        onDismiss()
+                    },
+                    name = { track, index ->
+                        track.mediaTrackGroup.getName(
                             C.TRACK_TYPE_TEXT,
                             index = index,
-                        ),
-                        selected = track.isSelected,
-                        isFirstItem = index == 0,
-                        onClick = {
-                            subtitleTracksState.switchTrack(index = index)
-                            onDismiss()
-                        },
-                    )
-                }
-                TrackSelectorRow(
-                    text = stringResource(R.string.disable),
-                    selected = tracks.none { it.isSelected },
-                    isFirstItem = tracks.isEmpty(),
-                    isLastItem = true,
-                    onClick = {
-                        subtitleTracksState.switchTrack(index = -1)
-                        onDismiss()
+                        )
                     },
                 )
             }

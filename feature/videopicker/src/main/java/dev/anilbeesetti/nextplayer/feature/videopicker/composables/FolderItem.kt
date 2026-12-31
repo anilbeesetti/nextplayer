@@ -114,21 +114,9 @@ private fun FolderListItem(
         animateSelection = true,
         shapes = mediaListItemShapes(),
         contentPadding = PaddingValues(8.dp),
-        colors = ListItemDefaults.segmentedColors(
-            contentColor = if (isRecentlyPlayedFolder && preferences.markLastPlayedMedia) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                ListItemDefaults.colors().contentColor
-            },
-            supportingContentColor = if (isRecentlyPlayedFolder &&
-                preferences.markLastPlayedMedia
-            ) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                ListItemDefaults.colors().supportingContentColor
-            },
-            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        colors = mediaPickerItemColors(
+            recentlyPlayed = isRecentlyPlayedFolder && preferences.markLastPlayedMedia,
+            defaultContentColor = ListItemDefaults.colors().contentColor,
         ),
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
@@ -259,21 +247,8 @@ private fun FolderGridItem(
         selected = selectionNumber != null,
         animateSelection = true,
         contentPadding = PaddingValues(8.dp),
-        colors = ListItemDefaults.segmentedColors(
-            contentColor = if (isRecentlyPlayedFolder && preferences.markLastPlayedMedia) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                ListItemDefaults.segmentedColors().contentColor
-            },
-            supportingContentColor = if (isRecentlyPlayedFolder &&
-                preferences.markLastPlayedMedia
-            ) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                ListItemDefaults.colors().supportingContentColor
-            },
-            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        colors = mediaPickerItemColors(
+            recentlyPlayed = isRecentlyPlayedFolder && preferences.markLastPlayedMedia,
         ),
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,

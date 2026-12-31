@@ -23,10 +23,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,7 +33,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
@@ -59,7 +56,9 @@ import androidx.core.net.toUri
 import coil3.compose.AsyncImage
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextModalBottomSheet
-import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
+import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetAction
+import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetContent
+import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetHeader
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -211,22 +210,8 @@ internal fun SelectionActionsSheet(
             BottomSheetDefaults.modalWindowInsets.union(bottomSheetHorizontalInsets())
         },
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(
-                    start = 16.dp,
-                    end = 16.dp,
-                    bottom = 16.dp,
-                ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+        SelectionSheetContent {
+            SelectionSheetHeader(modifier = Modifier.fillMaxWidth()) {
                 SelectedMediaPreview(
                     items = selection.take(3),
                     showThumbnails = showThumbnails,
@@ -361,25 +346,15 @@ private fun SelectionActionRow(
     onClick: () -> Unit,
     destructive: Boolean = false,
 ) {
-    val colors = MaterialTheme.colorScheme
-    NextSegmentedListItem(
+    SelectionSheetAction(
+        icon = action.icon,
+        label = stringResource(action.label),
+        onClick = onClick,
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         enabled = enabled,
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
-        colors = ListItemDefaults.segmentedColors(
-            containerColor = colors.surfaceContainerLow,
-            contentColor = if (destructive) colors.error else colors.onSurface,
-            leadingContentColor = if (destructive) colors.error else colors.onSurfaceVariant,
-        ),
-        leadingContent = {
-            Icon(
-                imageVector = action.icon,
-                contentDescription = null,
-            )
-        },
-        content = { Text(text = stringResource(action.label)) },
-        onClick = onClick,
+        destructive = destructive,
     )
 }
 

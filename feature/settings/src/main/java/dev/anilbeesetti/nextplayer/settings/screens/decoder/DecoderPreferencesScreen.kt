@@ -1,11 +1,6 @@
 package dev.anilbeesetti.nextplayer.settings.screens.decoder
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
@@ -30,8 +25,8 @@ import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequest
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusDown
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
-import dev.anilbeesetti.nextplayer.settings.PreferenceScreenBottomPadding
 import dev.anilbeesetti.nextplayer.settings.composables.PreferenceOptionsSheet
+import dev.anilbeesetti.nextplayer.settings.composables.PreferenceScreenColumn
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -63,15 +58,10 @@ internal fun DecoderPreferencesScreen(
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .tvListFocus(focusRequester = listFocusRequester)
-                .padding(innerPadding)
-                .padding(horizontal = 16.dp)
-                .padding(top = 16.dp)
-                .padding(bottom = PreferenceScreenBottomPadding),
+        PreferenceScreenColumn(
+            innerPadding = innerPadding,
+            focusModifier = Modifier.tvListFocus(focusRequester = listFocusRequester),
+            topPadding = 16.dp,
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
             DecoderPreferenceItem(

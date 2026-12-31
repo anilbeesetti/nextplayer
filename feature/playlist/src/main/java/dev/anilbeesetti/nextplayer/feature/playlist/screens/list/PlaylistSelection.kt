@@ -9,20 +9,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Merge
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -34,10 +29,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
@@ -47,9 +40,11 @@ import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSelectionToolbar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextModalBottomSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
-import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
+import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetAction
+import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetContent
+import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetHeader
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -104,14 +99,8 @@ internal fun PlaylistSelectionSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
+        SelectionSheetContent(topPadding = 16.dp) {
+            SelectionSheetHeader {
                 Row(horizontalArrangement = Arrangement.spacedBy((-14).dp)) {
                     playlists.take(3).forEachIndexed { index, playlist ->
                         PlaylistArtworkImage(
@@ -136,19 +125,19 @@ internal fun PlaylistSelectionSheet(
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                PlaylistBatchRow(
+                SelectionSheetAction(
                     icon = NextIcons.Share,
                     label = stringResource(R.string.share),
-                    first = true,
+                    isFirstItem = true,
                     onClick = { onAction(PlaylistUiAction.ShareSelection) },
                 )
-                PlaylistBatchRow(
+                SelectionSheetAction(
                     icon = Icons.Rounded.FileDownload,
                     label = stringResource(R.string.export_action),
                     onClick = { onAction(PlaylistUiAction.ExportSelection) },
                 )
                 val allLocal = playlists.all { it.type == PlaylistType.LOCAL }
-                PlaylistBatchRow(
+                SelectionSheetAction(
                     icon = Icons.Rounded.Merge,
                     label = stringResource(R.string.merge_playlists),
                     subtitle = if (!allLocal) {
@@ -158,18 +147,18 @@ internal fun PlaylistSelectionSheet(
                     } else {
                         null
                     },
-                    last = true,
+                    isLastItem = true,
                     enabled = allLocal && playlists.size > 1,
                     onClick = {
                         onAction(PlaylistUiAction.ShowBatchDialog(PlaylistBatchDialog.MERGE))
                     },
                 )
             }
-            PlaylistBatchRow(
+            SelectionSheetAction(
                 icon = NextIcons.Delete,
                 label = stringResource(R.string.delete),
-                first = true,
-                last = true,
+                isFirstItem = true,
+                isLastItem = true,
                 destructive = true,
                 onClick = {
                     onAction(PlaylistUiAction.ShowBatchDialog(PlaylistBatchDialog.DELETE))
@@ -177,46 +166,6 @@ internal fun PlaylistSelectionSheet(
             )
         }
     }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-internal fun PlaylistBatchRow(
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit,
-    subtitle: String? = null,
-    first: Boolean = false,
-    last: Boolean = false,
-    enabled: Boolean = true,
-    destructive: Boolean = false,
-    titleStyle: TextStyle? = null,
-) {
-    val colors = MaterialTheme.colorScheme
-    NextSegmentedListItem(
-        enabled = enabled,
-        isFirstItem = first,
-        isLastItem = last,
-        onClick = onClick,
-        colors = ListItemDefaults.segmentedColors(
-            containerColor = colors.surfaceContainerLow,
-            contentColor = if (destructive) colors.error else colors.onSurface,
-            leadingContentColor = if (destructive) colors.error else colors.onSurfaceVariant,
-        ),
-        leadingContent = {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-            )
-        },
-        supportingContent = subtitle?.let { description -> { Text(description) } },
-        content = {
-            Text(
-                text = label,
-                style = titleStyle ?: LocalTextStyle.current,
-            )
-        },
-    )
 }
 
 @Composable

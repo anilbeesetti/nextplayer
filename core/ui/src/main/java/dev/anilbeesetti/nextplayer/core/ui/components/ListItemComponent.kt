@@ -170,6 +170,20 @@ val MediaListItemSpacing = 4.dp
 fun mediaListItemShapes(): ListItemShapes =
     ListItemDefaults.shapes(shape = MaterialTheme.shapes.small)
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun selectableMediaListColors(
+    containerColor: Color = Color.Unspecified,
+    contentColor: Color = Color.Unspecified,
+    supportingContentColor: Color = Color.Unspecified,
+): ListItemColors = ListItemDefaults.segmentedColors(
+    containerColor = containerColor,
+    contentColor = contentColor,
+    supportingContentColor = supportingContentColor,
+    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+    selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+)
+
 val ListSectionFirstTopSpacing = 4.dp
 val ListSectionTopSpacing = 20.dp
 val ListSectionBottomSpacing = 8.dp

@@ -32,7 +32,8 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextModalBottomSheet
 import dev.anilbeesetti.nextplayer.feature.player.extensions.getName
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberTracksState
-import dev.anilbeesetti.nextplayer.feature.player.ui.TrackSelectorRow
+import dev.anilbeesetti.nextplayer.feature.player.ui.DisableTrackOption
+import dev.anilbeesetti.nextplayer.feature.player.ui.PlaybackTrackOptions
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(
@@ -85,38 +86,31 @@ internal fun PlaybackTracksSheet(
                     ),
                 )
             }
-            if (subtitle && state.tracks.isNotEmpty()) {
-                TrackSelectorRow(
-                    isFirstItem = true,
-                    isLastItem = false,
-                    selected = state.tracks.none { it.isSelected },
-                    text = stringResource(R.string.disable),
-                    onClick = {
-                        state.switchTrack(-1)
-                        onDismiss()
-                    },
-                )
-            }
-            state.tracks.forEachIndexed { index, track ->
-                TrackSelectorRow(
-                    isFirstItem = !subtitle && index == 0,
-                    isLastItem = index == state.tracks.lastIndex,
-                    modifier = if (isTv && index == focusedTrack) {
+            PlaybackTrackOptions(
+                tracks = state.tracks,
+                disableOption = if (subtitle && state.tracks.isNotEmpty()) {
+                    DisableTrackOption.FIRST
+                } else {
+                    DisableTrackOption.HIDDEN
+                },
+                onSelect = { index ->
+                    state.switchTrack(index)
+                    onDismiss()
+                },
+                name = { track, index ->
+                    track.mediaTrackGroup.getName(
+                        trackType,
+                        index,
+                    )
+                },
+                trackModifier = { index ->
+                    if (isTv && index == focusedTrack) {
                         Modifier.focusRequester(initialFocus)
                     } else {
                         Modifier
-                    },
-                    selected = track.isSelected,
-                    text = track.mediaTrackGroup.getName(
-                        trackType,
-                        index,
-                    ),
-                    onClick = {
-                        state.switchTrack(index)
-                        onDismiss()
-                    },
-                )
-            }
+                    }
+                },
+            )
         }
     }
 }

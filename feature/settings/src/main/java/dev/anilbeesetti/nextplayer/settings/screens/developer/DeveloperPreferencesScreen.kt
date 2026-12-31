@@ -2,11 +2,8 @@ package dev.anilbeesetti.nextplayer.settings.screens.developer
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
@@ -39,7 +36,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequest
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusDown
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
-import dev.anilbeesetti.nextplayer.settings.PreferenceScreenBottomPadding
+import dev.anilbeesetti.nextplayer.settings.composables.PreferenceScreenColumn
 
 @Composable
 fun DeveloperPreferencesScreen(viewModel: DeveloperPreferencesViewModel) {
@@ -78,11 +75,9 @@ internal fun DeveloperPreferencesScreenContent(
             )
         },
     ) { padding ->
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .tvListFocus(focusRequester).padding(padding)
-                .padding(horizontal = 16.dp)
-                .padding(bottom = PreferenceScreenBottomPadding),
+        PreferenceScreenColumn(
+            innerPadding = padding,
+            focusModifier = Modifier.tvListFocus(focusRequester),
         ) {
             ArtworkStylePreference(
                 title = stringResource(R.string.controls_artwork_style),

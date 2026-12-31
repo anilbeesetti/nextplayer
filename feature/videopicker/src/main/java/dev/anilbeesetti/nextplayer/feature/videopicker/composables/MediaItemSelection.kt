@@ -14,6 +14,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ListItemColors
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +29,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.selectableMediaListColors
 
 @Composable
 internal fun mediaSelectionScrimColor(selected: Boolean): Color {
@@ -111,4 +115,21 @@ internal fun BoxScope.MediaSelectionOverlay(selectionNumber: Int?, showScrim: Bo
             }
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun mediaPickerItemColors(
+    recentlyPlayed: Boolean,
+    defaultContentColor: Color = ListItemDefaults.segmentedColors().contentColor,
+): ListItemColors {
+    val highlight = MaterialTheme.colorScheme.primary
+    return selectableMediaListColors(
+        contentColor = if (recentlyPlayed) highlight else defaultContentColor,
+        supportingContentColor = if (recentlyPlayed) {
+            highlight
+        } else {
+            ListItemDefaults.colors().supportingContentColor
+        },
+    )
 }

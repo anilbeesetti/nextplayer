@@ -33,14 +33,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,7 +56,6 @@ import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
-import kotlinx.coroutines.launch
 
 @Composable
 fun MediaQuickSettingsSheet(
@@ -120,20 +116,12 @@ fun QuickSettingsSheet(
     horizontalPadding: Dp = 24.dp,
     content: @Composable (closeSheet: () -> Unit) -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
-    var isClosing by remember { mutableStateOf(false) }
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(
-            SheetValue.Hidden,
-            SheetValue.Expanded,
-        ),
-    )
+    val dismissal = rememberSettingsSheetDismissal()
     NextModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = Modifier.statusBarsPadding(),
-        sheetState = sheetState,
-        sheetGesturesEnabled = !isClosing,
+        sheetState = dismissal.sheetState,
+        sheetGesturesEnabled = !dismissal.isClosing,
         containerColor = containerColor,
         contentWindowInsets = {
             WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
@@ -147,19 +135,7 @@ fun QuickSettingsSheet(
                 .padding(horizontal = horizontalPadding)
                 .padding(bottom = 16.dp),
         ) {
-            content {
-                if (!isClosing) {
-                    isClosing = true
-                    scope.launch {
-                        try {
-                            sheetState.hide()
-                            if (!sheetState.isVisible) onDismiss()
-                        } finally {
-                            isClosing = false
-                        }
-                    }
-                }
-            }
+            content { dismissal.close(onDismiss) }
             Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.safeDrawing))
         }
     }

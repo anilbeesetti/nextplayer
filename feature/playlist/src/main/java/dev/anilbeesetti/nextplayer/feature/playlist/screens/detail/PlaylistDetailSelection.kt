@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,9 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -37,11 +34,12 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextModalBottomSheet
+import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetAction
+import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetContent
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListTitleStyle
-import dev.anilbeesetti.nextplayer.feature.playlist.screens.list.PlaylistBatchRow
 import dev.anilbeesetti.nextplayer.feature.playlist.screens.list.PlaylistSelectionToolbar
 
 internal val PlaylistDetailSelectionBarHeight = 72.dp
@@ -108,49 +106,47 @@ internal fun PlaylistDetailSelection(
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().verticalScroll(
-                    rememberScrollState(),
-                ).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+            SelectionSheetContent(
+                topPadding = 16.dp,
+                itemSpacing = 4.dp,
             ) {
                 Text(
                     text = selectionLabel,
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.padding(bottom = 12.dp),
                 )
-                PlaylistBatchRow(
+                SelectionSheetAction(
                     icon = NextIcons.Play,
                     label = stringResource(R.string.play_all),
-                    first = true,
+                    isFirstItem = true,
                     onClick = { dispatch(PlaylistDetailUiAction.PlaySelected) },
                 )
                 if (localVideos.isNotEmpty()) {
-                    PlaylistBatchRow(
+                    SelectionSheetAction(
                         icon = if (allLiked) NextIcons.Favorite else NextIcons.FavoriteOutline,
                         label = stringResource(
                             if (allLiked) R.string.unlike_video else R.string.like_video,
                         ),
                         onClick = { dispatch(PlaylistDetailUiAction.ToggleLikeSelected) },
                     )
-                    PlaylistBatchRow(
+                    SelectionSheetAction(
                         icon = NextIcons.Share,
                         label = stringResource(R.string.share),
                         onClick = { dispatch(PlaylistDetailUiAction.ShareSelected) },
                     )
-                    PlaylistBatchRow(
+                    SelectionSheetAction(
                         icon = NextIcons.PlaylistAdd,
                         label = stringResource(R.string.add_to_playlist),
-                        last = true,
+                        isLastItem = true,
                         onClick = { dispatch(PlaylistDetailUiAction.ShowSelectionTargets) },
                     )
                 }
                 if (canRemove) {
-                    PlaylistBatchRow(
+                    SelectionSheetAction(
                         icon = NextIcons.Delete,
                         label = stringResource(R.string.remove_selected_from_playlist),
-                        first = true,
-                        last = true,
+                        isFirstItem = true,
+                        isLastItem = true,
                         destructive = true,
                         onClick = {
                             dismiss()
@@ -228,12 +224,12 @@ internal fun PlaylistDetailSelection(
                         targets,
                         key = { _, target -> target.id },
                     ) { index, target ->
-                        PlaylistBatchRow(
+                        SelectionSheetAction(
                             icon = NextIcons.Playlist,
                             label = target.name,
                             titleStyle = mediaListTitleStyle,
-                            first = index == 0,
-                            last = index == targets.lastIndex,
+                            isFirstItem = index == 0,
+                            isLastItem = index == targets.lastIndex,
                             enabled = enabled,
                             onClick = { onAction(PlaylistDetailUiAction.AddSelectedTo(target.id)) },
                         )

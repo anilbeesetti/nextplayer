@@ -16,6 +16,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.Tracks
+import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.TertiaryLeadingActionButton
@@ -68,5 +70,67 @@ internal fun AddLocalTrackButton(descriptionRes: Int, onClick: () -> Unit) {
         onClick = onClick,
         shape = CircleShape,
         modifier = Modifier.semantics { contentDescription = description },
+    )
+}
+
+internal enum class DisableTrackOption {
+    HIDDEN,
+    FIRST,
+    LAST,
+}
+
+@androidx.annotation.OptIn(UnstableApi::class)
+@Composable
+internal fun PlaybackTrackOptions(
+    tracks: List<Tracks.Group>,
+    disableOption: DisableTrackOption,
+    onSelect: (Int) -> Unit,
+    name: @Composable (Tracks.Group, Int) -> String,
+    trackModifier: (Int) -> Modifier = { Modifier },
+) {
+    if (disableOption == DisableTrackOption.FIRST) {
+        DisableTrackRow(
+            tracks,
+            isFirstItem = true,
+            isLastItem = tracks.isEmpty(),
+            onSelect,
+        )
+    }
+    tracks.forEachIndexed { index, track ->
+        TrackSelectorRow(
+            text = name(
+                track,
+                index,
+            ),
+            selected = track.isSelected,
+            isFirstItem = index == 0 && disableOption != DisableTrackOption.FIRST,
+            isLastItem = index == tracks.lastIndex && disableOption != DisableTrackOption.LAST,
+            modifier = trackModifier(index),
+            onClick = { onSelect(index) },
+        )
+    }
+    if (disableOption == DisableTrackOption.LAST) {
+        DisableTrackRow(
+            tracks,
+            isFirstItem = tracks.isEmpty(),
+            isLastItem = true,
+            onSelect,
+        )
+    }
+}
+
+@Composable
+private fun DisableTrackRow(
+    tracks: List<Tracks.Group>,
+    isFirstItem: Boolean,
+    isLastItem: Boolean,
+    onSelect: (Int) -> Unit,
+) {
+    TrackSelectorRow(
+        text = stringResource(R.string.disable),
+        selected = tracks.none { it.isSelected },
+        isFirstItem = isFirstItem,
+        isLastItem = isLastItem,
+        onClick = { onSelect(-1) },
     )
 }
