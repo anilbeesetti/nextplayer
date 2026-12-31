@@ -49,6 +49,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onCompletion
@@ -99,6 +100,7 @@ class MediaPickerViewModel(
     override val state: StateFlow<MediaPickerUiState> = stateInternal.asStateFlow()
 
     private var mediaCollectJob: Job? = null
+    private var folderSelectionLikesJob: Job? = null
     private var transferJob: Job? = null
     private var pendingVaultPin: String? = null
     private var playlistSelectionJob: Job? = null
@@ -159,15 +161,8 @@ class MediaPickerViewModel(
                 )
             }
 
-            is MediaPickerAction.LikeSelectedItems -> viewModelScope.launch {
-                val uris = action.selectionItems.toVideos().mapTo(linkedSetOf()) { it.uriString }
-                if (uris.isNotEmpty()) {
-                    mediaRepository.setVideosLiked(
-                        uris = uris,
-                        liked = true,
-                    )
-                }
-            }
+            is MediaPickerAction.ObserveFolderSelectionLikes ->
+                observeFolderSelectionLikes(action.selection)
 
             is MediaPickerAction.ShareSelectedItems -> shareSelectedItems(action.selectionItems)
 
@@ -250,6 +245,27 @@ class MediaPickerViewModel(
         viewModelScope.launch {
             preferencesRepository.applicationPreferences.collect {
                 stateInternal.update { currentState -> currentState.copy(preferences = it) }
+            }
+        }
+    }
+
+    private fun observeFolderSelectionLikes(selection: Set<SelectionItem>) {
+        folderSelectionLikesJob?.cancel()
+        stateInternal.update { it.copy(folderSelectionLikes = null) }
+        if (selection.isEmpty()) return
+
+        folderSelectionLikesJob = viewModelScope.launch {
+            combine(
+                mediaRepository.observePickerVideos(folderPath),
+                preferencesRepository.applicationPreferences,
+            ) { videos, preferences ->
+                resolveFolderSelectionLikes(
+                    selection,
+                    videos,
+                    preferences,
+                )
+            }.distinctUntilChanged().flowOn(Dispatchers.Default).collect { likes ->
+                stateInternal.update { it.copy(folderSelectionLikes = likes) }
             }
         }
     }
@@ -729,6 +745,7 @@ data class MediaPickerUiState(
     val transferFlow: TransferFlowState = TransferFlowState.Idle,
     val playlists: List<PlaylistSummary> = emptyList(),
     val addToPlaylistState: AddToPlaylistState = AddToPlaylistState(),
+    val folderSelectionLikes: FolderSelectionLikes? = null,
 ) {
     val recentlyPlayedFolder: Folder?
         get() = recentlyPlayedVideo?.let { video ->
@@ -785,7 +802,7 @@ sealed interface MediaPickerAction {
         val permanently: Boolean = false,
     ) : MediaPickerAction
     data class SetVideosLiked(val uris: Set<String>, val liked: Boolean) : MediaPickerAction
-    data class LikeSelectedItems(val selectionItems: Set<SelectionItem>) : MediaPickerAction
+    data class ObserveFolderSelectionLikes(val selection: Set<SelectionItem>) : MediaPickerAction
     data class ShareSelectedItems(val selectionItems: Set<SelectionItem>) : MediaPickerAction
     data class CopySelectedItems(val selectionItems: Set<SelectionItem>) : MediaPickerAction
     data class MoveSelectedItems(val selectionItems: Set<SelectionItem>) : MediaPickerAction

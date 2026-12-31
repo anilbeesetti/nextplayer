@@ -40,6 +40,7 @@ import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -181,23 +182,29 @@ fun MediaSelectionScaffold(
 
     if (showSelectionActions && hasSelection) {
         val selection = selectionManager.selectionItems
-        val videoUris = selection.filterIsInstance<SelectionItem.Video>()
+        val selectedVideoUris = selection.filterIsInstance<SelectionItem.Video>()
             .mapTo(linkedSetOf()) { it.uriString }
-        val videosOnly = videoUris.size == selection.size
-        val likedCount = mediaHolder?.videos.orEmpty().count {
-            it.uriString in videoUris && it.likedAt != null
+        val videosOnly = selectedVideoUris.size == selection.size
+        if (!videosOnly) {
+            DisposableEffect(
+                selection,
+                onAction,
+            ) {
+                onAction(MediaPickerAction.ObserveFolderSelectionLikes(selection))
+                onDispose {
+                    onAction(MediaPickerAction.ObserveFolderSelectionLikes(emptySet()))
+                }
+            }
         }
-        val onLikeChange: (Boolean) -> Unit = { liked ->
-            onAction(
-                if (videosOnly) {
-                    MediaPickerAction.SetVideosLiked(
-                        uris = videoUris,
-                        liked = liked,
-                    )
-                } else {
-                    MediaPickerAction.LikeSelectedItems(selection)
-                },
-            )
+        val folderLikes = state.folderSelectionLikes?.takeIf { it.selection == selection }
+        val videoUris = if (videosOnly) selectedVideoUris else folderLikes?.videoUris.orEmpty()
+        val isLiked = if (videosOnly) {
+            val likedCount = mediaHolder?.videos.orEmpty().count {
+                it.uriString in selectedVideoUris && it.likedAt != null
+            }
+            likedCount == selectedVideoUris.size
+        } else {
+            folderLikes?.isLiked == true
         }
         SelectionActionsSheet(
             selection = selectionManager.selectionItems,
@@ -206,8 +213,16 @@ fun MediaSelectionScaffold(
             showRenameAction = selectionManager.isSingleVideoSelected,
             showInfoAction = selectionManager.isSingleVideoSelected,
             showHideAction = selectionManager.selectionItems.isNotEmpty(),
-            isLiked = videosOnly && likedCount == videoUris.size,
-            onLikeChange = onLikeChange,
+            isLiked = isLiked,
+            likeEnabled = videoUris.isNotEmpty(),
+            onLikeChange = { liked ->
+                onAction(
+                    MediaPickerAction.SetVideosLiked(
+                        uris = videoUris,
+                        liked = liked,
+                    ),
+                )
+            },
             onPlayAction = {
                 onAction(MediaPickerAction.PlaySelectedItems(selectionManager.selectionItems))
                 selectionManager.exitSelectionMode()

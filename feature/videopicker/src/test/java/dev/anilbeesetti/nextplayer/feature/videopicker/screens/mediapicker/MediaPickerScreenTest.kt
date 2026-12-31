@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -63,7 +64,7 @@ class MediaPickerScreenTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun likingAFolderDispatchesLikeForItsContents() {
+    fun folderLikeStateUpdatesAndUnlikeUsesTheResolvedVideos() {
         val application = ApplicationProvider.getApplicationContext<Application>()
         shadowOf(application).grantPermissions(Manifest.permission.READ_MEDIA_VIDEO)
         val folder = Folder(
@@ -71,12 +72,16 @@ class MediaPickerScreenTest {
             path = "/Movies",
             dateModified = 0L,
         )
+        val selection = setOf(folder.toSelectedFolder())
+        val resolvedUris = setOf("content://media/external/video/media/1")
         val actions = mutableListOf<MediaPickerAction>()
+        var folderLikes by mutableStateOf<FolderSelectionLikes?>(null)
         composeRule.setContent {
             NextPlayerTheme {
                 MediaPickerScreenContent(
                     state = MediaPickerUiState(
                         folderName = null,
+                        folderSelectionLikes = folderLikes,
                         mediaDataState = DataState.Success(
                             MediaHolder(
                                 folders = listOf(folder),
@@ -91,13 +96,28 @@ class MediaPickerScreenTest {
 
         composeRule.onNodeWithText("Movies").performTouchInput { longClick() }
         composeRule.onNodeWithContentDescription("More").performClick()
-        composeRule.onNodeWithContentDescription("Like").performClick()
+        composeRule.onNodeWithContentDescription("Like").assertIsNotEnabled()
+        composeRule.runOnIdle {
+            assertTrue(MediaPickerAction.ObserveFolderSelectionLikes(selection) in actions)
+            folderLikes = FolderSelectionLikes(
+                selection = selection,
+                videoUris = resolvedUris,
+                isLiked = true,
+            )
+        }
+        composeRule.onNodeWithContentDescription("Unlike").assertIsOn().performClick()
 
         composeRule.runOnIdle {
             assertEquals(
-                listOf(MediaPickerAction.LikeSelectedItems(setOf(folder.toSelectedFolder()))),
-                actions.filterIsInstance<MediaPickerAction.LikeSelectedItems>(),
+                listOf(
+                    MediaPickerAction.SetVideosLiked(
+                        uris = resolvedUris,
+                        liked = false,
+                    ),
+                ),
+                actions.filterIsInstance<MediaPickerAction.SetVideosLiked>(),
             )
+            assertTrue(MediaPickerAction.ObserveFolderSelectionLikes(emptySet()) in actions)
         }
     }
 

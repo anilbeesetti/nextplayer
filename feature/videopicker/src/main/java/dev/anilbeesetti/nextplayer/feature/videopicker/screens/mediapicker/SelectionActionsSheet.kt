@@ -87,6 +87,7 @@ internal fun SelectionActionsSheet(
     showInfoAction: Boolean,
     showHideAction: Boolean,
     isLiked: Boolean,
+    likeEnabled: Boolean,
     onLikeChange: ((Boolean) -> Unit)?,
     onPlayAction: () -> Unit,
     onAddToPlaylistAction: () -> Unit,
@@ -153,6 +154,7 @@ internal fun SelectionActionsSheet(
         actions = actions,
         onPlayAction = onPlayAction,
         isLiked = isLiked,
+        likeEnabled = likeEnabled,
         onLikeChange = onLikeChange,
         onShareAction = onShareAction,
         onRenameAction = onRenameAction.takeIf { showRenameAction },
@@ -171,6 +173,7 @@ internal fun SelectionActionsSheet(
     actions: List<SelectionBarAction>,
     onPlayAction: () -> Unit,
     isLiked: Boolean = false,
+    likeEnabled: Boolean = true,
     onLikeChange: ((Boolean) -> Unit)? = null,
     onShareAction: (() -> Unit)? = null,
     onRenameAction: (() -> Unit)? = null,
@@ -299,12 +302,12 @@ internal fun SelectionActionsSheet(
                         isLiked = isLiked,
                         onCheckedChange = { liked ->
                             if (includesFolders) {
-                                runAction { onLikeChange(true) }
+                                runAction { onLikeChange(liked) }
                             } else {
                                 onLikeChange(liked)
                             }
                         },
-                        enabled = !applyingAction,
+                        enabled = likeEnabled && !applyingAction,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
                 }
