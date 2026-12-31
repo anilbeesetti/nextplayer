@@ -3,9 +3,11 @@ package dev.anilbeesetti.nextplayer.core.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -14,6 +16,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -39,6 +42,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListDescriptionStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListTitleStyle
 
@@ -163,6 +167,11 @@ fun PlaylistTargetList(
                     .onSizeChanged { measuredButtonHeight = with(density) { it.height.toDp() } }
                     .tvFocusRing(shape = shapes.shape),
             ) {
+                Icon(
+                    imageVector = NextIcons.Check,
+                    contentDescription = null,
+                )
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                 Text(text = stringResource(R.string.done))
             }
         }
