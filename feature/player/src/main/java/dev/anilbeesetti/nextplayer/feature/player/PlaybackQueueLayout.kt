@@ -330,7 +330,7 @@ internal fun QueuePanel(
                             queue.mediaItemCount,
                             queue.mediaItemCount,
                         ),
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
