@@ -42,6 +42,7 @@ import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.preview.DayNightPreview
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.settings.composables.OptionsDialog
+import dev.anilbeesetti.nextplayer.settings.composables.SeekIncrementPreference
 import dev.anilbeesetti.nextplayer.settings.extensions.name
 import dev.anilbeesetti.nextplayer.settings.screens.player.PlayerPreferencesUiEvent.UpdatePreferredControlButtonsPosition
 
@@ -106,6 +107,33 @@ private fun PlayerPreferencesScreenContent(
                     isChecked = state.preferences.useMaterialYouControls,
                     onClick = { onAction(PlayerPreferencesUiEvent.ToggleUseMaterialYouControls) },
                     isFirstItem = true,
+                )
+                PreferenceSwitch(
+                    title = stringResource(id = R.string.previous_next_buttons),
+                    description = stringResource(id = R.string.previous_next_buttons_description),
+                    icon = NextIcons.SkipNext,
+                    isChecked = state.preferences.showPreviousNextButtons,
+                    onClick = { onAction(PlayerPreferencesUiEvent.TogglePreviousNextButtons) },
+                )
+                PreferenceSwitch(
+                    title = stringResource(id = R.string.skip_buttons),
+                    description = stringResource(id = R.string.skip_buttons_description),
+                    icon = NextIcons.Replay,
+                    isChecked = state.preferences.showSkipButtons,
+                    onClick = { onAction(PlayerPreferencesUiEvent.ToggleSkipButtons) },
+                )
+                SeekIncrementPreference(
+                    seekIncrement = state.preferences.seekIncrement,
+                    onValueChange = { onAction(PlayerPreferencesUiEvent.UpdateSeekIncrement(it)) },
+                )
+                PreferenceSwitch(
+                    title = stringResource(id = R.string.playback_buttons_at_bottom),
+                    description = stringResource(
+                        id = R.string.playback_buttons_at_bottom_description,
+                    ),
+                    icon = NextIcons.Player,
+                    isChecked = state.preferences.playbackButtonsAtBottom,
+                    onClick = { onAction(PlayerPreferencesUiEvent.TogglePlaybackButtonsAtBottom) },
                 )
                 PreferenceSlider(
                     title = stringResource(R.string.controller_timeout),

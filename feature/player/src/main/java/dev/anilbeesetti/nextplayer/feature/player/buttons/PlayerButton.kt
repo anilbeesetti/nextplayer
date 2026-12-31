@@ -18,7 +18,9 @@ import androidx.compose.material3.RippleConfiguration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +39,9 @@ import kotlinx.coroutines.flow.collectLatest
 
 val PlayerButtonBlackAlpha = Color.Black.copy(alpha = 0.3f)
 
+// As short as is useful: with no pause at all the loop would never let the UI draw.
+private val HOLD_REPEAT_INTERVAL = 50.milliseconds
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PlayerButton(
@@ -44,6 +49,8 @@ fun PlayerButton(
     enabled: Boolean = true,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    repeatWhileHeld: Boolean = false,
+    onRepeatingChange: (Boolean) -> Unit = {},
     containerColor: Color = Color.Transparent,
     contentPadding: PaddingValues = PaddingValues(8.dp),
     content: @Composable BoxScope.() -> Unit,
@@ -54,6 +61,10 @@ fun PlayerButton(
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
 
+    // The effect below outlives recompositions, so it must not keep the first callback.
+    val currentOnClick by rememberUpdatedState(onClick)
+    val currentOnRepeatingChange by rememberUpdatedState(onRepeatingChange)
+
     LaunchedEffect(key1 = interactionSource) {
         var isLongPressClicked = false
         interactionSource.interactions.collectLatest { interaction ->
@@ -61,6 +72,20 @@ fun PlayerButton(
                 is PressInteraction.Press -> {
                     isLongPressClicked = false
                     delay(viewConfiguration.longPressTimeoutMillis.milliseconds)
+                    if (repeatWhileHeld) {
+                        isLongPressClicked = true
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                        // Cancelled by collectLatest as soon as the finger lifts or leaves.
+                        currentOnRepeatingChange(true)
+                        try {
+                            while (true) {
+                                currentOnClick()
+                                delay(HOLD_REPEAT_INTERVAL)
+                            }
+                        } finally {
+                            currentOnRepeatingChange(false)
+                        }
+                    }
                     onLongClick?.let {
                         isLongPressClicked = true
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -70,7 +95,7 @@ fun PlayerButton(
 
                 is PressInteraction.Release -> {
                     if (!isLongPressClicked) {
-                        onClick()
+                        currentOnClick()
                     }
                 }
             }

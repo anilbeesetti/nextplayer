@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +32,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsBottomView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsTopView
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.playbackButtonsWidth
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -57,6 +59,15 @@ fun PlayerControls(
     dynamicRangeLabelRes: Int? = null,
     showOutputAction: Boolean,
 ) {
+    val skipSeconds = playerPreferences.seekIncrement.takeIf { playerPreferences.showSkipButtons }
+    val playbackButtons: @Composable (Modifier) -> Unit = { buttonsModifier ->
+        ControlsMiddleView(
+            player = player,
+            skipSeconds = skipSeconds,
+            showPreviousNext = playerPreferences.showPreviousNextButtons,
+            modifier = buttonsModifier.then(middleControlsModifier),
+        )
+    }
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
@@ -123,6 +134,12 @@ fun PlayerControls(
                         onShowOverlay(OverlayView.VIDEO_CONTENT_SCALE)
                     },
                     onPictureInPictureClick = onPictureInPictureClick,
+                    playbackButtons = playbackButtons
+                        .takeIf { playerPreferences.playbackButtonsAtBottom },
+                    playbackButtonsWidth = playbackButtonsWidth(
+                        showSkip = skipSeconds != null,
+                        showPreviousNext = playerPreferences.showPreviousNextButtons,
+                    ),
                 )
             }
         }
@@ -141,10 +158,9 @@ fun PlayerControls(
                 info = stringResource(videoZoomAndContentScaleState.videoContentScale.nameRes()),
             )
 
-            controlsVisibilityState.controlsVisible -> ControlsMiddleView(
-                player = player,
-                modifier = middleControlsModifier,
-            )
+            controlsVisibilityState.controlsVisible &&
+                !playerPreferences.playbackButtonsAtBottom ->
+                playbackButtons(Modifier.fillMaxWidth())
         }
     }
 }
