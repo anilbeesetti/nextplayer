@@ -2,7 +2,6 @@ package dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker
 
 import android.content.ContentResolver
 import androidx.compose.animation.animateColor
-import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
@@ -10,9 +9,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,11 +28,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +71,8 @@ import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.SelectionBarAction
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
 import kotlinx.coroutines.launch
+
+private val SelectionActionPressedShape = RoundedCornerShape(12.dp)
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -195,11 +199,13 @@ internal fun SelectionActionsSheet(
     }
 
     val colors = MaterialTheme.colorScheme
-    val quickActionHeight = 64.dp
-    val playShapes = ButtonDefaults.shapesFor(quickActionHeight).copy(shape = CircleShape)
+    val playShapes = ButtonDefaults.shapes(
+        shape = CircleShape,
+        pressedShape = SelectionActionPressedShape,
+    )
     val actionIconShapes = IconButtonDefaults.shapes(
         shape = CircleShape,
-        pressedShape = IconButtonDefaults.largePressedShape,
+        pressedShape = SelectionActionPressedShape,
     )
     val renameShapes = IconButtonDefaults.shapes()
     val (deleteActions, otherActions) = actions.partition { it.label == R.string.delete }
@@ -256,27 +262,28 @@ internal fun SelectionActionsSheet(
                 }
             }
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FilledTonalButton(
+                Button(
                     onClick = { runAction(onPlayAction) },
                     enabled = !applyingAction,
                     modifier = Modifier
                         .weight(2f)
-                        .heightIn(min = quickActionHeight)
+                        .fillMaxHeight()
+                        .heightIn(min = 64.dp)
                         .tvFocusRing(shape = playShapes.shape),
                     shapes = playShapes,
-                    contentPadding = PaddingValues(horizontal = 12.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = colors.primary,
-                        contentColor = colors.onPrimary,
+                    contentPadding = PaddingValues(
+                        horizontal = 16.dp,
+                        vertical = 8.dp,
                     ),
                 ) {
                     Icon(
                         imageVector = NextIcons.Play,
                         contentDescription = null,
+                        modifier = Modifier.size(32.dp),
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
@@ -284,20 +291,21 @@ internal fun SelectionActionsSheet(
                             if (playsMultiple) R.string.play_all else R.string.play,
                         ),
                         style = MaterialTheme.typography.titleMediumEmphasized,
+                        fontWeight = FontWeight.Bold,
                     )
                 }
                 if (onLikeChange != null) {
                     LikeButton(
                         isLiked = isLiked,
-                        onClick = {
+                        onCheckedChange = { liked ->
                             if (includesFolders) {
                                 runAction { onLikeChange(true) }
                             } else {
-                                onLikeChange(!isLiked)
+                                onLikeChange(liked)
                             }
                         },
                         enabled = !applyingAction,
-                        modifier = Modifier.weight(1f).height(quickActionHeight),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
                 }
                 if (onShareAction != null) {
@@ -306,7 +314,7 @@ internal fun SelectionActionsSheet(
                         enabled = !applyingAction,
                         modifier = Modifier
                             .weight(1f)
-                            .height(quickActionHeight)
+                            .fillMaxHeight()
                             .tvFocusRing(shape = actionIconShapes.shape),
                         shapes = actionIconShapes,
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
@@ -370,10 +378,11 @@ private fun SelectionActionRow(
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LikeButton(
     isLiked: Boolean,
-    onClick: () -> Unit,
+    onCheckedChange: (Boolean) -> Unit,
     enabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -382,10 +391,6 @@ private fun LikeButton(
         targetState = isLiked,
         label = "Like button",
     )
-    val radius by transition.animateDp(
-        transitionSpec = { tween(300) },
-        label = "Corner radius",
-    ) { if (it) 26.dp else 36.dp }
     val containerColor by transition.animateColor(
         transitionSpec = { tween(300) },
         label = "Container color",
@@ -394,15 +399,22 @@ private fun LikeButton(
         transitionSpec = { tween(300) },
         label = "Icon color",
     ) { if (it) colors.onPrimary else colors.onSurfaceVariant }
-    val shape = RoundedCornerShape(radius)
-    FilledTonalIconButton(
-        onClick = onClick,
+    val checkedShape = RoundedCornerShape(20.dp)
+    FilledTonalIconToggleButton(
+        checked = isLiked,
+        onCheckedChange = onCheckedChange,
         enabled = enabled,
-        modifier = modifier.tvFocusRing(shape = shape),
-        shape = shape,
-        colors = IconButtonDefaults.filledTonalIconButtonColors(
+        modifier = modifier.tvFocusRing(shape = if (isLiked) checkedShape else CircleShape),
+        shapes = IconButtonDefaults.toggleableShapes(
+            shape = CircleShape,
+            pressedShape = SelectionActionPressedShape,
+            checkedShape = checkedShape,
+        ),
+        colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
             containerColor = containerColor,
             contentColor = contentColor,
+            checkedContainerColor = containerColor,
+            checkedContentColor = contentColor,
         ),
     ) {
         Icon(
