@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -97,7 +98,11 @@ internal fun PlaybackSeekControl(
             contentAlignment = Alignment.Center,
         ) {
             Box(
-                Modifier.fillMaxWidth().height(24.dp).testTag("playback_seek_track"),
+                Modifier.align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp)
+                    .height(24.dp)
+                    .testTag("playback_seek_track"),
                 contentAlignment = Alignment.Center,
             ) {
                 val trackColor =
