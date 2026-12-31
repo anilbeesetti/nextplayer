@@ -196,7 +196,13 @@ class MainActivity : FragmentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
-                    val navState = rememberTopLevelNavState()
+                    // The first back stack depends on the preferences. The splash screen is
+                    // still shown while they load.
+                    val preferences = (state as? MainActivityUiState.Success)?.preferences
+                        ?: return@Surface
+                    val navState = rememberTopLevelNavState(
+                        restoreLastFolder = preferences.rememberLastFolder,
+                    )
 
                     LaunchedEffect(key1 = pendingPlaylistId) {
                         pendingPlaylistId?.let { playlistId ->
