@@ -64,7 +64,7 @@ class MediaPickerScreenTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun folderLikeStateUpdatesAndUnlikeUsesTheResolvedVideos() {
+    fun folderSheetWaitsForItsLikedStateAndUnlikeUsesTheResolvedVideos() {
         val application = ApplicationProvider.getApplicationContext<Application>()
         shadowOf(application).grantPermissions(Manifest.permission.READ_MEDIA_VIDEO)
         val folder = Folder(
@@ -94,17 +94,34 @@ class MediaPickerScreenTest {
             }
         }
 
-        composeRule.onNodeWithText("Movies").performTouchInput { longClick() }
-        composeRule.onNodeWithContentDescription("More").performClick()
-        composeRule.onNodeWithContentDescription("Like").assertIsNotEnabled()
+        val folderRow = composeRule.onNodeWithText("Movies")
+        val more = composeRule.onNodeWithContentDescription("More")
+        val sheetTitle = composeRule.onNodeWithText("1 item selected")
+        val loadedLikes = FolderSelectionLikes(
+            selection = selection,
+            videoUris = resolvedUris,
+            isLiked = true,
+        )
+        folderRow.performTouchInput { longClick() }
         composeRule.runOnIdle {
             assertTrue(MediaPickerAction.ObserveFolderSelectionLikes(selection) in actions)
-            folderLikes = FolderSelectionLikes(
-                selection = selection,
-                videoUris = resolvedUris,
-                isLiked = true,
-            )
         }
+        more.performClick()
+        sheetTitle.assertDoesNotExist()
+
+        composeRule.runOnIdle { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+        composeRule.runOnIdle {
+            assertTrue(MediaPickerAction.ObserveFolderSelectionLikes(emptySet()) in actions)
+            folderLikes = loadedLikes
+        }
+        sheetTitle.assertDoesNotExist()
+
+        composeRule.runOnIdle { folderLikes = null }
+        folderRow.performTouchInput { longClick() }
+        more.performClick()
+        sheetTitle.assertDoesNotExist()
+        composeRule.runOnIdle { folderLikes = loadedLikes }
+        composeRule.onNodeWithContentDescription("Like").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Unlike").assertIsOn().performClick()
         composeRule.onNodeWithText("Shuffle").assertIsDisplayed()
 

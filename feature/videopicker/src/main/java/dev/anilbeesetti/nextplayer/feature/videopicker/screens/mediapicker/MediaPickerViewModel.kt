@@ -49,7 +49,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onCompletion
@@ -101,6 +101,7 @@ class MediaPickerViewModel(
 
     private var mediaCollectJob: Job? = null
     private var folderSelectionLikesJob: Job? = null
+    private val folderLikesRequest = MutableStateFlow<FolderLikesRequest?>(null)
     private var transferJob: Job? = null
     private var pendingVaultPin: String? = null
     private var playlistSelectionJob: Job? = null
@@ -263,25 +264,37 @@ class MediaPickerViewModel(
     }
 
     private fun observeFolderSelectionLikes(selection: Set<SelectionItem>) {
-        folderSelectionLikesJob?.cancel()
+        if (folderLikesRequest.value?.selection.orEmpty() == selection) return
+        folderLikesRequest.value = selection.takeIf { it.isNotEmpty() }?.let(::FolderLikesRequest)
         stateInternal.update { it.copy(folderSelectionLikes = null) }
-        if (selection.isEmpty()) return
+        if (selection.isEmpty()) {
+            folderSelectionLikesJob?.cancel()
+            folderSelectionLikesJob = null
+            return
+        }
+        if (folderSelectionLikesJob?.isActive == true) return
 
         folderSelectionLikesJob = viewModelScope.launch {
             combine(
                 mediaRepository.observePickerVideos(folderPath),
                 preferencesRepository.applicationPreferences,
-            ) { videos, preferences ->
-                resolveFolderSelectionLikes(
-                    selection,
+                folderLikesRequest.filterNotNull(),
+            ) { videos, preferences, request ->
+                request to resolveFolderSelectionLikes(
+                    request.selection,
                     videos,
                     preferences,
                 )
-            }.distinctUntilChanged().flowOn(Dispatchers.Default).collect { likes ->
-                stateInternal.update { it.copy(folderSelectionLikes = likes) }
+            }.flowOn(Dispatchers.Default).collect { (request, likes) ->
+                if (request === folderLikesRequest.value) {
+                    stateInternal.update { it.copy(folderSelectionLikes = likes) }
+                }
             }
         }
     }
+
+    // Keep requests distinct when a drag returns to the same selection before collection catches up.
+    private class FolderLikesRequest(val selection: Set<SelectionItem>)
 
     private fun collectPlaylists() {
         viewModelScope.launch {

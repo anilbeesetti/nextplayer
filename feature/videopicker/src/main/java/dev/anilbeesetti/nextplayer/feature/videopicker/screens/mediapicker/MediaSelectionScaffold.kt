@@ -108,10 +108,29 @@ fun MediaSelectionScaffold(
 ) {
     var showRenameActionFor: Video? by rememberSaveable { mutableStateOf(value = null) }
     var showDeleteVideosConfirmation by rememberSaveable { mutableStateOf(value = false) }
-    val selectedItemsSize = selectionManager.selectionItems.size
+    val selection = selectionManager.selectionItems
+    val selectedItemsSize = selection.size
     val hasSelection = selectionManager.isInSelectionMode && selectedItemsSize > 0
+    val hasSelectedFolders = hasSelection && remember(selection) {
+        selection.any { it is SelectionItem.Folder }
+    }
+    val folderLikes = state.folderSelectionLikes?.takeIf { it.selection == selection }
     var showSelectionActions by rememberSaveable(hasSelection) { mutableStateOf(false) }
     val totalItemsSize = mediaHolder?.run { folders.size + videos.size } ?: 0
+
+    if (hasSelectedFolders) {
+        LaunchedEffect(
+            selection,
+            onAction,
+        ) {
+            onAction(MediaPickerAction.ObserveFolderSelectionLikes(selection))
+        }
+        DisposableEffect(onAction) {
+            onDispose {
+                onAction(MediaPickerAction.ObserveFolderSelectionLikes(emptySet()))
+            }
+        }
+    }
 
     val animatedActions: @Composable (@Composable () -> Unit) -> Unit = { normalActions ->
         AnimatedListSelectionToolbar(
@@ -180,31 +199,15 @@ fun MediaSelectionScaffold(
         }
     }
 
-    if (showSelectionActions && hasSelection) {
-        val selection = selectionManager.selectionItems
+    if (showSelectionActions && hasSelection && (!hasSelectedFolders || folderLikes != null)) {
         val selectedVideoUris = selection.filterIsInstance<SelectionItem.Video>()
             .mapTo(linkedSetOf()) { it.uriString }
-        val videosOnly = selectedVideoUris.size == selection.size
-        if (!videosOnly) {
-            DisposableEffect(
-                selection,
-                onAction,
-            ) {
-                onAction(MediaPickerAction.ObserveFolderSelectionLikes(selection))
-                onDispose {
-                    onAction(MediaPickerAction.ObserveFolderSelectionLikes(emptySet()))
-                }
-            }
-        }
-        val folderLikes = state.folderSelectionLikes?.takeIf { it.selection == selection }
-        val videoUris = if (videosOnly) selectedVideoUris else folderLikes?.videoUris.orEmpty()
-        val isLiked = if (videosOnly) {
+        val videoUris = folderLikes?.videoUris ?: selectedVideoUris
+        val isLiked = folderLikes?.isLiked ?: run {
             val likedCount = mediaHolder?.videos.orEmpty().count {
                 it.uriString in selectedVideoUris && it.likedAt != null
             }
             likedCount == selectedVideoUris.size
-        } else {
-            folderLikes?.isLiked == true
         }
         SelectionActionsSheet(
             selection = selectionManager.selectionItems,
