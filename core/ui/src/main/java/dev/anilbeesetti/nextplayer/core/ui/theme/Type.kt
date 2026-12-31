@@ -9,13 +9,17 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
 
 private val MaterialTypography = Typography()
 
 val mediaListTitleStyle: TextStyle
-    @Composable get() = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
+    @Composable get() = MaterialTheme.typography.bodyLarge.copy(
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.3.sp,
+    )
 
 val mediaListDescriptionStyle: TextStyle
     @Composable get() = MaterialTheme.typography.bodyMedium
