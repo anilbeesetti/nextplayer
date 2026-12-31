@@ -194,10 +194,27 @@ private fun compareNaturalOrder(first: String, second: String, ignoreAsciiCase: 
             secondStart,
             secondNumeric,
         )
-        val firstLength = firstEnd - firstStart
-        val secondLength = secondEnd - secondStart
+        val compareNumbers = firstNumeric && secondNumeric
+        val firstValueStart = if (compareNumbers) {
+            first.skipLeadingZeros(
+                firstStart,
+                firstEnd,
+            )
+        } else {
+            firstStart
+        }
+        val secondValueStart = if (compareNumbers) {
+            second.skipLeadingZeros(
+                secondStart,
+                secondEnd,
+            )
+        } else {
+            secondStart
+        }
+        val firstLength = firstEnd - firstValueStart
+        val secondLength = secondEnd - secondValueStart
 
-        if (firstNumeric && secondNumeric && firstLength != secondLength) {
+        if (compareNumbers && firstLength != secondLength) {
             return firstLength - secondLength
         }
 
@@ -205,8 +222,8 @@ private fun compareNaturalOrder(first: String, second: String, ignoreAsciiCase: 
             firstLength,
             secondLength,
         )) {
-            val left = first[firstStart + offset]
-            val right = second[secondStart + offset]
+            val left = first[firstValueStart + offset]
+            val right = second[secondValueStart + offset]
             val difference = if (ignoreAsciiCase && left != right) {
                 left.lowercaseAscii() - right.lowercaseAscii()
             } else {
@@ -219,7 +236,13 @@ private fun compareNaturalOrder(first: String, second: String, ignoreAsciiCase: 
         firstStart = firstEnd
         secondStart = secondEnd
     }
-    return first.length - second.length
+    return (first.length - firstStart) - (second.length - secondStart)
+}
+
+private fun String.skipLeadingZeros(start: Int, end: Int): Int {
+    var index = start
+    while (index < end && this[index] == '0') index++
+    return index
 }
 
 private fun String.chunkEnd(start: Int, numeric: Boolean): Int {

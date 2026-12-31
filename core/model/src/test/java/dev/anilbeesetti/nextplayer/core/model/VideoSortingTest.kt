@@ -27,8 +27,8 @@ class VideoSortingTest {
         assertEquals(
             listOf(
                 1,
-                3,
                 2,
+                3,
                 0,
                 4,
                 6,
@@ -46,8 +46,8 @@ class VideoSortingTest {
                 6,
                 4,
                 0,
-                2,
                 1,
+                2,
                 3,
             ).map(names::get),
             videos.sortedWith(descending.videoComparator()).map(Video::displayName),
