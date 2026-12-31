@@ -32,7 +32,7 @@ internal fun NowPlayingPreferences(
         ConnectedOptionPreference(
             title = stringResource(R.string.mini_player_progress),
             description = stringResource(R.string.mini_player_progress_description),
-            icon = NextIcons.Timer,
+            icon = NextIcons.Timelapse,
             index = 0,
             count = 2,
         ) {
@@ -57,7 +57,7 @@ internal fun NowPlayingPreferences(
         ConnectedOptionPreference(
             title = stringResource(R.string.now_playing_seekbar_style),
             description = stringResource(R.string.now_playing_seekbar_style_description),
-            icon = NextIcons.SwipeHorizontal,
+            icon = NextIcons.GraphicEq,
             index = 1,
             count = 2,
         ) {
