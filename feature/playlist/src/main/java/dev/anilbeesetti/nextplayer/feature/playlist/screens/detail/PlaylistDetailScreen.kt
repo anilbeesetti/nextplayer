@@ -141,6 +141,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequest
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListDescriptionStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListTitleStyle
 import java.text.DateFormat
 import java.util.Date
@@ -1317,7 +1318,7 @@ private fun PlaylistVideoRow(
             Text(
                 text = item.supportingText,
                 maxLines = 1,
-                style = MaterialTheme.typography.bodyMedium,
+                style = mediaListDescriptionStyle,
                 color = colors.onSurfaceVariant,
                 overflow = TextOverflow.Ellipsis,
             )

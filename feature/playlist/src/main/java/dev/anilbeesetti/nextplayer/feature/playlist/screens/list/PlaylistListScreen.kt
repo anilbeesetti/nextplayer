@@ -87,6 +87,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
+import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListDescriptionStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListTitleStyle
 
 @Composable
@@ -632,7 +633,7 @@ private fun PlaylistRow(
         supportingContent = {
             Text(
                 text = "${playlist.type.label()} · $videoCount",
-                style = MaterialTheme.typography.bodyMedium,
+                style = mediaListDescriptionStyle,
                 color = colors.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

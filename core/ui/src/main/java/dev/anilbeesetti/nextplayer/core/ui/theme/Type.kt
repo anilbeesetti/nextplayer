@@ -17,6 +17,9 @@ private val MaterialTypography = Typography()
 val mediaListTitleStyle: TextStyle
     @Composable get() = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
 
+val mediaListDescriptionStyle: TextStyle
+    @Composable get() = MaterialTheme.typography.bodyMedium
+
 fun supportsExpressiveTypography(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
 
 fun typographyFor(style: TypographyStyle): Typography = when (style) {

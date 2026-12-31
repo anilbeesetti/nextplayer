@@ -53,6 +53,7 @@ import dev.anilbeesetti.nextplayer.core.model.M3UPlaylistItem
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListDescriptionStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListTitleStyle
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -162,7 +163,7 @@ fun PlaylistVideoPicker(
                         supportingContent = {
                             Text(
                                 text = Utils.formatDurationMillis(video.duration),
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = mediaListDescriptionStyle,
                             )
                         },
                         content = {
@@ -275,7 +276,7 @@ internal fun ImportedPlaylistPreview(
                     {
                         Text(
                             text = details,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = mediaListDescriptionStyle,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

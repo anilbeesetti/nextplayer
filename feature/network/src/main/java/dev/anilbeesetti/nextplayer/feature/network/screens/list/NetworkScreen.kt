@@ -74,6 +74,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListDescriptionStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListTitleStyle
 import kotlinx.coroutines.flow.first
 
@@ -351,7 +352,7 @@ private fun ConnectionItem(
         supportingContent = {
             Text(
                 text = "$protocolName · ${connection.host}",
-                style = MaterialTheme.typography.bodyMedium,
+                style = mediaListDescriptionStyle,
                 color = colors.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

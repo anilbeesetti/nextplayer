@@ -33,6 +33,7 @@ import dev.anilbeesetti.nextplayer.core.common.Utils
 import dev.anilbeesetti.nextplayer.core.ui.coil.videoFrameAt
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListDescriptionStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListTitleStyle
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -80,7 +81,7 @@ internal fun PlayerVideoListItem(
             {
                 Text(
                     text = it,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = mediaListDescriptionStyle,
                 )
             }
         },
