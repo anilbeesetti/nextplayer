@@ -180,6 +180,7 @@ internal fun PlaylistListScreenContent(
                 selectionActions = { count ->
                     PlaylistSelectionToolbar(
                         count = count,
+                        totalItems = playlists.size,
                         enabled = !state.batchRunning,
                         onSelectAll = { onAction(PlaylistUiAction.SelectAll) },
                         onDeselect = { onAction(PlaylistUiAction.ClearSelection) },

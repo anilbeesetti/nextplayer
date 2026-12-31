@@ -78,11 +78,11 @@ internal fun PlaylistDetailSelection(
         ) {
             PlaylistSelectionToolbar(
                 count = count,
+                totalItems = state.visibleItems.size,
                 enabled = enabled,
                 onSelectAll = { onAction(PlaylistDetailUiAction.SelectAll) },
                 onDeselect = { onAction(PlaylistDetailUiAction.ClearSelection) },
                 onOptions = { showActions = true },
-                selectionLabel = selectionLabel,
                 modifier = Modifier.padding(
                     horizontal = 10.dp,
                     vertical = 6.dp,

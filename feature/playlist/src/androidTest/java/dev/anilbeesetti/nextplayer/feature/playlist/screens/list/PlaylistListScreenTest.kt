@@ -38,7 +38,7 @@ class PlaylistListScreenTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun longPressDragSelectsPlaylistsAndTheCountOpensPlaylistActions() {
+    fun longPressDragSelectsPlaylistsAndMoreOpensPlaylistActions() {
         val playlist = playlistSummary().copy(name = "Weekend")
         val second = playlist.copy(
             id = playlist.id + 1,
@@ -80,8 +80,9 @@ class PlaylistListScreenTest {
             up()
         }
         composeRule.onNodeWithText("Import").assertDoesNotExist()
-        composeRule.onNodeWithText("All").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("2 playlists selected").performClick()
+        composeRule.onNodeWithText("2/2").assertIsDisplayed()
+        composeRule.onNodeWithText("Deselect all").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("More").performClick()
         composeRule.onNodeWithText("Share").assertIsDisplayed()
         composeRule.onNodeWithText("Export").assertIsDisplayed()
         composeRule.onNodeWithText("Merge playlists").assertIsDisplayed()

@@ -64,7 +64,16 @@ class PlaylistDetailScreenTest {
             "/Movies",
             0,
         )
-        val playlist = playlist(video)
+        val other = item(
+            "content://two",
+            "Two.mp4",
+            "/Movies",
+            1,
+        )
+        val playlist = playlist(
+            video,
+            other,
+        )
         val selected = mutableStateOf(emptySet<Long>())
         val actions = mutableListOf<PlaylistDetailUiAction>()
         composeRule.setContent {
@@ -73,7 +82,10 @@ class PlaylistDetailScreenTest {
                     state = PlaylistDetailUiState(
                         playlistDataState = DataState.Success(playlist),
                         selectedItemIds = selected.value,
-                        visibleItems = listOf(video),
+                        visibleItems = listOf(
+                            video,
+                            other,
+                        ),
                         hasRemainingItems = true,
                     ),
                     readSelectedIds = { selected.value },
@@ -89,7 +101,9 @@ class PlaylistDetailScreenTest {
         }
 
         composeRule.onNodeWithText("One").performTouchInput { longClick() }
-        composeRule.onNodeWithContentDescription("1 video selected").performClick()
+        composeRule.onNodeWithText("1/2").assertIsDisplayed()
+        composeRule.onNodeWithText("All").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("More").performClick()
         composeRule.onNodeWithText("Remove from playlist").performClick()
         composeRule.onNodeWithText("Remove").performClick()
         assertEquals(

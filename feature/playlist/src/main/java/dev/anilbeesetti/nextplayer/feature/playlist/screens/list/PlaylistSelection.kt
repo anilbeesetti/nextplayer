@@ -2,17 +2,13 @@ package dev.anilbeesetti.nextplayer.feature.playlist.screens.list
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -27,8 +23,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SplitButtonDefaults
-import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -42,36 +36,30 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSelectionToolbar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextModalBottomSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
+import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistArtworkImage
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PlaylistSelectionToolbar(
     count: Int,
+    totalItems: Int,
     enabled: Boolean,
     onSelectAll: () -> Unit,
     onDeselect: () -> Unit,
     onOptions: () -> Unit,
-    selectionLabel: String = pluralStringResource(
-        R.plurals.playlists_selected,
-        count,
-        count,
-    ),
     modifier: Modifier = Modifier.padding(
         start = 14.dp,
         top = 13.dp,
@@ -79,81 +67,27 @@ internal fun PlaylistSelectionToolbar(
         bottom = 8.dp,
     ),
 ) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ListSelectionToolbar(
+        selectionCount = count,
+        totalItemsSize = totalItems,
+        onExitSelection = onDeselect,
+        onDeselectAll = onDeselect,
+        onSelectAll = onSelectAll,
+        modifier = modifier.heightIn(min = 48.dp),
+        focusModifier = Modifier.tvFocusRing(),
+        enabled = enabled,
     ) {
-        Box(Modifier.weight(1f)) {
-            SplitButtonLayout(
-                spacing = 4.dp,
-                leadingButton = {
-                    SplitButtonDefaults.TonalLeadingButton(
-                        onClick = onSelectAll,
-                        enabled = enabled,
-                        modifier = Modifier.tvFocusRing(),
-                        contentPadding = PaddingValues(horizontal = 14.dp),
-                    ) {
-                        SelectionButtonLabel(
-                            NextIcons.SelectAll,
-                            stringResource(R.string.selection_all),
-                        )
-                    }
-                },
-                trailingButton = {
-                    SplitButtonDefaults.TrailingButton(
-                        onClick = onDeselect,
-                        enabled = enabled,
-                        modifier = Modifier.tvFocusRing(),
-                        contentPadding = PaddingValues(horizontal = 14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.secondary,
-                            contentColor = colors.onSecondary,
-                        ),
-                    ) {
-                        SelectionButtonLabel(
-                            NextIcons.DeselectAll,
-                            stringResource(R.string.deselect_all),
-                        )
-                    }
-                },
-            )
-        }
-        FilledTonalButton(
+        NextTopAppBarAction(
             onClick = onOptions,
             enabled = enabled,
-            modifier = Modifier.tvFocusRing().semantics { contentDescription = selectionLabel },
-            contentPadding = PaddingValues(horizontal = 14.dp),
-            colors = ButtonDefaults.filledTonalButtonColors(
-                containerColor = colors.primaryContainer,
-                contentColor = colors.onPrimaryContainer,
-            ),
+            modifier = Modifier.tvFocusRing(),
         ) {
-            Text(text = count.toString())
-            Spacer(Modifier.width(6.dp))
             Icon(
                 imageVector = NextIcons.MoreVert,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
+                contentDescription = stringResource(R.string.more),
             )
         }
     }
-}
-
-@Composable
-private fun SelectionButtonLabel(icon: ImageVector, label: String) {
-    Icon(
-        imageVector = icon,
-        contentDescription = null,
-        modifier = Modifier.size(18.dp),
-    )
-    Spacer(Modifier.width(6.dp))
-    Text(
-        text = label,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
