@@ -33,17 +33,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -146,9 +141,7 @@ fun PlaylistTargetList(
     ) {
         LazyColumn(
             state = state,
-            modifier = Modifier.fillMaxWidth()
-                .nestedScroll(PlaylistTargetScrollConnection)
-                .tvListFocus(),
+            modifier = Modifier.fillMaxWidth().tvListFocus(),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 top = topPadding,
@@ -184,21 +177,4 @@ fun PlaylistTargetList(
             }
         }
     }
-}
-
-// Downward scroll left over at the top of the list would otherwise drag the sheet.
-private object PlaylistTargetScrollConnection : NestedScrollConnection {
-    override fun onPostScroll(
-        consumed: Offset,
-        available: Offset,
-        source: NestedScrollSource,
-    ): Offset = Offset(
-        x = 0f,
-        y = available.y.coerceAtLeast(0f),
-    )
-
-    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity = Velocity(
-        x = 0f,
-        y = available.y.coerceAtLeast(0f),
-    )
 }

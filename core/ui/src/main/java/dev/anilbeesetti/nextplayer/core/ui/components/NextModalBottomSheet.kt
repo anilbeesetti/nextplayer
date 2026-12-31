@@ -1,7 +1,9 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -15,8 +17,12 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Velocity
 import dev.anilbeesetti.nextplayer.core.ui.theme.LocalDarkTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -118,7 +124,34 @@ fun NextModalBottomSheet(
                     )
                 }
             },
-        content = content,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(
+                    1f,
+                    fill = false,
+                )
+                .nestedScroll(SheetContentScrollConnection),
+            content = content,
+        )
+    }
+}
+
+// Keep downward overflow from a child scroller out of the sheet's drag handler.
+private object SheetContentScrollConnection : NestedScrollConnection {
+    override fun onPostScroll(
+        consumed: Offset,
+        available: Offset,
+        source: NestedScrollSource,
+    ): Offset = Offset(
+        x = 0f,
+        y = available.y.coerceAtLeast(0f),
+    )
+
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity = Velocity(
+        x = 0f,
+        y = available.y.coerceAtLeast(0f),
     )
 }
 

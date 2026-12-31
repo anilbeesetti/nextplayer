@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -23,10 +24,12 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.net.toUri
@@ -39,14 +42,17 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.anilbeesetti.nextplayer.core.domain.MediaHolder
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.Folder
+import dev.anilbeesetti.nextplayer.core.model.MediaInfo
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.MediaViewMode
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.model.Sort
+import dev.anilbeesetti.nextplayer.core.model.SubtitleStreamInfo
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
+import dev.anilbeesetti.nextplayer.core.ui.components.MediaInfoSheet
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.toSelectedFolder
 import org.junit.Assert.assertEquals
@@ -349,6 +355,42 @@ class MediaPickerScreenTest {
         composeRule.onNodeWithContentDescription("Create new playlist").performClick()
         composeRule.onNodeWithText("Playlist name").assertIsDisplayed()
         composeRule.onNodeWithText("Auto-generated collage").assertIsDisplayed()
+    }
+
+    @Test
+    fun pullingDownAtTopOfInfoContentKeepsTheSheetOpen() {
+        var visible by mutableStateOf(true)
+        val mediaInfo = MediaInfo(
+            video = Video.sample,
+            subtitleStreams = List(12) { index ->
+                SubtitleStreamInfo(
+                    index = index,
+                    title = null,
+                    codecName = "srt",
+                    language = null,
+                    disposition = 0,
+                )
+            },
+        )
+        composeRule.setContent {
+            NextPlayerTheme {
+                if (visible) {
+                    MediaInfoSheet(
+                        mediaInfo,
+                        onDismiss = { visible = false },
+                    )
+                }
+            }
+        }
+
+        val scroller = composeRule.onNode(hasScrollAction())
+        scroller.performTouchInput { swipeUp() }
+        val general = composeRule.onNodeWithText("General")
+        general.performScrollTo().assertIsDisplayed()
+        scroller.performTouchInput { swipeDown() }
+
+        composeRule.onNodeWithText("Info").assertIsDisplayed()
+        general.assertIsDisplayed()
     }
 
     @Test
