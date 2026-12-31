@@ -104,6 +104,7 @@ class ExpandedPlaybackTrackControlsTest {
                 }
             }
 
+            val inModeRow = hasAnyAncestor(hasTestTag("playback_modes"))
             val buttons = listOf(
                 R.string.player_controls_repeat,
                 R.string.audio,
@@ -112,8 +113,7 @@ class ExpandedPlaybackTrackControlsTest {
             )
                 .map {
                     composeRule.onNode(
-                        hasContentDescription(composeRule.activity.getString(it)) and
-                            hasAnyAncestor(hasTestTag("playback_modes")),
+                        hasContentDescription(composeRule.activity.getString(it)) and inModeRow,
                     )
                 }
             buttons[2].assertDoesNotExist()
@@ -128,6 +128,19 @@ class ExpandedPlaybackTrackControlsTest {
                 metadata.right,
                 modes.right,
             )
+            val shuffleLabel = composeRule.activity.getString(R.string.player_controls_shuffle)
+            val shuffle = hasContentDescription(shuffleLabel) and inModeRow
+            val shuffleButton = composeRule.onNode(shuffle).getUnclippedBoundsInRoot()
+            val stopButton = buttons[3].getUnclippedBoundsInRoot()
+            assertEquals(
+                modes.left,
+                shuffleButton.left,
+            )
+            assertEquals(
+                modes.right,
+                stopButton.right,
+            )
+
             val audioButton = buttons[1].getUnclippedBoundsInRoot()
             assertEquals(
                 48.dp,

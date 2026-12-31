@@ -64,7 +64,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.IconToggleButtonShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -1306,130 +1305,125 @@ private fun PlaybackModeControls(
             else -> R.string.loop_mode_off
         },
     )
+    val colorScheme = MaterialTheme.colorScheme
     val colors = IconButtonDefaults.filledIconToggleButtonColors(
-        containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .07f),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        checkedContainerColor = MaterialTheme.colorScheme.primary,
-        checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+        containerColor = colorScheme.surfaceContainerHighest,
+        contentColor = colorScheme.onSurface,
+        checkedContainerColor = colorScheme.primary,
+        checkedContentColor = colorScheme.onPrimary,
     )
     val checkedShape = ButtonGroupDefaults.connectedButtonCheckedShape
     val repeatEnabled = snapshot.repeatMode != Player.REPEAT_MODE_OFF
-    val focusColor = MaterialTheme.colorScheme.primary
+    val focusColor = colorScheme.primary
     val actionColors = IconButtonDefaults.filledIconButtonColors(
-        containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .07f),
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        containerColor = colorScheme.surfaceContainerHighest,
+        contentColor = colorScheme.onSurface,
     )
     val canSelectTracks = enabled &&
         snapshot.commands.contains(Player.COMMAND_GET_TRACKS) &&
         snapshot.commands.contains(Player.COMMAND_SET_TRACK_SELECTION_PARAMETERS)
-    Surface(
-        Modifier.padding(bottom = 6.dp).testTag("playback_modes"),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = .7f),
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 6.dp).testTag("playback_modes"),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        val first = ButtonGroupDefaults.connectedLeadingButtonShape
+        FilledIconToggleButton(
+            checked = snapshot.shuffle,
+            onCheckedChange = {
+                player.setQueueShuffleEnabled(it)
+            },
+            enabled = enabled && snapshot.commands.contains(Player.COMMAND_SET_SHUFFLE_MODE),
+            modifier = Modifier.weight(1f).height(48.dp).tvFocusRing(
+                if (snapshot.shuffle) checkedShape else first,
+                color = if (snapshot.shuffle) colors.checkedContentColor else focusColor,
+            ),
+            shapes = IconToggleButtonShapes(
+                shape = first,
+                pressedShape = ButtonGroupDefaults.connectedLeadingButtonPressShape,
+                checkedShape = checkedShape,
+            ),
+            colors = colors,
         ) {
-            val first = ButtonGroupDefaults.connectedLeadingButtonShape
-            FilledIconToggleButton(
-                checked = snapshot.shuffle,
-                onCheckedChange = {
-                    player.setQueueShuffleEnabled(it)
+            Icon(
+                Icons.Rounded.Shuffle,
+                stringResource(R.string.player_controls_shuffle),
+                Modifier.size(24.dp),
+            )
+        }
+        val middle = ButtonGroupDefaults.connectedMiddleButtonShapes().shape
+        FilledIconToggleButton(
+            checked = repeatEnabled,
+            onCheckedChange = { player.repeatMode = (player.repeatMode + 1) % 3 },
+            enabled = enabled && snapshot.commands.contains(Player.COMMAND_SET_REPEAT_MODE),
+            modifier = Modifier.weight(1f).height(48.dp).semantics {
+                stateDescription = repeatDescription
+            }.tvFocusRing(
+                if (repeatEnabled) checkedShape else middle,
+                color = if (repeatEnabled) colors.checkedContentColor else focusColor,
+            ),
+            shapes = IconToggleButtonShapes(
+                shape = middle,
+                pressedShape = ButtonGroupDefaults.connectedMiddleButtonPressShape,
+                checkedShape = checkedShape,
+            ),
+            colors = colors,
+        ) {
+            Icon(
+                if (snapshot.repeatMode == Player.REPEAT_MODE_ONE) {
+                    Icons.Rounded.RepeatOne
+                } else {
+                    Icons.Rounded.Repeat
                 },
-                enabled = enabled && snapshot.commands.contains(Player.COMMAND_SET_SHUFFLE_MODE),
-                modifier = Modifier.weight(1f).height(48.dp).tvFocusRing(
-                    if (snapshot.shuffle) checkedShape else first,
-                    color = if (snapshot.shuffle) colors.checkedContentColor else focusColor,
-                ),
-                shapes = IconToggleButtonShapes(
-                    shape = first,
-                    pressedShape = ButtonGroupDefaults.connectedLeadingButtonPressShape,
-                    checkedShape = checkedShape,
-                ),
-                colors = colors,
-            ) {
-                Icon(
-                    Icons.Rounded.Shuffle,
-                    stringResource(R.string.player_controls_shuffle),
-                    Modifier.size(24.dp),
-                )
-            }
-            val middle = ShapeDefaults.Small
-            FilledIconToggleButton(
-                checked = repeatEnabled,
-                onCheckedChange = { player.repeatMode = (player.repeatMode + 1) % 3 },
-                enabled = enabled && snapshot.commands.contains(Player.COMMAND_SET_REPEAT_MODE),
-                modifier = Modifier.weight(1f).height(48.dp).semantics {
-                    stateDescription = repeatDescription
-                }.tvFocusRing(
-                    if (repeatEnabled) checkedShape else middle,
-                    color = if (repeatEnabled) colors.checkedContentColor else focusColor,
-                ),
-                shapes = IconToggleButtonShapes(
+                stringResource(R.string.player_controls_repeat),
+                Modifier.size(24.dp),
+            )
+        }
+        val trackTypes = if (showSubtitles) {
+            listOf(
+                C.TRACK_TYPE_AUDIO,
+                C.TRACK_TYPE_TEXT,
+            )
+        } else {
+            listOf(C.TRACK_TYPE_AUDIO)
+        }
+        for (trackType in trackTypes) {
+            val audio = trackType == C.TRACK_TYPE_AUDIO
+            FilledIconButton(
+                onClick = { onSelectTrack(trackType) },
+                enabled = canSelectTracks && (audio || snapshot.isRemote),
+                modifier = Modifier.weight(1f).height(48.dp).tvFocusRing(middle),
+                shapes = IconButtonShapes(
                     shape = middle,
                     pressedShape = ButtonGroupDefaults.connectedMiddleButtonPressShape,
-                    checkedShape = checkedShape,
-                ),
-                colors = colors,
-            ) {
-                Icon(
-                    if (snapshot.repeatMode == Player.REPEAT_MODE_ONE) {
-                        Icons.Rounded.RepeatOne
-                    } else {
-                        Icons.Rounded.Repeat
-                    },
-                    stringResource(R.string.player_controls_repeat),
-                    Modifier.size(24.dp),
-                )
-            }
-            val trackTypes = if (showSubtitles) {
-                listOf(
-                    C.TRACK_TYPE_AUDIO,
-                    C.TRACK_TYPE_TEXT,
-                )
-            } else {
-                listOf(C.TRACK_TYPE_AUDIO)
-            }
-            for (trackType in trackTypes) {
-                val audio = trackType == C.TRACK_TYPE_AUDIO
-                FilledIconButton(
-                    onClick = { onSelectTrack(trackType) },
-                    enabled = canSelectTracks && (audio || snapshot.isRemote),
-                    modifier = Modifier.weight(1f).height(48.dp).tvFocusRing(middle),
-                    shapes = IconButtonShapes(
-                        shape = middle,
-                        pressedShape = ButtonGroupDefaults.connectedMiddleButtonPressShape,
-                    ),
-                    colors = actionColors,
-                ) {
-                    Icon(
-                        painter = painterResource(
-                            if (audio) R.drawable.ic_audio_track else R.drawable.ic_subtitle_track,
-                        ),
-                        modifier = Modifier.size(24.dp),
-                        contentDescription = stringResource(
-                            if (audio) R.string.audio else R.string.subtitle,
-                        ),
-                    )
-                }
-            }
-            val last = ButtonGroupDefaults.connectedTrailingButtonShape
-            FilledIconButton(
-                onClick = onStop,
-                modifier = Modifier.weight(1f).height(48.dp).tvFocusRing(last),
-                shapes = IconButtonShapes(
-                    shape = last,
-                    pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape,
                 ),
                 colors = actionColors,
             ) {
                 Icon(
-                    Icons.Rounded.Stop,
-                    stringResource(R.string.stop_player_session),
-                    Modifier.size(24.dp),
+                    painter = painterResource(
+                        if (audio) R.drawable.ic_audio_track else R.drawable.ic_subtitle_track,
+                    ),
+                    modifier = Modifier.size(24.dp),
+                    contentDescription = stringResource(
+                        if (audio) R.string.audio else R.string.subtitle,
+                    ),
                 )
             }
+        }
+        val last = ButtonGroupDefaults.connectedTrailingButtonShape
+        FilledIconButton(
+            onClick = onStop,
+            modifier = Modifier.weight(1f).height(48.dp).tvFocusRing(last),
+            shapes = IconButtonShapes(
+                shape = last,
+                pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape,
+            ),
+            colors = actionColors,
+        ) {
+            Icon(
+                Icons.Rounded.Stop,
+                stringResource(R.string.stop_player_session),
+                Modifier.size(24.dp),
+            )
         }
     }
 }
