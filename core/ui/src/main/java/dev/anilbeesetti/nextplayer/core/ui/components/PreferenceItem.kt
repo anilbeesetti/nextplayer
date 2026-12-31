@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -14,6 +16,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,6 +26,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -46,6 +50,7 @@ fun PreferenceItem(
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
     belowContent: @Composable (() -> Unit)? = null,
+    valueLabel: String? = null,
     trailingContent: @Composable (() -> Unit)? = null,
 ) {
     val content: @Composable () -> Unit = {
@@ -55,6 +60,7 @@ fun PreferenceItem(
                 description = description,
                 icon = icon,
                 enabled = enabled,
+                valueLabel = valueLabel,
             )
             belowContent?.invoke()
         }
@@ -93,7 +99,8 @@ private fun PreferenceControlHeader(
     title: String,
     description: String?,
     icon: ImageVector?,
-    enabled: Boolean = true,
+    enabled: Boolean,
+    valueLabel: String?,
 ) {
     val colors = ListItemDefaults.segmentedColors()
     Row(
@@ -129,6 +136,28 @@ private fun PreferenceControlHeader(
                         colors.disabledSupportingContentColor
                     },
                 )
+            }
+            if (valueLabel != null) {
+                Surface(
+                    modifier = Modifier.padding(top = 10.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    shape = CircleShape,
+                ) {
+                    Text(
+                        text = valueLabel,
+                        modifier = Modifier.padding(
+                            horizontal = 12.dp,
+                            vertical = 6.dp,
+                        ),
+                        color = if (enabled) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            colors.disabledSupportingContentColor
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
             }
         }
     }

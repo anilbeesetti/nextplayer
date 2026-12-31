@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.ConnectedSingleChoiceButtonGroup
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionFirstTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTopSpacing
@@ -33,8 +32,8 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.core.ui.theme.supportsDynamicTheming
-import dev.anilbeesetti.nextplayer.settings.composables.ConnectedOptionPreference
 import dev.anilbeesetti.nextplayer.settings.composables.PreferenceScreenColumn
+import dev.anilbeesetti.nextplayer.settings.composables.SingleChoicePreference
 import dev.anilbeesetti.nextplayer.settings.extensions.name
 
 @Composable
@@ -91,24 +90,20 @@ private fun AppearancePreferencesScreenContent(
             Column(
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
-                ConnectedOptionPreference(
+                SingleChoicePreference(
                     title = stringResource(R.string.dark_theme),
                     description = stringResource(R.string.dark_theme_description),
                     icon = NextIcons.DarkMode,
-                    index = 0,
-                    count = if (showDynamicColors) 3 else 2,
-                ) {
-                    ConnectedSingleChoiceButtonGroup(
-                        options = listOf(
-                            ThemeConfig.ON,
-                            ThemeConfig.OFF,
-                            ThemeConfig.SYSTEM,
-                        ),
-                        selectedOption = state.preferences.themeConfig,
-                        onSelect = { onAction(AppearancePreferencesEvent.UpdateThemeConfig(it)) },
-                        label = { it.name() },
-                    )
-                }
+                    isFirstItem = true,
+                    options = listOf(
+                        ThemeConfig.ON,
+                        ThemeConfig.OFF,
+                        ThemeConfig.SYSTEM,
+                    ),
+                    selectedOption = state.preferences.themeConfig,
+                    onSelect = { onAction(AppearancePreferencesEvent.UpdateThemeConfig(it)) },
+                    label = { it.name() },
+                )
                 PreferenceSwitch(
                     title = stringResource(R.string.high_contrast_dark_theme),
                     description = stringResource(R.string.high_contrast_dark_theme_desc),

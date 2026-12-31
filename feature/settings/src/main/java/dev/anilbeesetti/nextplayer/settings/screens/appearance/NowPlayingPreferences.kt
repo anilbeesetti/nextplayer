@@ -12,12 +12,11 @@ import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.MiniPlayerProgressStyle
 import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.ConnectedSingleChoiceButtonGroup
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.seekbarStyleLabel
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
-import dev.anilbeesetti.nextplayer.settings.composables.ConnectedOptionPreference
+import dev.anilbeesetti.nextplayer.settings.composables.SingleChoicePreference
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -30,46 +29,38 @@ internal fun NowPlayingPreferences(
         text = stringResource(R.string.now_playing),
     )
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        ConnectedOptionPreference(
+        SingleChoicePreference(
             title = stringResource(R.string.mini_player_progress),
             description = stringResource(R.string.mini_player_progress_description),
             icon = NextIcons.Timelapse,
-            index = 0,
-            count = 2,
-        ) {
-            ConnectedSingleChoiceButtonGroup(
-                options = MiniPlayerProgressStyle.entries,
-                selectedOption = preferences.miniPlayerProgressStyle,
-                onSelect = {
-                    onAction(AppearancePreferencesEvent.UpdateMiniPlayerProgressStyle(it))
-                },
-                label = {
-                    stringResource(
-                        when (it) {
-                            MiniPlayerProgressStyle.RING -> R.string.mini_player_progress_ring
-                            MiniPlayerProgressStyle.FILL -> R.string.mini_player_progress_fill
-                            MiniPlayerProgressStyle.LINE -> R.string.mini_player_progress_line
-                            MiniPlayerProgressStyle.OFF -> R.string.off
-                        },
-                    )
-                },
-            )
-        }
-        ConnectedOptionPreference(
+            isFirstItem = true,
+            options = MiniPlayerProgressStyle.entries,
+            selectedOption = preferences.miniPlayerProgressStyle,
+            onSelect = {
+                onAction(AppearancePreferencesEvent.UpdateMiniPlayerProgressStyle(it))
+            },
+            label = {
+                stringResource(
+                    when (it) {
+                        MiniPlayerProgressStyle.RING -> R.string.mini_player_progress_ring
+                        MiniPlayerProgressStyle.FILL -> R.string.mini_player_progress_fill
+                        MiniPlayerProgressStyle.LINE -> R.string.mini_player_progress_line
+                        MiniPlayerProgressStyle.OFF -> R.string.off
+                    },
+                )
+            },
+        )
+        SingleChoicePreference(
             title = stringResource(R.string.now_playing_seekbar_style),
             description = stringResource(R.string.now_playing_seekbar_style_description),
             icon = NextIcons.GraphicEq,
-            index = 1,
-            count = 2,
-        ) {
-            ConnectedSingleChoiceButtonGroup(
-                options = SeekbarStyle.entries,
-                selectedOption = preferences.nowPlayingSeekbarStyle,
-                onSelect = {
-                    onAction(AppearancePreferencesEvent.UpdateNowPlayingSeekbarStyle(it))
-                },
-                label = { stringResource(it.seekbarStyleLabel) },
-            )
-        }
+            isLastItem = true,
+            options = SeekbarStyle.entries,
+            selectedOption = preferences.nowPlayingSeekbarStyle,
+            onSelect = {
+                onAction(AppearancePreferencesEvent.UpdateNowPlayingSeekbarStyle(it))
+            },
+            label = { stringResource(it.seekbarStyleLabel) },
+        )
     }
 }

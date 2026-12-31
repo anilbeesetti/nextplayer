@@ -13,12 +13,11 @@ import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.VideoTitleEllipsis
 import dev.anilbeesetti.nextplayer.core.model.VideoTitleLineLimit
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.ConnectedSingleChoiceButtonGroup
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSlider
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
-import dev.anilbeesetti.nextplayer.settings.composables.ConnectedOptionPreference
+import dev.anilbeesetti.nextplayer.settings.composables.SingleChoicePreference
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -60,27 +59,23 @@ internal fun MediaItemPreferences(
                 )
             },
         )
-        ConnectedOptionPreference(
+        SingleChoicePreference(
             title = stringResource(R.string.video_title_ellipsis_position),
             description = stringResource(R.string.video_title_ellipsis_description),
             icon = NextIcons.More,
-            index = 1,
-            count = 2,
-        ) {
-            ConnectedSingleChoiceButtonGroup(
-                options = VideoTitleEllipsis.entries,
-                selectedOption = preferences.videoTitleEllipsis,
-                label = { position ->
-                    stringResource(
-                        when (position) {
-                            VideoTitleEllipsis.START -> R.string.video_title_ellipsis_start
-                            VideoTitleEllipsis.MIDDLE -> R.string.video_title_ellipsis_middle
-                            VideoTitleEllipsis.END -> R.string.video_title_ellipsis_end
-                        },
-                    )
-                },
-                onSelect = { onAction(AppearancePreferencesEvent.UpdateVideoTitleEllipsis(it)) },
-            )
-        }
+            isLastItem = true,
+            options = VideoTitleEllipsis.entries,
+            selectedOption = preferences.videoTitleEllipsis,
+            label = { position ->
+                stringResource(
+                    when (position) {
+                        VideoTitleEllipsis.START -> R.string.video_title_ellipsis_start
+                        VideoTitleEllipsis.MIDDLE -> R.string.video_title_ellipsis_middle
+                        VideoTitleEllipsis.END -> R.string.video_title_ellipsis_end
+                    },
+                )
+            },
+            onSelect = { onAction(AppearancePreferencesEvent.UpdateVideoTitleEllipsis(it)) },
+        )
     }
 }
