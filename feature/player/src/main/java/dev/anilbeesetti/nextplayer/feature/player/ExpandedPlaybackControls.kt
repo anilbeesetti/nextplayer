@@ -182,7 +182,6 @@ internal fun ExpandedPlaybackControls(
                 controlsEnabled,
                 onOutput,
                 onQueue,
-                showDeviceLabel = !landscape,
                 audioOutput = audioOutput,
                 queueModifier = Modifier.focusRequester(queueButtonFocus),
             )
@@ -964,31 +963,14 @@ private fun PlaybackHeaderActions(
     enabled: Boolean,
     onOutput: () -> Unit,
     onQueue: () -> Unit,
-    showDeviceLabel: Boolean,
     audioOutput: Int,
     queueModifier: Modifier,
 ) {
-    val showDevice = showDeviceLabel &&
-        (connection == PlaybackConnection.CONNECTING || snapshot.isRemote)
-    val innerCorner by animateDpAsState(
-        if (showDevice) 50.dp else 6.dp,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow,
-        ),
-        label = "playback_output_corner",
-    )
-    val outputShape = RoundedCornerShape(
-        topStart = 50.dp,
-        bottomStart = 50.dp,
-        topEnd = innerCorner.coerceAtLeast(0.dp),
-        bottomEnd = innerCorner.coerceAtLeast(0.dp),
-    )
-    val queueShape = RoundedCornerShape(
-        topStart = 6.dp,
-        bottomStart = 6.dp,
-        topEnd = 50.dp,
-        bottomEnd = 50.dp,
+    val output = playbackOutputDisplay(
+        connection,
+        snapshot.isRemote,
+        deviceName,
+        audioOutput,
     )
     val colors = IconButtonDefaults.filledIconButtonColors(
         containerColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = .7f),
@@ -1006,77 +988,56 @@ private fun PlaybackHeaderActions(
             Surface(
                 onClick = onOutput,
                 enabled = enabled,
-                shape = outputShape,
+                shape = CircleShape,
                 color = if (enabled) colors.containerColor else colors.disabledContainerColor,
                 contentColor = if (enabled) colors.contentColor else colors.disabledContentColor,
-                modifier = Modifier.tvFocusRing(outputShape).animateContentSize(
+                modifier = Modifier.tvFocusRing(CircleShape).animateContentSize(
                     animationSpec = spring(
                         dampingRatio = Spring.DampingRatioMediumBouncy,
                         stiffness = Spring.StiffnessLow,
                     ),
                 ).height(42.dp).widthIn(
                     min = 50.dp,
-                    max = 190.dp,
+                    max = 144.dp,
                 )
                     .testTag("playback_output_action").semantics {
                         role = Role.Button
                     },
             ) {
                 Row(
-                    Modifier.padding(
-                        start = 14.dp,
-                        end = if (showDevice) 16.dp else 12.dp,
-                    ),
+                    Modifier.padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Icon(
-                        playbackOutputIcon(
-                            connection,
-                            snapshot.isRemote,
-                            audioOutput,
-                        ),
+                        output.icon,
                         stringResource(R.string.playback_output),
                         Modifier.size(24.dp),
                     )
-                    if (showDevice) {
-                        Text(
-                            if (connection ==
-                                PlaybackConnection.CONNECTING
-                            ) {
-                                stringResource(R.string.connecting)
-                            } else {
-                                deviceName.orEmpty()
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(
-                                1f,
-                                fill = false,
-                            ),
-                        )
-                    }
+                    Text(
+                        output.label,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(
+                            1f,
+                            fill = false,
+                        ),
+                    )
                 }
             }
         }
         Box(
-            Modifier.size(
-                width = 50.dp,
-                height = 48.dp,
-            ),
+            Modifier.size(48.dp),
             contentAlignment = Alignment.Center,
         ) {
             FilledIconButton(
                 onClick = onQueue,
                 enabled = enabled && snapshot.commands.contains(Player.COMMAND_GET_TIMELINE),
                 colors = colors,
-                shape = queueShape,
-                modifier = queueModifier.size(
-                    width = 50.dp,
-                    height = 42.dp,
-                )
-                    .testTag("playback_queue_action").tvFocusRing(queueShape),
+                shape = CircleShape,
+                modifier = queueModifier.size(42.dp)
+                    .testTag("playback_queue_action").tvFocusRing(CircleShape),
             ) {
                 Icon(
                     Icons.AutoMirrored.Rounded.QueueMusic,

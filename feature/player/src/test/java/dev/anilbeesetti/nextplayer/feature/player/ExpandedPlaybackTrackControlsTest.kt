@@ -91,7 +91,10 @@ class ExpandedPlaybackTrackControlsTest {
                     PlaybackOverlayContent(
                         player = player,
                         snapshot = PlaybackSnapshot.from(player),
-                        presentation = PlaybackPresentation(connection = connection.value),
+                        presentation = PlaybackPresentation(
+                            connection = connection.value,
+                            deviceName = "Living room",
+                        ),
                         expanded = true,
                         onExpandedChanged = {},
                         compactBottom = 0.dp,
@@ -108,6 +111,15 @@ class ExpandedPlaybackTrackControlsTest {
                     )
                 }
             }
+
+            composeRule.onNodeWithText(composeRule.activity.getString(R.string.this_phone))
+                .assertIsDisplayed()
+            val queue = composeRule.onNodeWithTag("playback_queue_action")
+                .getUnclippedBoundsInRoot()
+            assertEquals(
+                queue.bottom - queue.top,
+                queue.right - queue.left,
+            )
 
             val transportButtons = listOf(
                 R.string.player_controls_previous,
@@ -201,6 +213,7 @@ class ExpandedPlaybackTrackControlsTest {
                 player.remote(true)
                 connection.value = PlaybackConnection.CAST
             }
+            composeRule.onNodeWithText("Living room").assertIsDisplayed()
             buttons.forEach { it.assertIsDisplayed() }
             val positions = buttons.map { it.getUnclippedBoundsInRoot().left }
             assertEquals(

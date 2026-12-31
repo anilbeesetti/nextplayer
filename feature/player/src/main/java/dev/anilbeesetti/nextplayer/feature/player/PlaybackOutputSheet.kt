@@ -203,27 +203,42 @@ internal fun PlaybackOutputContent(
     }
 }
 
-/** The icon of where playback goes now: the cast device, or the phone output in use. */
+internal data class PlaybackOutputDisplay(val icon: ImageVector, val label: String)
+
+/** The current cast destination or local audio route, using the same labels as the output sheet. */
 @Composable
-internal fun playbackOutputIcon(
+internal fun playbackOutputDisplay(
     connection: PlaybackConnection,
     isRemote: Boolean,
+    deviceName: String?,
     audioOutput: Int,
-): ImageVector {
+): PlaybackOutputDisplay {
+    if (connection == PlaybackConnection.CONNECTING) {
+        return PlaybackOutputDisplay(
+            Icons.Rounded.Cast,
+            stringResource(R.string.connecting),
+        )
+    }
+    if (isRemote) {
+        return PlaybackOutputDisplay(
+            Icons.Rounded.CastConnected,
+            deviceName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.casting_video),
+        )
+    }
+
     val context = LocalContext.current
-    if (context.isTelevision) return Icons.Rounded.VolumeUp
+    val isTv = context.isTelevision
     val audio = remember(context) { context.getSystemService(AudioManager::class.java) }
     val outputs = rememberPhoneOutputs(audio)
-    return when {
-        isRemote -> Icons.Rounded.CastConnected
-
-        connection == PlaybackConnection.CONNECTING -> Icons.Rounded.Cast
-
-        else -> audio.activeOutput(
-            outputs,
-            audioOutput,
-        )?.icon() ?: Icons.Rounded.PhoneAndroid
-    }
+    val output = audio.activeOutput(
+        outputs,
+        audioOutput,
+    )
+    val localDeviceLabel = if (isTv) R.string.this_tv else R.string.this_phone
+    return PlaybackOutputDisplay(
+        icon = if (isTv) Icons.Rounded.VolumeUp else output?.icon() ?: Icons.Rounded.PhoneAndroid,
+        label = output?.label(isTv) ?: stringResource(localDeviceLabel),
+    )
 }
 
 /** One place playback can go; the chosen one is tinted and checked. */
