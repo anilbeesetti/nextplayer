@@ -18,6 +18,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CastConnected
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.CircularProgressIndicator
@@ -387,6 +389,7 @@ internal fun PlaybackPlayPauseButton(
     iconSize: Dp = 22.dp,
     interactionSource: MutableInteractionSource? = null,
     colors: IconButtonColors = playbackPlayPauseColors(),
+    morphIcon: Boolean = false,
 ) {
     FilledIconButton(
         onClick = {
@@ -410,10 +413,20 @@ internal fun PlaybackPlayPauseButton(
         interactionSource = interactionSource,
         colors = colors,
     ) {
-        PlaybackPlayPauseIcon(
-            snapshot.playWhenReady,
-            stringResource(if (snapshot.playWhenReady) R.string.pause_playback else R.string.play),
-            iconSize,
-        )
+        val playing = snapshot.playWhenReady
+        val label = stringResource(if (playing) R.string.pause_playback else R.string.play)
+        if (morphIcon) {
+            PlaybackPlayPauseIcon(
+                playing,
+                label,
+                iconSize,
+            )
+        } else {
+            Icon(
+                if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                label,
+                Modifier.size(iconSize),
+            )
+        }
     }
 }

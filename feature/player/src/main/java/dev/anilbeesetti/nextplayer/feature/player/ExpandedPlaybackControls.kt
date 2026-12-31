@@ -1227,6 +1227,7 @@ private fun PlaybackTransportControls(
                     36.dp,
                     play,
                     colors = playColors,
+                    morphIcon = true,
                 )
             },
             menuContent = {},
