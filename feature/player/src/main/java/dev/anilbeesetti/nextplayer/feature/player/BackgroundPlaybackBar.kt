@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
+import dev.anilbeesetti.nextplayer.core.model.MiniPlayerProgressStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.feature.player.extensions.noRippleClickable
@@ -85,6 +87,7 @@ internal fun MiniPlayer(
     artworkModifier: Modifier = Modifier,
     metadataModifier: Modifier = Modifier,
     artworkPainter: Painter = rememberPlaybackArtworkPainter(snapshot),
+    progressStyle: MiniPlayerProgressStyle = MiniPlayerProgressStyle.DEFAULT,
 ) {
     if (!snapshot.visible) return
     val title = playbackTitle(snapshot)
@@ -106,6 +109,9 @@ internal fun MiniPlayer(
     val stopLabel = stringResource(R.string.stop_player_session)
     val shape = RoundedCornerShape(CompactPlaybackContainerCorner)
     val artworkWidth = CompactPlaybackArtworkHeight * LocalControlsArtworkAspectRatio.current
+    val progress by rememberUpdatedState(snapshot.progress)
+    val progressColor = MaterialTheme.colorScheme.primary
+    val trackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.14f)
     Surface(
         modifier = modifier
             .testTag("mini_player")
@@ -128,27 +134,47 @@ internal fun MiniPlayer(
         },
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
     ) {
-        Column {
+        Column(
+            Modifier.miniPlayerCardProgress(
+                style = progressStyle,
+                color = progressColor,
+                trackColor = trackColor,
+                progress = { progress },
+            ),
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(
                     start = 10.dp,
-                    end = 6.dp,
+                    end = 12.dp,
                     top = 8.dp,
                     bottom = 8.dp,
                 ),
                 verticalAlignment = Alignment.CenterVertically,
 
             ) {
-                PlaybackArtwork(
-                    snapshot,
-                    Modifier.size(
+                Box(
+                    modifier = Modifier.size(
                         width = artworkWidth,
                         height = CompactPlaybackArtworkHeight,
+                    ).then(
+                        if (progressStyle == MiniPlayerProgressStyle.RING) {
+                            Modifier.miniPlayerProgressRing(
+                                color = progressColor,
+                                trackColor = trackColor,
+                                progress = { progress },
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
+                ) {
+                    PlaybackArtwork(
+                        snapshot,
+                        Modifier.fillMaxSize().testTag("compact_artwork").then(artworkModifier),
+                        RoundedCornerShape(CompactPlaybackArtworkCorner),
+                        artworkPainter,
                     )
-                        .testTag("compact_artwork").then(artworkModifier),
-                    RoundedCornerShape(CompactPlaybackArtworkCorner),
-                    artworkPainter,
-                )
+                }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f).then(metadataModifier)) {
                     Text(

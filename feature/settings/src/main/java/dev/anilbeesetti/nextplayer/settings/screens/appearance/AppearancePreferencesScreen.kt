@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.anilbeesetti.nextplayer.core.model.MiniPlayerProgressStyle
 import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ConnectedSingleChoiceButtonGroup
@@ -155,6 +156,35 @@ private fun AppearancePreferencesScreenContent(
                 useBlur = state.preferences.useBottomBarBlur,
                 onToggleBlur = { onAction(AppearancePreferencesEvent.ToggleBottomBarBlur) },
             )
+            ListSectionTitle(
+                modifier = Modifier.padding(top = ListSectionTopSpacing),
+                text = stringResource(R.string.now_playing),
+            )
+            ConnectedOptionPreference(
+                title = stringResource(R.string.mini_player_progress),
+                description = stringResource(R.string.mini_player_progress_description),
+                icon = NextIcons.Timer,
+                index = 0,
+                count = 1,
+            ) {
+                ConnectedSingleChoiceButtonGroup(
+                    options = MiniPlayerProgressStyle.entries,
+                    selectedOption = state.preferences.miniPlayerProgressStyle,
+                    onSelect = {
+                        onAction(AppearancePreferencesEvent.UpdateMiniPlayerProgressStyle(it))
+                    },
+                    label = {
+                        stringResource(
+                            when (it) {
+                                MiniPlayerProgressStyle.RING -> R.string.mini_player_progress_ring
+                                MiniPlayerProgressStyle.FILL -> R.string.mini_player_progress_fill
+                                MiniPlayerProgressStyle.LINE -> R.string.mini_player_progress_line
+                                MiniPlayerProgressStyle.OFF -> R.string.off
+                            },
+                        )
+                    },
+                )
+            }
             MediaItemPreferences(
                 preferences = state.preferences,
                 onAction = onAction,

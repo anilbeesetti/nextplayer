@@ -87,6 +87,7 @@ import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.common.service.system.SystemService
 import dev.anilbeesetti.nextplayer.core.media.services.MediaOperationsService
 import dev.anilbeesetti.nextplayer.core.model.BottomBarStyle
+import dev.anilbeesetti.nextplayer.core.model.MiniPlayerProgressStyle
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
 import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
@@ -255,6 +256,8 @@ class MainActivity : FragmentActivity() {
                         state = navState,
                         bottomBarStyle = preferences?.bottomBarStyle ?: BottomBarStyle.FLOATING,
                         useBottomBarBlur = preferences?.useBottomBarBlur == true,
+                        miniPlayerProgressStyle =
+                            preferences?.miniPlayerProgressStyle ?: MiniPlayerProgressStyle.DEFAULT,
                         expansionRequest = playbackExpansionRequest,
                         playerPreferences = playerPreferences,
                     ) { layoutPaddingValues ->
@@ -354,6 +357,7 @@ fun NavigationLayout(
     windowSizeClass: WindowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass,
     bottomBarStyle: BottomBarStyle = BottomBarStyle.FLOATING,
     useBottomBarBlur: Boolean = false,
+    miniPlayerProgressStyle: MiniPlayerProgressStyle = MiniPlayerProgressStyle.DEFAULT,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val isTv = LocalContext.current.isTelevision
@@ -509,6 +513,7 @@ fun NavigationLayout(
             hidden = overlayHidden,
             expansionRequest = expansionRequest,
             playerPreferences = playerPreferences,
+            miniPlayerProgressStyle = miniPlayerProgressStyle,
             focusRequester = miniPlayerFocusRequester,
             compactModifier = Modifier.focusProperties {
                 if (isTv) {

@@ -96,6 +96,7 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
+import dev.anilbeesetti.nextplayer.core.model.MiniPlayerProgressStyle
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
 import dev.anilbeesetti.nextplayer.feature.player.service.EXTRA_WATCH_VIDEO
@@ -132,6 +133,7 @@ fun PlaybackOverlay(
     modifier: Modifier = Modifier,
     compactModifier: Modifier = Modifier,
     playerPreferences: PlayerPreferences = PlayerPreferences(),
+    miniPlayerProgressStyle: MiniPlayerProgressStyle = MiniPlayerProgressStyle.DEFAULT,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     var lastIntentExpansion by rememberSaveable { mutableStateOf(0L) }
@@ -280,6 +282,7 @@ fun PlaybackOverlay(
                     }
                 },
                 compactModifier = compactModifier,
+                miniPlayerProgressStyle = miniPlayerProgressStyle,
                 audioOutput = extras.getInt(
                     CustomCommands.AUDIO_OUTPUT_KEY,
                     CustomCommands.SYSTEM_AUDIO_OUTPUT,
@@ -358,6 +361,7 @@ internal fun PlaybackOverlayContent(
     queueSheet: PlaybackQueueSheet = rememberPlaybackQueueSheet(),
     liked: Boolean? = null,
     onLikedChange: (Boolean) -> Unit = {},
+    miniPlayerProgressStyle: MiniPlayerProgressStyle = MiniPlayerProgressStyle.DEFAULT,
 ) {
     val density = LocalDensity.current
     val compactHeight = compactPlaybackHeight(density.fontScale)
@@ -691,6 +695,7 @@ internal fun PlaybackOverlayContent(
                         snapshot = snapshot,
                         artworkPainter = artworkPainter,
                         showContainer = isCollapsed,
+                        progressStyle = miniPlayerProgressStyle,
                         artworkModifier = Modifier.onGloballyPositioned {
                             if (expansion.value >= 0f) {
                                 compactArtwork = it.boundsInRoot().translate(-rootOrigin)

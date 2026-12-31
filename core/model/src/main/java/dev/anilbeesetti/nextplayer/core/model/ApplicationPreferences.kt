@@ -40,6 +40,7 @@ data class ApplicationPreferences(
     val typographyStyle: TypographyStyle = TypographyStyle.EXPRESSIVE,
     val bottomBarStyle: BottomBarStyle = BottomBarStyle.FLOATING,
     val useBottomBarBlur: Boolean = false,
+    val miniPlayerProgressStyle: MiniPlayerProgressStyle = MiniPlayerProgressStyle.DEFAULT,
     val videoTitleLineLimit: VideoTitleLineLimit = VideoTitleLineLimit.TWO,
     val videoTitleEllipsis: VideoTitleEllipsis = VideoTitleEllipsis.END,
     val playlistItemSorts: Map<Long, Sort> = emptyMap(),

@@ -7,6 +7,26 @@ import org.junit.Test
 
 class ApplicationPreferencesTest {
     @Test
+    fun `existing preferences default to the mini player progress ring`() {
+        val preferences = Json.decodeFromString<ApplicationPreferences>("{}")
+        assertEquals(
+            MiniPlayerProgressStyle.RING,
+            preferences.miniPlayerProgressStyle,
+        )
+    }
+
+    @Test
+    fun `each mini player progress style survives serialization`() {
+        for (style in MiniPlayerProgressStyle.entries) {
+            val preferences = ApplicationPreferences(miniPlayerProgressStyle = style)
+            assertEquals(
+                preferences,
+                Json.decodeFromString<ApplicationPreferences>(Json.encodeToString(preferences)),
+            )
+        }
+    }
+
+    @Test
     fun `existing preferences default to the floating bar without blur`() {
         val preferences = Json.decodeFromString<ApplicationPreferences>(
             """{"useDynamicColors":false}""",

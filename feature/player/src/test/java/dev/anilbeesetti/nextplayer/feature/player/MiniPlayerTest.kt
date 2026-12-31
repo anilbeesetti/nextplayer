@@ -1,8 +1,11 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -13,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
 import androidx.media3.common.Player
+import dev.anilbeesetti.nextplayer.core.model.MiniPlayerProgressStyle
 import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
@@ -28,6 +32,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -101,6 +106,11 @@ class MiniPlayerTest {
         assertEquals(
             8.dp,
             buttons[2].left - buttons[1].right,
+        )
+        val bar = composeRule.onNodeWithTag("mini_player").getUnclippedBoundsInRoot()
+        assertEquals(
+            12.dp,
+            bar.right - buttons.last().right,
         )
         composeRule.onNodeWithContentDescription(text(R.string.play)).performClick()
         composeRule.runOnIdle { assertTrue(player.playWhenReady) }
@@ -196,6 +206,35 @@ class MiniPlayerTest {
                 PlaybackSnapshot.from(player).progress,
             )
         }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun progressStyleChangesTheIndicatorWhileTheMiniPlayerIsVisible() {
+        val style = mutableStateOf(MiniPlayerProgressStyle.OFF)
+        composeRule.setContent {
+            NextPlayerTheme {
+                MiniPlayer(
+                    player = player,
+                    onOpenPlayer = {},
+                    onStop = {},
+                    snapshot = PlaybackSnapshot.from(player).copy(
+                        position = 30_000,
+                        duration = 60_000,
+                    ),
+                    progressStyle = style.value,
+                )
+            }
+        }
+        val bar = composeRule.onNodeWithTag("mini_player")
+        val off = bar.captureToImage().toPixelMap()
+        for (option in MiniPlayerProgressStyle.entries - MiniPlayerProgressStyle.OFF) {
+            composeRule.runOnIdle { style.value = option }
+            val pixels = bar.captureToImage().toPixelMap()
+            assertFalse(off.buffer.contentEquals(pixels.buffer))
+        }
+        composeRule.runOnIdle { style.value = MiniPlayerProgressStyle.OFF }
+        assertTrue(off.buffer.contentEquals(bar.captureToImage().toPixelMap().buffer))
     }
 
     private fun showPlayer() {

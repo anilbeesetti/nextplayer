@@ -457,6 +457,11 @@
     <string name="no_results_hint">Try a different search.</string>
     <string name="search_results">Search results</string>
     <string name="now_playing">Now playing</string>
+    <string name="mini_player_progress">Mini player progress</string>
+    <string name="mini_player_progress_description">Choose how playback progress appears in the mini player</string>
+    <string name="mini_player_progress_ring">Ring</string>
+    <string name="mini_player_progress_fill">Fill</string>
+    <string name="mini_player_progress_line">Line</string>
     <string name="undo">Undo</string>
     <string name="redo">Redo</string>
     <string name="no_videos_in_queue">No videos in queue</string>
