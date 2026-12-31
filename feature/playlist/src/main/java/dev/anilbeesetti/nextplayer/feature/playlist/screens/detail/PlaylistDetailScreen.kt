@@ -96,6 +96,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -155,6 +156,9 @@ import java.util.Date
 import sh.calvin.reorderable.DragGestureDetector
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+
+private val playlistDescriptionStyle: TextStyle
+    @Composable get() = MaterialTheme.typography.labelMedium.copy(fontSize = 14.sp)
 
 @Composable
 fun PlaylistDetailScreen(
@@ -826,7 +830,7 @@ private fun PlaylistDetailContent(
                         R.string.last_refreshed,
                         DateFormat.getDateTimeInstance().format(Date(refreshedAt)),
                     ),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = playlistDescriptionStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(
                         horizontal = 16.dp,
@@ -1059,7 +1063,7 @@ private fun PlaylistOverviewAppBar(
             ) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 14.sp),
+                    style = playlistDescriptionStyle,
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1071,7 +1075,7 @@ private fun PlaylistOverviewAppBar(
                                 R.string.last_refreshed,
                                 DateFormat.getDateTimeInstance().format(Date(refreshedAt)),
                             ),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = playlistDescriptionStyle,
                             color = colors.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                         )
