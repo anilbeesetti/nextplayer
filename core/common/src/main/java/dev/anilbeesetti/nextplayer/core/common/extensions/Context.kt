@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.core.common.extensions
 
 import android.app.UiModeManager
+import android.content.ActivityNotFoundException
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
@@ -16,9 +17,12 @@ import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.provider.Settings
 import android.util.Log
 import android.util.TypedValue
+import androidx.annotation.RequiresApi
 import androidx.core.graphics.drawable.toBitmapOrNull
+import androidx.core.net.toUri
 import androidx.core.text.isDigitsOnly
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
@@ -266,6 +270,20 @@ fun Context.getMediaContentUri(uri: Uri): Uri? {
         return null
     }
     return null
+}
+
+/** Opens the system screen where the user can let this app delete media without being asked again. */
+@RequiresApi(Build.VERSION_CODES.S)
+fun Context.openManageMediaSettings() {
+    val intent = Intent(
+        Settings.ACTION_REQUEST_MANAGE_MEDIA,
+        "package:$packageName".toUri(),
+    )
+    try {
+        startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        // Some devices, such as TVs, have no screen for this permission.
+    }
 }
 
 suspend fun Context.scanPaths(paths: List<String>): Boolean =

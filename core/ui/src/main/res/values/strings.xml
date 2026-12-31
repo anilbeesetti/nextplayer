@@ -192,6 +192,13 @@
     <string name="share">Share</string>
     <string name="error_sharing_video">Could not share this video</string>
     <string name="delete">Delete</string>
+    <string name="delete_permanently_by_default">Delete permanently by default</string>
+    <string name="delete_permanently_by_default_description">Preselect permanent deletion instead of moving to the trash</string>
+    <string name="manage_media">Delete without system prompt</string>
+    <string name="manage_media_description">Allow media management in the system settings</string>
+    <string name="manage_media_hint_title">Confirm deletions only once?</string>
+    <string name="manage_media_hint_message">Android asks a second time before videos are deleted. If you allow media management, confirming here is enough.</string>
+    <string name="dont_ask_again">Don\'t ask again</string>
     <string name="delete_permanently">Delete permanently</string>
     <string name="restore">Restore</string>
     <string name="trash">Trash</string>
