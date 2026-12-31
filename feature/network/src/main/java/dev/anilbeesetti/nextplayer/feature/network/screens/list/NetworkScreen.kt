@@ -162,7 +162,22 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
                             customHeaders = customHeaders.filterIndexed { i, _ -> i != index }
                         },
                         onOpenStream = {
-                            onAction(NetworkAction.OpenStream(trimmedStreamUrl.toUri()))
+                            val headers = buildStreamHeaders(
+                                userAgent = userAgent,
+                                cookies = cookies,
+                                referer = referer,
+                                customHeaders = customHeaders,
+                            )
+
+                            onAction(
+                                NetworkAction.OpenStream(
+                                    request = NetworkStreamRequest(
+                                        uri = trimmedStreamUrl.toUri(),
+                                        title = streamName.trim().takeIf { it.isNotEmpty() },
+                                        headers = headers,
+                                    ),
+                                ),
+                            )
                         },
                         enabled = trimmedStreamUrl.isNotEmpty(),
                         fabUpFocusRequester = fabUpFocusRequester,
@@ -458,6 +473,60 @@ private fun NetworkTextField(
             }
         },
     )
+}
+
+private fun buildStreamHeaders(
+    userAgent: String,
+    cookies: String,
+    referer: String,
+    customHeaders: List<Pair<String, String>>,
+): Map<String, String> {
+    val headers = linkedMapOf<String, String>()
+
+    fun addHeader(name: String, value: String, allowEmptyValue: Boolean = false) {
+        val cleanName = name.trim()
+        val cleanValue = value.trim()
+
+        if (cleanName.isEmpty() || (!allowEmptyValue && cleanValue.isEmpty())) {
+            return
+        }
+
+        val existingName = headers.keys.firstOrNull {
+            it.equals(
+                cleanName,
+                ignoreCase = true,
+            )
+        }
+
+        if (existingName != null) {
+            headers.remove(existingName)
+        }
+
+        headers[cleanName] = cleanValue
+    }
+
+    addHeader(
+        "User-Agent",
+        userAgent,
+    )
+    addHeader(
+        "Cookie",
+        cookies,
+    )
+    addHeader(
+        "Referer",
+        referer,
+    )
+
+    customHeaders.forEach { (name, value) ->
+        addHeader(
+            name = name,
+            value = value,
+            allowEmptyValue = true,
+        )
+    }
+
+    return headers
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
