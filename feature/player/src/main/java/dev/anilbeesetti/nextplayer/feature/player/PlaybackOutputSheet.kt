@@ -51,8 +51,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -88,7 +90,8 @@ internal fun PlaybackOutputSheet(
         Text(
             stringResource(R.string.play_on),
             Modifier.padding(horizontal = 24.dp).padding(bottom = 12.dp),
-            style = MaterialTheme.typography.headlineSmallEmphasized,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
         )
         PlaybackOutputContent(
             presentation,
@@ -291,6 +294,8 @@ internal fun PlaybackOutputRow(
         content = {
             Text(
                 title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -299,6 +304,8 @@ internal fun PlaybackOutputRow(
             {
                 Text(
                     it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    letterSpacing = 0.25.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
