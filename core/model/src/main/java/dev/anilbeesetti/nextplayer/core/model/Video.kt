@@ -34,6 +34,10 @@ data class Video(
         }
     }
 
+    /** Changes when the file behind [uriString] does, for example while it is still being copied. */
+    val contentVersion: String
+        get() = "$size|$dateModified"
+
     companion object {
         val sample = Video(
             id = 8,

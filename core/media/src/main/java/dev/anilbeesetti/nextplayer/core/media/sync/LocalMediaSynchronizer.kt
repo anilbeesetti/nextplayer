@@ -16,6 +16,7 @@ import dev.anilbeesetti.nextplayer.core.database.converter.UriListConverter
 import dev.anilbeesetti.nextplayer.core.database.dao.MediumStateDao
 import dev.anilbeesetti.nextplayer.core.database.dao.PlaylistDao
 import dev.anilbeesetti.nextplayer.core.media.services.MediaService
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -39,6 +40,8 @@ class LocalMediaSynchronizer(
 ) : MediaSynchronizer {
 
     private var mediaSyncingJob: Job? = null
+    private var finishedFilesJob: Job? = null
+    private var outdatedFilesJob: Job? = null
 
     override suspend fun refresh(path: String?): Boolean = path?.let {
         context.scanPaths(paths = listOf(element = path))
@@ -46,6 +49,7 @@ class LocalMediaSynchronizer(
         ?: context.getStorageVolumes().all { context.scanStorage(it.path) }
 
     override fun startSync() {
+        startScanningFinishedFiles()
         if (mediaSyncingJob?.isActive == true) return
         mediaSyncingJob = mediaService.observeVideoUris()
             .onEach { uris -> updateMedia(uris = uris) }
@@ -58,6 +62,30 @@ class LocalMediaSynchronizer(
 
     override fun stopSync() {
         mediaSyncingJob?.cancel()
+        finishedFilesJob?.cancel()
+    }
+
+    override fun scanOutdatedFiles() {
+        if (outdatedFilesJob?.isActive == true || !context.hasStoragePermission()) return
+        outdatedFilesJob = applicationScope.launch {
+            try {
+                context.scanPaths(paths = outdatedVideoPaths(videos = mediaService.fetchVideos()))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The next app start or return tries again.
+                e.printStackTrace()
+            }
+        }
+    }
+
+    private fun startScanningFinishedFiles() {
+        if (finishedFilesJob?.isActive == true) return
+        finishedFilesJob = finishedVideoFiles(folders = mediaService.observeVideoFolderPaths())
+            .onEach { path -> context.scanPaths(paths = listOf(element = path)) }
+            // As above: startSync retries once the provider is available again.
+            .catch {}
+            .launchIn(scope = applicationScope)
     }
 
     private fun Context.hasStoragePermission(): Boolean = ContextCompat.checkSelfPermission(

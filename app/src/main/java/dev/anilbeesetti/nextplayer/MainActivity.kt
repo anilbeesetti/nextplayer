@@ -81,6 +81,7 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.common.service.system.SystemService
 import dev.anilbeesetti.nextplayer.core.media.services.MediaOperationsService
+import dev.anilbeesetti.nextplayer.core.media.sync.MediaSynchronizer
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
@@ -115,6 +116,8 @@ class MainActivity : FragmentActivity() {
 
     private val systemService: SystemService by inject()
 
+    private val mediaSynchronizer: MediaSynchronizer by inject()
+
     private val viewModel: MainViewModel by viewModel()
 
     private var pendingPlaylistId by mutableStateOf<Long?>(value = null)
@@ -132,6 +135,12 @@ class MainActivity : FragmentActivity() {
             playbackExpansionRequest =
                 android.os.SystemClock.elapsedRealtimeNanos()
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Uploads that finished while the app was not running left no event behind.
+        mediaSynchronizer.scanOutdatedFiles()
     }
 
     @OptIn(ExperimentalPermissionsApi::class)

@@ -170,6 +170,7 @@ class PlaylistListViewModelTest {
         override suspend fun refresh(path: String?): Boolean = true
 
         override fun startSync() = Unit
+        override fun scanOutdatedFiles() = Unit
 
         override fun stopSync() = Unit
     }
