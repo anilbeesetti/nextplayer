@@ -190,6 +190,8 @@ class TopLevelNavState(
     /** The back stack of the currently selected tab — navigation targets are added here. */
     val currentStack: NavBackStack<NavKey> get() = backStacks.getValue(key = topLevelRoute)
 
+    val hasInAppBackDestination: Boolean get() = selectedIndex != 0 || currentStack.size > 1
+
     private val stacksInUse: List<NavKey>
         get() = if (selectedIndex == 0) {
             listOf(element = startRoute)

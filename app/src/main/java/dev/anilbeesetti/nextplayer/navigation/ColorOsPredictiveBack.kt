@@ -6,14 +6,21 @@ import android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
 import android.view.WindowManager.LayoutParams.MATCH_PARENT
 
 internal class ColorOsPredictiveBack(private val activity: Activity) {
+    private var hasInAppBackDestination = false
     private var addedNoLimits = false
     private var originalVerticalMargin: Float? = null
+
+    fun setInAppBackDestination(available: Boolean) {
+        hasInAppBackDestination = available
+        update()
+    }
 
     fun update() {
         if (!needsColorOsPredictiveBackWorkaround()) return
 
         val window = activity.window
-        if (activity.isInMultiWindowMode) {
+        // Leave the window unmodified when Android owns the transition out of the app.
+        if (!hasInAppBackDestination || activity.isInMultiWindowMode) {
             originalVerticalMargin?.let { margin ->
                 window.attributes = window.attributes.apply { verticalMargin = margin }
                 if (addedNoLimits) window.clearFlags(FLAG_LAYOUT_NO_LIMITS)

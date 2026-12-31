@@ -181,8 +181,6 @@ class MainActivity : FragmentActivity() {
                 detectDarkMode = { darkSystemBars },
             ),
         )
-        colorOsPredictiveBack.update()
-
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
             val playerPreferences by viewModel.playerPreferences.collectAsStateWithLifecycle()
@@ -212,6 +210,10 @@ class MainActivity : FragmentActivity() {
                 ) {
                     val preferences = (state as? MainActivityUiState.Success)?.preferences
                     val navState = rememberTopLevelNavState()
+                    val hasInAppBackDestination = navState.hasInAppBackDestination
+                    LaunchedEffect(hasInAppBackDestination) {
+                        colorOsPredictiveBack.setInAppBackDestination(hasInAppBackDestination)
+                    }
 
                     LaunchedEffect(key1 = pendingPlaylistId) {
                         pendingPlaylistId?.let { playlistId ->

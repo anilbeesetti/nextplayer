@@ -6,6 +6,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import dev.anilbeesetti.nextplayer.feature.playlist.navigation.PlaylistDetailRoute
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -48,6 +49,30 @@ class TopLevelNavigationTest {
             ),
             state.currentStack,
         )
+    }
+
+    @Test
+    fun inAppBackEndsAtTheVideosRoot() {
+        val stacks = TopLevelDestination.entries.associate { destination ->
+            destination.route to NavBackStack<NavKey>(destination.route)
+        }
+        val state = TopLevelNavState(
+            destinations = TopLevelDestination.entries,
+            backStacks = stacks,
+            selectedIndexState = mutableIntStateOf(value = 0),
+        )
+
+        assertFalse(state.hasInAppBackDestination)
+
+        state.currentStack += PlaylistDetailRoute(playlistId = 7)
+        assertTrue(state.hasInAppBackDestination)
+        state.goBack()
+        assertFalse(state.hasInAppBackDestination)
+
+        state.switchTo(TopLevelDestination.PLAYLISTS.route)
+        assertTrue(state.hasInAppBackDestination)
+        state.goBack()
+        assertFalse(state.hasInAppBackDestination)
     }
 
     @Test
