@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -165,7 +166,10 @@ fun VideoListItem(
                 } else {
                     video.displayName
                 },
-                style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    lineBreak = LineBreak.Heading,
+                ),
                 lineLimit = preferences.videoTitleLineLimit,
                 ellipsis = preferences.videoTitleEllipsis,
             )
@@ -179,7 +183,7 @@ fun VideoListItem(
                         Text(
                             text = path,
                             maxLines = 2,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
