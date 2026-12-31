@@ -51,6 +51,7 @@ fun PlayerContentFrame(
     pictureInPictureState: PictureInPictureState,
     videoZoomAndContentScaleState: VideoZoomAndContentScaleState,
     subtitleConfiguration: SubtitleConfiguration,
+    dimVideoWithControls: Boolean = true,
     cuesState: CuesState,
     subtitlePositionState: SubtitlePositionState,
     videoVisible: Boolean = true,
@@ -117,8 +118,7 @@ fun PlayerContentFrame(
         }
 
         AnimatedVisibility(
-            visible =
-                subtitleConfiguration.controlsVisible,
+            visible = dimVideoWithControls && subtitleConfiguration.controlsVisible,
             enter = fadeIn(),
             exit = fadeOut(),
         ) {

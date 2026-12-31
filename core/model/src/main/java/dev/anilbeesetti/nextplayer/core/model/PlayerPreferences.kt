@@ -46,6 +46,7 @@ data class PlayerPreferences(
     val controllerAutoHideTimeout: Int = DEFAULT_CONTROLLER_AUTO_HIDE_TIMEOUT,
     val controlButtonsPosition: ControlButtonsPosition = ControlButtonsPosition.LEFT,
     val hidePlayerButtonsBackground: Boolean = false,
+    val dimVideoWithControls: Boolean = true,
     val useMaterialYouControls: Boolean = false,
     val showRemainingTime: Boolean = false,
 

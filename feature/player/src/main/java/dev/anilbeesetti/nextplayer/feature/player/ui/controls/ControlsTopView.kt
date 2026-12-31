@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 import androidx.annotation.DrawableRes
 import androidx.annotation.OptIn
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -67,14 +69,28 @@ fun ControlsTopView(
     dynamicRangeLabelRes: Int? = null,
     onOutputClick: (() -> Unit)? = null,
     outputIcon: ImageVector = Icons.Rounded.Cast,
+    drawScrim: Boolean = false,
 ) {
     val firstControlFocusRequester = remember { FocusRequester() }
     val systemBarsPadding = topControlsInsets.asPaddingValues()
     val decoderDescription = stringResource(R.string.select_decoders)
     // Add top spacing only when the system bars don't already provide it (e.g. on TV / landscape).
     val extraTopPadding = if (systemBarsPadding.calculateTopPadding() == 0.dp) 16.dp else 0.dp
+    // Same purpose as the gradient behind the bottom controls.
+    val scrimModifier = if (drawScrim) {
+        Modifier.background(
+            Brush.verticalGradient(
+                0f to Color.Black.copy(alpha = 0.5f),
+                0.65f to Color.Black.copy(alpha = 0.3f),
+                1f to Color.Transparent,
+            ),
+        )
+    } else {
+        Modifier
+    }
     Row(
         modifier = modifier
+            .then(scrimModifier)
             .padding(systemBarsPadding.copy(bottom = 0.dp))
             .padding(horizontal = TopControlsHorizontalPadding)
             .padding(bottom = 16.dp)

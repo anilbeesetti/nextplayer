@@ -188,6 +188,8 @@
     <string name="embedded_styles_desc">Apply the embedded styles that are present in subtitle files, such as ASS and so on</string>
     <string name="controller_timeout">Controller timeout</string>
     <string name="seek_increment">Seek increment</string>
+    <string name="dim_video_with_controls">Dim video behind controls</string>
+    <string name="dim_video_with_controls_description">Darken the whole video. When off, only the areas behind the controls are darkened</string>
     <string name="seconds">%1$s seconds</string>
     <string name="share">Share</string>
     <string name="error_sharing_video">Could not share this video</string>
