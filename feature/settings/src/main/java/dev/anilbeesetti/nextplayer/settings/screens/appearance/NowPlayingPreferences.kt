@@ -10,11 +10,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.MiniPlayerProgressStyle
-import dev.anilbeesetti.nextplayer.core.model.NowPlayingSeekbarStyle
+import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ConnectedSingleChoiceButtonGroup
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTopSpacing
+import dev.anilbeesetti.nextplayer.core.ui.components.seekbarStyleLabel
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.settings.composables.ConnectedOptionPreference
 
@@ -62,20 +63,12 @@ internal fun NowPlayingPreferences(
             count = 2,
         ) {
             ConnectedSingleChoiceButtonGroup(
-                options = NowPlayingSeekbarStyle.entries,
+                options = SeekbarStyle.entries,
                 selectedOption = preferences.nowPlayingSeekbarStyle,
                 onSelect = {
                     onAction(AppearancePreferencesEvent.UpdateNowPlayingSeekbarStyle(it))
                 },
-                label = {
-                    stringResource(
-                        when (it) {
-                            NowPlayingSeekbarStyle.WAVY -> R.string.now_playing_seekbar_wavy
-                            NowPlayingSeekbarStyle.FLAT -> R.string.now_playing_seekbar_flat
-                            NowPlayingSeekbarStyle.CLASSIC -> R.string.now_playing_seekbar_classic
-                        },
-                    )
-                },
+                label = { stringResource(it.seekbarStyleLabel) },
             )
         }
     }

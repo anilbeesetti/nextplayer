@@ -17,6 +17,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performTouchInput
 import androidx.media3.extractor.metadata.Chapter
+import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import org.junit.Assert.assertEquals
@@ -33,10 +34,11 @@ class PlayerSeekbarTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun bothStylesFollowPlaybackPositionAndDurationChanges() {
+    fun allStylesFollowPlaybackPositionAndDurationChanges() {
         var position by mutableFloatStateOf(0f)
         var duration by mutableFloatStateOf(0f)
         var materialControls by mutableStateOf(false)
+        var style by mutableStateOf<SeekbarStyle?>(null)
         composeRule.setContent {
             NextPlayerTheme {
                 CompositionLocalProvider(LocalUseMaterialYouControls provides materialControls) {
@@ -46,6 +48,7 @@ class PlayerSeekbarTest {
                         chapters = emptyList(),
                         onSeek = {},
                         onSeekFinished = {},
+                        style = style,
                     )
                 }
             }
@@ -54,12 +57,15 @@ class PlayerSeekbarTest {
         val slider = composeRule.onNode(
             SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
         )
-        for (material in listOf(
-            false,
-            true,
-        )) {
+        val configurations = listOf(
+            false to null,
+            true to null,
+        ) +
+            SeekbarStyle.entries.map { true to it }
+        for ((material, selectedStyle) in configurations) {
             composeRule.runOnIdle {
                 materialControls = material
+                style = selectedStyle
                 position = 0f
                 duration = 0f
             }
@@ -91,7 +97,7 @@ class PlayerSeekbarTest {
     }
 
     @Test
-    fun bothStylesTickOnlyWhenScrubbingAcrossChapters() {
+    fun allStylesTickOnlyWhenScrubbingAcrossChapters() {
         val ticks = mutableListOf<HapticFeedbackType>()
         val haptics = object : HapticFeedback {
             override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
@@ -100,6 +106,7 @@ class PlayerSeekbarTest {
         }
         var position by mutableFloatStateOf(value = 100f)
         var materialControls by mutableStateOf(value = false)
+        var style by mutableStateOf<SeekbarStyle?>(null)
         var chapters by mutableStateOf(
             listOf(
                 0L,
@@ -119,6 +126,7 @@ class PlayerSeekbarTest {
                         chapters = chapters,
                         onSeek = { position = it },
                         onSeekFinished = {},
+                        style = style,
                     )
                 }
             }
@@ -127,12 +135,15 @@ class PlayerSeekbarTest {
         val slider = composeRule.onNode(
             SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
         )
-        for (material in listOf(
-            false,
-            true,
-        )) {
+        val configurations = listOf(
+            false to null,
+            true to null,
+        ) +
+            SeekbarStyle.entries.map { true to it }
+        for ((material, selectedStyle) in configurations) {
             composeRule.runOnIdle {
                 materialControls = material
+                style = selectedStyle
                 position = 100f
                 ticks.clear()
             }

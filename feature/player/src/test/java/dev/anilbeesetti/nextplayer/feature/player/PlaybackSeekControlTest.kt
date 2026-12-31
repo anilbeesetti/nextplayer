@@ -14,7 +14,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.ForwardingPlayer
-import dev.anilbeesetti.nextplayer.core.model.NowPlayingSeekbarStyle
+import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlaybackSnapshot
@@ -52,14 +52,17 @@ class PlaybackSeekControlTest {
                 PlaybackSeekControl(
                     player = delayedPlayer,
                     snapshot = rememberPlaybackSnapshot(delayedPlayer),
-                    style = NowPlayingSeekbarStyle.FLAT,
+                    style = SeekbarStyle.FLAT,
                 )
             }
         }
         val position = composeRule.onNodeWithTag("playback_position")
         position.assertTextEquals("00:10")
 
-        val track = composeRule.onNodeWithTag("playback_seek_track")
+        val track = composeRule.onNodeWithTag(
+            "playback_seek_track",
+            useUnmergedTree = true,
+        )
         track.performTouchInput {
             down(center)
             up()
@@ -85,12 +88,15 @@ class PlaybackSeekControlTest {
                 PlaybackSeekControl(
                     player = player,
                     snapshot = rememberPlaybackSnapshot(player),
-                    style = NowPlayingSeekbarStyle.FLAT,
+                    style = SeekbarStyle.FLAT,
                 )
             }
         }
 
-        val track = composeRule.onNodeWithTag("playback_seek_track")
+        val track = composeRule.onNodeWithTag(
+            "playback_seek_track",
+            useUnmergedTree = true,
+        )
         val resting = track.captureToImage().toPixelMap()
         track.performTouchInput { down(center) }
         val pressed = track.captureToImage().toPixelMap()
@@ -112,7 +118,7 @@ class PlaybackSeekControlTest {
 
     @Test
     fun stylesChangeTheTrackAndUseTheSameSeekAction() {
-        val style = mutableStateOf(NowPlayingSeekbarStyle.WAVY)
+        val style = mutableStateOf(SeekbarStyle.WAVY)
         composeRule.setContent {
             NextPlayerTheme {
                 PlaybackSeekControl(
@@ -123,12 +129,20 @@ class PlaybackSeekControlTest {
             }
         }
 
-        val track = composeRule.onNodeWithTag("playback_seek_track")
+        val track = composeRule.onNodeWithTag(
+            "playback_seek_track",
+            useUnmergedTree = true,
+        )
         val wavy = track.captureToImage().toPixelMap().buffer
-        composeRule.runOnIdle { style.value = NowPlayingSeekbarStyle.FLAT }
+        composeRule.runOnIdle { style.value = SeekbarStyle.FLAT }
         val flat = track.captureToImage().toPixelMap().buffer
-        composeRule.runOnIdle { style.value = NowPlayingSeekbarStyle.CLASSIC }
+        composeRule.runOnIdle { style.value = SeekbarStyle.CLASSIC }
         val classic = track.captureToImage().toPixelMap().buffer
+        composeRule.runOnIdle { style.value = SeekbarStyle.THICK }
+        val thick = track.captureToImage().toPixelMap().buffer
+        assertFalse(thick.contentEquals(wavy))
+        assertFalse(thick.contentEquals(flat))
+        assertFalse(thick.contentEquals(classic))
         assertFalse(wavy.contentEquals(flat))
         assertFalse(flat.contentEquals(classic))
         assertFalse(wavy.contentEquals(classic))
@@ -137,7 +151,7 @@ class PlaybackSeekControlTest {
             composeRule.activity.getString(R.string.player_controls_progress),
         )
         val time = composeRule.onNodeWithTag("playback_position")
-        NowPlayingSeekbarStyle.entries.forEachIndexed { index, option ->
+        SeekbarStyle.entries.forEachIndexed { index, option ->
             val fraction = (index + 1) * 0.25f
             composeRule.runOnIdle { style.value = option }
             assertEquals(

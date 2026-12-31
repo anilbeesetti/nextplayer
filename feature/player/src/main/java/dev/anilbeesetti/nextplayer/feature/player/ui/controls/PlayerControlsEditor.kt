@@ -67,11 +67,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -88,6 +90,7 @@ import dev.anilbeesetti.nextplayer.core.model.MaximumShortcutSlots
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
+import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.model.canEdit
 import dev.anilbeesetti.nextplayer.core.model.withPictureInPictureFallback
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -106,6 +109,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlDropTarget
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlPainter
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.labelRes
+import dev.anilbeesetti.nextplayer.core.ui.components.seekbarStyleLabel
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayPauseIconInset
@@ -131,10 +135,12 @@ internal fun PlayerControlsEditor(
     onEdit: (BottomControlsEdit) -> Unit,
     onDismiss: () -> Unit,
     onDelete: (() -> Unit)? = null,
+    seekbarStyle: SeekbarStyle? = null,
 ) {
     val isPortrait = orientation == BottomControlsOrientation.PORTRAIT
     var playbackMenuOpen by remember { mutableStateOf(false) }
     var timeMenuAnchor by remember { mutableStateOf<TimeButtonLabel?>(null) }
+    var seekbarMenuOpen by remember { mutableStateOf(false) }
     var menuSlot by remember { mutableStateOf<BottomControlSlot?>(null) }
     var pickerSlot by remember { mutableStateOf<BottomControlSlot?>(null) }
     var moveSource by remember {
@@ -154,6 +160,7 @@ internal fun PlayerControlsEditor(
         isPipSupported,
         seekbarLayout,
         options,
+        seekbarStyle,
     ) {
         BottomControlsEditHistory(
             startingLayout,
@@ -161,6 +168,7 @@ internal fun PlayerControlsEditor(
             isPipSupported,
             seekbarLayout,
             options,
+            seekbarStyle,
         )
     }
     val draftLayout = history.layout
@@ -169,6 +177,7 @@ internal fun PlayerControlsEditor(
     fun clearSelection() {
         playbackMenuOpen = false
         timeMenuAnchor = null
+        seekbarMenuOpen = false
         menuSlot = null
         pickerSlot = null
         moveSource = null
@@ -599,6 +608,28 @@ internal fun PlayerControlsEditor(
                 showRemainingTime = showRemainingTime,
                 showRemainingTimeAtEnd = showRemainingTimeAtEnd,
                 seekbarLayout = history.seekbarLayout,
+                seekbarStyle = history.seekbarStyle,
+                seekbarSlot = { content ->
+                    EditableSeekbar(
+                        menuOpen = seekbarMenuOpen,
+                        style =
+                            history.seekbarStyle ?: if (history.options.useMaterialYouControls) {
+                                SeekbarStyle.THICK
+                            } else {
+                                SeekbarStyle.CLASSIC
+                            },
+                        onOpenMenu = {
+                            clearSelection()
+                            seekbarMenuOpen = true
+                        },
+                        onDismissMenu = { seekbarMenuOpen = false },
+                        onStyleSelected = {
+                            clearSelection()
+                            history.setSeekbarStyle(it)
+                        },
+                        content = content,
+                    )
+                },
                 aboveSeekbarActions = {
                     seekbarSlots.forEach { slot ->
                         slotButton(
@@ -868,6 +899,51 @@ private fun AddControlSlotButton(
             NextIcons.Add,
             contentDescription = stringResource(label),
         )
+    }
+}
+
+@Composable
+private fun EditableSeekbar(
+    menuOpen: Boolean,
+    style: SeekbarStyle,
+    onOpenMenu: () -> Unit,
+    onDismissMenu: () -> Unit,
+    onStyleSelected: (SeekbarStyle) -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val label = stringResource(R.string.now_playing_seekbar_style)
+    val styleLabel = stringResource(style.seekbarStyleLabel)
+    Box {
+        BottomControlSlotSurface(
+            isSelected = menuOpen,
+            modifier = Modifier.fillMaxWidth()
+                .clickable(
+                    role = Role.Button,
+                    onClick = onOpenMenu,
+                )
+                .semantics {
+                    contentDescription = label
+                    stateDescription = styleLabel
+                },
+        ) {
+            Box(Modifier.clearAndSetSemantics {}) {
+                content()
+            }
+        }
+        NextOverflowMenu(
+            expanded = menuOpen,
+            onDismissRequest = onDismissMenu,
+            visibleAnchorGap = 4.dp,
+            shape = MaterialTheme.shapes.medium,
+        ) {
+            SeekbarStyle.entries.forEach { option ->
+                NextOverflowMenuItem(
+                    label = stringResource(option.seekbarStyleLabel),
+                    selected = option == style,
+                    onClick = { onStyleSelected(option) },
+                )
+            }
+        }
     }
 }
 

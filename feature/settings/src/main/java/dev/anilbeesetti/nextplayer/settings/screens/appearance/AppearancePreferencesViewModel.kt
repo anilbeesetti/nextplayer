@@ -6,7 +6,7 @@ import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.BottomBarStyle
 import dev.anilbeesetti.nextplayer.core.model.MiniPlayerProgressStyle
-import dev.anilbeesetti.nextplayer.core.model.NowPlayingSeekbarStyle
+import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
 import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import dev.anilbeesetti.nextplayer.core.model.VideoTitleEllipsis
@@ -135,7 +135,7 @@ sealed interface AppearancePreferencesEvent {
     data class UpdateBottomBarStyle(val style: BottomBarStyle) : AppearancePreferencesEvent
     data class UpdateMiniPlayerProgressStyle(val style: MiniPlayerProgressStyle) :
         AppearancePreferencesEvent
-    data class UpdateNowPlayingSeekbarStyle(val style: NowPlayingSeekbarStyle) :
+    data class UpdateNowPlayingSeekbarStyle(val style: SeekbarStyle) :
         AppearancePreferencesEvent
     data class UpdateThemeConfig(val themeConfig: ThemeConfig) : AppearancePreferencesEvent
     data class UpdateTypographyStyle(val style: TypographyStyle) : AppearancePreferencesEvent

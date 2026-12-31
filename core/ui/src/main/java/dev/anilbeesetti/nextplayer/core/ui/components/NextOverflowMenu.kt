@@ -32,6 +32,8 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
@@ -40,6 +42,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
+import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -232,11 +235,17 @@ fun NextOverflowMenuItem(
     onClick: () -> Unit,
     icon: ImageVector? = null,
     enabled: Boolean = true,
+    selected: Boolean? = null,
 ) {
     DropdownMenuItem(
         text = { Text(text = label) },
         onClick = onClick,
         enabled = enabled,
+        modifier = if (selected != null) {
+            Modifier.semantics { this.selected = selected }
+        } else {
+            Modifier
+        },
         shape = CircleShape,
         leadingIcon = icon?.let { imageVector ->
             {
@@ -246,6 +255,17 @@ fun NextOverflowMenuItem(
                     modifier = Modifier.size(20.dp),
                 )
             }
+        },
+        trailingContent = if (selected == true) {
+            {
+                Icon(
+                    NextIcons.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        } else {
+            null
         },
     )
 }

@@ -59,6 +59,7 @@ import androidx.media3.ui.compose.state.rememberProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
+import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlPainter
 import dev.anilbeesetti.nextplayer.core.ui.components.labelRes
@@ -101,6 +102,9 @@ internal fun ControlsBottomView(
     seekbarLayout: SeekbarLayout = SeekbarLayout.TIME_ABOVE,
     timeButtonSlot: (@Composable (TimeButtonLabel, @Composable () -> Unit) -> Unit)? = null,
     aboveSeekbarActions: (@Composable () -> Unit)? = null,
+    seekbarStyle: SeekbarStyle? = null,
+    wavingSeekbar: Boolean = false,
+    seekbarSlot: (@Composable (@Composable () -> Unit) -> Unit)? = null,
 ) {
     val timeOnSides = seekbarLayout == SeekbarLayout.TIME_ON_SIDES
     val controlsPadding = playerControlsInsets.asPaddingValues()
@@ -249,15 +253,25 @@ internal fun ControlsBottomView(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     val seekbar: @Composable (Modifier) -> Unit = { seekbarModifier ->
-                        PlayerSeekbar(
-                            modifier = seekbarModifier,
-                            position = progressState.currentPositionMs.toFloat(),
-                            duration = progressState.durationMs.toFloat(),
-                            chapters = chaptersState.chapters,
-                            onSeek = { onSeek(it.toLong()) },
-                            onSeekFinished = { onSeekEnd() },
-                            enabled = playbackControlsEnabled,
-                        )
+                        Box(seekbarModifier) {
+                            val content: @Composable () -> Unit = {
+                                PlayerSeekbar(
+                                    position = progressState.currentPositionMs.toFloat(),
+                                    duration = progressState.durationMs.toFloat(),
+                                    chapters = chaptersState.chapters,
+                                    onSeek = { onSeek(it.toLong()) },
+                                    onSeekFinished = onSeekEnd,
+                                    enabled = playbackControlsEnabled,
+                                    style = seekbarStyle,
+                                    waving = wavingSeekbar,
+                                )
+                            }
+                            if (seekbarSlot != null) {
+                                seekbarSlot(content)
+                            } else {
+                                content()
+                            }
+                        }
                     }
                     if (timeOnSides) {
                         CompositionLocalProvider(

@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
@@ -27,6 +28,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -49,6 +51,7 @@ import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutControls
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
+import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
@@ -108,6 +111,7 @@ class LandscapeControlsEditorTest {
         fun row(id: Int) = composeRule.onNodeWithText(composeRule.activity.getString(id))
         val seekbar = composeRule.onNode(
             SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
+            useUnmergedTree = true,
         )
         seekbar.assertHeightIsEqualTo(16.dp)
         action(R.string.layout_settings).performClick()
@@ -135,6 +139,67 @@ class LandscapeControlsEditorTest {
             ),
             saved.options,
         )
+    }
+
+    @Test
+    fun seekbarStyleCanBeSelectedUndoneAndSaved() {
+        val original = PlayerLayoutControls()
+        var saved = original
+        composeRule.setContent {
+            NextPlayerTheme {
+                val player = rememberPreviewPlayer()
+                val progress = rememberVisiblePlaybackProgress(
+                    player,
+                    visible = false,
+                )
+                PlayerControlsEditor(
+                    layout = original.landscapeBottomControls,
+                    progressState = progress,
+                    chaptersState = rememberChaptersState(
+                        player,
+                        progress,
+                    ),
+                    showRemainingTime = false,
+                    showRemainingTimeAtEnd = false,
+                    onEdit = { saved = it.applyTo(original) },
+                    onDismiss = {},
+                )
+            }
+        }
+
+        fun action(id: Int) =
+            composeRule.onNodeWithContentDescription(composeRule.activity.getString(id))
+        fun option(id: Int) = composeRule.onNodeWithText(composeRule.activity.getString(id))
+        fun style(id: Int) = SemanticsMatcher.expectValue(
+            SemanticsProperties.StateDescription,
+            composeRule.activity.getString(id),
+        )
+
+        val seekbar = action(R.string.now_playing_seekbar_style)
+        seekbar.assert(style(R.string.now_playing_seekbar_classic)).performTouchInput { click() }
+        option(R.string.now_playing_seekbar_wavy).assertIsDisplayed()
+        option(R.string.now_playing_seekbar_flat).assertIsDisplayed()
+        option(R.string.now_playing_seekbar_classic).assertIsDisplayed()
+        option(R.string.seekbar_style_thick).performClick()
+        seekbar.assert(style(R.string.seekbar_style_thick))
+        action(R.string.undo).performClick()
+        seekbar.assert(style(R.string.now_playing_seekbar_classic))
+        action(R.string.apply).assertIsNotEnabled()
+        action(R.string.redo).performClick()
+        seekbar.assert(style(R.string.seekbar_style_thick))
+        composeRule.runOnIdle {
+            assertEquals(
+                original,
+                saved,
+            )
+        }
+        action(R.string.apply).performClick()
+        composeRule.runOnIdle {
+            assertEquals(
+                original.copy(seekbarStyle = SeekbarStyle.THICK),
+                saved,
+            )
+        }
     }
 
     @Test
@@ -1345,6 +1410,7 @@ class LandscapeControlsEditorTest {
         val duration = composeRule.onNodeWithText("02:00")
         val seekbar = composeRule.onNode(
             SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
+            useUnmergedTree = true,
         )
         val playPause = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.play_pause),

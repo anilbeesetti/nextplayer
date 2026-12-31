@@ -213,6 +213,7 @@ internal fun PlayerLayoutStudio(
             showRemainingTime = preferences.showRemainingTime,
             showRemainingTimeAtEnd = preferences.showRemainingTimeAtEnd,
             seekbarLayout = editing.controls.seekbarLayout,
+            seekbarStyle = editing.controls.seekbarStyle,
             options = preferences.layoutOptions(editing.controls),
             allowUnchangedApply = session.canSaveUneditedLayout(),
             isPipSupported = isPipSupported,
@@ -802,6 +803,7 @@ private fun PlayerLayoutCardPreview(
                             playerPreferences = preferences.copy(
                                 seekbarLayout = layout.controls.seekbarLayout,
                             ),
+                            seekbarStyle = layout.controls.seekbarStyle,
                             videoDecoderMode = videoDecoderMode,
                             inlineActionCount = inlineTopActionCount(previewWidth),
                             controlsVisibilityState = visibility,

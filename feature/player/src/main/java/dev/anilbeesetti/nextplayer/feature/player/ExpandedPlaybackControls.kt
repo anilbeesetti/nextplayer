@@ -109,7 +109,7 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
-import dev.anilbeesetti.nextplayer.core.model.NowPlayingSeekbarStyle
+import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -152,7 +152,7 @@ internal fun ExpandedPlaybackControls(
     audioOutput: Int = CustomCommands.SYSTEM_AUDIO_OUTPUT,
     liked: Boolean? = null,
     onLikedChange: (Boolean) -> Unit = {},
-    seekbarStyle: NowPlayingSeekbarStyle = NowPlayingSeekbarStyle.WAVY,
+    seekbarStyle: SeekbarStyle = SeekbarStyle.WAVY,
 ) {
     val artworkAspectRatio = LocalControlsArtworkAspectRatio.current
     val isTv = LocalContext.current.isTelevision

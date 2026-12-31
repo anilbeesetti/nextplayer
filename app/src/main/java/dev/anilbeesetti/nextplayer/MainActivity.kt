@@ -88,8 +88,8 @@ import dev.anilbeesetti.nextplayer.core.common.service.system.SystemService
 import dev.anilbeesetti.nextplayer.core.media.services.MediaOperationsService
 import dev.anilbeesetti.nextplayer.core.model.BottomBarStyle
 import dev.anilbeesetti.nextplayer.core.model.MiniPlayerProgressStyle
-import dev.anilbeesetti.nextplayer.core.model.NowPlayingSeekbarStyle
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
 import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import dev.anilbeesetti.nextplayer.core.model.VideoTitleEllipsis
@@ -262,7 +262,7 @@ class MainActivity : FragmentActivity() {
                         miniPlayerProgressStyle =
                             preferences?.miniPlayerProgressStyle ?: MiniPlayerProgressStyle.DEFAULT,
                         nowPlayingSeekbarStyle =
-                            preferences?.nowPlayingSeekbarStyle ?: NowPlayingSeekbarStyle.WAVY,
+                            preferences?.nowPlayingSeekbarStyle ?: SeekbarStyle.WAVY,
                         expansionRequest = playbackExpansionRequest,
                         playerPreferences = playerPreferences,
                         onPlayerExpandedChanged = { playbackExpanded = it },
@@ -364,7 +364,7 @@ fun NavigationLayout(
     bottomBarStyle: BottomBarStyle = BottomBarStyle.FLOATING,
     useBottomBarBlur: Boolean = false,
     miniPlayerProgressStyle: MiniPlayerProgressStyle = MiniPlayerProgressStyle.DEFAULT,
-    nowPlayingSeekbarStyle: NowPlayingSeekbarStyle = NowPlayingSeekbarStyle.WAVY,
+    nowPlayingSeekbarStyle: SeekbarStyle = SeekbarStyle.WAVY,
     onPlayerExpandedChanged: (Boolean) -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {

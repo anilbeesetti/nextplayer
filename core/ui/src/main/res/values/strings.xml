@@ -467,6 +467,7 @@
     <string name="now_playing_seekbar_wavy">Wavy</string>
     <string name="now_playing_seekbar_flat">Flat</string>
     <string name="now_playing_seekbar_classic">Classic</string>
+    <string name="seekbar_style_thick">Thick</string>
     <string name="undo">Undo</string>
     <string name="redo">Redo</string>
     <string name="no_videos_in_queue">No videos in queue</string>

@@ -353,6 +353,7 @@ sealed interface BottomControlsEdit {
         val seekbarLayout: SeekbarLayout? = null,
         val resizeCenteredBottom: ResizeCenteredBottom? = null,
         val options: PlayerLayoutOptions? = null,
+        val seekbarStyle: SeekbarStyle? = null,
     ) : BottomControlsEdit {
         override fun applyTo(preferences: PlayerLayoutControls): PlayerLayoutControls {
             val startingPreferences = reset?.applyTo(preferences) ?: preferences
@@ -372,6 +373,7 @@ sealed interface BottomControlsEdit {
             return result.copy(
                 seekbarLayout = seekbarLayout ?: result.seekbarLayout,
                 options = options ?: result.options,
+                seekbarStyle = seekbarStyle ?: result.seekbarStyle,
             )
         }
     }

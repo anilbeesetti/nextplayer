@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -24,10 +25,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
+import androidx.media3.ui.compose.state.observeState
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.AboveSeekbarControlSize
 import dev.anilbeesetti.nextplayer.feature.player.extensions.nameRes
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
@@ -74,7 +77,20 @@ internal fun PlayerControls(
     dynamicRangeLabelRes: Int? = null,
     resumePrompt: @Composable (() -> Unit)? = null,
     outputIcon: ImageVector? = null,
+    seekbarStyle: SeekbarStyle? = playerPreferences.activePlayerLayout.controls.seekbarStyle,
 ) {
+    val wavingSeekbar = if (seekbarStyle == SeekbarStyle.WAVY && player != null) {
+        produceState(
+            player.isPlaying,
+            player,
+        ) {
+            value = player.isPlaying
+            player.observeState(Player.EVENT_IS_PLAYING_CHANGED) { value = player.isPlaying }
+                .observe()
+        }.value
+    } else {
+        false
+    }
     val utilityButton: @Composable (BottomControlAction) -> Unit = {
         controlButton(
             it,
@@ -167,6 +183,8 @@ internal fun PlayerControls(
                 },
                 showRemainingTime = playerPreferences.showRemainingTime,
                 seekbarLayout = playerPreferences.effectiveSeekbarLayout,
+                seekbarStyle = seekbarStyle,
+                wavingSeekbar = wavingSeekbar,
                 aboveSeekbarActions = if (timeline.above.isNotEmpty()) {
                     {
                         timeline.above.forEach {

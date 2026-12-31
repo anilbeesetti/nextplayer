@@ -149,6 +149,28 @@ class PlayerPreferencesTest {
     }
 
     @Test
+    fun `custom seekbar style survives serialization and follows the selected layout`() {
+        val layout = SavedPlayerLayout(
+            id = "custom",
+            name = "Custom",
+            controls = PlayerLayoutControls(seekbarStyle = SeekbarStyle.WAVY),
+        )
+        val preferences = PlayerPreferences().savePlayerLayout(layout).selectPlayerLayout(layout.id)
+        val restored = Json.decodeFromString<PlayerPreferences>(Json.encodeToString(preferences))
+
+        assertEquals(
+            layout,
+            restored.activePlayerLayout,
+        )
+        assertEquals(
+            null,
+            restored.selectPlayerLayout(
+                PlayerLayoutPresets.Mx,
+            ).activePlayerLayout.controls.seekbarStyle,
+        )
+    }
+
+    @Test
     fun `built-in settings survive serialization without changing the preset or other layouts`() {
         val original = PlayerPreferences(
             activePlayerLayoutId = "missing",

@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.extractor.metadata.Chapter
+import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
+import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import dev.anilbeesetti.nextplayer.feature.player.state.currentChapterIndex
 
@@ -63,6 +65,8 @@ internal fun PlayerSeekbar(
     onSeek: (Float) -> Unit,
     onSeekFinished: () -> Unit,
     enabled: Boolean = true,
+    style: SeekbarStyle? = null,
+    waving: Boolean = false,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val currentOnSeekFinished by rememberUpdatedState(newValue = onSeekFinished)
@@ -87,38 +91,64 @@ internal fun PlayerSeekbar(
         }
     }
     val useMaterialYouControls = LocalUseMaterialYouControls.current
-    DisposableEffect(key1 = useMaterialYouControls) {
+    DisposableEffect(
+        style,
+        useMaterialYouControls,
+    ) {
         // Controls can disappear or change style before a pointer/key release reaches the slider.
         onDispose { onValueChangeFinished() }
     }
     var isFocused by remember { mutableStateOf(value = false) }
-    val focusModifier = modifier
-        .fillMaxWidth()
+    val appearanceModifier = modifier.fillMaxWidth()
         .then(if (enabled) Modifier else Modifier.alpha(0.38f))
-        .onFocusChanged {
-            if (isFocused && !it.isFocused) onValueChangeFinished()
-            isFocused = it.isFocused
-        }
+    val focusModifier = Modifier.onFocusChanged {
+        if (isFocused && !it.isFocused) onValueChangeFinished()
+        isFocused = it.isFocused
+    }
     CompositionLocalProvider(value = LocalLayoutDirection provides LayoutDirection.Ltr) {
-        if (useMaterialYouControls) {
+        val valueRange = 0f..(duration.takeIf { it > 0 } ?: 0f)
+        if (style != null) {
+            val primary = MaterialTheme.colorScheme.primary
+            StyledSeekbar(
+                style = style,
+                value = position,
+                valueRange = valueRange,
+                activeColor = primary,
+                inactiveColor = if (useMaterialYouControls) {
+                    primary.copy(alpha = 0.4f)
+                } else {
+                    Color.White.copy(alpha = 0.5f)
+                },
+                enabled = enabled,
+                waving = waving,
+                modifier = appearanceModifier.height(24.dp),
+                sliderModifier = focusModifier.tvFocusRing(),
+                trackModifier = Modifier.chapterGaps(
+                    chapters,
+                    duration,
+                ),
+                onValueChange = onValueChange,
+                onValueChangeFinished = onValueChangeFinished,
+            )
+        } else if (useMaterialYouControls) {
             MaterialYouSlider(
-                modifier = focusModifier,
+                modifier = appearanceModifier.then(focusModifier),
                 isFocused = isFocused,
                 enabled = enabled,
                 chapters = chapters,
                 value = position,
-                valueRange = 0f..(duration.takeIf { it > 0 } ?: 0f),
+                valueRange = valueRange,
                 onValueChange = onValueChange,
                 onValueChangeFinished = onValueChangeFinished,
             )
         } else {
             SimpleSlider(
-                modifier = focusModifier,
+                modifier = appearanceModifier.then(focusModifier),
                 isFocused = isFocused,
                 enabled = enabled,
                 chapters = chapters,
                 value = position,
-                valueRange = 0f..(duration.takeIf { it > 0 } ?: 0f),
+                valueRange = valueRange,
                 onValueChange = onValueChange,
                 onValueChangeFinished = onValueChangeFinished,
             )

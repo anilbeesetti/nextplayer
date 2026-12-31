@@ -15,6 +15,7 @@ data class PlayerLayoutControls(
     val landscapeBottomControls: BottomControlsLayout = BottomControlsLayout.Default,
     val seekbarLayout: SeekbarLayout = SeekbarLayout.TIME_ON_SIDES,
     val options: PlayerLayoutOptions? = null,
+    val seekbarStyle: SeekbarStyle? = null,
 ) {
     val effectiveSeekbarLayout: SeekbarLayout get() = seekbarLayout
 }

@@ -10,6 +10,7 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
+import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
 
 internal class BottomControlsEditHistory(
     private val startingLayout: BottomControlsLayout,
@@ -17,6 +18,7 @@ internal class BottomControlsEditHistory(
     isPipSupported: Boolean,
     private val startingSeekbarLayout: SeekbarLayout,
     private val startingOptions: PlayerLayoutOptions,
+    private val startingSeekbarStyle: SeekbarStyle? = null,
 ) {
     private data class Draft(val layout: BottomControlsLayout, val batch: BottomControlsEdit.Batch)
 
@@ -40,10 +42,11 @@ internal class BottomControlsEditHistory(
             SeekbarLayout.TIME_ON_SIDES -> SeekbarLayout.TIME_ABOVE
             SeekbarLayout.TIME_ABOVE -> SeekbarLayout.TIME_ON_SIDES
         }
+    val seekbarStyle get() = batch.seekbarStyle ?: startingSeekbarStyle
     val batch get() = current.batch
     val options get() = batch.options ?: startingOptions
     val hasChanges get() = layout != startingLayout || seekbarLayout != startingSeekbarLayout ||
-        options != startingOptions
+        seekbarStyle != startingSeekbarStyle || options != startingOptions
     val canUndo get() = cursor > 0
     val canRedo get() = cursor < drafts.lastIndex
 
@@ -94,6 +97,13 @@ internal class BottomControlsEditHistory(
         )
     }
 
+    fun setSeekbarStyle(style: SeekbarStyle) {
+        record(
+            layout,
+            batch.copy(seekbarStyle = style.takeUnless { it == startingSeekbarStyle }),
+        )
+    }
+
     fun setOptions(options: PlayerLayoutOptions) {
         record(
             layout,
@@ -111,6 +121,7 @@ internal class BottomControlsEditHistory(
 
     private fun record(layout: BottomControlsLayout, batch: BottomControlsEdit.Batch) {
         if (layout == current.layout && batch.seekbarLayout == current.batch.seekbarLayout &&
+            batch.seekbarStyle == current.batch.seekbarStyle &&
             batch.options == current.batch.options
         ) {
             return

@@ -97,8 +97,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.MiniPlayerProgressStyle
-import dev.anilbeesetti.nextplayer.core.model.NowPlayingSeekbarStyle
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
 import dev.anilbeesetti.nextplayer.feature.player.service.EXTRA_WATCH_VIDEO
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackConnection
@@ -136,7 +136,7 @@ fun PlaybackOverlay(
     compactModifier: Modifier = Modifier,
     playerPreferences: PlayerPreferences = PlayerPreferences(),
     miniPlayerProgressStyle: MiniPlayerProgressStyle = MiniPlayerProgressStyle.DEFAULT,
-    nowPlayingSeekbarStyle: NowPlayingSeekbarStyle = NowPlayingSeekbarStyle.WAVY,
+    nowPlayingSeekbarStyle: SeekbarStyle = SeekbarStyle.WAVY,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     var lastIntentExpansion by rememberSaveable { mutableStateOf(0L) }
@@ -374,7 +374,7 @@ internal fun PlaybackOverlayContent(
     liked: Boolean? = null,
     onLikedChange: (Boolean) -> Unit = {},
     miniPlayerProgressStyle: MiniPlayerProgressStyle = MiniPlayerProgressStyle.DEFAULT,
-    nowPlayingSeekbarStyle: NowPlayingSeekbarStyle = NowPlayingSeekbarStyle.WAVY,
+    nowPlayingSeekbarStyle: SeekbarStyle = SeekbarStyle.WAVY,
 ) {
     val density = LocalDensity.current
     val compactHeight = compactPlaybackHeight(density.fontScale)

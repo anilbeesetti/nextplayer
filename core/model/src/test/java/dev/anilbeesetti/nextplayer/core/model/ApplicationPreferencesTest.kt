@@ -9,10 +9,10 @@ class ApplicationPreferencesTest {
     @Test
     fun `the Now playing seek bar defaults to wavy and saves each style`() {
         assertEquals(
-            NowPlayingSeekbarStyle.WAVY,
+            SeekbarStyle.WAVY,
             Json.decodeFromString<ApplicationPreferences>("{}").nowPlayingSeekbarStyle,
         )
-        for (style in NowPlayingSeekbarStyle.entries) {
+        for (style in SeekbarStyle.entries) {
             val preferences = ApplicationPreferences(nowPlayingSeekbarStyle = style)
             assertEquals(
                 preferences,
