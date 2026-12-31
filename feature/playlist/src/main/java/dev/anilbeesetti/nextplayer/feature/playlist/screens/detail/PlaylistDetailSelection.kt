@@ -7,8 +7,14 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -221,6 +227,9 @@ internal fun PlaylistDetailSelection(
                     shouldDismissOnClickOutside = enabled,
                 ),
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                contentWindowInsets = {
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top).union(WindowInsets.ime)
+                },
             ) {
                 PlaylistTargetList(
                     modifier = Modifier.weight(

@@ -393,9 +393,39 @@ class MediaPickerScreenTest {
         assertTrue(buttonBounds.left > listBounds.center.x)
         assertTrue(buttonBounds.bottom < listBounds.bottom)
 
+        val navigationBarHeight = with(composeRule.density) { 36.dp.roundToPx() }
+        composeRule.runOnIdle {
+            val content = ShadowDialog.getLatestDialog().findViewById<View>(android.R.id.content)
+            ViewCompat.dispatchApplyWindowInsets(
+                content,
+                WindowInsetsCompat.Builder()
+                    .setInsets(
+                        WindowInsetsCompat.Type.navigationBars(),
+                        Insets.of(
+                            0,
+                            0,
+                            0,
+                            navigationBarHeight,
+                        ),
+                    )
+                    .build(),
+            )
+        }
+        assertEquals(
+            listBounds.bottom,
+            list.fetchSemanticsNode().boundsInRoot.bottom,
+            1f,
+        )
+        val insetButtonBounds = done.fetchSemanticsNode().boundsInRoot
+        assertEquals(
+            buttonBounds.bottom - navigationBarHeight,
+            insetButtonBounds.bottom,
+            1f,
+        )
+
         list.performScrollToIndex(playlists.lastIndex)
         val lastPlaylist = composeRule.onNodeWithText("Playlist 23").assertIsDisplayed()
-        assertTrue(lastPlaylist.fetchSemanticsNode().boundsInRoot.bottom < buttonBounds.top)
+        assertTrue(lastPlaylist.fetchSemanticsNode().boundsInRoot.bottom < insetButtonBounds.top)
     }
 
     @Test

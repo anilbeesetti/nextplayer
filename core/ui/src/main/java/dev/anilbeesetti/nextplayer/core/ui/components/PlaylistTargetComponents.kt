@@ -4,8 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -128,7 +133,10 @@ fun PlaylistTargetList(
     content: LazyListScope.() -> Unit,
 ) {
     val buttonHeight = 56.dp
-    val buttonBottomMargin = if (compact) 0.dp else 18.dp
+    // The sheet already consumes the IME inset. Leave the navigation bar in the list viewport.
+    val navigationBarPadding = WindowInsets.navigationBars.exclude(WindowInsets.ime)
+        .asPaddingValues().calculateBottomPadding()
+    val buttonBottomMargin = navigationBarPadding + if (compact) 0.dp else 18.dp
     val shapes = ButtonDefaults.shapesFor(buttonHeight)
     val density = LocalDensity.current
     var measuredButtonHeight by remember(density) { mutableStateOf(buttonHeight) }
