@@ -31,6 +31,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemColors
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDefaults
@@ -103,6 +105,7 @@ fun BoxScope.PlaylistView(
 }
 
 @OptIn(UnstableApi::class)
+@kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PlaybackQueueContent(
     player: Player,
@@ -113,6 +116,17 @@ internal fun PlaybackQueueContent(
     onReorderDragChanged: ((Boolean) -> Unit)? = null,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
+    val colorScheme = MaterialTheme.colorScheme
+    val rowColors = if (groupRows) {
+        null
+    } else {
+        ListItemDefaults.segmentedColors(
+            containerColor = colorScheme.surfaceContainerLowest,
+            contentColor = colorScheme.onSurface,
+            selectedContainerColor = colorScheme.surfaceContainerLowest,
+            selectedContentColor = colorScheme.primary,
+        )
+    }
     val context = LocalContext.current
     val hasTouchscreen = remember(context) {
         context.packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
@@ -191,8 +205,9 @@ internal fun PlaybackQueueContent(
                                 shape = if (groupRows) {
                                     MaterialTheme.shapes.small
                                 } else {
-                                    RoundedCornerShape(if (isCurrentItem) 60.dp else 22.dp)
+                                    RoundedCornerShape(if (isCurrentItem) 60.dp else 10.dp)
                                 },
+                                colors = rowColors,
                                 isCurrentItem = isCurrentItem,
                                 canReorder =
                                     playlistState.canEditQueue && playlistState.mediaItemCount > 1,
@@ -276,6 +291,7 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
     shape: Shape,
+    colors: ListItemColors?,
     isCurrentItem: Boolean,
     canReorder: Boolean,
     onReorderDragChanged: ((Boolean) -> Unit)?,
@@ -329,6 +345,7 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
             isFirstItem = isFirstItem,
             isLastItem = isLastItem,
             shape = shape,
+            colors = colors,
             onClick = { if (canPlay) onClick() },
             leadingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {

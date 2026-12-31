@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,8 +49,9 @@ internal fun PlayerVideoListItem(
     contentPadding: PaddingValues = PaddingValues(8.dp),
     interactionSource: MutableInteractionSource? = null,
     shape: Shape = MaterialTheme.shapes.small,
+    colors: ListItemColors? = null,
 ) {
-    val colors = MaterialTheme.colorScheme
+    val colorScheme = MaterialTheme.colorScheme
     NextSegmentedListItem(
         modifier = modifier,
         selected = selected,
@@ -60,9 +62,9 @@ internal fun PlayerVideoListItem(
         trailingContent = trailingContent,
         contentPadding = contentPadding,
         interactionSource = interactionSource,
-        colors = ListItemDefaults.segmentedColors(
-            selectedContainerColor = colors.primaryContainer,
-            selectedContentColor = colors.onPrimaryContainer,
+        colors = colors ?: ListItemDefaults.segmentedColors(
+            selectedContainerColor = colorScheme.primaryContainer,
+            selectedContentColor = colorScheme.onPrimaryContainer,
         ),
         shapes = ListItemDefaults.shapes(shape = shape),
         content = {
