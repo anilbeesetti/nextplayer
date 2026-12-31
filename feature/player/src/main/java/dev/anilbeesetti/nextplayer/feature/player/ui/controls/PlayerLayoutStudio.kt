@@ -870,7 +870,6 @@ private fun PlayerLayoutCardPreview(
 
 @Composable
 private fun PreviewStatusBar(height: Dp, modifier: Modifier = Modifier) {
-    val contentColor = MaterialTheme.colorScheme.onSurface
     Row(
         modifier = modifier.fillMaxWidth()
             .height(height)
@@ -880,7 +879,7 @@ private fun PreviewStatusBar(height: Dp, modifier: Modifier = Modifier) {
     ) {
         Text(
             text = "9:41",
-            color = contentColor,
+            color = Color.White,
             style = MaterialTheme.typography.labelMedium,
         )
         Row(
@@ -895,7 +894,7 @@ private fun PreviewStatusBar(height: Dp, modifier: Modifier = Modifier) {
                 Icon(
                     icon,
                     contentDescription = null,
-                    tint = contentColor,
+                    tint = Color.White,
                     modifier = Modifier.size(14.dp),
                 )
             }
