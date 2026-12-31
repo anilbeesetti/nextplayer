@@ -308,7 +308,7 @@ private fun FolderGridItem(
                 ) {
                     VideoTitle(
                         text = folder.name,
-                        style = MaterialTheme.typography.titleMedium.copy(
+                        style = mediaListTitleStyle.copy(
                             color = if (isRecentlyPlayedFolder && preferences.markLastPlayedMedia) {
                                 MaterialTheme.colorScheme.primary
                             } else {
@@ -353,9 +353,7 @@ private fun FolderGridItem(
                             folderCount?.let { append(it) }
                         },
                         maxLines = 2,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Normal,
-                        ),
+                        style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,
                     )
                 }

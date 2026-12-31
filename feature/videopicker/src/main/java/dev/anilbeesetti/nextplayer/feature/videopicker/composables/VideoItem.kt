@@ -216,7 +216,7 @@ fun VideoGridItem(
     video: Video,
     isRecentlyPlayedVideo: Boolean,
     preferences: ApplicationPreferences,
-    textStyle: TextStyle = MaterialTheme.typography.titleMedium,
+    textStyle: TextStyle = mediaListTitleStyle,
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
     selectionNumber: Int? = null,

@@ -424,7 +424,7 @@ private fun NetworkFileItem(
                     )
                     VideoTitle(
                         text = file.name,
-                        style = MaterialTheme.typography.titleMedium.copy(
+                        style = mediaListTitleStyle.copy(
                             lineBreak = LineBreak.Heading,
                             textAlign = TextAlign.Center,
                         ),
