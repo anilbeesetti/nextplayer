@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -15,7 +16,12 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
@@ -85,6 +91,7 @@ class ExpandedPlaybackTrackControlsTest {
 
         val connection = mutableStateOf(PlaybackConnection.LOCAL)
         val liked = mutableStateOf(false)
+        val castName = "Living room television with a long device name"
         try {
             composeRule.setContent {
                 NextPlayerTheme {
@@ -93,7 +100,7 @@ class ExpandedPlaybackTrackControlsTest {
                         snapshot = PlaybackSnapshot.from(player),
                         presentation = PlaybackPresentation(
                             connection = connection.value,
-                            deviceName = "Living room",
+                            deviceName = castName,
                         ),
                         expanded = true,
                         onExpandedChanged = {},
@@ -116,9 +123,15 @@ class ExpandedPlaybackTrackControlsTest {
                 .assertIsDisplayed()
             val queue = composeRule.onNodeWithTag("playback_queue_action")
                 .getUnclippedBoundsInRoot()
+            val output = composeRule.onNodeWithTag("playback_output_action")
+                .getUnclippedBoundsInRoot()
             assertEquals(
                 queue.bottom - queue.top,
                 queue.right - queue.left,
+            )
+            assertEquals(
+                6.dp,
+                queue.left - output.right,
             )
 
             val transportButtons = listOf(
@@ -213,7 +226,31 @@ class ExpandedPlaybackTrackControlsTest {
                 player.remote(true)
                 connection.value = PlaybackConnection.CAST
             }
-            composeRule.onNodeWithText("Living room").assertIsDisplayed()
+            val outputLabelLayouts = mutableListOf<TextLayoutResult>()
+            val castLabel = composeRule.onNodeWithText(
+                castName,
+                useUnmergedTree = true,
+            )
+            castLabel.performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
+                it(outputLabelLayouts)
+            }
+            val labelLayout = outputLabelLayouts.single().layoutInput
+            assertEquals(
+                1,
+                labelLayout.maxLines,
+            )
+            assertEquals(
+                TextOverflow.Ellipsis,
+                labelLayout.overflow,
+            )
+            assertEquals(
+                16.sp,
+                labelLayout.style.fontSize,
+            )
+            assertEquals(
+                FontWeight.SemiBold,
+                labelLayout.style.fontWeight,
+            )
             buttons.forEach { it.assertIsDisplayed() }
             val positions = buttons.map { it.getUnclippedBoundsInRoot().left }
             assertEquals(

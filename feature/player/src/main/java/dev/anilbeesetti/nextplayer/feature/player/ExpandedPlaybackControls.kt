@@ -1,10 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MarqueeSpacing
 import androidx.compose.foundation.background
@@ -101,6 +98,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -114,6 +112,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
@@ -169,6 +168,13 @@ internal fun ExpandedPlaybackControls(
     }
     val pane = stringResource(R.string.now_playing)
     val showDevice = connection == PlaybackConnection.CONNECTING || snapshot.isRemote
+    val windowWidth = LocalWindowInfo.current.containerDpSize.width
+    val compactActions = windowWidth < 400.dp
+    val outputNameWidth = when {
+        compactActions -> 72.dp
+        windowWidth >= 600.dp -> 240.dp
+        else -> 112.dp
+    }
     // Basic marquee deliberately ignores the platform animation duration scale.
     val motionEnabled = playbackAnimationsEnabled()
     val scrollTitle = landscape && controlsEnabled && snapshot.playWhenReady &&
@@ -184,6 +190,8 @@ internal fun ExpandedPlaybackControls(
                 onQueue,
                 audioOutput = audioOutput,
                 queueModifier = Modifier.focusRequester(queueButtonFocus),
+                compact = compactActions,
+                maxNameWidth = outputNameWidth,
             )
         }
     }
@@ -682,7 +690,10 @@ internal fun ExpandedPlaybackControls(
                                     1.6f,
                                     progress,
                                 )
-                            }.padding(horizontal = 14.dp),
+                            }.padding(
+                                start = 14.dp,
+                                end = if (compactActions) 8.dp else 14.dp,
+                            ),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         PlaybackCollapseButton(
@@ -965,6 +976,8 @@ private fun PlaybackHeaderActions(
     onQueue: () -> Unit,
     audioOutput: Int,
     queueModifier: Modifier,
+    compact: Boolean,
+    maxNameWidth: Dp,
 ) {
     val output = playbackOutputDisplay(
         connection,
@@ -978,72 +991,59 @@ private fun PlaybackHeaderActions(
     )
     Row(
         Modifier.testTag("playback_output_actions"),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.height(48.dp),
-            contentAlignment = Alignment.Center,
+        Surface(
+            onClick = onOutput,
+            enabled = enabled,
+            shape = CircleShape,
+            color = if (enabled) colors.containerColor else colors.disabledContainerColor,
+            contentColor = if (enabled) colors.contentColor else colors.disabledContentColor,
+            modifier = Modifier.tvFocusRing(CircleShape).testTag("playback_output_action")
+                .semantics { role = Role.Button },
         ) {
-            Surface(
-                onClick = onOutput,
-                enabled = enabled,
-                shape = CircleShape,
-                color = if (enabled) colors.containerColor else colors.disabledContainerColor,
-                contentColor = if (enabled) colors.contentColor else colors.disabledContentColor,
-                modifier = Modifier.tvFocusRing(CircleShape).animateContentSize(
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessLow,
-                    ),
-                ).height(42.dp).widthIn(
-                    min = 50.dp,
-                    max = 144.dp,
-                )
-                    .testTag("playback_output_action").semantics {
-                        role = Role.Button
-                    },
-            ) {
-                Row(
-                    Modifier.padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(
-                        output.icon,
-                        stringResource(R.string.playback_output),
-                        Modifier.size(24.dp),
-                    )
-                    Text(
-                        output.label,
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(
-                            1f,
-                            fill = false,
-                        ),
-                    )
-                }
-            }
-        }
-        Box(
-            Modifier.size(48.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            FilledIconButton(
-                onClick = onQueue,
-                enabled = enabled && snapshot.commands.contains(Player.COMMAND_GET_TIMELINE),
-                colors = colors,
-                shape = CircleShape,
-                modifier = queueModifier.size(42.dp)
-                    .testTag("playback_queue_action").tvFocusRing(CircleShape),
+            Row(
+                Modifier.padding(
+                    start = 10.dp,
+                    top = 9.dp,
+                    end = 12.dp,
+                    bottom = 9.dp,
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Icon(
-                    Icons.AutoMirrored.Rounded.QueueMusic,
-                    stringResource(R.string.now_playing),
+                    output.icon,
+                    stringResource(R.string.playback_output),
+                    Modifier.size(18.dp),
+                )
+                Text(
+                    output.label,
+                    modifier = Modifier.widthIn(max = maxNameWidth),
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontSize = 16.sp,
+                        lineHeight = 20.sp,
+                        letterSpacing = .1.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+        FilledIconButton(
+            onClick = onQueue,
+            enabled = enabled && snapshot.commands.contains(Player.COMMAND_GET_TIMELINE),
+            colors = colors,
+            shape = CircleShape,
+            modifier = queueModifier.size(if (compact) 40.dp else 42.dp)
+                .testTag("playback_queue_action").tvFocusRing(CircleShape),
+        ) {
+            Icon(
+                Icons.AutoMirrored.Rounded.QueueMusic,
+                stringResource(R.string.now_playing),
+            )
         }
     }
 }
