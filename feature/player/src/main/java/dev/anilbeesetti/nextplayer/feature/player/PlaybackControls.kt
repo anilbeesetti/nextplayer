@@ -23,11 +23,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,15 +45,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.common.Utils
 import dev.anilbeesetti.nextplayer.core.model.NowPlayingSeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.feature.player.state.PlaybackSnapshot
+import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlaybackSeekPosition
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.rememberSliderValueState
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(
@@ -70,21 +66,13 @@ internal fun PlaybackSeekControl(
     modifier: Modifier = Modifier,
     style: NowPlayingSeekbarStyle = NowPlayingSeekbarStyle.WAVY,
 ) {
-    val observedPlayer = player.takeIf { controlsEnabled }
-    val scope = rememberCoroutineScope { Dispatchers.Main.immediate }
-    val progress = remember(observedPlayer) {
-        ProgressStateWithTickInterval(
-            observedPlayer,
-            tickIntervalMs = 16,
-            scope = scope,
-        )
-    }
-    LaunchedEffect(progress) {
-        withContext(Dispatchers.Main.immediate) { progress.observe() }
-    }
+    val progress = rememberPlaybackSeekPosition(
+        player = player.takeIf { controlsEnabled },
+        mediaId = snapshot.item?.mediaId,
+    )
     val duration = progress.durationMs.takeIf { it > 0 } ?: snapshot.duration
-    val position = if (controlsEnabled) progress.currentPositionMs else snapshot.position
-    var dragged by remember(snapshot.item?.mediaId) { mutableStateOf<Float?>(null) }
+    val position = if (controlsEnabled) progress.positionMs else snapshot.position
+    var dragged by remember(progress) { mutableStateOf<Float?>(null) }
     val enabled = controlsEnabled && duration > 0 &&
         snapshot.commands.contains(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
     val label = stringResource(R.string.player_controls_progress)
@@ -141,7 +129,7 @@ internal fun PlaybackSeekControl(
                 onValueChangeFinished = {
                     dragged?.let {
                         if (enabled) {
-                            player.seekTo(
+                            progress.seekTo(
                                 (it * duration).toLong().coerceIn(
                                     0,
                                     duration,

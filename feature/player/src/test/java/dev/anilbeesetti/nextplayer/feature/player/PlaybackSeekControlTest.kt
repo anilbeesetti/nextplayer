@@ -4,12 +4,14 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.media3.common.ForwardingPlayer
 import dev.anilbeesetti.nextplayer.core.model.NowPlayingSeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
@@ -34,6 +36,45 @@ class PlaybackSeekControlTest {
 
     @After
     fun tearDown() = composeRule.runOnIdle { player.release() }
+
+    @Test
+    fun releasedSeekKeepsItsPositionUntilPlaybackCatchesUp() {
+        var requestedPosition = 0L
+        val delayedPlayer = object : ForwardingPlayer(player) {
+            override fun seekTo(positionMs: Long) {
+                requestedPosition = positionMs
+            }
+        }
+        composeRule.setContent {
+            NextPlayerTheme {
+                PlaybackSeekControl(
+                    player = delayedPlayer,
+                    snapshot = rememberPlaybackSnapshot(delayedPlayer),
+                    style = NowPlayingSeekbarStyle.FLAT,
+                )
+            }
+        }
+        val position = composeRule.onNodeWithTag("playback_position")
+        position.assertTextEquals("00:10")
+
+        val track = composeRule.onNodeWithTag("playback_seek_track")
+        track.performTouchInput {
+            down(center)
+            up()
+        }
+        composeRule.runOnIdle {
+            assertEquals(
+                30_000L,
+                requestedPosition,
+            )
+        }
+        position.assertTextEquals("00:30")
+
+        composeRule.runOnIdle { player.seekTo(32_000) }
+        position.assertTextEquals("00:32")
+        composeRule.runOnIdle { player.seekTo(34_000) }
+        position.assertTextEquals("00:34")
+    }
 
     @Test
     fun flatTrackKeepsRoundedEndsWhileScrubbing() {
