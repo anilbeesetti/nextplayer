@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -107,6 +108,37 @@ class ExpandedPlaybackTrackControlsTest {
                     )
                 }
             }
+
+            val transportButtons = listOf(
+                R.string.player_controls_previous,
+                R.string.play,
+                R.string.player_controls_next,
+            ).map {
+                composeRule.onNodeWithContentDescription(composeRule.activity.getString(it))
+                    .getUnclippedBoundsInRoot()
+            }
+            val previous = transportButtons[0]
+            val play = transportButtons[1]
+            val next = transportButtons[2]
+            transportButtons.forEach {
+                assertEquals(
+                    80.dp,
+                    it.bottom - it.top,
+                )
+            }
+            val previousWidth = previous.right - previous.left
+            val playWidth = play.right - play.left
+            val nextWidth = next.right - next.left
+            assertEquals(
+                previousWidth.value,
+                nextWidth.value,
+                1f,
+            )
+            assertEquals(
+                1.25f,
+                playWidth / previousWidth,
+                .02f,
+            )
 
             val inModeRow = hasAnyAncestor(hasTestTag("playback_modes"))
             val buttons = listOf(

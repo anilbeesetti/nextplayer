@@ -1219,11 +1219,7 @@ private fun PlaybackTransportControls(
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "playback_play_shape",
     )
-    val colorScheme = MaterialTheme.colorScheme
-    val skipColors = IconButtonDefaults.filledIconButtonColors(
-        containerColor = colorScheme.secondaryFixedDim,
-        contentColor = colorScheme.onSecondaryFixed,
-    )
+    val skipColors = playbackSkipColors()
     val playColors = expandedPlayPauseColors()
     ButtonGroup(
         overflowIndicator = {},
@@ -1264,10 +1260,10 @@ private fun PlaybackTransportControls(
                 PlaybackPlayPauseButton(
                     player,
                     snapshot,
-                    Modifier.weight(1f).fillMaxHeight().animateWidth(play),
+                    Modifier.weight(1.25f).fillMaxHeight().animateWidth(play),
                     enabled,
                     RoundedCornerShape(playCorner),
-                    44.dp,
+                    36.dp,
                     play,
                     colors = playColors,
                     icon = { playing, label, size ->
