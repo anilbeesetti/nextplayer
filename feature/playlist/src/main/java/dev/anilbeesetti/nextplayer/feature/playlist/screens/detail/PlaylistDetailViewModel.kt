@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -130,14 +131,41 @@ class PlaylistDetailViewModel(
             val playlistSort = preferencesRepository.storedApplicationPreferences
                 .map { it.playlistItemSorts[input.playlistId] ?: Sort.DEFAULT_PLAYLIST_ORDER }
                 .distinctUntilChanged()
-            val playlists = observePlaylist(input.playlistId)
-            val sortedPlaylist = playlists.combine(playlistSort) { playlist, sort ->
-                Triple(
-                    playlist,
-                    sort,
-                    playlist?.sortedItems(sort).orEmpty(),
+            val sortedPlaylist = observePlaylist(input.playlistId)
+                .combine(
+                    playlistSort,
+                    ::Pair,
                 )
-            }.flowOn(defaultDispatcher)
+                .runningFold(
+                    initial = Triple<Playlist?, Sort, List<PlaylistItem>>(
+                        null,
+                        Sort.DEFAULT_PLAYLIST_ORDER,
+                        emptyList(),
+                    ),
+                ) { (previousPlaylist, previousSort, previousSorted), (playlist, sort) ->
+                    val previousItems = previousPlaylist?.items.orEmpty()
+                    val sameItems = playlist?.items.orEmpty() == previousItems
+                    // Keep equal lists by reference so Compose can compare gesture keys in constant time.
+                    val currentPlaylist = if (sameItems && playlist != null &&
+                        playlist.items !== previousItems
+                    ) {
+                        playlist.copy(items = previousItems)
+                    } else {
+                        playlist
+                    }
+                    val sortedItems = if (sameItems && sort == previousSort) {
+                        previousSorted
+                    } else {
+                        currentPlaylist?.sortedItems(sort).orEmpty()
+                    }
+                    Triple(
+                        currentPlaylist,
+                        sort,
+                        sortedItems,
+                    )
+                }
+                .drop(1)
+                .flowOn(defaultDispatcher)
             sortedPlaylist.collect { (playlist, sort, items) ->
                 stateInternal.update { currentState ->
                     val pendingRemovals = currentState.pendingRemovalUris
@@ -747,9 +775,9 @@ internal fun PlaylistDetailUiState.withPresentation(
 ): PlaylistDetailUiState {
     val playlist = playlistDataState.result
     val items = playlist?.items.orEmpty()
-    val samePlaylist = previous != null && playlist === previous.playlistDataState.result
+    val sameItems = previous != null && playlist?.items === previous.playlistDataState.result?.items
     val sorted = sortedItems ?: items
-    val sameOrdering = samePlaylist && sortedItems === previous.sortedItems
+    val sameOrdering = sameItems && sortedItems === previous.sortedItems
     val sameRemoval = sameOrdering && pendingRemovalUris == previous.pendingRemovalUris
     val (hasRemaining, visible) =
         if (sameRemoval && searchQuery == previous.searchQuery) {
@@ -778,7 +806,7 @@ internal fun PlaylistDetailUiState.withPresentation(
             remaining.isNotEmpty() to matching
         }
     return copy(
-        coverUris = if (samePlaylist) {
+        coverUris = if (sameItems) {
             previous.coverUris
         } else {
             items.asSequence()
@@ -790,7 +818,7 @@ internal fun PlaylistDetailUiState.withPresentation(
                     }
                 }.take(4).toList()
         },
-        totalDuration = if (samePlaylist) {
+        totalDuration = if (sameItems) {
             previous.totalDuration
         } else {
             items.sumOf {

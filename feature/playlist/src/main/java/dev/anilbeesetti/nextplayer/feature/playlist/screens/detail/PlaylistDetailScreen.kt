@@ -548,13 +548,12 @@ internal fun PlaylistDetailScreenContent(
                 }
             }
             AnimatedContent(
-                targetState = state.playlistDataState,
+                targetState = state.playlistDataState.isLoading,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .clip(NextListBackgroundShape)
                     .background(MaterialTheme.colorScheme.background),
-                contentKey = { it.javaClass },
                 transitionSpec = {
                     val enter = fadeIn(
                         animationSpec = tween(
@@ -565,9 +564,9 @@ internal fun PlaylistDetailScreenContent(
                     (enter togetherWith fadeOut(animationSpec = tween(90))).using(null)
                 },
                 label = "Playlist content",
-            ) { dataState ->
-                when (dataState) {
-                    DataState.Loading ->
+            ) { isLoading ->
+                when {
+                    isLoading ->
                         Box(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center,
@@ -575,10 +574,8 @@ internal fun PlaylistDetailScreenContent(
                             CircularProgressIndicator()
                         }
 
-                    is DataState.Error -> PlaylistUnavailable(modifier = Modifier.fillMaxSize())
-
-                    is DataState.Success -> {
-                        val loadedPlaylist = dataState.value
+                    else -> {
+                        val loadedPlaylist = playlist
                         if (loadedPlaylist == null) {
                             PlaylistUnavailable(modifier = Modifier.fillMaxSize())
                         } else {

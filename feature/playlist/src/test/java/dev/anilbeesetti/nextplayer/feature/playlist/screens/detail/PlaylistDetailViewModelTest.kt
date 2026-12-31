@@ -31,6 +31,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -93,6 +94,46 @@ class PlaylistDetailViewModelTest {
         } finally {
             sourceFile.delete()
         }
+    }
+
+    @Test
+    fun timestampOnlyRefreshKeepsThePresentedRowsByReference() = runTest(context = dispatcher) {
+        val record = linkedRecord(source = "file:///list.m3u")
+        repository.playlist.value = record
+        val viewModel = viewModel()
+        runCurrent()
+
+        val initial = viewModel.state.value
+        repository.playlist.value = record.copy(
+            items = record.items.map { it.copy() },
+            lastRefreshedAt = 456L,
+        )
+        runCurrent()
+
+        val refreshed = viewModel.state.value
+        assertEquals(
+            456L,
+            refreshed.playlistDataState.result?.lastRefreshedAt,
+        )
+        assertSame(
+            initial.sortedItems,
+            refreshed.sortedItems,
+        )
+        assertSame(
+            initial.visibleItems,
+            refreshed.visibleItems,
+        )
+
+        repository.playlist.value = record.copy(
+            items = record.items.map { it.copy(title = "Updated title") },
+            lastRefreshedAt = 789L,
+        )
+        runCurrent()
+
+        assertEquals(
+            "Updated title",
+            viewModel.state.value.visibleItems.single().displayTitle,
+        )
     }
 
     @Test
