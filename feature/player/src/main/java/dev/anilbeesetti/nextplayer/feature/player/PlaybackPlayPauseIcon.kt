@@ -95,11 +95,11 @@ private val RightGlyph = Morph(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun ExpandedPlayPauseIcon(playing: Boolean, label: String, size: Dp) {
+internal fun PlaybackPlayPauseIcon(playing: Boolean, label: String, size: Dp) {
     val morphProgress = animateFloatAsState(
         targetValue = if (playing) 1f else 0f,
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-        label = "expanded_play_pause_icon",
+        label = "playback_play_pause_icon",
     )
     val tint = LocalContentColor.current
     val left = remember { android.graphics.Path() }

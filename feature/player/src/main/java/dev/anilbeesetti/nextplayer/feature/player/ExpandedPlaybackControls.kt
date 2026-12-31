@@ -1227,13 +1227,6 @@ private fun PlaybackTransportControls(
                     36.dp,
                     play,
                     colors = playColors,
-                    icon = { playing, label, size ->
-                        ExpandedPlayPauseIcon(
-                            playing,
-                            label,
-                            size,
-                        )
-                    },
                 )
             },
             menuContent = {},

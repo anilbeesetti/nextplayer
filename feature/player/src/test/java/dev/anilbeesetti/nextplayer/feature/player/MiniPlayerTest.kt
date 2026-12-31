@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
@@ -76,6 +77,31 @@ class MiniPlayerTest {
     fun pausedPlaybackStaysVisibleAndCanPlayAndPause() {
         showPlayer()
         composeRule.onNodeWithTag("mini_player").assertIsDisplayed()
+        val buttons = listOf(
+            R.string.player_controls_previous,
+            R.string.play,
+            R.string.player_controls_next,
+        ).map { id ->
+            composeRule.onNodeWithContentDescription(text(id)).getUnclippedBoundsInRoot()
+        }
+        buttons.forEach {
+            assertEquals(
+                36.dp,
+                it.right - it.left,
+            )
+            assertEquals(
+                36.dp,
+                it.bottom - it.top,
+            )
+        }
+        assertEquals(
+            8.dp,
+            buttons[1].left - buttons[0].right,
+        )
+        assertEquals(
+            8.dp,
+            buttons[2].left - buttons[1].right,
+        )
         composeRule.onNodeWithContentDescription(text(R.string.play)).performClick()
         composeRule.runOnIdle { assertTrue(player.playWhenReady) }
         composeRule.onNodeWithContentDescription(text(R.string.pause_playback)).performClick()

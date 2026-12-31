@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -17,27 +18,31 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CastConnected
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -46,6 +51,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import coil3.compose.rememberAsyncImagePainter
@@ -281,74 +287,93 @@ internal fun PlaybackArtwork(
     }
 }
 
-/** The mini player's previous, play or pause, and next buttons. */
+/** Transport buttons shared by the mini player and the compact header above Next Up. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PlaybackCompactTransport(
     player: Player,
     snapshot: PlaybackSnapshot,
     controlsEnabled: Boolean,
 ) {
-    val buttonSlot = Modifier.size(
-        width = 44.dp,
-        height = 48.dp,
+    val colors = MaterialTheme.colorScheme
+    val skipColors = IconButtonDefaults.filledIconButtonColors(
+        containerColor = colors.onPrimary,
+        contentColor = colors.primary,
     )
-    val skipColors = playbackSkipColors()
-    Box(
-        buttonSlot,
-        contentAlignment = Alignment.Center,
-    ) {
-        FilledIconButton(
-            onClick = player::seekToPrevious,
-            enabled =
-                controlsEnabled &&
+    val restCorner = CompactTransportButtonSize / 2
+    val playCorner by animateDpAsState(
+        targetValue = if (snapshot.playWhenReady) CompactTransportButtonSize * .3f else restCorner,
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+        label = "compact_play_pause_shape",
+    )
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(
+            Modifier.heightIn(min = 48.dp).testTag("compact_playback_transport"),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CompactSkipButton(
+                icon = Icons.Rounded.SkipPrevious,
+                label = stringResource(R.string.player_controls_previous),
+                enabled = controlsEnabled &&
                     snapshot.commands.contains(Player.COMMAND_SEEK_TO_PREVIOUS),
-            modifier = Modifier.size(36.dp).tvFocusRing(
-                CircleShape,
-                color = skipColors.contentColor,
-            ),
-            colors = skipColors,
-        ) {
-            Icon(
-                Icons.Rounded.SkipPrevious,
-                stringResource(R.string.player_controls_previous),
-                Modifier.size(22.dp),
+                colors = skipColors,
+                onClick = player::seekToPrevious,
             )
-        }
-    }
-    Box(
-        buttonSlot,
-        contentAlignment = Alignment.Center,
-    ) {
-        PlaybackPlayPauseButton(
-            player,
-            snapshot,
-            Modifier.size(
-                36.dp,
-            ),
-            controlsEnabled,
-        )
-    }
-    Box(
-        buttonSlot,
-        contentAlignment = Alignment.Center,
-    ) {
-        FilledIconButton(
-            onClick = player::seekToNext,
-            enabled =
-                controlsEnabled &&
+            PlaybackPlayPauseButton(
+                player,
+                snapshot,
+                modifier = Modifier.size(CompactTransportButtonSize),
+                enabled = controlsEnabled,
+                shape = RoundedCornerShape(
+                    playCorner.coerceIn(
+                        0.dp,
+                        restCorner,
+                    ),
+                ),
+                colors = playbackSkipColors(),
+            )
+            CompactSkipButton(
+                icon = Icons.Rounded.SkipNext,
+                label = stringResource(R.string.player_controls_next),
+                enabled = controlsEnabled &&
                     snapshot.commands.contains(Player.COMMAND_SEEK_TO_NEXT),
-            modifier = Modifier.size(36.dp).tvFocusRing(
-                CircleShape,
-                color = skipColors.contentColor,
-            ),
-            colors = skipColors,
-        ) {
-            Icon(
-                Icons.Rounded.SkipNext,
-                stringResource(R.string.player_controls_next),
-                Modifier.size(22.dp),
+                colors = skipColors,
+                onClick = player::seekToNext,
             )
         }
+    }
+}
+
+private val CompactTransportButtonSize = 36.dp
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun CompactSkipButton(
+    icon: ImageVector,
+    label: String,
+    enabled: Boolean,
+    colors: IconButtonColors,
+    onClick: () -> Unit,
+) {
+    FilledIconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(CompactTransportButtonSize).tvFocusRing(
+            CircleShape,
+            color = colors.contentColor,
+        ),
+        shapes = IconButtonShapes(
+            shape = CircleShape,
+            pressedShape = RoundedCornerShape(10.dp),
+        ),
+        colors = colors,
+    ) {
+        Icon(
+            icon,
+            label,
+            Modifier.size(22.dp),
+        )
     }
 }
 
@@ -362,13 +387,6 @@ internal fun PlaybackPlayPauseButton(
     iconSize: Dp = 22.dp,
     interactionSource: MutableInteractionSource? = null,
     colors: IconButtonColors = playbackPlayPauseColors(),
-    icon: @Composable (Boolean, String, Dp) -> Unit = { playing, label, size ->
-        Icon(
-            if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-            label,
-            Modifier.size(size),
-        )
-    },
 ) {
     FilledIconButton(
         onClick = {
@@ -392,7 +410,7 @@ internal fun PlaybackPlayPauseButton(
         interactionSource = interactionSource,
         colors = colors,
     ) {
-        icon(
+        PlaybackPlayPauseIcon(
             snapshot.playWhenReady,
             stringResource(if (snapshot.playWhenReady) R.string.pause_playback else R.string.play),
             iconSize,
