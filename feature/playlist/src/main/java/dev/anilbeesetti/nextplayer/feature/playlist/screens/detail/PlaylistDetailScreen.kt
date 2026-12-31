@@ -134,6 +134,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistOverviewArtworkSiz
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistReorderHandle
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistThumbnailImage
 import dev.anilbeesetti.nextplayer.core.ui.components.SortSheet
+import dev.anilbeesetti.nextplayer.core.ui.components.TopAppBarActionStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.VideoTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.mediaListItemShapes
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
@@ -292,6 +293,7 @@ internal fun PlaylistDetailScreenContent(
                     }
                 },
                 enabled = !isSelecting && !state.updateActionState.isRunning,
+                style = TopAppBarActionStyle.TONAL,
                 modifier = Modifier.tvFocusRing(),
             ) {
                 Icon(
@@ -310,6 +312,7 @@ internal fun PlaylistDetailScreenContent(
                 NextTopAppBarAction(
                     onClick = { onAction(PlaylistDetailUiAction.EnterRemoveMode) },
                     enabled = !isSelecting && !state.updateActionState.isRunning,
+                    style = TopAppBarActionStyle.PLAIN,
                     modifier = Modifier.tvFocusRing(),
                 ) {
                     Icon(
@@ -330,6 +333,7 @@ internal fun PlaylistDetailScreenContent(
                     NextTopAppBarAction(
                         onClick = { onAction(PlaylistDetailUiAction.Refresh) },
                         enabled = !isSelecting,
+                        style = TopAppBarActionStyle.PLAIN,
                         modifier = Modifier.tvFocusRing(),
                     ) {
                         Icon(
@@ -344,6 +348,11 @@ internal fun PlaylistDetailScreenContent(
             NextTopAppBarAction(
                 onClick = { onAction(PlaylistDetailUiAction.OnSearchClick) },
                 enabled = !isSelecting && playlist != null,
+                style = if (playlist == null) {
+                    TopAppBarActionStyle.TONAL
+                } else {
+                    TopAppBarActionStyle.PLAIN
+                },
                 modifier = Modifier.tvFocusRing(),
             ) {
                 Icon(
@@ -356,6 +365,7 @@ internal fun PlaylistDetailScreenContent(
                     onClick = { showSortSheet = true },
                     enabled =
                         !isSelecting && !state.updateActionState.isRunning && !state.isRefreshing,
+                    style = TopAppBarActionStyle.PLAIN,
                     modifier = Modifier.tvFocusRing(),
                 ) {
                     Icon(
@@ -366,6 +376,7 @@ internal fun PlaylistDetailScreenContent(
                 NextTopAppBarAction(
                     onClick = { showPlaylistActions = true },
                     enabled = !isSelecting && !state.updateActionState.isRunning,
+                    style = TopAppBarActionStyle.TONAL,
                     modifier = Modifier.tvFocusRing(),
                 ) {
                     Icon(

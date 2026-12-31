@@ -73,6 +73,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextListViewportShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.TextIconToggleButton
+import dev.anilbeesetti.nextplayer.core.ui.components.TopAppBarActionStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopLevelAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
@@ -157,6 +158,7 @@ internal fun MediaPickerScreenContent(
     val resumeAction = state.recentlyPlayedVideo?.let {
         MediaPickerAction.OnPlayVideo(it.uriString.toUri())
     }
+    val isRoot = state.folderName == null
     MediaSelectionScaffold(
         state = state,
         mediaHolder = mediaHolder,
@@ -166,14 +168,14 @@ internal fun MediaPickerScreenContent(
         topBar = {
             NextTopAppBar(
                 title = state.folderName ?: stringResource(R.string.videos),
-                titleStyle = if (state.folderName == null) {
+                titleStyle = if (isRoot) {
                     nextTopLevelAppBarTitleStyle
                 } else {
                     nextTopAppBarTitleStyle
                 },
-                titleMaxLines = if (state.folderName == null) 2 else 1,
+                titleMaxLines = if (isRoot) 2 else 1,
                 navigationIcon = {
-                    if (state.folderName != null) {
+                    if (!isRoot) {
                         FilledTonalIconButton(
                             onClick = { onAction(MediaPickerAction.OnNavigateUpClick) },
                             modifier = headerDownModifier.tvFocusRing(isTv = isTv),
@@ -186,7 +188,7 @@ internal fun MediaPickerScreenContent(
                     }
                 },
                 actions = {
-                    if (state.folderName == null) {
+                    if (isRoot) {
                         NextTopAppBarAction(
                             onClick = { filePicker.launch(input = "video/*") },
                             modifier = headerDownModifier.tvFocusRing(isTv = isTv),
@@ -199,6 +201,11 @@ internal fun MediaPickerScreenContent(
                     }
                     NextTopAppBarAction(
                         onClick = { onAction(MediaPickerAction.OnSearchClick) },
+                        style = if (isRoot) {
+                            TopAppBarActionStyle.PRIMARY
+                        } else {
+                            TopAppBarActionStyle.PLAIN
+                        },
                         modifier = headerDownModifier.tvFocusRing(isTv = isTv),
                     ) {
                         Icon(
@@ -208,6 +215,11 @@ internal fun MediaPickerScreenContent(
                     }
                     NextTopAppBarAction(
                         onClick = { onAction(MediaPickerAction.OnSettingsClick) },
+                        style = if (isRoot) {
+                            TopAppBarActionStyle.PRIMARY
+                        } else {
+                            TopAppBarActionStyle.TONAL
+                        },
                         modifier = headerDownModifier.tvFocusRing(isTv = isTv),
                     ) {
                         Icon(

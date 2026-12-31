@@ -73,6 +73,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistCreationForm
 import dev.anilbeesetti.nextplayer.core.ui.components.RenameDialog
+import dev.anilbeesetti.nextplayer.core.ui.components.TopAppBarActionStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.playbackScreenInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
@@ -136,6 +137,11 @@ fun MediaSelectionScaffold(
                         onClick = { showSelectionActions = true },
                         modifier = topBarDownModifier.tvFocusRing(),
                         enabled = hasSelection,
+                        style = if (listActions == null) {
+                            TopAppBarActionStyle.TONAL
+                        } else {
+                            TopAppBarActionStyle.PRIMARY
+                        },
                     ) {
                         Icon(
                             imageVector = NextIcons.MoreVert,

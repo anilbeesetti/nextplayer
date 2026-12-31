@@ -80,6 +80,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListViewportShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
+import dev.anilbeesetti.nextplayer.core.ui.components.TopAppBarActionStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.playbackScreenInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberRestorableFocusState
@@ -382,6 +383,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                 actions = {
                     NextTopAppBarAction(
                         onClick = { showSettings = true },
+                        style = TopAppBarActionStyle.TONAL,
                         modifier = Modifier.tvFocusRing(),
                     ) {
                         Icon(

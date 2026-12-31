@@ -72,6 +72,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
+import dev.anilbeesetti.nextplayer.core.ui.components.TopAppBarActionStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.VideoTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.mediaListItemShapes
 import dev.anilbeesetti.nextplayer.core.ui.components.playbackScreenInsets
@@ -113,6 +114,8 @@ internal fun NetworkBrowseScreenContent(
     val isGrid = state.preferences.networkMediaLayoutMode == MediaLayoutMode.GRID
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
+    val canPlayAll = !state.isLoading && state.error == null &&
+        state.files.any { !it.isDirectory }
 
     Scaffold(
         contentWindowInsets = playbackScreenInsets(),
@@ -135,6 +138,11 @@ internal fun NetworkBrowseScreenContent(
                 actions = {
                     NextTopAppBarAction(
                         onClick = { showQuickSettings = true },
+                        style = if (canPlayAll) {
+                            TopAppBarActionStyle.PLAIN
+                        } else {
+                            TopAppBarActionStyle.TONAL
+                        },
                         modifier = Modifier.tvFocusRing(),
                     ) {
                         Icon(
@@ -143,11 +151,10 @@ internal fun NetworkBrowseScreenContent(
                         )
                     }
 
-                    if (!state.isLoading && state.error == null &&
-                        state.files.any { !it.isDirectory }
-                    ) {
+                    if (canPlayAll) {
                         NextTopAppBarAction(
                             onClick = { onAction(NetworkBrowseAction.PlayAll) },
+                            style = TopAppBarActionStyle.TONAL,
                             modifier = Modifier.tvFocusRing(),
                         ) {
                             Icon(

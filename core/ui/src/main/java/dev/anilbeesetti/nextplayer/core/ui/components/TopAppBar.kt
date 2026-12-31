@@ -12,6 +12,7 @@ import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -25,11 +26,18 @@ val nextTopAppBarTitleStyle: TextStyle
 val nextTopLevelAppBarTitleStyle: TextStyle
     @Composable get() = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold)
 
+enum class TopAppBarActionStyle {
+    PRIMARY,
+    TONAL,
+    PLAIN,
+}
+
 @Composable
 fun NextTopAppBarAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    style: TopAppBarActionStyle = TopAppBarActionStyle.PRIMARY,
     content: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -37,10 +45,19 @@ fun NextTopAppBarAction(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
-        colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = colors.primaryContainer,
-            contentColor = colors.onPrimaryContainer,
-        ),
+        colors = when (style) {
+            TopAppBarActionStyle.PRIMARY -> IconButtonDefaults.filledIconButtonColors(
+                containerColor = colors.primaryContainer,
+                contentColor = colors.onPrimaryContainer,
+            )
+
+            TopAppBarActionStyle.TONAL -> IconButtonDefaults.filledTonalIconButtonColors()
+
+            TopAppBarActionStyle.PLAIN -> IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = Color.Transparent,
+                disabledContainerColor = Color.Transparent,
+            )
+        },
         content = content,
     )
 }
