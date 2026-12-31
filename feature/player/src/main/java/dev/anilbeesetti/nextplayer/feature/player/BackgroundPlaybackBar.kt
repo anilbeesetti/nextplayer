@@ -389,7 +389,6 @@ internal fun PlaybackPlayPauseButton(
     iconSize: Dp = 22.dp,
     interactionSource: MutableInteractionSource? = null,
     colors: IconButtonColors = playbackPlayPauseColors(),
-    morphIcon: Boolean = false,
 ) {
     FilledIconButton(
         onClick = {
@@ -414,19 +413,10 @@ internal fun PlaybackPlayPauseButton(
         colors = colors,
     ) {
         val playing = snapshot.playWhenReady
-        val label = stringResource(if (playing) R.string.pause_playback else R.string.play)
-        if (morphIcon) {
-            PlaybackPlayPauseIcon(
-                playing,
-                label,
-                iconSize,
-            )
-        } else {
-            Icon(
-                if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                label,
-                Modifier.size(iconSize),
-            )
-        }
+        Icon(
+            if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+            stringResource(if (playing) R.string.pause_playback else R.string.play),
+            Modifier.size(iconSize),
+        )
     }
 }
