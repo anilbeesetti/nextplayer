@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -63,6 +64,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -574,6 +576,14 @@ internal fun PlaybackOverlayContent(
         }
         val morphArtwork = transitioning && artworkMeasured
         val morphMetadata = transitioning && metadataMeasured
+        val showTransitionProgress by remember {
+            derivedStateOf {
+                expansion.value != 0f && miniPlayerProgressAlpha(expansion.value) > 0f
+            }
+        }
+        val playbackProgress by rememberUpdatedState(snapshot.progress)
+        val progressColor = MaterialTheme.colorScheme.primary
+        val progressTrackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.14f)
         val artworkBounds: () -> Rect = {
             morphBounds(
                 compactArtwork,
@@ -654,7 +664,22 @@ internal fun PlaybackOverlayContent(
                         onDragStopped = dragStopped,
                     )
                     .pointerInput(Unit) { detectTapGestures {} },
-            )
+            ) {
+                if (showTransitionProgress && miniPlayerProgressStyle in cardProgressStyles) {
+                    Spacer(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(compactHeight)
+                            .graphicsLayer { alpha = miniPlayerProgressAlpha(expansion.value) }
+                            .miniPlayerCardProgress(
+                                style = miniPlayerProgressStyle,
+                                color = progressColor,
+                                trackColor = progressTrackColor,
+                                progress = { playbackProgress },
+                            ),
+                    )
+                }
+            }
         }
         // The mini player owns an expanding drag; removing it mid-gesture would drop the release.
         if (!isFullyOpen || dragging) {
@@ -695,7 +720,16 @@ internal fun PlaybackOverlayContent(
                         snapshot = snapshot,
                         artworkPainter = artworkPainter,
                         showContainer = isCollapsed,
-                        progressStyle = miniPlayerProgressStyle,
+                        progressStyle = if (isCollapsed ||
+                            (
+                                miniPlayerProgressStyle == MiniPlayerProgressStyle.RING &&
+                                    !morphArtwork
+                                )
+                        ) {
+                            miniPlayerProgressStyle
+                        } else {
+                            MiniPlayerProgressStyle.OFF
+                        },
                         artworkModifier = Modifier.onGloballyPositioned {
                             if (expansion.value >= 0f) {
                                 compactArtwork = it.boundsInRoot().translate(-rootOrigin)
@@ -802,6 +836,20 @@ internal fun PlaybackOverlayContent(
             )
         }
         if (morphArtwork) {
+            if (showTransitionProgress && miniPlayerProgressStyle == MiniPlayerProgressStyle.RING) {
+                Spacer(
+                    Modifier.align(AbsoluteAlignment.TopLeft).followBounds(artworkBounds)
+                        .graphicsLayer {
+                            alpha = miniPlayerProgressAlpha(expansion.value)
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                        }
+                        .miniPlayerProgressRing(
+                            color = progressColor,
+                            trackColor = progressTrackColor,
+                            progress = { playbackProgress },
+                        ),
+                )
+            }
             PlaybackArtwork(
                 snapshot,
                 Modifier.align(AbsoluteAlignment.TopLeft).followBounds(artworkBounds)

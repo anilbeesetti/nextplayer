@@ -15,6 +15,17 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.MiniPlayerProgressStyle
 
+internal val cardProgressStyles = setOf(
+    MiniPlayerProgressStyle.FILL,
+    MiniPlayerProgressStyle.LINE,
+)
+
+internal fun miniPlayerProgressAlpha(expansion: Float): Float = 1f - smoothStep(
+    start = 0f,
+    end = 0.1f,
+    value = expansion,
+)
+
 internal fun Modifier.miniPlayerCardProgress(
     style: MiniPlayerProgressStyle,
     color: Color,

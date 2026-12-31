@@ -7,6 +7,35 @@ import org.junit.Test
 
 class PlaybackArtworkStyleTest {
     @Test
+    fun miniPlayerProgressFadesDuringTheStartOfExpansion() {
+        assertEquals(
+            1f,
+            miniPlayerProgressAlpha(-0.05f),
+            0f,
+        )
+        assertEquals(
+            1f,
+            miniPlayerProgressAlpha(0f),
+            0f,
+        )
+        assertEquals(
+            0.5f,
+            miniPlayerProgressAlpha(0.05f),
+            0f,
+        )
+        assertEquals(
+            0f,
+            miniPlayerProgressAlpha(0.1f),
+            0f,
+        )
+        assertEquals(
+            0f,
+            miniPlayerProgressAlpha(1f),
+            0f,
+        )
+    }
+
+    @Test
     fun artworkTransitionMatchesTheMiniPlayerEvenWhenTheSpringOvershoots() {
         val expandedCorner = 18.dp
         assertEquals(
