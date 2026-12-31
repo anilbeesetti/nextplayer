@@ -3,9 +3,7 @@ package dev.anilbeesetti.nextplayer.feature.player
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.MarqueeSpacing
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -65,7 +63,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -73,18 +70,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.lerp
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -163,7 +155,6 @@ internal fun ExpandedPlaybackControls(
     seekbarStyle: NowPlayingSeekbarStyle = NowPlayingSeekbarStyle.WAVY,
 ) {
     val artworkAspectRatio = LocalControlsArtworkAspectRatio.current
-    var titleWidth by remember(title) { mutableIntStateOf(0) }
     val isTv = LocalContext.current.isTelevision
     val collapseFocus = remember { FocusRequester() }
     val queueButtonFocus = remember { FocusRequester() }
@@ -180,10 +171,7 @@ internal fun ExpandedPlaybackControls(
         windowWidth >= 600.dp -> 240.dp
         else -> 112.dp
     }
-    // Basic marquee deliberately ignores the platform animation duration scale.
-    val motionEnabled = playbackAnimationsEnabled()
-    val scrollTitle = landscape && controlsEnabled && snapshot.playWhenReady &&
-        snapshot.playbackState == Player.STATE_READY && motionEnabled
+    val scrollTitle = interactive && controlsEnabled && snapshot.isPlaying && !queueSheet.engaged
     val actions: @Composable () -> Unit = {
         Box(Modifier.blockTouchesUntil(interactive)) {
             PlaybackHeaderActions(
@@ -209,40 +197,11 @@ internal fun ExpandedPlaybackControls(
         Column(Modifier.fillMaxWidth().testTag("playback_metadata")) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).testTag("playback_title").then(metadataModifier)) {
-                    Text(
-                        title,
-                        modifier = Modifier.testTag("playback_media_title").then(
-                            if (scrollTitle) {
-                                Modifier.graphicsLayer {
-                                    compositingStrategy = CompositingStrategy.Offscreen
-                                }.drawWithContent {
-                                    drawContent()
-                                    if (titleWidth > size.width && size.width > 0f) {
-                                        val edge = (24.dp.toPx() / size.width).coerceAtMost(.5f)
-                                        drawRect(
-                                            Brush.horizontalGradient(
-                                                0f to Color.Transparent,
-                                                edge to Color.Black,
-                                                1f - edge to Color.Black,
-                                                1f to Color.Transparent,
-                                            ),
-                                            blendMode = BlendMode.DstIn,
-                                        )
-                                    }
-                                }.basicMarquee(
-                                    iterations = Int.MAX_VALUE,
-                                    initialDelayMillis = 2000,
-                                    velocity = 25.dp,
-                                    spacing = MarqueeSpacing(30.dp),
-                                )
-                            } else {
-                                Modifier
-                            },
-                        ),
-                        onTextLayout = { titleWidth = it.size.width },
+                    PlaybackTitle(
+                        title = title,
                         style = MaterialTheme.typography.expandedPlaybackTitle,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        scrolling = scrollTitle,
+                        modifier = Modifier.testTag("playback_media_title"),
                     )
                     Text(
                         secondary,
@@ -1518,7 +1477,3 @@ private fun PlaybackModeControls(
         }
     }
 }
-
-@Composable
-internal fun playbackAnimationsEnabled(): Boolean =
-    (rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f) > 0f

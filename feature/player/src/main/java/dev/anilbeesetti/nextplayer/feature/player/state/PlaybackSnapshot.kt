@@ -27,6 +27,7 @@ internal data class PlaybackSnapshot(
     val commands: Player.Commands,
     val shuffle: Boolean,
     val repeatMode: Int,
+    val isPlaying: Boolean = playWhenReady && playbackState == Player.STATE_READY,
 ) {
     val visible: Boolean get() = item != null && (playbackState != Player.STATE_ENDED || isRemote)
     val isRemote: Boolean get() = deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
@@ -88,6 +89,7 @@ internal data class PlaybackSnapshot(
             commands = player.availableCommands,
             shuffle = player.shuffleModeEnabled,
             repeatMode = player.repeatMode,
+            isPlaying = player.isPlaying,
         )
     }
 }
