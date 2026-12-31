@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -30,6 +31,7 @@ import androidx.media3.common.TrackGroup
 import androidx.media3.common.Tracks
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackConnection
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackPresentation
 import dev.anilbeesetti.nextplayer.feature.player.state.PlaybackSnapshot
@@ -92,6 +94,8 @@ class ExpandedPlaybackTrackControlsTest {
         val connection = mutableStateOf(PlaybackConnection.LOCAL)
         val liked = mutableStateOf(false)
         val castName = "Living room television with a long device name"
+        var watchVideoClicks = 0
+        val commands = mutableListOf<CustomCommands>()
         try {
             composeRule.setContent {
                 NextPlayerTheme {
@@ -110,9 +114,9 @@ class ExpandedPlaybackTrackControlsTest {
                         focusRequester = remember { FocusRequester() },
                         onCompactHeightChanged = {},
                         onDismissPlayback = {},
-                        onCommand = {},
+                        onCommand = { commands.add(it) },
                         onStop = {},
-                        onWatchVideo = {},
+                        onWatchVideo = { watchVideoClicks++ },
                         liked = liked.value,
                         onLikedChange = { liked.value = it },
                     )
@@ -121,8 +125,17 @@ class ExpandedPlaybackTrackControlsTest {
 
             composeRule.onNodeWithText(composeRule.activity.getString(R.string.this_phone))
                 .assertIsDisplayed()
-            val queue = composeRule.onNodeWithTag("playback_queue_action")
-                .getUnclippedBoundsInRoot()
+            val videoAction = composeRule.onNodeWithTag("playback_video_action")
+            val videoBounds = videoAction.getUnclippedBoundsInRoot()
+            val watchVideoLabel = composeRule.activity.getString(R.string.watch_video)
+            videoAction.assertContentDescriptionEquals(watchVideoLabel).performClick()
+            composeRule.onNodeWithText(watchVideoLabel).assertDoesNotExist()
+            composeRule.runOnIdle {
+                assertEquals(
+                    1,
+                    watchVideoClicks,
+                )
+            }
             val output = composeRule.onNodeWithTag("playback_output_action")
                 .getUnclippedBoundsInRoot()
             val outputChip = composeRule.onNodeWithTag(
@@ -134,12 +147,12 @@ class ExpandedPlaybackTrackControlsTest {
                 outputChip.bottom - outputChip.top,
             )
             assertEquals(
-                queue.bottom - queue.top,
-                queue.right - queue.left,
+                videoBounds.bottom - videoBounds.top,
+                videoBounds.right - videoBounds.left,
             )
             assertEquals(
                 6.dp,
-                queue.left - output.right,
+                videoBounds.left - output.right,
             )
 
             val transportButtons = listOf(
@@ -201,6 +214,12 @@ class ExpandedPlaybackTrackControlsTest {
             val shuffle = hasContentDescription(shuffleLabel) and inModeRow
             val shuffleButton = composeRule.onNode(shuffle).getUnclippedBoundsInRoot()
             val stopButton = buttons[3].getUnclippedBoundsInRoot()
+            val nextUp = composeRule.onNode(hasTestTag("playback_queue_action") and inModeRow)
+            val nextUpBounds = nextUp.getUnclippedBoundsInRoot()
+            assertEquals(
+                2.dp,
+                stopButton.left - nextUpBounds.right,
+            )
             assertEquals(
                 modes.left,
                 shuffleButton.left,
@@ -233,6 +252,15 @@ class ExpandedPlaybackTrackControlsTest {
             composeRule.runOnIdle {
                 player.remote(true)
                 connection.value = PlaybackConnection.CAST
+            }
+            videoAction.assertContentDescriptionEquals(
+                composeRule.activity.getString(R.string.play_on_phone),
+            ).performClick()
+            composeRule.runOnIdle {
+                assertEquals(
+                    listOf(CustomCommands.PLAY_ON_PHONE),
+                    commands,
+                )
             }
             val outputLabelLayouts = mutableListOf<TextLayoutResult>()
             val castLabel = composeRule.onNodeWithText(

@@ -47,8 +47,6 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material3.ButtonColors
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
@@ -187,9 +185,14 @@ internal fun ExpandedPlaybackControls(
                 deviceName,
                 controlsEnabled,
                 onOutput,
-                onQueue,
+                onVideo = {
+                    if (snapshot.isRemote) {
+                        onCommand(CustomCommands.PLAY_ON_PHONE)
+                    } else {
+                        onWatchVideo()
+                    }
+                },
                 audioOutput = audioOutput,
-                queueModifier = Modifier.focusRequester(queueButtonFocus),
                 compact = compactActions,
                 maxNameWidth = outputNameWidth,
             )
@@ -282,8 +285,10 @@ internal fun ExpandedPlaybackControls(
                     player,
                     snapshot,
                     controlsEnabled,
+                    onQueue,
                     onStop,
                     onSelectTrack,
+                    queueModifier = Modifier.focusRequester(queueButtonFocus),
                     showSubtitles = connection == PlaybackConnection.CAST,
                     liked = liked,
                     onLikedChange = onLikedChange,
@@ -333,41 +338,6 @@ internal fun ExpandedPlaybackControls(
                         Text(stringResource(R.string.play_on_phone))
                     }
                 }
-            }
-        } else if (connection == PlaybackConnection.LOCAL ||
-            connection == PlaybackConnection.CAST
-        ) {
-            FilledTonalButton(
-                onClick = {
-                    if (snapshot.isRemote) {
-                        onCommand(
-                            CustomCommands.PLAY_ON_PHONE,
-                        )
-                    } else {
-                        onWatchVideo()
-                    }
-                },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp)
-                    .graphicsLayer { alpha = artworkOverlayAlpha }
-                    .blockTouchesUntil(interactive).tvFocusRing(CircleShape),
-                shape = CircleShape,
-                colors = playbackChipColors(),
-            ) {
-                Icon(
-                    if (snapshot.isRemote) {
-                        Icons.Rounded.PhoneAndroid
-                    } else {
-                        Icons.Rounded.SmartDisplay
-                    },
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-                Text(
-                    stringResource(
-                        if (snapshot.isRemote) R.string.play_on_phone else R.string.watch_video,
-                    ),
-                    Modifier.padding(start = 8.dp),
-                )
             }
         }
     }
@@ -939,12 +909,6 @@ private fun Modifier.expansionReveal(
 }
 
 @Composable
-private fun playbackChipColors(): ButtonColors = ButtonDefaults.filledTonalButtonColors(
-    containerColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = .8f),
-    contentColor = MaterialTheme.colorScheme.primary,
-)
-
-@Composable
 private fun PlaybackCollapseButton(onCollapse: () -> Unit, modifier: Modifier) {
     Box(
         modifier.size(48.dp),
@@ -973,9 +937,8 @@ private fun PlaybackHeaderActions(
     deviceName: String?,
     enabled: Boolean,
     onOutput: () -> Unit,
-    onQueue: () -> Unit,
+    onVideo: () -> Unit,
     audioOutput: Int,
-    queueModifier: Modifier,
     compact: Boolean,
     maxNameWidth: Dp,
 ) {
@@ -1034,16 +997,18 @@ private fun PlaybackHeaderActions(
             }
         }
         FilledIconButton(
-            onClick = onQueue,
-            enabled = enabled && snapshot.commands.contains(Player.COMMAND_GET_TIMELINE),
+            onClick = onVideo,
+            enabled = enabled,
             colors = colors,
             shape = CircleShape,
-            modifier = queueModifier.size(if (compact) 40.dp else 42.dp)
-                .testTag("playback_queue_action").tvFocusRing(CircleShape),
+            modifier = Modifier.size(if (compact) 40.dp else 42.dp)
+                .testTag("playback_video_action").tvFocusRing(CircleShape),
         ) {
             Icon(
-                Icons.AutoMirrored.Rounded.QueueMusic,
-                stringResource(R.string.now_playing),
+                if (snapshot.isRemote) Icons.Rounded.PhoneAndroid else Icons.Rounded.SmartDisplay,
+                stringResource(
+                    if (snapshot.isRemote) R.string.play_on_phone else R.string.watch_video,
+                ),
             )
         }
     }
@@ -1297,8 +1262,10 @@ private fun PlaybackModeControls(
     player: Player,
     snapshot: PlaybackSnapshot,
     enabled: Boolean,
+    onQueue: () -> Unit,
     onStop: () -> Unit,
     onSelectTrack: (@C.TrackType Int) -> Unit,
+    queueModifier: Modifier,
     showSubtitles: Boolean,
     liked: Boolean?,
     onLikedChange: (Boolean) -> Unit,
@@ -1439,6 +1406,23 @@ private fun PlaybackModeControls(
                     ),
                 )
             }
+        }
+        FilledIconButton(
+            onClick = onQueue,
+            enabled = enabled && snapshot.commands.contains(Player.COMMAND_GET_TIMELINE),
+            modifier = queueModifier.weight(1f).height(48.dp).tvFocusRing(middle)
+                .testTag("playback_queue_action"),
+            shapes = IconButtonShapes(
+                shape = middle,
+                pressedShape = ButtonGroupDefaults.connectedMiddleButtonPressShape,
+            ),
+            colors = actionColors,
+        ) {
+            Icon(
+                Icons.AutoMirrored.Rounded.QueueMusic,
+                stringResource(R.string.queue_next_up),
+                Modifier.size(24.dp),
+            )
         }
         val last = ButtonGroupDefaults.connectedTrailingButtonShape
         FilledIconButton(
