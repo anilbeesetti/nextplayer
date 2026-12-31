@@ -46,9 +46,11 @@ import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.MediaSelectionOverlay
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.VideoTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.mediaListItemShapes
+import dev.anilbeesetti.nextplayer.core.ui.components.mediaSelectionScrimColor
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListDescriptionStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListTitleStyle

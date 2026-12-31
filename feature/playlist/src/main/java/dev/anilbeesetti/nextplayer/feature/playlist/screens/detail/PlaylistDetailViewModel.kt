@@ -148,9 +148,10 @@ class PlaylistDetailViewModel(
                         selectedItemIds = if (currentState.selectedItemIds.isEmpty()) {
                             emptySet()
                         } else {
-                            items.mapNotNullTo(mutableSetOf()) {
+                            val remainingIds = items.mapNotNullTo(hashSetOf()) {
                                 it.id.takeIf(currentState.selectedItemIds::contains)
                             }
+                            currentState.selectedItemIds.intersect(remainingIds)
                         },
                         isRemoving = currentState.isRemoving &&
                             playlist?.type == PlaylistType.LOCAL,
@@ -234,7 +235,7 @@ class PlaylistDetailViewModel(
 
             PlaylistDetailUiAction.SelectAll -> setSelection(
                 state.value.visibleItems.mapTo(
-                    mutableSetOf(),
+                    selectedItemIds().toMutableSet(),
                     PlaylistItem::id,
                 ),
             )
@@ -698,6 +699,7 @@ data class PlaylistDetailUiState(
     val hasRemainingItems: Boolean = false,
     val visibleItems: List<PlaylistItem> = emptyList(),
     val selectedItemIds: Set<Long> = emptySet(),
+    val selectionNumbers: Map<Long, Int> = emptyMap(),
     val selectionTargets: List<PlaylistSummary>? = null,
 )
 
@@ -763,6 +765,18 @@ internal fun PlaylistDetailUiState.withPresentation(
         },
         hasRemainingItems = hasRemaining,
         visibleItems = visible,
+        selectionNumbers = if (previous?.selectedItemIds == selectedItemIds) {
+            previous.selectionNumbers
+        } else {
+            buildMap(selectedItemIds.size) {
+                selectedItemIds.forEachIndexed { index, id ->
+                    put(
+                        id,
+                        index + 1,
+                    )
+                }
+            }
+        },
     )
 }
 

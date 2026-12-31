@@ -121,6 +121,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.CapturePlaylistShortcutArt
 import dev.anilbeesetti.nextplayer.core.ui.components.DragSelection
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaListItemSpacing
+import dev.anilbeesetti.nextplayer.core.ui.components.MediaSelectionOverlay
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
@@ -579,7 +580,7 @@ internal fun PlaylistDetailScreenContent(
                                         actionsEnabled = !state.updateActionState.isRunning,
                                         scaffoldPadding = scaffoldPadding,
                                         onAction = onAction,
-                                        selectedIds = state.selectedItemIds,
+                                        selectionNumbers = state.selectionNumbers,
                                         readSelectedIds = readSelectedIds,
                                         modifier = modifier,
                                     )
@@ -764,7 +765,7 @@ private fun PlaylistDetailContent(
     actionsEnabled: Boolean,
     scaffoldPadding: PaddingValues,
     onAction: (PlaylistDetailUiAction) -> Unit,
-    selectedIds: Set<Long>,
+    selectionNumbers: Map<Long, Int>,
     readSelectedIds: () -> Set<Long>,
     modifier: Modifier = Modifier,
 ) {
@@ -783,7 +784,8 @@ private fun PlaylistDetailContent(
         )
     }
     val canSelect = !isReordering && !isRemoving && actionsEnabled
-    val selectionBarPadding = if (selectedIds.isEmpty()) 0.dp else PlaylistDetailSelectionBarHeight
+    val selectionBarPadding =
+        if (selectionNumbers.isEmpty()) 0.dp else PlaylistDetailSelectionBarHeight
 
     LaunchedEffect(
         sortedItems,
@@ -935,7 +937,7 @@ private fun PlaylistDetailContent(
                                 } else {
                                     Modifier
                                 },
-                                selected = item.id in selectedIds,
+                                selectionNumber = selectionNumbers[item.id],
                                 onLongClick = if (canSelect) {
                                     {
                                         hapticFeedback.performHapticFeedback(
@@ -1235,7 +1237,7 @@ private fun PlaylistVideoRow(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
     reorderHandle: (@Composable () -> Unit)? = null,
-    selected: Boolean = false,
+    selectionNumber: Int? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -1246,7 +1248,7 @@ private fun PlaylistVideoRow(
         contentPadding = PaddingValues(8.dp),
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
-        selected = selected,
+        selected = selectionNumber != null,
         animateSelection = !isReordering && !isRemoving,
         onLongClick = onLongClick,
         colors = selectableMediaListColors(
@@ -1305,6 +1307,7 @@ private fun PlaylistVideoRow(
                             )
                         }
                     }
+                    MediaSelectionOverlay(selectionNumber)
                 }
             }
         },

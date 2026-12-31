@@ -351,6 +351,14 @@ class PlaylistDetailViewModelTest {
             runCurrent()
             viewModel.onAction(PlaylistDetailUiAction.ToggleSelection(3))
             viewModel.onAction(PlaylistDetailUiAction.ToggleSelection(1))
+            runCurrent()
+            assertEquals(
+                mapOf(
+                    3L to 1,
+                    1L to 2,
+                ),
+                viewModel.state.value.selectionNumbers,
+            )
             viewModel.onAction(PlaylistDetailUiAction.PlaySelected)
             runCurrent()
 

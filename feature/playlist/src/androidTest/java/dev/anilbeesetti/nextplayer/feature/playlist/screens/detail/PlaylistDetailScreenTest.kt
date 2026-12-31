@@ -82,12 +82,7 @@ class PlaylistDetailScreenTest {
                     state = PlaylistDetailUiState(
                         playlistDataState = DataState.Success(playlist),
                         selectedItemIds = selected.value,
-                        visibleItems = listOf(
-                            video,
-                            other,
-                        ),
-                        hasRemainingItems = true,
-                    ),
+                    ).withPresentation(),
                     readSelectedIds = { selected.value },
                     onAction = {
                         actions.add(it)
@@ -102,6 +97,10 @@ class PlaylistDetailScreenTest {
 
         composeRule.onNodeWithText("One").performTouchInput { longClick() }
         composeRule.onNodeWithText("1/2").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(
+            label = "Selection position 1",
+            useUnmergedTree = true,
+        ).assertIsDisplayed()
         composeRule.onNodeWithText("All").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("More").performClick()
         composeRule.onNodeWithText("Remove from playlist").performClick()
