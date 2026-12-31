@@ -933,7 +933,7 @@ internal fun PlaybackOverlayContent(
                         val open = if (queueSheet.engaged) {
                             queueArtworkCorner(queueSheet.progress)
                         } else {
-                            18.dp
+                            ExpandedPlaybackArtworkCorner
                         }
                         shape = RoundedCornerShape(
                             morphArtworkCorner(

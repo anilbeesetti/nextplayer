@@ -61,7 +61,7 @@ class PlaybackArtworkStyleTest {
 
     @Test
     fun artworkTransitionMatchesTheMiniPlayerEvenWhenTheSpringOvershoots() {
-        val expandedCorner = 18.dp
+        val expandedCorner = ExpandedPlaybackArtworkCorner
         assertEquals(
             CompactPlaybackArtworkCorner,
             morphArtworkCorner(
@@ -77,18 +77,22 @@ class PlaybackArtworkStyleTest {
             ),
         )
         assertEquals(
-            20.dp,
+            23.dp,
             morphArtworkCorner(
                 expandedCorner,
                 0.5f,
             ),
         )
         assertEquals(
-            expandedCorner,
+            24.dp,
             morphArtworkCorner(
                 expandedCorner,
                 1f,
             ),
+        )
+        assertEquals(
+            expandedCorner,
+            queueArtworkCorner(0f),
         )
     }
 

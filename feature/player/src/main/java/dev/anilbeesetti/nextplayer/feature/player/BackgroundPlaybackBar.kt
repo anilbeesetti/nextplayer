@@ -72,6 +72,7 @@ import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlaybackSnapshot
 internal const val PlaybackArtworkAspectRatio = 16f / 10f
 private val CompactPlaybackArtworkHeight = 44.dp
 internal val CompactPlaybackArtworkCorner = CompactPlaybackArtworkHeight / 2
+internal val ExpandedPlaybackArtworkCorner = 24.dp
 internal val CompactPlaybackContainerCorner = 32.dp
 
 internal fun playbackCardShadowElevation(expansion: Float): Dp = 3.dp * (

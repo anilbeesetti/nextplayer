@@ -188,7 +188,7 @@ internal fun QueueArtworkBanner(
 /** Rounded in the player, square as the banner, and a rounded thumbnail in the queue. */
 internal fun queueArtworkCorner(progress: Float): Dp = if (progress <= 1f) {
     lerp(
-        18.dp,
+        ExpandedPlaybackArtworkCorner,
         0.dp,
         progress.coerceIn(
             0f,

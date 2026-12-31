@@ -273,7 +273,7 @@ internal fun ExpandedPlaybackControls(
         if (connection == PlaybackConnection.CONNECTING || connection == PlaybackConnection.LOST) {
             Box(
                 Modifier.matchParentSize().graphicsLayer { alpha = artworkOverlayAlpha }
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(ExpandedPlaybackArtworkCorner))
                     .background(MaterialTheme.colorScheme.scrim.copy(alpha = .32f)),
             )
             Column(
@@ -1110,7 +1110,7 @@ private fun PlaybackArtworkCarousel(
                     Modifier
                 },
             ),
-            RoundedCornerShape(18.dp),
+            RoundedCornerShape(ExpandedPlaybackArtworkCorner),
         )
     }
 }
