@@ -193,6 +193,10 @@ private class FakePlaylistRepository(initialRecord: PlaylistRecord?) : PlaylistR
     override suspend fun delete(playlistId: Long) = error(message = "Not used")
     override suspend fun addVideos(playlistId: Long, videoUris: List<String>): Int =
         error(message = "Not used")
+    override suspend fun addVideosToPlaylists(
+        playlistIds: Set<Long>,
+        videoUris: List<String>,
+    ): Int = error(message = "Not used")
     override suspend fun removeVideos(playlistId: Long, videoUris: Set<String>) =
         error(message = "Not used")
     override suspend fun replaceOrder(playlistId: Long, orderedUris: List<String>) =

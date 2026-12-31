@@ -221,7 +221,9 @@ class MediaPickerViewModel(
 
             MediaPickerAction.ClosePlaylistEditor -> closePlaylistEditor()
 
-            is MediaPickerAction.AddSelectionToPlaylist -> addSelectionToPlaylist(action.playlistId)
+            is MediaPickerAction.TogglePlaylistTarget -> togglePlaylistTarget(action.playlistId)
+
+            MediaPickerAction.AddSelectionToPlaylists -> addSelectionToPlaylists()
 
             is MediaPickerAction.CreatePlaylistWithSelection -> createPlaylistWithSelection(
                 action.name,
@@ -388,11 +390,35 @@ class MediaPickerViewModel(
         }
     }
 
-    private fun addSelectionToPlaylist(playlistId: Long) {
-        savePlaylistSelection {
-            playlistRepository.addVideos(
-                playlistId = playlistId,
-                videoUris = pendingPlaylistVideos.map(transform = Video::uriString),
+    private fun togglePlaylistTarget(playlistId: Long) {
+        stateInternal.update { state ->
+            val picker = state.addToPlaylistState
+            if (!picker.isVisible || picker.isSaving || !picker.hasVideos) return@update state
+            val checkedIds = picker.checkedPlaylistIds
+            val updatedIds = if (playlistId in
+                checkedIds
+            ) {
+                checkedIds - playlistId
+            } else {
+                checkedIds + playlistId
+            }
+            state.copy(
+                addToPlaylistState = picker.copy(
+                    checkedPlaylistIds = updatedIds,
+                    errorRes = null,
+                ),
+            )
+        }
+    }
+
+    private fun addSelectionToPlaylists() {
+        val picker = stateInternal.value.addToPlaylistState
+        val playlistIds = picker.checkedPlaylistIds
+        if (playlistIds.isEmpty()) return
+        savePlaylistSelection(multiplePlaylists = playlistIds.size > 1) {
+            playlistRepository.addVideosToPlaylists(
+                playlistIds,
+                picker.initialVideoUris,
             )
         }
     }
@@ -412,7 +438,10 @@ class MediaPickerViewModel(
         }
     }
 
-    private fun savePlaylistSelection(block: suspend () -> Int) {
+    private fun savePlaylistSelection(
+        multiplePlaylists: Boolean = false,
+        block: suspend () -> Int,
+    ) {
         if (pendingPlaylistVideos.isEmpty() || stateInternal.value.addToPlaylistState.isSaving) {
             return
         }
@@ -430,7 +459,10 @@ class MediaPickerViewModel(
                 playlistLibraryJob?.cancel()
                 pendingPlaylistVideos = emptyList()
                 stateInternal.update { it.copy(addToPlaylistState = AddToPlaylistState()) }
-                showPlaylistItemsAddedToast(addedCount = addedCount)
+                showPlaylistItemsAddedToast(
+                    addedCount,
+                    multiplePlaylists,
+                )
             } catch (error: kotlinx.coroutines.CancellationException) {
                 stateInternal.update {
                     it.copy(addToPlaylistState = it.addToPlaylistState.copy(isSaving = false))
@@ -456,11 +488,17 @@ class MediaPickerViewModel(
         stateInternal.update { it.copy(addToPlaylistState = AddToPlaylistState()) }
     }
 
-    private fun showPlaylistItemsAddedToast(addedCount: Int) {
-        val message = if (addedCount == 0) {
-            systemService.getString(R.string.already_in_playlist)
-        } else {
-            systemService.getQuantityString(
+    private fun showPlaylistItemsAddedToast(addedCount: Int, multiplePlaylists: Boolean) {
+        val message = when {
+            multiplePlaylists && addedCount == 0 -> systemService.getString(
+                R.string.already_in_selected_playlists,
+            )
+
+            multiplePlaylists -> systemService.getString(R.string.added_to_selected_playlists)
+
+            addedCount == 0 -> systemService.getString(R.string.already_in_playlist)
+
+            else -> systemService.getQuantityString(
                 R.plurals.added_videos_to_playlist,
                 quantity = addedCount,
                 addedCount,
@@ -788,6 +826,7 @@ data class AddToPlaylistState(
     val isEditing: Boolean = false,
     val playlistVideos: List<Video> = emptyList(),
     val initialVideoUris: List<String> = emptyList(),
+    val checkedPlaylistIds: Set<Long> = emptySet(),
 )
 
 sealed interface TransferFlowState {
@@ -844,7 +883,8 @@ sealed interface MediaPickerAction {
     data class SearchPlaylistTargets(val query: String) : MediaPickerAction
     data object OpenPlaylistEditor : MediaPickerAction
     data object ClosePlaylistEditor : MediaPickerAction
-    data class AddSelectionToPlaylist(val playlistId: Long) : MediaPickerAction
+    data class TogglePlaylistTarget(val playlistId: Long) : MediaPickerAction
+    data object AddSelectionToPlaylists : MediaPickerAction
     data class CreatePlaylistWithSelection(
         val name: String,
         val videoUris: List<String>,

@@ -849,6 +849,8 @@
     <string name="existing_playlists">Existing playlists</string>
     <string name="no_playlists">No playlists yet.</string>
     <string name="already_in_playlist">The selected videos are already in this playlist.</string>
+    <string name="already_in_selected_playlists">The videos are already in the selected playlists.</string>
+    <string name="added_to_selected_playlists">Added videos to the selected playlists.</string>
     <string name="playlist_delete_failed">Couldn\'t delete playlist. Try again.</string>
     <string name="playlist_save_failed">Couldn\'t save playlist. Try again.</string>
     <string name="playlist_update_failed">Couldn\'t update playlist. Try again.</string>

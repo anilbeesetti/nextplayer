@@ -18,12 +18,16 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,12 +38,13 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextModalBottomSheet
+import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistTargetDoneButton
+import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistTargetRow
 import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetAction
 import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetContent
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
-import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListTitleStyle
 import dev.anilbeesetti.nextplayer.feature.playlist.screens.list.PlaylistSelectionToolbar
 
 internal val PlaylistDetailSelectionBarHeight = 72.dp
@@ -199,14 +204,31 @@ internal fun PlaylistDetailSelection(
 
     if (selecting) {
         state.selectionTargets?.let { targets ->
+            val canDismiss by rememberUpdatedState(enabled)
             NextModalBottomSheet(
                 onDismissRequest = {
                     if (enabled) onAction(PlaylistDetailUiAction.CloseSelectionTargets)
                 },
-                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                sheetState = rememberBottomSheetState(
+                    initialValue = SheetValue.Hidden,
+                    confirmValueChange = { it != SheetValue.Hidden || canDismiss },
+                    enabledValues = setOf(
+                        SheetValue.Hidden,
+                        SheetValue.Expanded,
+                    ),
+                ),
+                sheetGesturesEnabled = enabled,
+                properties = ModalBottomSheetProperties(
+                    shouldDismissOnBackPress = enabled,
+                    shouldDismissOnClickOutside = enabled,
+                ),
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
             ) {
                 LazyColumn(
+                    modifier = Modifier.weight(
+                        1f,
+                        fill = false,
+                    ),
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
@@ -224,18 +246,23 @@ internal fun PlaylistDetailSelection(
                         targets,
                         key = { _, target -> target.id },
                     ) { index, target ->
-                        SelectionSheetAction(
-                            icon = NextIcons.Playlist,
-                            label = target.name,
-                            titleStyle = mediaListTitleStyle,
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        PlaylistTargetRow(
+                            playlist = target,
+                            checked = target.id in state.checkedPlaylistIds,
                             isFirstItem = index == 0,
                             isLastItem = index == targets.lastIndex,
                             enabled = enabled,
-                            onClick = { onAction(PlaylistDetailUiAction.AddSelectedTo(target.id)) },
+                            onToggle = {
+                                onAction(PlaylistDetailUiAction.TogglePlaylistTarget(target.id))
+                            },
+                            showDetails = false,
                         )
                     }
                 }
+                PlaylistTargetDoneButton(
+                    enabled = enabled && state.checkedPlaylistIds.isNotEmpty(),
+                    onDone = { onAction(PlaylistDetailUiAction.AddSelectedToPlaylists) },
+                )
             }
         }
     }

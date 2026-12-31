@@ -348,8 +348,9 @@ fun MediaSelectionScaffold(
             onSearch = { onAction(MediaPickerAction.SearchPlaylistTargets(it)) },
             onOpenEditor = { onAction(MediaPickerAction.OpenPlaylistEditor) },
             onCloseEditor = { onAction(MediaPickerAction.ClosePlaylistEditor) },
-            onPlaylistSelected = {
-                onAction(MediaPickerAction.AddSelectionToPlaylist(playlistId = it))
+            onTogglePlaylist = { onAction(MediaPickerAction.TogglePlaylistTarget(it)) },
+            onDone = {
+                onAction(MediaPickerAction.AddSelectionToPlaylists)
                 selectionManager.exitSelectionMode()
             },
             onCreatePlaylist = { name, artwork, videoUris ->

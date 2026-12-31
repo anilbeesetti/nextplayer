@@ -253,10 +253,21 @@ class PlaylistDetailViewModel(
             PlaylistDetailUiAction.ShowSelectionTargets -> loadSelectionTargets()
 
             PlaylistDetailUiAction.CloseSelectionTargets -> stateInternal.update {
-                it.copy(selectionTargets = null)
+                if (it.updateActionState.isRunning) {
+                    it
+                } else {
+                    it.copy(
+                        selectionTargets = null,
+                        checkedPlaylistIds = emptySet(),
+                    )
+                }
             }
 
-            is PlaylistDetailUiAction.AddSelectedTo -> addSelectedTo(action.playlistId)
+            is PlaylistDetailUiAction.TogglePlaylistTarget -> togglePlaylistTarget(
+                action.playlistId,
+            )
+
+            PlaylistDetailUiAction.AddSelectedToPlaylists -> addSelectedToPlaylists()
 
             PlaylistDetailUiAction.Shuffle -> currentPlaylist()?.items?.randomOrNull()?.let {
                 play(
@@ -363,6 +374,7 @@ class PlaylistDetailViewModel(
                     selectionTargets = it.selectionTargets.takeIf {
                         ids.isNotEmpty()
                     },
+                    checkedPlaylistIds = if (ids.isEmpty()) emptySet() else it.checkedPlaylistIds,
                 )
             }
         }
@@ -440,19 +452,44 @@ class PlaylistDetailViewModel(
                 val targets = playlistRepository.observePlaylists().first().filter {
                     it.id != input.playlistId && it.type == PlaylistType.LOCAL
                 }
-                stateInternal.update { it.copy(selectionTargets = targets) }
+                stateInternal.update {
+                    it.copy(
+                        selectionTargets = targets,
+                        checkedPlaylistIds = emptySet(),
+                    )
+                }
             },
         )
     }
 
-    private fun addSelectedTo(playlistId: Long) {
-        if (stateInternal.value.selectionTargets.orEmpty().none { it.id == playlistId }) return
+    private fun togglePlaylistTarget(playlistId: Long) {
+        stateInternal.update { state ->
+            if (state.updateActionState.isRunning ||
+                state.selectionTargets.orEmpty().none { it.id == playlistId }
+            ) {
+                return@update state
+            }
+            val checkedIds = state.checkedPlaylistIds
+            val updatedIds = if (playlistId in
+                checkedIds
+            ) {
+                checkedIds - playlistId
+            } else {
+                checkedIds + playlistId
+            }
+            state.copy(checkedPlaylistIds = updatedIds)
+        }
+    }
+
+    private fun addSelectedToPlaylists() {
+        val playlistIds = stateInternal.value.checkedPlaylistIds
+        if (playlistIds.isEmpty()) return
         val uris = selectedVideos().map(Video::uriString)
         if (uris.isEmpty()) return
         updatePlaylist(
             block = {
-                playlistRepository.addVideos(
-                    playlistId,
+                playlistRepository.addVideosToPlaylists(
+                    playlistIds,
                     uris,
                 )
             },
@@ -465,6 +502,7 @@ class PlaylistDetailViewModel(
             it.copy(
                 selectedItemIds = emptySet(),
                 selectionTargets = null,
+                checkedPlaylistIds = emptySet(),
             )
         }
     }
@@ -701,6 +739,7 @@ data class PlaylistDetailUiState(
     val selectedItemIds: Set<Long> = emptySet(),
     val selectionNumbers: Map<Long, Int> = emptyMap(),
     val selectionTargets: List<PlaylistSummary>? = null,
+    val checkedPlaylistIds: Set<Long> = emptySet(),
 )
 
 internal fun PlaylistDetailUiState.withPresentation(
@@ -801,7 +840,8 @@ sealed interface PlaylistDetailUiAction {
     data object RemoveSelected : PlaylistDetailUiAction
     data object ShowSelectionTargets : PlaylistDetailUiAction
     data object CloseSelectionTargets : PlaylistDetailUiAction
-    data class AddSelectedTo(val playlistId: Long) : PlaylistDetailUiAction
+    data class TogglePlaylistTarget(val playlistId: Long) : PlaylistDetailUiAction
+    data object AddSelectedToPlaylists : PlaylistDetailUiAction
     data object Shuffle : PlaylistDetailUiAction
     data object ShowAddVideos : PlaylistDetailUiAction
     data object HideAddVideos : PlaylistDetailUiAction

@@ -98,6 +98,14 @@ class LocalPlaylistRepository(private val playlistDao: PlaylistDao) : PlaylistRe
         )
     }
 
+    override suspend fun addVideosToPlaylists(
+        playlistIds: Set<Long>,
+        videoUris: List<String>,
+    ): Int = playlistDao.addItemsToPlaylists(
+        playlistIds,
+        videoUris.distinct(),
+    )
+
     override suspend fun removeVideos(playlistId: Long, videoUris: Set<String>) {
         playlistDao.removeItems(
             playlistId = playlistId,

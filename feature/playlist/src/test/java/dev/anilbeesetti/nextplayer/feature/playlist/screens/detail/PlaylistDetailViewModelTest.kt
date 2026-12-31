@@ -12,6 +12,7 @@ import dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork
 import dev.anilbeesetti.nextplayer.core.model.PlaylistIcon
 import dev.anilbeesetti.nextplayer.core.model.PlaylistItemRecord
 import dev.anilbeesetti.nextplayer.core.model.PlaylistRecord
+import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
 import dev.anilbeesetti.nextplayer.core.model.PlaylistType
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.model.Video
@@ -371,6 +372,57 @@ class PlaylistDetailViewModelTest {
             )
             assertTrue(viewModel.state.value.selectedItemIds.isEmpty())
         }
+
+    @Test
+    fun addingSelectedVideosToCheckedPlaylistsSubmitsOneBatch() = runTest(context = dispatcher) {
+        val video = Video.sample.copy(uriString = "content://selected")
+        mediaRepository.videos.add(video)
+        val record = linkedRecord(source = null)
+        repository.playlist.value = record.copy(
+            type = PlaylistType.LOCAL,
+            items = listOf(record.items.single().copy(uri = video.uriString)),
+        )
+        repository.playlists.value = listOf(
+            7L,
+            8L,
+            9L,
+        ).map { id ->
+            PlaylistSummary(
+                id = id,
+                name = "Playlist $id",
+                type = PlaylistType.LOCAL,
+                itemCount = 0,
+                lastRefreshedAt = null,
+            )
+        }
+        val viewModel = viewModel()
+        runCurrent()
+        viewModel.onAction(PlaylistDetailUiAction.ToggleSelection(1))
+        viewModel.onAction(PlaylistDetailUiAction.ShowSelectionTargets)
+        runCurrent()
+
+        viewModel.onAction(PlaylistDetailUiAction.TogglePlaylistTarget(7L))
+        viewModel.onAction(PlaylistDetailUiAction.AddSelectedToPlaylists)
+        runCurrent()
+        assertTrue(repository.addVideosToPlaylistsCalls.isEmpty())
+        viewModel.onAction(PlaylistDetailUiAction.TogglePlaylistTarget(8L))
+        viewModel.onAction(PlaylistDetailUiAction.TogglePlaylistTarget(9L))
+        viewModel.onAction(PlaylistDetailUiAction.AddSelectedToPlaylists)
+        viewModel.onAction(PlaylistDetailUiAction.AddSelectedToPlaylists)
+        runCurrent()
+
+        assertEquals(
+            listOf(
+                setOf(
+                    8L,
+                    9L,
+                ) to listOf(video.uriString),
+            ),
+            repository.addVideosToPlaylistsCalls,
+        )
+        assertTrue(viewModel.state.value.selectedItemIds.isEmpty())
+        assertTrue(viewModel.state.value.checkedPlaylistIds.isEmpty())
+    }
 
     @Test
     fun failedSelectionRemovalKeepsTheSelectionAndReorderClearsIt() =

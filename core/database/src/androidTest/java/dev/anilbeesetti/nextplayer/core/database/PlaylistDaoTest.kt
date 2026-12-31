@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -126,6 +127,69 @@ class PlaylistDaoTest {
             ),
             dao.getItems(playlistId = firstId).map { it.uri },
         )
+    }
+
+    @Test
+    fun addingToMultiplePlaylistsPreservesOrderAndIgnoresExistingVideos() = runTest {
+        val first = dao.createPlaylist(
+            "First",
+            listOf("content://one"),
+        )
+        val second = dao.createPlaylist(
+            "Second",
+            emptyList(),
+        )
+        val ids = setOf(
+            first,
+            second,
+        )
+        val videos = listOf(
+            "content://one",
+            "content://two",
+        )
+
+        assertEquals(
+            3,
+            dao.addItemsToPlaylists(
+                ids,
+                videos,
+            ),
+        )
+        assertEquals(
+            0,
+            dao.addItemsToPlaylists(
+                ids,
+                videos,
+            ),
+        )
+        assertEquals(
+            videos,
+            dao.getItems(first).map { it.uri },
+        )
+        assertEquals(
+            videos,
+            dao.getItems(second).map { it.uri },
+        )
+    }
+
+    @Test
+    fun addingToMultiplePlaylistsRollsBackWhenATargetIsMissing() = runTest {
+        val playlistId = dao.createPlaylist(
+            "Movies",
+            emptyList(),
+        )
+        val failure = runCatching {
+            dao.addItemsToPlaylists(
+                playlistIds = setOf(
+                    playlistId,
+                    playlistId + 1,
+                ),
+                uris = listOf("content://one"),
+            )
+        }.exceptionOrNull()
+
+        assertTrue(failure is IllegalArgumentException)
+        assertTrue(dao.getItems(playlistId).isEmpty())
     }
 
     @Test

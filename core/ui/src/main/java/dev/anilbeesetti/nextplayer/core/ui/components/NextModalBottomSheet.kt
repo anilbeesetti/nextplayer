@@ -29,6 +29,7 @@ fun NextModalBottomSheet(
     containerColor: Color = BottomSheetDefaults.ContainerColor,
     contentWindowInsets: @Composable () -> WindowInsets = { BottomSheetDefaults.modalWindowInsets },
     properties: ModalBottomSheetProperties = ModalBottomSheetProperties(),
+    dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val defaultScrim = BottomSheetDefaults.ScrimColor
@@ -56,6 +57,7 @@ fun NextModalBottomSheet(
         containerColor = containerColor,
         contentWindowInsets = contentWindowInsets,
         properties = properties,
+        dragHandle = dragHandle,
         // Keep Material's outside tap handling with a transparent built-in scrim.
         scrimColor = Color.Transparent,
         modifier = Modifier

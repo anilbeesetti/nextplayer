@@ -165,6 +165,16 @@ interface PlaylistDao {
     }
 
     @Transaction
+    suspend fun addItemsToPlaylists(playlistIds: Set<Long>, uris: List<String>): Int =
+        playlistIds.sumOf { playlistId ->
+            requireLocalPlaylist(playlistId)
+            addItems(
+                playlistId,
+                uris,
+            )
+        }
+
+    @Transaction
     suspend fun addItems(playlistId: Long, uris: List<String>): Int {
         val currentItems = getItems(playlistId = playlistId)
         val knownUris = currentItems.mapTo(destination = mutableSetOf()) { it.uri }

@@ -90,6 +90,16 @@ internal class FakePlaylistRepository : PlaylistRepository {
 
     override suspend fun addVideos(playlistId: Long, videoUris: List<String>): Int = 0
 
+    val addVideosToPlaylistsCalls = mutableListOf<Pair<Set<Long>, List<String>>>()
+
+    override suspend fun addVideosToPlaylists(
+        playlistIds: Set<Long>,
+        videoUris: List<String>,
+    ): Int {
+        addVideosToPlaylistsCalls.add(playlistIds to videoUris)
+        return playlistIds.size * videoUris.size
+    }
+
     val removalCalls = mutableListOf<Set<String>>()
     var removalFailure: Throwable? = null
 

@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -334,7 +335,8 @@ class MediaPickerScreenTest {
                     playlists = emptyList(),
                     state = state.value,
                     onDismissRequest = {},
-                    onPlaylistSelected = {},
+                    onTogglePlaylist = {},
+                    onDone = {},
                     onSearch = {},
                     onOpenEditor = { state.value = state.value.copy(isEditing = true) },
                     onCloseEditor = { state.value = state.value.copy(isEditing = false) },
@@ -360,7 +362,8 @@ class MediaPickerScreenTest {
                         hasVideos = true,
                     ),
                     onDismissRequest = {},
-                    onPlaylistSelected = {},
+                    onTogglePlaylist = {},
+                    onDone = {},
                     onSearch = {},
                     onOpenEditor = {},
                     onCloseEditor = {},
@@ -556,13 +559,14 @@ class MediaPickerScreenTest {
     }
 
     @Test
-    fun choosingPlaylistDispatchesActionAndExitsSelectionMode() {
+    fun doneConfirmsCheckedPlaylistsAcrossSearchAndExitsSelectionMode() {
         val actions = mutableListOf<MediaPickerAction>()
         val application = ApplicationProvider.getApplicationContext<Application>()
         shadowOf(application).grantPermissions(Manifest.permission.READ_MEDIA_VIDEO)
         var showPlaylistDialog by mutableStateOf(value = false)
         var isSavingPlaylist by mutableStateOf(value = false)
         var isEditingPlaylist by mutableStateOf(value = false)
+        var checkedPlaylistIds by mutableStateOf(emptySet<Long>())
         var query by mutableStateOf("")
         val video = Video.sample.copy(
             nameWithExtension = "Video.mp4",
@@ -580,11 +584,18 @@ class MediaPickerScreenTest {
                             ),
                         ),
                         playlists = listOf(
-                            element = PlaylistSummary(
+                            PlaylistSummary(
                                 id = 7,
                                 name = "Movies",
                                 type = PlaylistType.LOCAL,
                                 itemCount = 2,
+                                lastRefreshedAt = null,
+                            ),
+                            PlaylistSummary(
+                                id = 8,
+                                name = "Favorites",
+                                type = PlaylistType.LOCAL,
+                                itemCount = 0,
                                 lastRefreshedAt = null,
                             ),
                         ).filter {
@@ -598,13 +609,30 @@ class MediaPickerScreenTest {
                             isSaving = isSavingPlaylist,
                             isEditing = isEditingPlaylist,
                             hasVideos = true,
+                            checkedPlaylistIds = checkedPlaylistIds,
                         ),
                     ),
                     onAction = { action ->
                         when (action) {
                             is MediaPickerAction.SearchPlaylistTargets -> query = action.query
+
                             MediaPickerAction.OpenPlaylistEditor -> isEditingPlaylist = true
+
                             MediaPickerAction.ClosePlaylistEditor -> isEditingPlaylist = false
+
+                            is MediaPickerAction.TogglePlaylistTarget -> {
+                                val id = action.playlistId
+                                checkedPlaylistIds =
+                                    if (id in
+                                        checkedPlaylistIds
+                                    ) {
+                                        checkedPlaylistIds - id
+                                    } else {
+                                        checkedPlaylistIds +
+                                            id
+                                    }
+                            }
+
                             else -> actions += action
                         }
                     },
@@ -617,6 +645,8 @@ class MediaPickerScreenTest {
         composeRule.runOnIdle { showPlaylistDialog = true }
 
         composeRule.onNodeWithText(text = "Add to").assertIsDisplayed()
+        val done = composeRule.onNodeWithText(text = "Done")
+        done.assertIsNotEnabled()
         composeRule.onNodeWithContentDescription(label = "Create new playlist").assertIsDisplayed()
         composeRule.runOnIdle { isSavingPlaylist = true }
         composeRule.onNodeWithText(text = "Movies").assertIsNotEnabled()
@@ -637,9 +667,27 @@ class MediaPickerScreenTest {
         composeRule.onNodeWithText(text = "No results found").assertIsDisplayed()
         composeRule.onNodeWithContentDescription(label = "Clear search").performClick()
         search.performTextReplacement(" movies ")
-        composeRule.onNodeWithText(text = "Movies").performClick()
+        val movies = composeRule.onNodeWithText(text = "Movies")
+        movies.assertIsOff().performClick().assertIsOn()
+        movies.performClick().assertIsOff()
+        done.assertIsNotEnabled()
+        movies.performClick().assertIsOn()
 
-        assertTrue(MediaPickerAction.AddSelectionToPlaylist(playlistId = 7) in actions)
+        search.performTextReplacement("favorites")
+        composeRule.onNodeWithText(text = "Movies").assertDoesNotExist()
+        composeRule.onNodeWithText(text = "Favorites").performClick().assertIsOn()
+        assertTrue(MediaPickerAction.AddSelectionToPlaylists !in actions)
+        done.performClick()
+        assertTrue(MediaPickerAction.AddSelectionToPlaylists in actions)
+        composeRule.runOnIdle {
+            assertEquals(
+                setOf(
+                    7L,
+                    8L,
+                ),
+                checkedPlaylistIds,
+            )
+        }
         composeRule.runOnIdle { showPlaylistDialog = false }
         composeRule.onNodeWithText(text = "1/1").assertDoesNotExist()
     }
