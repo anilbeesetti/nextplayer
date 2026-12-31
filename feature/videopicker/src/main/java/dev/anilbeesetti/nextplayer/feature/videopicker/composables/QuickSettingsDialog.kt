@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +43,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.MediaLayoutAndSortSettings
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.videopicker.extensions.name
+import kotlin.math.roundToInt
 
 @OptIn(
     ExperimentalLayoutApi::class,
@@ -95,6 +97,19 @@ fun QuickSettingsDialog(
                             sortOrder = it.order,
                         )
                     },
+                )
+                DialogSectionTitle(
+                    text = stringResource(
+                        R.string.thumbnail_size,
+                        (preferences.thumbnailScale * 100).roundToInt(),
+                    ),
+                )
+                Slider(
+                    value = preferences.thumbnailScale,
+                    onValueChange = { preferences = preferences.copy(thumbnailScale = it) },
+                    valueRange = 0.5f..2f,
+                    // Steps of 25 %.
+                    steps = 5,
                 )
                 HorizontalDivider(modifier = Modifier.padding(top = 16.dp))
                 DialogSectionTitle(text = stringResource(R.string.fields))

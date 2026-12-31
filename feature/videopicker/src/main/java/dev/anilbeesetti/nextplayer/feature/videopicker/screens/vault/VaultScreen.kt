@@ -574,7 +574,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                     LazyVerticalGrid(
                         modifier = Modifier.fillMaxSize().restorableFocusGroup(state = focusState),
                         columns = if (state.preferences.mediaLayoutMode == MediaLayoutMode.GRID) {
-                            GridCells.Adaptive(minSize = 130.dp)
+                            GridCells.Adaptive(minSize = 130.dp * state.preferences.thumbnailScale)
                         } else {
                             GridCells.Fixed(count = 1)
                         },

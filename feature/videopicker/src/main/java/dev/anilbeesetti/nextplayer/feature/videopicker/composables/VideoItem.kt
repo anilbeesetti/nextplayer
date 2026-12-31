@@ -29,6 +29,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -140,15 +141,19 @@ fun VideoListItem(
         onClick = onClick,
         onLongClick = onLongClick,
         leadingContent = {
+            val screenWidth = LocalConfiguration.current.screenWidthDp.dp
             ThumbnailView(
                 video = video,
                 preferences = preferences,
                 modifier = Modifier
                     .width(
                         width = min(
-                            150.dp,
-                            b =
-                                LocalConfiguration.current.screenWidthDp.dp * 0.35f,
+                            min(
+                                150.dp,
+                                b = screenWidth * 0.35f,
+                            ) * preferences.thumbnailScale,
+                            // Leave room for the title.
+                            b = screenWidth * 0.6f,
                         ),
                     ),
             )
