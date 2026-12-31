@@ -34,7 +34,13 @@ data class Video(
         }
     }
 
+    /** Watched to the end, or close enough that only the credits are left. */
+    val isFinished: Boolean
+        get() = (playedPercentage ?: 0f) >= FINISHED_PERCENTAGE
+
     companion object {
+        private const val FINISHED_PERCENTAGE = 0.95f
+
         val sample = Video(
             id = 8,
             path = "/storage/emulated/0/Download/Avengers Endgame (2019) BluRay x264.mp4",

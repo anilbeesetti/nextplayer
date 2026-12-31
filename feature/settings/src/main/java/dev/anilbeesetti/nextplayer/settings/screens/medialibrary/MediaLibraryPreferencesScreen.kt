@@ -191,6 +191,19 @@ private fun MediaLibraryPreferencesScreenContent(
                     onClick = {
                         onAction(MediaLibraryPreferencesUiEvent.ToggleIncludeNetworkWatchHistory)
                     },
+                )
+                PreferenceSwitch(
+                    modifier = Modifier.restorableFocusItem(
+                        state = focusState,
+                        key = "dim_finished_videos",
+                    ),
+                    title = stringResource(id = R.string.dim_finished_videos),
+                    description = stringResource(id = R.string.dim_finished_videos_description),
+                    icon = NextIcons.CheckBox,
+                    isChecked = preferences.dimFinishedVideos,
+                    onClick = {
+                        onAction(MediaLibraryPreferencesUiEvent.ToggleDimFinishedVideos)
+                    },
                     isLastItem = true,
                 )
             }

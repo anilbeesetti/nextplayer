@@ -75,4 +75,16 @@ class VideoTest {
             ),
         )
     }
+
+    @Test
+    fun finishedFromNinetyFivePercent() {
+        fun video(position: Long?) = Video.sample.copy(
+            duration = 1_000L,
+            playbackPosition = position,
+        )
+
+        assertFalse(video(null).isFinished)
+        assertFalse(video(940).isFinished)
+        assertTrue(video(950).isFinished)
+    }
 }
