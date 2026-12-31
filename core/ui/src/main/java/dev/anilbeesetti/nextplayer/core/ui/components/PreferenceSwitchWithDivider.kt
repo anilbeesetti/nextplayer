@@ -33,6 +33,7 @@ fun PreferenceSwitchWithDivider(
     onChecked: () -> Unit = {},
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
+    valueLabel: String? = null,
 ) {
     val switchHapticFeedback = rememberSwitchHapticFeedback()
     PreferenceItem(
@@ -55,6 +56,7 @@ fun PreferenceSwitchWithDivider(
         enabled = enabled,
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
+        valueLabel = valueLabel,
         trailingContent = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

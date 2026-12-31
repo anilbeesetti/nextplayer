@@ -235,6 +235,7 @@ private fun GesturePreferencesScreenContent(
                 PreferenceSwitchWithDivider(
                     title = stringResource(id = R.string.double_tap),
                     description = stringResource(id = R.string.double_tap_description),
+                    valueLabel = state.preferences.doubleTapGesture.name(),
                     icon = NextIcons.DoubleTap,
                     isChecked = (state.preferences.doubleTapGesture != DoubleTapGesture.NONE),
                     onChecked = { onAction(GesturePreferencesUiEvent.ToggleDoubleTapGesture) },

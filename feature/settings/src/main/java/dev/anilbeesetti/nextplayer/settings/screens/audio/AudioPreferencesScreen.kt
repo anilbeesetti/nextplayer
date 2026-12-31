@@ -88,10 +88,8 @@ private fun AudioPreferencesScreenContent(
             ) {
                 ClickablePreferenceItem(
                     title = stringResource(id = R.string.preferred_audio_lang),
-                    description =
-                        languagePreferenceLabel(state.preferences.preferredAudioLanguage)
-                            .takeIf { it.isNotBlank() }
-                            ?: stringResource(R.string.preferred_audio_lang_description),
+                    description = stringResource(R.string.preferred_audio_lang_description),
+                    valueLabel = languagePreferenceLabel(state.preferences.preferredAudioLanguage),
                     icon = NextIcons.Language,
                     onClick = {
                         onAction(

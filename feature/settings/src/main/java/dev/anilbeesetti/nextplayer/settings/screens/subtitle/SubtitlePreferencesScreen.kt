@@ -16,7 +16,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
@@ -68,6 +67,18 @@ private fun SubtitlePreferencesScreenContent(
     onAction: (SubtitlePreferencesUiEvent) -> Unit,
 ) {
     val charsetResource = stringArrayResource(id = R.array.charsets_list)
+    val encodings = remember(charsetResource) {
+        charsetResource.mapNotNull { label ->
+            val encoding = label.substringAfterLast(
+                delimiter = "(",
+                missingDelimiterValue = "",
+            ).removeSuffix(suffix = ")")
+            (label to encoding).takeIf {
+                encoding.isEmpty() || Charset.isSupported(encoding)
+            }
+        }
+    }
+    val encoding = state.preferences.subtitleTextEncoding
     val context = LocalContext.current
 
     val listFocusRequester = rememberTvListFocusRequester()
@@ -106,10 +117,10 @@ private fun SubtitlePreferencesScreenContent(
             ) {
                 ClickablePreferenceItem(
                     title = stringResource(id = R.string.preferred_subtitle_lang),
-                    description =
-                        languagePreferenceLabel(state.preferences.preferredSubtitleLanguage)
-                            .takeIf { it.isNotBlank() }
-                            ?: stringResource(R.string.preferred_subtitle_lang_description),
+                    description = stringResource(R.string.preferred_subtitle_lang_description),
+                    valueLabel = languagePreferenceLabel(
+                        state.preferences.preferredSubtitleLanguage,
+                    ),
                     icon = NextIcons.Language,
                     onClick = {
                         onAction(
@@ -122,9 +133,7 @@ private fun SubtitlePreferencesScreenContent(
                 )
                 ClickablePreferenceItem(
                     title = stringResource(R.string.subtitle_text_encoding),
-                    description = charsetResource.first {
-                        it.contains(state.preferences.subtitleTextEncoding)
-                    },
+                    valueLabel = encodings.firstOrNull { it.second == encoding }?.first ?: encoding,
                     icon = NextIcons.Subtitle,
                     onClick = {
                         onAction(
@@ -158,7 +167,7 @@ private fun SubtitlePreferencesScreenContent(
                 )
                 ClickablePreferenceItem(
                     title = stringResource(id = R.string.subtitle_font),
-                    description = state.preferences.subtitleFont.name(),
+                    valueLabel = state.preferences.subtitleFont.name(),
                     icon = NextIcons.Font,
                     enabled = state.preferences.useSystemCaptionStyle.not(),
                     onClick = {
@@ -262,22 +271,11 @@ private fun SubtitlePreferencesScreenContent(
                 }
 
                 SubtitlePreferenceDialog.SubtitleEncodingDialog -> {
-                    val encodings = remember(charsetResource) {
-                        charsetResource.mapNotNull { label ->
-                            val encoding = label.substringAfterLast(
-                                delimiter = "(",
-                                missingDelimiterValue = "",
-                            ).removeSuffix(suffix = ")")
-                            (label to encoding).takeIf {
-                                encoding.isEmpty() || Charset.isSupported(encoding)
-                            }
-                        }
-                    }
                     PreferenceOptionsSheet(
                         title = stringResource(R.string.subtitle_text_encoding),
                         searchLabel = stringResource(R.string.search_encodings),
                         options = encodings,
-                        selectedValue = state.preferences.subtitleTextEncoding,
+                        selectedValue = encoding,
                         onDismiss = {
                             onAction(SubtitlePreferencesUiEvent.ShowDialog(value = null))
                         },

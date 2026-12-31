@@ -38,7 +38,6 @@ internal fun <T> SingleChoicePreference(
             selectedValue = selectedOption,
             onDismiss = { showOptions = false },
             onSelect = { if (it != selectedOption) onSelect(it) },
-            showCheckmark = true,
         )
     }
 }

@@ -170,6 +170,7 @@ private fun PlayerPreferencesScreenContent(
                 ClickablePreferenceItem(
                     title = stringResource(id = R.string.resume),
                     description = stringResource(id = R.string.resume_description),
+                    valueLabel = state.preferences.resume.name(),
                     icon = NextIcons.Resume,
                     onClick = {
                         onAction(
@@ -268,7 +269,7 @@ private fun PlayerPreferencesScreenContent(
                 )
                 ClickablePreferenceItem(
                     title = stringResource(id = R.string.player_screen_orientation),
-                    description = state.preferences.playerScreenOrientation.name(),
+                    valueLabel = state.preferences.playerScreenOrientation.name(),
                     icon = NextIcons.Rotation,
                     onClick = {
                         onAction(

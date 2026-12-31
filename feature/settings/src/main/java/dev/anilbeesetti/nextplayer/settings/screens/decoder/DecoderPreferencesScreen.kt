@@ -10,23 +10,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.model.VideoDecoderPreference
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.ClickablePreferenceItem
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusDown
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
-import dev.anilbeesetti.nextplayer.settings.composables.PreferenceOptionsSheet
 import dev.anilbeesetti.nextplayer.settings.composables.PreferenceScreenColumn
+import dev.anilbeesetti.nextplayer.settings.composables.SingleChoicePreference
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -91,24 +87,17 @@ private fun DecoderPreferenceItem(
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
 ) {
-    var showOptions by rememberSaveable { mutableStateOf(false) }
-    ClickablePreferenceItem(
+    SingleChoicePreference(
         title = title,
         description = description,
         icon = NextIcons.Decoder,
-        onClick = { showOptions = true },
+        options = VideoDecoderPreference.entries,
+        selectedOption = selected,
+        label = { stringResource(it.labelRes) },
+        onSelect = onSelect,
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
     )
-    if (showOptions) {
-        PreferenceOptionsSheet(
-            title = title,
-            options = VideoDecoderPreference.entries.map { stringResource(it.labelRes) to it },
-            selectedValue = selected,
-            onDismiss = { showOptions = false },
-            onSelect = onSelect,
-        )
-    }
 }
 
 private val VideoDecoderPreference.labelRes: Int

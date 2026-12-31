@@ -23,6 +23,7 @@ fun ClickablePreferenceItem(
     onLongClick: (() -> Unit)? = null,
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
+    valueLabel: String? = null,
 ) {
     PreferenceItem(
         title = title,
@@ -34,6 +35,7 @@ fun ClickablePreferenceItem(
         onLongClick = onLongClick,
         isFirstItem = isFirstItem,
         isLastItem = isLastItem,
+        valueLabel = valueLabel,
     )
 }
 

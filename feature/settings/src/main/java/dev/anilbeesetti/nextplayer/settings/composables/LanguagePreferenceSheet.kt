@@ -32,9 +32,9 @@ internal fun LanguagePreferenceSheet(
 
 @Composable
 internal fun languagePreferenceLabel(code: String): String {
-    if (code.isEmpty()) return ""
+    if (code.isEmpty()) return stringResource(R.string.none)
     val languages by rememberLanguages()
-    return languages.firstOrNull { it.second == code }?.first.orEmpty()
+    return languages.firstOrNull { it.second == code }?.first ?: code
 }
 
 @Composable

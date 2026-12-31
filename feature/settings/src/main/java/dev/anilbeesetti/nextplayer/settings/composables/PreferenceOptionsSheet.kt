@@ -23,7 +23,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
@@ -64,7 +63,6 @@ internal fun <T> PreferenceOptionsSheet(
     onDismiss: () -> Unit,
     onSelect: (T) -> Unit,
     searchLabel: String? = null,
-    showCheckmark: Boolean = false,
 ) {
     val searchState = if (searchLabel != null) rememberTextFieldState() else null
     val query = searchState?.text?.toString().orEmpty()
@@ -103,15 +101,11 @@ internal fun <T> PreferenceOptionsSheet(
         ),
     )
     val colors = MaterialTheme.colorScheme
-    val optionColors = if (showCheckmark) {
-        ListItemDefaults.segmentedColors(
-            containerColor = colors.surfaceContainerHigh,
-            selectedContainerColor = colors.primaryContainer,
-            selectedContentColor = colors.onPrimaryContainer,
-        )
-    } else {
-        ListItemDefaults.segmentedColors()
-    }
+    val optionColors = ListItemDefaults.segmentedColors(
+        containerColor = colors.surfaceContainerHigh,
+        selectedContainerColor = colors.primaryContainer,
+        selectedContentColor = colors.onPrimaryContainer,
+    )
     NextModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = Modifier.statusBarsPadding(),
@@ -176,27 +170,16 @@ internal fun <T> PreferenceOptionsSheet(
                     isFirstItem = index == 0,
                     isLastItem = index == matchingOptions.lastIndex,
                     colors = optionColors,
-                    trailingContent = when {
-                        !showCheckmark -> {
-                            {
-                                RadioButton(
-                                    selected = selected,
-                                    onClick = null,
-                                )
-                            }
+                    trailingContent = if (selected) {
+                        {
+                            Icon(
+                                imageVector = NextIcons.Check,
+                                contentDescription = null,
+                                tint = colors.onPrimaryContainer,
+                            )
                         }
-
-                        selected -> {
-                            {
-                                Icon(
-                                    imageVector = NextIcons.Check,
-                                    contentDescription = null,
-                                    tint = colors.onPrimaryContainer,
-                                )
-                            }
-                        }
-
-                        else -> null
+                    } else {
+                        null
                     },
                     onClick = {
                         if (!isClosing) {
@@ -213,15 +196,11 @@ internal fun <T> PreferenceOptionsSheet(
                         }
                     },
                     content = {
-                        if (showCheckmark) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                            )
-                        } else {
-                            Text(text = label)
-                        }
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                        )
                     },
                 )
             }

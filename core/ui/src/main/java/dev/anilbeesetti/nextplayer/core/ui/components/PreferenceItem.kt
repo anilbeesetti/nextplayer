@@ -146,8 +146,8 @@ private fun PreferenceControlHeader(
                     Text(
                         text = valueLabel,
                         modifier = Modifier.padding(
-                            horizontal = 12.dp,
-                            vertical = 6.dp,
+                            horizontal = 14.dp,
+                            vertical = 8.dp,
                         ),
                         color = if (enabled) {
                             MaterialTheme.colorScheme.primary
