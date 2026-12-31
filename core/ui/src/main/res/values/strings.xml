@@ -141,6 +141,15 @@
     <string name="enter_a_network_url">Enter a network URL:</string>
     <string name="example_url" translatable="false">http://example.com/example.mp4</string>
     <string name="network_stream">Network Stream</string>
+    <string name="stream_name_optional">Name (optional)</string>
+    <string name="user_agent_optional">User-Agent (optional)</string>
+    <string name="cookies_optional">Cookies (optional)</string>
+    <string name="referer_optional">Referer (optional)</string>
+    <string name="custom_headers">Custom headers (optional)</string>
+    <string name="add_custom_header">Add custom header</string>
+    <string name="header_key">Key</string>
+    <string name="header_value">Value</string>
+    <string name="add">Add</string>
     <string name="play_file">Open video file to play</string>
     <string name="play_url">Enter video url to play</string>
     <string name="default_name">Default</string>
