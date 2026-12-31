@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import dev.anilbeesetti.nextplayer.core.model.DoubleTapGesture
 import dev.anilbeesetti.nextplayer.feature.player.extensions.detectCustomHorizontalDragGestures
 import dev.anilbeesetti.nextplayer.feature.player.extensions.detectCustomTransformGestures
 import dev.anilbeesetti.nextplayer.feature.player.extensions.detectCustomVerticalDragGestures
@@ -95,21 +96,29 @@ fun PlayerGestures(
                 }
                 .pointerInput(
                     tapGestureState,
+                    controlsVisibilityState.controlsLocked,
                     pictureInPictureState.isInPictureInPictureMode,
                 ) {
                     if (pictureInPictureState.isInPictureInPictureMode) return@pointerInput
+
+                    // Waiting for a possible second tap delays the controls, so only do it if needed.
+                    val handleDoubleTaps = !controlsVisibilityState.controlsLocked &&
+                        tapGestureState.doubleTapGesture != DoubleTapGesture.NONE
 
                     detectTapGestures(
                         onTap = {
                             if (tapGestureState.seekMillis != 0L) return@detectTapGestures
                             controlsVisibilityState.toggleControlsVisibility()
                         },
-                        onDoubleTap = {
-                            if (controlsVisibilityState.controlsLocked) return@detectTapGestures
-                            tapGestureState.handleDoubleTap(
-                                offset = it,
-                                size = size,
-                            )
+                        onDoubleTap = if (handleDoubleTaps) {
+                            {
+                                tapGestureState.handleDoubleTap(
+                                    offset = it,
+                                    size = size,
+                                )
+                            }
+                        } else {
+                            null
                         },
                     )
                 }

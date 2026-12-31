@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.feature.player
 import android.graphics.Rect
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -119,8 +120,8 @@ fun PlayerContentFrame(
         AnimatedVisibility(
             visible =
                 subtitleConfiguration.controlsVisible,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = fadeIn(tween(CONTROLS_FADE_MILLIS)),
+            exit = fadeOut(tween(CONTROLS_FADE_MILLIS)),
         ) {
             Box(
                 Modifier

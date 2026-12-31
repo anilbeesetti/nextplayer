@@ -31,6 +31,52 @@ class PlayerSeekbarTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
+    fun touchingTheBarSeeksBeforeTheFingerLifts() {
+        val seeks = mutableListOf<Float>()
+        var finished = 0
+        composeRule.setContent {
+            NextPlayerTheme {
+                PlayerSeekbar(
+                    position = 0f,
+                    duration = 1_000f,
+                    chapters = emptyList(),
+                    onSeek = { seeks += it },
+                    onSeekFinished = { finished++ },
+                )
+            }
+        }
+        val slider = composeRule.onNode(
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
+        )
+
+        slider.performTouchInput { down(center) }
+        composeRule.runOnIdle {
+            assertEquals(
+                500f,
+                seeks.single(),
+                5f,
+            )
+            assertEquals(
+                0,
+                finished,
+            )
+        }
+
+        slider.performTouchInput { up() }
+        composeRule.runOnIdle {
+            assertEquals(
+                500f,
+                seeks.last(),
+                5f,
+            )
+            assertEquals(
+                1,
+                finished,
+            )
+        }
+    }
+
+    @Test
     fun bothStylesTickOnlyWhenScrubbingAcrossChapters() {
         val ticks = mutableListOf<HapticFeedbackType>()
         val haptics = object : HapticFeedback {
