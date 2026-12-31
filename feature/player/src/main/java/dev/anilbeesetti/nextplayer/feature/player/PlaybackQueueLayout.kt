@@ -320,7 +320,9 @@ internal fun QueuePanel(
                     Text(
                         stringResource(R.string.queue_next_up),
                         Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleLargeEmphasized,
+                        style = MaterialTheme.typography.headlineSmallEmphasized.copy(
+                            fontWeight = FontWeight.Bold,
+                        ),
                     )
                     Text(
                         pluralStringResource(
