@@ -285,7 +285,10 @@ private fun SuggestionsContent(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(vertical = 8.dp) + contentPadding,
+        contentPadding = PaddingValues(
+            top = 8.dp,
+            bottom = 16.dp,
+        ) + contentPadding,
         verticalArrangement = Arrangement.spacedBy(MediaListItemSpacing),
     ) {
         if (searchHistory.isNotEmpty()) {
@@ -467,7 +470,7 @@ private fun SearchResultsContent(
                 onFolderClick = onFolderClick,
                 onVideoClick = onVideoClick,
                 showHeaders = true,
-                contentPadding = contentPadding,
+                contentPadding = contentPadding + PaddingValues(bottom = 8.dp),
             )
         }
     }
