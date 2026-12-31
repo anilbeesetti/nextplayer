@@ -1309,14 +1309,14 @@ private fun PlaylistVideoRow(
         content = {
             VideoTitle(
                 text = item.displayTitle,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
             )
         },
         supportingContent = {
             Text(
                 text = item.supportingText,
                 maxLines = 1,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
                 overflow = TextOverflow.Ellipsis,
             )
