@@ -30,6 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -116,6 +117,18 @@ class LocalMediaRepository(
             likedByUri[video.uri.toString()]?.let { video.toVideo(mediaState = it) }
         }
     }.flowOn(Dispatchers.Default)
+
+    override fun observeLibraryVideoLikes(): Flow<Map<String, Boolean>> = combine(
+        mediaService.observeVideoUris().catch {
+            // A session opened through a picker can have access to a video but not the index.
+            emit(emptySet())
+        },
+        mediumStateDao.getLiked().map { states ->
+            states.mapTo(hashSetOf()) { it.uriString }
+        }.distinctUntilChanged(),
+    ) { uris, likedUris ->
+        uris.associateWith { it in likedUris }
+    }.distinctUntilChanged().flowOn(Dispatchers.Default)
 
     override fun observeVideoLiked(uri: String): Flow<Boolean> = mediumStateDao.getAsFlow(uri)
         .map { it?.likedAt != null }

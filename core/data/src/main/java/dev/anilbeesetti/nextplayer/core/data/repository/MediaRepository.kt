@@ -39,6 +39,9 @@ interface MediaRepository {
     fun observePlaybackHistory(): Flow<List<Video>>
     fun observeTrashVideos(): Flow<List<Video>>
     fun observeLikedVideos(): Flow<List<Video>>
+
+    /** Maps indexed video URIs to their liked state. Absent URIs are outside the library index. */
+    fun observeLibraryVideoLikes(): Flow<Map<String, Boolean>>
     fun observeVideoLiked(uri: String): Flow<Boolean>
     suspend fun setVideosLiked(uris: Set<String>, liked: Boolean)
 

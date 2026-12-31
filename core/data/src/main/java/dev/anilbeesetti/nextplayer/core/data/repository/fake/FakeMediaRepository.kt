@@ -41,6 +41,10 @@ class FakeMediaRepository : MediaRepository {
         videos.filter { it.likedAt != null }
     }
 
+    override fun observeLibraryVideoLikes(): Flow<Map<String, Boolean>> = updates.map {
+        videos.associate { it.uriString to (it.likedAt != null) }
+    }
+
     override fun observeVideoLiked(uri: String): Flow<Boolean> = updates.map {
         videos.any { it.uriString == uri && it.likedAt != null }
     }

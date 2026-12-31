@@ -179,15 +179,23 @@ fun PlaybackOverlay(
         lastSnapshot,
     )
     val likeViewModel = koinViewModel<NowPlayingLikeViewModel>()
+    val libraryLikes by likeViewModel.libraryLikes.collectAsStateWithLifecycle()
     val playableUri = snapshot.item?.localConfiguration?.uri?.toString()
     val like = playableUri?.let { uri ->
-        key(uri) {
+        val likes = libraryLikes ?: return@let null
+        likes[uri]?.let { liked ->
+            NowPlayingLike(
+                uri = uri,
+                liked = liked,
+            )
+        } ?: key(uri) {
+            // A picker URI may resolve to a library video under a different URI.
             val likeFlow = remember(
                 likeViewModel,
                 uri,
             ) { likeViewModel.observeLike(uri) }
-            val currentLike by likeFlow.collectAsStateWithLifecycle(initialValue = null)
-            currentLike
+            val resolvedLike by likeFlow.collectAsStateWithLifecycle(initialValue = null)
+            resolvedLike
         }
     }
     LaunchedEffect(expansionRequest) {
