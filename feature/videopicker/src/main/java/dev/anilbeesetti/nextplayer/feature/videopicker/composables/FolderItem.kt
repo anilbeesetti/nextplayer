@@ -49,6 +49,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.components.VideoTitle
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListTitleStyle
 
 @Composable
 fun FolderItem(
@@ -153,7 +154,7 @@ private fun FolderListItem(
         content = {
             VideoTitle(
                 text = folder.name,
-                style = MaterialTheme.typography.titleMedium,
+                style = mediaListTitleStyle,
                 lineLimit = preferences.videoTitleLineLimit,
                 ellipsis = preferences.videoTitleEllipsis,
             )
@@ -166,7 +167,7 @@ private fun FolderListItem(
                     Text(
                         text = folder.path.substringBeforeLast(delimiter = "/"),
                         maxLines = 2,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

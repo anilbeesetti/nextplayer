@@ -64,6 +64,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.bottomSheetHorizontalInset
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListTitleStyle
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -241,11 +242,13 @@ internal fun PlaylistTargetSheet(
                                 playlist.itemCount,
                                 playlist.itemCount,
                             ),
+                            style = MaterialTheme.typography.bodyMedium,
                         )
                     },
                     content = {
                         Text(
                             text = playlist.name,
+                            style = mediaListTitleStyle,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

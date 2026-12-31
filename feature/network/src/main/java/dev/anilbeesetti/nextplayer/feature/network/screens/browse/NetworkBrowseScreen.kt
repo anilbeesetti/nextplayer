@@ -76,6 +76,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
+import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListTitleStyle
 import java.util.Date
 
 @Composable
@@ -432,7 +433,7 @@ private fun NetworkFileItem(
             } else {
                 VideoTitle(
                     text = file.name,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = mediaListTitleStyle,
                 )
             }
         },
@@ -543,7 +544,7 @@ private fun NetworkFileThumbnail(file: NetworkFile, playedPercentage: Float?, is
 private fun SupportingText(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.bodySmall,
+        style = MaterialTheme.typography.bodyMedium,
     )
 }
 

@@ -1,7 +1,9 @@
 package dev.anilbeesetti.nextplayer.core.ui.theme
 
 import android.os.Build
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -11,6 +13,9 @@ import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
 
 private val MaterialTypography = Typography()
+
+val mediaListTitleStyle: TextStyle
+    @Composable get() = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
 
 fun supportsExpressiveTypography(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
 

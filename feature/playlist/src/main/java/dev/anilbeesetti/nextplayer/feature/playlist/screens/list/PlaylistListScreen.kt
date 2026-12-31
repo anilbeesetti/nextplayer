@@ -87,6 +87,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
+import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListTitleStyle
 
 @Composable
 fun PlaylistListScreen(viewModel: PlaylistListViewModel) {
@@ -623,8 +624,7 @@ private fun PlaylistRow(
         content = {
             Text(
                 text = playlist.name,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                style = mediaListTitleStyle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -632,7 +632,7 @@ private fun PlaylistRow(
         supportingContent = {
             Text(
                 text = "${playlist.type.label()} · $videoCount",
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

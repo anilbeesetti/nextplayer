@@ -33,6 +33,7 @@ import dev.anilbeesetti.nextplayer.core.common.Utils
 import dev.anilbeesetti.nextplayer.core.ui.coil.videoFrameAt
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListTitleStyle
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -71,7 +72,7 @@ internal fun PlayerVideoListItem(
             Text(
                 text = title,
                 maxLines = 2,
-                style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
+                style = mediaListTitleStyle.copy(lineBreak = LineBreak.Heading),
                 overflow = TextOverflow.Ellipsis,
             )
         },
@@ -79,7 +80,7 @@ internal fun PlayerVideoListItem(
             {
                 Text(
                     text = it,
-                    style = videoTimeTextStyle,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
             }
         },

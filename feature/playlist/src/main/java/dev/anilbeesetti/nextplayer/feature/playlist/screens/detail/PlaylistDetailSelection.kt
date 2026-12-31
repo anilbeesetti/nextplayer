@@ -40,6 +40,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextModalBottomSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListTitleStyle
 import dev.anilbeesetti.nextplayer.feature.playlist.screens.list.PlaylistBatchRow
 import dev.anilbeesetti.nextplayer.feature.playlist.screens.list.PlaylistSelectionToolbar
 
@@ -230,6 +231,7 @@ internal fun PlaylistDetailSelection(
                         PlaylistBatchRow(
                             icon = NextIcons.Playlist,
                             label = target.name,
+                            titleStyle = mediaListTitleStyle,
                             first = index == 0,
                             last = index == targets.lastIndex,
                             enabled = enabled,

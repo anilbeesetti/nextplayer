@@ -22,6 +22,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -36,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.anilbeesetti.nextplayer.core.model.PlaylistSummary
@@ -188,6 +190,7 @@ internal fun PlaylistBatchRow(
     last: Boolean = false,
     enabled: Boolean = true,
     destructive: Boolean = false,
+    titleStyle: TextStyle? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     NextSegmentedListItem(
@@ -207,7 +210,12 @@ internal fun PlaylistBatchRow(
             )
         },
         supportingContent = subtitle?.let { description -> { Text(description) } },
-        content = { Text(label) },
+        content = {
+            Text(
+                text = label,
+                style = titleStyle ?: LocalTextStyle.current,
+            )
+        },
     )
 }
 
