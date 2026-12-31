@@ -2,10 +2,11 @@ package dev.anilbeesetti.nextplayer.settings.composables
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -23,7 +24,7 @@ class SingleChoicePreferenceTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun selectingAnOptionClosesTheDialogAndUpdatesTheRow() {
+    fun selectingAnOptionClosesTheSheetAndUpdatesTheRow() {
         val selected = mutableStateOf("Wavy")
         composeRule.setContent {
             NextPlayerTheme {
@@ -45,21 +46,21 @@ class SingleChoicePreferenceTest {
         }
 
         val preference = composeRule.onNodeWithText("Seek bar style")
-        val dialog = composeRule.onNode(isDialog())
-        fun option(label: String) =
-            composeRule.onNode(hasText(label) and hasAnyAncestor(isDialog()))
+        val sheetPane = SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle)
+        val sheet = composeRule.onNode(sheetPane)
+        fun option(label: String) = composeRule.onNode(hasText(label) and hasAnyAncestor(sheetPane))
 
         composeRule.onNodeWithText("Wavy").assertExists()
         composeRule.onNodeWithText("Thick").assertDoesNotExist()
         preference.performClick()
         option("Wavy").assertIsSelected()
         pressBack()
-        dialog.assertDoesNotExist()
+        sheet.assertDoesNotExist()
         composeRule.onNodeWithText("Wavy").assertExists()
 
         preference.performClick()
         option("Thick").performClick()
-        dialog.assertDoesNotExist()
+        sheet.assertDoesNotExist()
         composeRule.onNodeWithText("Thick").assertExists()
 
         preference.performClick()

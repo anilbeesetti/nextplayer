@@ -20,6 +20,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -63,6 +64,7 @@ internal fun <T> PreferenceOptionsSheet(
     onDismiss: () -> Unit,
     onSelect: (T) -> Unit,
     searchLabel: String? = null,
+    showCheckmark: Boolean = false,
 ) {
     val searchState = if (searchLabel != null) rememberTextFieldState() else null
     val query = searchState?.text?.toString().orEmpty()
@@ -100,6 +102,16 @@ internal fun <T> PreferenceOptionsSheet(
             SheetValue.Expanded,
         ),
     )
+    val colors = MaterialTheme.colorScheme
+    val optionColors = if (showCheckmark) {
+        ListItemDefaults.segmentedColors(
+            containerColor = colors.surfaceContainerHigh,
+            selectedContainerColor = colors.primaryContainer,
+            selectedContentColor = colors.onPrimaryContainer,
+        )
+    } else {
+        ListItemDefaults.segmentedColors()
+    }
     NextModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = Modifier.statusBarsPadding(),
@@ -163,11 +175,28 @@ internal fun <T> PreferenceOptionsSheet(
                     selected = selected,
                     isFirstItem = index == 0,
                     isLastItem = index == matchingOptions.lastIndex,
-                    trailingContent = {
-                        RadioButton(
-                            selected = selected,
-                            onClick = null,
-                        )
+                    colors = optionColors,
+                    trailingContent = when {
+                        !showCheckmark -> {
+                            {
+                                RadioButton(
+                                    selected = selected,
+                                    onClick = null,
+                                )
+                            }
+                        }
+
+                        selected -> {
+                            {
+                                Icon(
+                                    imageVector = NextIcons.Check,
+                                    contentDescription = null,
+                                    tint = colors.onPrimaryContainer,
+                                )
+                            }
+                        }
+
+                        else -> null
                     },
                     onClick = {
                         if (!isClosing) {
@@ -183,7 +212,17 @@ internal fun <T> PreferenceOptionsSheet(
                             }
                         }
                     },
-                    content = { Text(text = label) },
+                    content = {
+                        if (showCheckmark) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                            )
+                        } else {
+                            Text(text = label)
+                        }
+                    },
                 )
             }
         }
