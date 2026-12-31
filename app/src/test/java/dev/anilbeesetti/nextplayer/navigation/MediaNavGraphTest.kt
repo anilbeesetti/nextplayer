@@ -5,6 +5,8 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
+import dev.anilbeesetti.nextplayer.feature.player.LibraryPlayerActivity
+import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 import dev.anilbeesetti.nextplayer.feature.player.utils.PlayerApi
 import dev.anilbeesetti.nextplayer.feature.player.utils.PlaylistPlaybackContract
 import org.junit.Assert.assertEquals
@@ -19,6 +21,30 @@ import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class MediaNavGraphTest {
+    class Host :
+        Activity(),
+        LibraryPlaybackHost {
+        override var autoBackgroundPlay = false
+    }
+
+    @Test
+    fun `player stays in the library task unless background play is on`() {
+        val context = Robolectric.buildActivity(Host::class.java).setup().get()
+        val uri = "content://media/external/video/media/1821".toUri()
+
+        context.startPlayback(uri = uri)
+        assertEquals(
+            LibraryPlayerActivity::class.java.name,
+            shadowOf(context).nextStartedActivity.component?.className,
+        )
+
+        context.autoBackgroundPlay = true
+        context.startPlayback(uri = uri)
+        assertEquals(
+            PlayerActivity::class.java.name,
+            shadowOf(context).nextStartedActivity.component?.className,
+        )
+    }
 
     @Test
     fun `single item explicit playlist is included in playback intent`() {

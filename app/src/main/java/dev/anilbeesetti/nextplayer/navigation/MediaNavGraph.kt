@@ -89,6 +89,13 @@ internal fun Context.playbackIntent(uri: Uri): Intent = Intent(
 ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
 internal fun Context.launchLibraryPlayback(intent: Intent) {
+    val autoBackgroundPlay = (this as? LibraryPlaybackHost)?.autoBackgroundPlay == true
+    val activityClass = PlayerActivity.libraryActivityClass(autoBackgroundPlay)
+    intent.setClass(
+        this,
+        activityClass,
+    )
     PlayerActivity.finishPinnedPlayback()
+    PlayerActivity.finishPlayersOtherThan(activityClass)
     startActivity(intent)
 }
