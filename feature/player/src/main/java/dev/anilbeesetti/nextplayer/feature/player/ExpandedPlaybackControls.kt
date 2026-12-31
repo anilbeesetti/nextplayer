@@ -149,6 +149,7 @@ internal fun ExpandedPlaybackControls(
     artworkModifier: Modifier = Modifier,
     metadataModifier: Modifier = Modifier,
     headerModifier: Modifier = Modifier,
+    landscapeCollapseModifier: Modifier = Modifier,
     queueSheet: PlaybackQueueSheet = rememberPlaybackQueueSheet(),
     onSelectTrack: (@C.TrackType Int) -> Unit = {},
     audioOutput: Int = CustomCommands.SYSTEM_AUDIO_OUTPUT,
@@ -481,6 +482,7 @@ internal fun ExpandedPlaybackControls(
                                     Alignment.TopStart,
                                 ).padding(8.dp)
                                     .testTag("landscape_collapse")
+                                    .then(landscapeCollapseModifier)
                                     .focusRequester(collapseFocus)
                                     .blockTouchesUntil(interactive),
                             )
@@ -909,22 +911,37 @@ private fun Modifier.expansionReveal(
 }
 
 @Composable
-private fun PlaybackCollapseButton(onCollapse: () -> Unit, modifier: Modifier) {
+internal fun PlaybackCollapseButton(onCollapse: (() -> Unit)?, modifier: Modifier) {
+    val colors = IconButtonDefaults.filledIconButtonColors(
+        containerColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = .7f),
+        contentColor = MaterialTheme.colorScheme.primary,
+    )
+    val icon: @Composable () -> Unit = {
+        Icon(
+            Icons.Rounded.KeyboardArrowDown,
+            contentDescription = onCollapse?.let { stringResource(R.string.collapse_player) },
+            tint = colors.contentColor,
+        )
+    }
     Box(
         modifier.size(48.dp),
         contentAlignment = Alignment.Center,
     ) {
-        FilledIconButton(
-            onClick = onCollapse,
-            modifier = Modifier.size(42.dp).tvFocusRing(CircleShape),
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = .7f),
-                contentColor = MaterialTheme.colorScheme.primary,
-            ),
-        ) {
-            Icon(
-                Icons.Rounded.KeyboardArrowDown,
-                stringResource(R.string.collapse_player),
+        if (onCollapse == null) {
+            Box(
+                Modifier.size(42.dp).background(
+                    colors.containerColor,
+                    CircleShape,
+                ),
+                contentAlignment = Alignment.Center,
+                content = { icon() },
+            )
+        } else {
+            FilledIconButton(
+                onClick = onCollapse,
+                modifier = Modifier.size(42.dp).tvFocusRing(CircleShape),
+                colors = colors,
+                content = icon,
             )
         }
     }

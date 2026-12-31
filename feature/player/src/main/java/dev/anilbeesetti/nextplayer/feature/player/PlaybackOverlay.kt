@@ -392,6 +392,7 @@ internal fun PlaybackOverlayContent(
     var compactArtwork by remember { mutableStateOf(Rect.Zero) }
     var expandedArtwork by remember { mutableStateOf(Rect.Zero) }
     var expandedHeader by remember { mutableStateOf(Rect.Zero) }
+    var landscapeCollapseBounds by remember { mutableStateOf(Rect.Zero) }
     var compactMetadata by remember { mutableStateOf(Rect.Zero) }
     var expandedMetadata by remember { mutableStateOf(Rect.Zero) }
     BoxWithConstraints(
@@ -632,6 +633,10 @@ internal fun PlaybackOverlayContent(
         }
         val morphArtwork = transitioning && artworkMeasured
         val morphMetadata = transitioning && metadataMeasured
+        val landscapeCollapseMeasured by remember {
+            derivedStateOf { landscapeCollapseBounds.width > 0f }
+        }
+        val liftLandscapeCollapse = landscape && morphArtwork && landscapeCollapseMeasured
         val showTransitionProgress by remember {
             derivedStateOf {
                 expansion.value != 0f && miniPlayerProgressAlpha(expansion.value) > 0f
@@ -871,6 +876,9 @@ internal fun PlaybackOverlayContent(
                                 )
                     }
                 },
+                landscapeCollapseModifier = Modifier.onGloballyPositioned {
+                    landscapeCollapseBounds = it.boundsInRoot().translate(-rootOrigin)
+                }.graphicsLayer { if (liftLandscapeCollapse) alpha = 0f },
                 metadataModifier = Modifier.onGloballyPositioned {
                     expandedMetadata = it.boundsInRoot().translate(-rootOrigin)
                 }.graphicsLayer { alpha = if (morphMetadata) 0f else 1f },
@@ -943,6 +951,29 @@ internal fun PlaybackOverlayContent(
                 progress = { expansion.value },
                 modifier = Modifier.align(AbsoluteAlignment.TopLeft).followBounds(metadataBounds)
                     .clearAndSetSemantics { testTag = "transition_metadata" },
+            )
+        }
+        if (liftLandscapeCollapse) {
+            // A sibling drawn after the moving artwork stays above it throughout the collapse.
+            PlaybackCollapseButton(
+                onCollapse = null,
+                modifier = Modifier.align(AbsoluteAlignment.TopLeft)
+                    .followBounds { landscapeCollapseBounds }
+                    .graphicsLayer {
+                        alpha = smoothStep(
+                            0f,
+                            0.4f,
+                            expansion.value,
+                        ) *
+                            (
+                                1f - smoothStep(
+                                    0f,
+                                    0.4f,
+                                    queueSheet.progress,
+                                )
+                                )
+                    }
+                    .testTag("transition_landscape_collapse"),
             )
         }
     }

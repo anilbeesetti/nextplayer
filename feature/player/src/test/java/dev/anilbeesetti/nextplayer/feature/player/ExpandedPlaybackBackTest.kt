@@ -105,6 +105,27 @@ class ExpandedPlaybackBackTest {
     }
 
     @Test
+    @Config(qualifiers = "w915dp-h411dp-land")
+    fun landscapeCollapseKeepsTheBackButtonAtItsHeaderPosition() {
+        expanded.value = true
+        showPlayer()
+        val restingBounds = composeRule.onNodeWithTag("landscape_collapse")
+            .getUnclippedBoundsInRoot()
+
+        swipeBack()
+        composeRule.onNodeWithTag("transition_artwork").assertIsDisplayed()
+        val transitionButton = composeRule.onNodeWithTag("transition_landscape_collapse")
+        assertEquals(
+            restingBounds,
+            transitionButton.getUnclippedBoundsInRoot(),
+        )
+        composeRule.runOnIdle {
+            composeRule.activity.onBackPressedDispatcher.dispatchOnBackCancelled()
+        }
+        transitionButton.assertDoesNotExist()
+    }
+
+    @Test
     fun queueSwipeDuringExpansionOvershootClearsTheTransitionArtwork() {
         showPlayer()
         val clock = composeRule.mainClock
