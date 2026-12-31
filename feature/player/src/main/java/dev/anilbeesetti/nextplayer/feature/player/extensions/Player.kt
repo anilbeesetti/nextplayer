@@ -127,6 +127,26 @@ fun Player.reloadCurrentMediaItem(item: MediaItem) {
     shuffleOrder?.let { exoPlayer.setShuffleOrder(it) }
 }
 
+private const val EXACT_SEEK_END_MS = 10_000L
+
+/**
+ * Fast seeking moves to a key frame. There is none after the last one, so a seek to the end lands
+ * before it and replays the last part instead of finishing. Call this after a seek to make seeks
+ * into the end exact. The parameters stay until the next seek, because a seek made while scrubbing
+ * runs later.
+ */
+@OptIn(UnstableApi::class)
+internal fun ExoPlayer.seekExactlyNearEnd(requestedMs: Long, configured: SeekParameters) {
+    val duration = duration.takeIf { it != C.TIME_UNSET && it >= 0 } ?: return
+    val nearEnd = requestedMs >= duration - EXACT_SEEK_END_MS
+    val wanted = if (nearEnd) SeekParameters.EXACT else configured
+    if (seekParameters == wanted) return
+
+    setSeekParameters(wanted)
+    // The seek that just happened still used the old parameters.
+    if (nearEnd) seekTo(requestedMs)
+}
+
 // Source reloads and restored positions should retain the requested timestamp.
 @OptIn(UnstableApi::class)
 internal fun Player.seekToExactPosition(

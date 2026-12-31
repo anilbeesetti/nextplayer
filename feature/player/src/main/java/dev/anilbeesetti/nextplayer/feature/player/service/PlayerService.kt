@@ -91,6 +91,7 @@ import dev.anilbeesetti.nextplayer.feature.player.extensions.ffmpegExtraction
 import dev.anilbeesetti.nextplayer.feature.player.extensions.getManuallySelectedTrackIndex
 import dev.anilbeesetti.nextplayer.feature.player.extensions.positionMs
 import dev.anilbeesetti.nextplayer.feature.player.extensions.reloadCurrentMediaItem
+import dev.anilbeesetti.nextplayer.feature.player.extensions.seekExactlyNearEnd
 import dev.anilbeesetti.nextplayer.feature.player.extensions.seekToExactPosition
 import dev.anilbeesetti.nextplayer.feature.player.extensions.setExtras
 import dev.anilbeesetti.nextplayer.feature.player.extensions.setIsScrubbingModeEnabled
@@ -429,6 +430,18 @@ class PlayerService : MediaSessionService() {
                 newPosition,
                 reason,
             )
+            (mediaSession?.player as? ExoPlayer)?.let { player ->
+                val configured = seekParameters(playerPreferences.enableFastSeeking)
+                when (reason) {
+                    DISCONTINUITY_REASON_SEEK -> player.seekExactlyNearEnd(
+                        newPosition.positionMs,
+                        configured,
+                    )
+
+                    // The next video starts with the configured precision again.
+                    DISCONTINUITY_REASON_AUTO_TRANSITION -> player.setSeekParameters(configured)
+                }
+            }
             val oldMediaItem = oldPosition.mediaItem ?: return
 
             when (reason) {
