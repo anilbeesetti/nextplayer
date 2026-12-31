@@ -541,6 +541,11 @@ internal fun PlayerLayoutStudio(
                     val radius = 20.dp - 4.dp * pageOffset
                     val cardShape = RoundedCornerShape(radius)
                     val previewShape = RoundedCornerShape(radius - PreviewBorderWidth)
+                    val previewBackground = if (layout == null) {
+                        colors.surfaceContainerHigh
+                    } else {
+                        Color.Black
+                    }
                     val borderColor = lerp(
                         colors.primary,
                         colors.outlineVariant,
@@ -596,7 +601,7 @@ internal fun PlayerLayoutStudio(
                             Box(
                                 Modifier.matchParentSize()
                                     .graphicsLayer { if (landscape) alpha = previewAlpha }
-                                    .background(colors.surfaceContainerHigh),
+                                    .background(previewBackground),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (layout != null) {
@@ -770,16 +775,7 @@ private fun PlayerLayoutCardPreview(
             seekbarLayout = layout.controls.seekbarLayout,
         )
     }
-    Box(
-        Modifier.fillMaxSize().clearAndSetSemantics {}.background(
-            Brush.verticalGradient(
-                listOf(
-                    MaterialTheme.colorScheme.surfaceContainerHigh,
-                    Color.Black,
-                ),
-            ),
-        ),
-    ) {
+    Box(Modifier.fillMaxSize().clearAndSetSemantics {}) {
         Layout(
             content = {
                 CompositionLocalProvider(
