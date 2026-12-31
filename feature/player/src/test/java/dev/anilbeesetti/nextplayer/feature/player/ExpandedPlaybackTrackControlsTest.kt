@@ -125,6 +125,14 @@ class ExpandedPlaybackTrackControlsTest {
                 .getUnclippedBoundsInRoot()
             val output = composeRule.onNodeWithTag("playback_output_action")
                 .getUnclippedBoundsInRoot()
+            val outputChip = composeRule.onNodeWithTag(
+                "playback_output_chip",
+                useUnmergedTree = true,
+            ).getUnclippedBoundsInRoot()
+            assertEquals(
+                38.dp,
+                outputChip.bottom - outputChip.top,
+            )
             assertEquals(
                 queue.bottom - queue.top,
                 queue.right - queue.left,

@@ -989,6 +989,8 @@ private fun PlaybackHeaderActions(
         containerColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = .7f),
         contentColor = MaterialTheme.colorScheme.primary,
     )
+    val labelLineHeight = 20.sp
+    val outputChipHeight = with(LocalDensity.current) { labelLineHeight.toDp() } + 18.dp
     Row(
         Modifier.testTag("playback_output_actions"),
         horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
@@ -1004,12 +1006,11 @@ private fun PlaybackHeaderActions(
                 .semantics { role = Role.Button },
         ) {
             Row(
-                Modifier.padding(
-                    start = 10.dp,
-                    top = 9.dp,
-                    end = 12.dp,
-                    bottom = 9.dp,
-                ),
+                Modifier.heightIn(min = outputChipHeight).testTag("playback_output_chip")
+                    .padding(
+                        start = 10.dp,
+                        end = 12.dp,
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -1023,7 +1024,7 @@ private fun PlaybackHeaderActions(
                     modifier = Modifier.widthIn(max = maxNameWidth),
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontSize = 16.sp,
-                        lineHeight = 20.sp,
+                        lineHeight = labelLineHeight,
                         letterSpacing = .1.sp,
                         fontWeight = FontWeight.SemiBold,
                     ),
