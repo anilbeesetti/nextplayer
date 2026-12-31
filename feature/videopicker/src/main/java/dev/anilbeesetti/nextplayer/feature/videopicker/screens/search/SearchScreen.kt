@@ -62,6 +62,7 @@ import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionBottomSpacing
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionFirstTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.NextEmptyState
@@ -286,7 +287,7 @@ private fun SuggestionsContent(
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
                         .padding(
-                            top = ListSectionTopSpacing,
+                            top = ListSectionFirstTopSpacing,
                             bottom = ListSectionBottomSpacing,
                         ),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -318,9 +319,14 @@ private fun SuggestionsContent(
         }
 
         if (popularFolders.isNotEmpty()) {
+            val headerTopPadding = if (searchHistory.isEmpty()) {
+                ListSectionFirstTopSpacing
+            } else {
+                ListSectionTopSpacing
+            }
             item {
                 ListSectionTitle(
-                    modifier = Modifier.padding(top = ListSectionTopSpacing),
+                    modifier = Modifier.padding(top = headerTopPadding),
                     text = stringResource(R.string.popular_folders),
                     startPadding = 16.dp,
                 )

@@ -34,8 +34,8 @@ import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.ThumbnailGenerationStrategy
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.CancelButton
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionFirstTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
-import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSlider
@@ -115,7 +115,7 @@ private fun ThumbnailPreferencesScreenContent(
                 .padding(horizontal = 16.dp),
         ) {
             ListSectionTitle(
-                modifier = Modifier.padding(top = ListSectionTopSpacing),
+                modifier = Modifier.padding(top = ListSectionFirstTopSpacing),
                 text = stringResource(id = R.string.thumbnail_generation_strategy),
             )
 

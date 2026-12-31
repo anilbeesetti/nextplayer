@@ -34,6 +34,7 @@ import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.MediaViewMode
 import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionFirstTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.RestorableFocusState
@@ -105,7 +106,6 @@ fun MediaView(
         }
         val showFolderHeader = showHeaders && mediaHolder.folders.isNotEmpty()
         val showVideoHeader = showHeaders && mediaHolder.videos.isNotEmpty()
-        val firstHeaderTopPadding = 4.dp
         val folderGapSize = 8.dp
         val showFolderGap = preferences.mediaViewMode == MediaViewMode.FOLDER_TREE &&
             mediaHolder.folders.isNotEmpty()
@@ -164,7 +164,7 @@ fun MediaView(
             if (showFolderHeader) {
                 item(key = FOLDER_HEADER) {
                     ListSectionTitle(
-                        modifier = Modifier.padding(top = firstHeaderTopPadding),
+                        modifier = Modifier.padding(top = ListSectionFirstTopSpacing),
                         text =
                             stringResource(
                                 id = R.string.folders,
@@ -220,7 +220,7 @@ fun MediaView(
                 val headerTopPadding = when {
                     showFolderGap -> ListSectionTopSpacing - folderGapSize - itemSpacing * 2
                     mediaHolder.folders.isNotEmpty() -> ListSectionTopSpacing - itemSpacing
-                    else -> firstHeaderTopPadding
+                    else -> ListSectionFirstTopSpacing
                 }
                 item(key = VIDEO_HEADER) {
                     ListSectionTitle(

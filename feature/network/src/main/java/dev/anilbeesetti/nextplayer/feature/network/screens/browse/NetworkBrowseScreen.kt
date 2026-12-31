@@ -61,6 +61,7 @@ import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.NetworkFile
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionFirstTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaQuickSettingsSheet
@@ -286,8 +287,11 @@ internal fun NetworkBrowseScreenContent(
                                     item(span = { GridItemSpan(currentLineSpan = maxLineSpan) }) {
                                         ListSectionTitle(
                                             modifier = Modifier.padding(
-                                                top = ListSectionTopSpacing -
-                                                    if (sectionIndex > 0) itemSpacing else 0.dp,
+                                                top = if (sectionIndex == 0) {
+                                                    ListSectionFirstTopSpacing
+                                                } else {
+                                                    ListSectionTopSpacing - itemSpacing
+                                                },
                                             ),
                                             text =
                                                 stringResource(id = title) + " (${files.size})",

@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.model.ThumbnailGenerationStrategy
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ClickablePreferenceItem
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionFirstTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
@@ -97,7 +98,7 @@ private fun MediaLibraryPreferencesScreenContent(
                 .padding(horizontal = 16.dp),
         ) {
             ListSectionTitle(
-                modifier = Modifier.padding(top = ListSectionTopSpacing),
+                modifier = Modifier.padding(top = ListSectionFirstTopSpacing),
                 text = stringResource(id = R.string.media_library),
             )
             Column(

@@ -23,11 +23,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.model.ArtworkStyle
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionFirstTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTopSpacing
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
@@ -82,6 +84,7 @@ internal fun DeveloperPreferencesScreenContent(
             ArtworkStylePreference(
                 title = stringResource(R.string.controls_artwork_style),
                 tag = "controls_artwork_style",
+                topPadding = ListSectionFirstTopSpacing,
                 selected = preferences.controlsArtworkStyle,
                 onSelect = { onAction(DeveloperPreferencesEvent.ControlsArtwork(it)) },
             )
@@ -102,9 +105,10 @@ private fun ArtworkStylePreference(
     tag: String,
     selected: ArtworkStyle,
     onSelect: (ArtworkStyle) -> Unit,
+    topPadding: Dp = ListSectionTopSpacing,
 ) {
     ListSectionTitle(
-        modifier = Modifier.padding(top = ListSectionTopSpacing),
+        modifier = Modifier.padding(top = topPadding),
         text = title,
     )
     Column(
