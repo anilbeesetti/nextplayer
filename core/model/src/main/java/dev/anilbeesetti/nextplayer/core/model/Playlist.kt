@@ -1,10 +1,12 @@
 package dev.anilbeesetti.nextplayer.core.model
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 
 @Serializable
 sealed interface PlaylistArtwork {
     @Serializable
+    @JsonIgnoreUnknownKeys
     data class Icon(
         val icon: PlaylistIcon,
         val color: PlaylistIconColor = PlaylistIconColor.PRIMARY_CONTAINER,
@@ -14,7 +16,6 @@ sealed interface PlaylistArtwork {
         val starSides: Int = 5,
         val starCurve: Float = 0.15f,
         val starRotation: Float = 0f,
-        val starScale: Float = 1.45f,
     ) : PlaylistArtwork
 
     @Serializable

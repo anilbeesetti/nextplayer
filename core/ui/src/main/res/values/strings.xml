@@ -764,7 +764,6 @@
     <string name="playlist_shape_sides">Points</string>
     <string name="playlist_shape_curve">Curve</string>
     <string name="playlist_shape_rotation">Rotation</string>
-    <string name="playlist_shape_scale">Scale</string>
     <string name="playlist_color_primary">Primary</string>
     <string name="playlist_color_primary_container">Primary container</string>
     <string name="playlist_color_secondary">Secondary</string>

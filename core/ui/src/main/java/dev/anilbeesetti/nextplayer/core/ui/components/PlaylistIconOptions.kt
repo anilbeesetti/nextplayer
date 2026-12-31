@@ -253,14 +253,6 @@ internal fun PlaylistIconOptions(
                     onChange = { onChange(artwork.copy(starRotation = it)) },
                     display = { "${it.roundToInt()}°" },
                 )
-                ArtworkSlider(
-                    title = stringResource(R.string.playlist_shape_scale),
-                    value = artwork.starScale,
-                    range = 0.5f..1.5f,
-                    enabled = enabled,
-                    onChange = { onChange(artwork.copy(starScale = it)) },
-                    display = { "${(it * 100).roundToInt()}%" },
-                )
             }
 
             PlaylistIconShape.CIRCLE, PlaylistIconShape.ROTATED_PILL -> Unit

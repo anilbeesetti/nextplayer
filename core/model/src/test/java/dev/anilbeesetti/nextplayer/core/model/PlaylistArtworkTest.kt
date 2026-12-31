@@ -17,15 +17,24 @@ class PlaylistArtworkTest {
     }
 
     @Test
-    fun savedStarWithoutCustomScaleUsesTheLargerDefault() {
+    fun savedStarKeepsItsArtworkAfterScaleIsRemoved() {
         val saved = """
-            {"type":"dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork.Icon","icon":"STAR","shape":"STAR"}
+            {
+                "type":"dev.anilbeesetti.nextplayer.core.model.PlaylistArtwork.Icon",
+                "icon":"STAR",
+                "shape":"STAR",
+                "starRotation":25.0,
+                "starScale":0.8
+            }
         """.trimIndent()
-        val artwork = Json.decodeFromString<PlaylistArtwork>(saved) as PlaylistArtwork.Icon
 
         assertEquals(
-            1.45f,
-            artwork.starScale,
+            PlaylistArtwork.Icon(
+                icon = PlaylistIcon.STAR,
+                shape = PlaylistIconShape.STAR,
+                starRotation = 25f,
+            ),
+            Json.decodeFromString<PlaylistArtwork>(saved),
         )
     }
 
@@ -37,7 +46,6 @@ class PlaylistArtworkTest {
             shape = PlaylistIconShape.STAR,
             starSides = 7,
             starRotation = 25f,
-            starScale = 0.8f,
         )
 
         assertEquals(

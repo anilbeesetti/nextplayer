@@ -41,9 +41,7 @@ internal fun PlaylistIconArtwork(artwork: PlaylistArtwork.Icon, modifier: Modifi
             imageVector = artwork.icon.imageVector,
             contentDescription = null,
             tint = artwork.color.foreground(colors),
-            modifier = Modifier.fillMaxSize(
-                if (artwork.shape == PlaylistIconShape.STAR) 0.30f * artwork.starScale else 0.48f,
-            ),
+            modifier = Modifier.fillMaxSize(0.48f),
         )
     }
 }
@@ -91,14 +89,7 @@ internal fun PlaylistArtwork.Icon.coverShape(): Shape {
         PlaylistIconShape.STAR -> starRotation
         else -> 0f
     }
-    val scale = if (shape == PlaylistIconShape.STAR) {
-        starScale.coerceIn(
-            0.5f,
-            1.5f,
-        )
-    } else {
-        1f
-    }
+    val scale = if (shape == PlaylistIconShape.STAR) 1.45f else 1f
     return GenericShape { size, _ ->
         val matrix = Matrix().apply {
             setRotate(rotation)
