@@ -555,7 +555,85 @@ class PlayerDragGesturesTest {
         }
     }
 
-    private fun setGestureContent(subtitles: Boolean = false, playbackSpeed: Boolean = false) {
+    @Test
+    fun swipeStartingSlightlyUpwardsStillSeeks() {
+        setGestureContent()
+        composeRule.onNodeWithTag("gestures").performTouchInput {
+            down(center)
+            // Past the system touch slop vertically before the swipe turns sideways.
+            moveBy(
+                Offset(
+                    2f,
+                    -viewConfiguration.touchSlop * 1.5f,
+                ),
+            )
+            moveBy(
+                Offset(
+                    100f,
+                    -5f,
+                ),
+            )
+            up()
+        }
+        composeRule.runOnIdle {
+            assertEquals(
+                1,
+                horizontalStarts,
+            )
+            assertEquals(
+                0,
+                verticalStarts,
+            )
+        }
+    }
+
+    @Test
+    fun steepSwipeSeeksOnlyWithoutACompetingVerticalGesture() {
+        setGestureContent(verticalEnabled = false)
+        val player = composeRule.onNodeWithTag("gestures")
+        player.performTouchInput {
+            swipe(
+                center,
+                center + Offset(
+                    60f,
+                    -90f,
+                ),
+            )
+        }
+        composeRule.runOnIdle {
+            assertEquals(
+                1,
+                horizontalStarts,
+            )
+            assertEquals(
+                0,
+                verticalStarts,
+            )
+        }
+
+        // A mostly vertical swipe still does not seek.
+        player.performTouchInput {
+            swipe(
+                center,
+                center + Offset(
+                    10f,
+                    -100f,
+                ),
+            )
+        }
+        composeRule.runOnIdle {
+            assertEquals(
+                1,
+                horizontalStarts,
+            )
+        }
+    }
+
+    private fun setGestureContent(
+        subtitles: Boolean = false,
+        playbackSpeed: Boolean = false,
+        verticalEnabled: Boolean = true,
+    ) {
         composeRule.setContent {
             val insets = remember {
                 WindowInsets(
@@ -607,6 +685,7 @@ class PlayerDragGesturesTest {
                                     direction,
                                 )
                             },
+                            competesWithVerticalDrag = { verticalEnabled },
                             onDragStart = { horizontalStarts++ },
                             onHorizontalDrag = {
                                     _,
@@ -620,7 +699,7 @@ class PlayerDragGesturesTest {
                     .pointerInput(Unit) {
                         detectCustomVerticalDragGestures(
                             shouldStartGesture = {
-                                insets.isPlayerGestureStart(
+                                verticalEnabled && insets.isPlayerGestureStart(
                                     it,
                                     size,
                                     density,

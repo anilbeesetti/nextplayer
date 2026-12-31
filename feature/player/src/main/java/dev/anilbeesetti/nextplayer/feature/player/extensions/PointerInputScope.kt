@@ -2,8 +2,6 @@ package dev.anilbeesetti.nextplayer.feature.player.extensions
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
-import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculateCentroidSize
 import androidx.compose.foundation.gestures.calculatePan
@@ -12,7 +10,9 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.positionChange
@@ -146,8 +146,36 @@ suspend fun PointerInputScope.detectCustomTransformGestures(
     }
 }
 
+// The system touch slop (about 8dp) is too short to tell a slightly curved swipe apart.
+private const val DIRECTION_SLOP_FACTOR = 2f
+
+// Without a competing vertical gesture a swipe may be steeper and still count as horizontal.
+private const val LENIENT_HORIZONTAL_RATIO = 0.5f
+
+/**
+ * Waits until the finger is far enough from [down] to judge the direction of the whole movement,
+ * then returns that change if [accepts] the total offset. Returns null otherwise, and when the
+ * pointer lifts, another detector claims it or a second finger joins.
+ */
+private suspend fun AwaitPointerEventScope.awaitDirectedDrag(
+    down: PointerId,
+    start: Offset,
+    accepts: (Offset) -> Boolean,
+): PointerInputChange? {
+    while (true) {
+        val event = awaitPointerEvent()
+        val change = event.changes.singleOrNull { it.pressed } ?: return null
+        if (change.id != down || change.isConsumed) return null
+        val total = change.position - start
+        if (total.getDistance() > viewConfiguration.touchSlop * DIRECTION_SLOP_FACTOR) {
+            return change.takeIf { accepts(total) }
+        }
+    }
+}
+
 suspend fun PointerInputScope.detectCustomHorizontalDragGestures(
     shouldStartGesture: (Offset) -> Boolean = { true },
+    competesWithVerticalDrag: (Offset) -> Boolean = { true },
     onDragStart: (Offset) -> Unit = {},
     onDragEnd: () -> Unit = {},
     onDragCancel: () -> Unit = {},
@@ -157,18 +185,23 @@ suspend fun PointerInputScope.detectCustomHorizontalDragGestures(
         val down = awaitFirstDown(requireUnconsumed = false)
         // Reject the whole gesture before touch slop can move it out of a system edge.
         if (!shouldStartGesture(down.position)) return@awaitEachGesture
-        var overSlop = 0f
-        val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
-            change.consume()
-            overSlop = over
+        val minimumRatio =
+            if (competesWithVerticalDrag(down.position)) 1f else LENIENT_HORIZONTAL_RATIO
+        val drag = awaitDirectedDrag(
+            down.id,
+            down.position,
+        ) {
+            abs(it.x) >= abs(it.y) * minimumRatio
         }
-        if (drag != null && currentEvent.changes.count { it.pressed } == 1) {
+        if (drag != null) {
             onDragStart.invoke(drag.position)
             try {
+                // Report the movement before consuming: consumed changes are ignored.
                 onHorizontalDrag(
                     drag,
-                    overSlop,
+                    drag.position.x - down.position.x,
                 )
+                drag.consume()
                 if (
                     horizontalDrag(drag.id) {
                         onHorizontalDrag(
@@ -324,17 +357,17 @@ suspend fun PointerInputScope.detectCustomVerticalDragGestures(
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         if (!shouldStartGesture(down.position)) return@awaitEachGesture
-        var overSlop = 0f
-        val drag = awaitVerticalTouchSlopOrCancellation(down.id) { change, over ->
-            change.consume()
-            overSlop = over
-        }
-        if (drag != null && currentEvent.changes.count { it.pressed } == 1) {
+        val drag = awaitDirectedDrag(
+            down.id,
+            down.position,
+        ) { abs(it.y) > abs(it.x) }
+        if (drag != null) {
             onDragStart.invoke(drag.position)
             onVerticalDrag.invoke(
                 drag,
-                overSlop,
+                drag.position.y - down.position.y,
             )
+            drag.consume()
             if (verticalDrag(drag.id) {
                     onVerticalDrag(
                         it,
