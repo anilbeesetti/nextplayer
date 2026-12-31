@@ -77,8 +77,19 @@ class PlaylistState(private val player: Player?) {
         }
     }
 
-    fun getRowKey(index: Int): String =
-        rowKeys[preview?.physicalIndexFor(index) ?: shuffledOrder?.get(index) ?: index]
+    internal val rows by derivedStateOf {
+        val move = preview
+        val order = shuffledOrder
+        QueueRows(
+            move?.timeline ?: timeline,
+            rowKeys,
+            isShuffled,
+        ) { index ->
+            move?.physicalIndexFor(index) ?: order?.get(index) ?: index
+        }
+    }
+
+    fun getRowKey(index: Int): String = rows.keyAt(index)
 
     val currentRowKey: String?
         get() = rowKeys.getOrNull(currentMediaItemIndex)
@@ -322,15 +333,24 @@ class PlaylistState(private val player: Player?) {
         }
     }
 
-    fun getMediaItemAt(index: Int): MediaItem {
-        val move = preview
-        val displayedTimeline = move?.timeline ?: timeline
-        val originalIndex = move?.physicalIndexFor(index) ?: shuffledOrder?.get(index) ?: index
-        return displayedTimeline.getWindow(
-            originalIndex,
-            Timeline.Window(),
-        ).mediaItem
-    }
+    fun getMediaItemAt(index: Int): MediaItem = rows.mediaAt(index)
+}
+
+@UnstableApi
+internal class QueueRows(
+    private val timeline: Timeline,
+    private val keys: List<String>,
+    val isShuffled: Boolean,
+    private val physicalIndex: (Int) -> Int,
+) {
+    val count: Int get() = timeline.windowCount
+
+    fun keyAt(index: Int): String = keys[physicalIndex(index)]
+
+    fun mediaAt(index: Int): MediaItem = timeline.getWindow(
+        physicalIndex(index),
+        Timeline.Window(),
+    ).mediaItem
 }
 
 internal class RemovedQueueItem(

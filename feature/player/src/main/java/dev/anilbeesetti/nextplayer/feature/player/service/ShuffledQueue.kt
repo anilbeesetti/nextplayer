@@ -44,27 +44,41 @@ internal fun ExoPlayer.applyQueueShuffle(enabled: Boolean) {
     val current = currentMediaItemIndex
     val count = mediaItemCount
     if (enabled && count > 1 && current in 0 until count) {
-        val order = IntArray(count) { it }
-        order.shuffle()
-        // Keep the playing item in place while rearranging the rest of the queue.
-        val shuffledCurrent = order.indexOf(current)
-        order[shuffledCurrent] = order[current]
-        order[current] = current
-        if (count > 2 && order.asList() == currentTimeline.shuffledIndices()) {
-            val first = if (current == 0) 1 else 0
-            val second = if (current <= 1) 2 else 1
-            val item = order[first]
-            order[first] = order[second]
-            order[second] = item
-        }
         setShuffleOrder(
             ShuffleOrder.DefaultShuffleOrder(
-                order,
+                shuffledQueueOrder(
+                    count,
+                    current,
+                    currentTimeline.shuffledIndices(),
+                ),
                 Random.nextLong(),
             ),
         )
     }
     shuffleModeEnabled = enabled
+}
+
+internal fun shuffledQueueOrder(
+    count: Int,
+    current: Int,
+    previousOrder: List<Int>,
+    random: Random = Random.Default,
+): IntArray {
+    val upcoming = IntArray(count - 1) { if (it < current) it else it + 1 }
+    upcoming.shuffle(random)
+    if (upcoming.size > 1 && previousOrder.firstOrNull() == current &&
+        upcoming.indices.all { upcoming[it] == previousOrder.getOrNull(it + 1) }
+    ) {
+        // Avoid repeating the previous permutation when another order is possible.
+        val first = upcoming[0]
+        val replacement = random.nextInt(
+            1,
+            upcoming.size,
+        )
+        upcoming[0] = upcoming[replacement]
+        upcoming[replacement] = first
+    }
+    return intArrayOf(current) + upcoming
 }
 
 @UnstableApi

@@ -3,8 +3,10 @@ package dev.anilbeesetti.nextplayer.feature.player
 import android.content.pm.PackageManager
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -21,9 +23,12 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.exoplayer.ExoPlayer
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.service.applyQueueShuffle
+import dev.anilbeesetti.nextplayer.feature.player.ui.PlaybackQueueContent
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -37,6 +42,113 @@ import org.robolectric.annotation.Config
 class PlaybackQueueSheetTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    @Config(qualifiers = "w400dp-h800dp-port")
+    fun shuffleAnchorsThePlayingRowInBothQueueLayouts() {
+        val player = composeRule.runOnIdle {
+            ExoPlayer.Builder(composeRule.activity).build().apply {
+                setMediaItems(
+                    List(20) { index ->
+                        MediaItem.Builder().setMediaId("$index")
+                            .setUri("file:///$index.mp4")
+                            .setMediaMetadata(
+                                MediaMetadata.Builder().setTitle("Video $index").build(),
+                            )
+                            .build()
+                    },
+                    5,
+                    3_000L,
+                )
+            }
+        }
+        val nextUp = LazyListState()
+        val overlay = LazyListState()
+        try {
+            composeRule.setContent {
+                NextPlayerTheme {
+                    Column {
+                        PlaybackQueueContent(
+                            player = player,
+                            modifier = Modifier.weight(1f),
+                            groupRows = false,
+                            lazyListState = nextUp,
+                        )
+                        PlaybackQueueContent(
+                            player = player,
+                            modifier = Modifier.weight(1f),
+                            lazyListState = overlay,
+                        )
+                    }
+                }
+            }
+            composeRule.waitForIdle()
+            composeRule.runOnIdle {
+                nextUp.requestScrollToItem(10)
+                overlay.requestScrollToItem(12)
+                player.applyQueueShuffle(true)
+            }
+            composeRule.waitForIdle()
+            composeRule.runOnIdle {
+                assertEquals(
+                    0,
+                    nextUp.firstVisibleItemIndex,
+                )
+                assertEquals(
+                    0,
+                    overlay.firstVisibleItemIndex,
+                )
+                assertEquals(
+                    "5",
+                    player.currentMediaItem?.mediaId,
+                )
+                player.applyQueueShuffle(false)
+            }
+            composeRule.waitForIdle()
+            composeRule.runOnIdle {
+                assertEquals(
+                    5,
+                    nextUp.firstVisibleItemIndex,
+                )
+                assertEquals(
+                    5,
+                    overlay.firstVisibleItemIndex,
+                )
+                assertEquals(
+                    3_000L,
+                    player.currentPosition,
+                )
+            }
+            composeRule.mainClock.autoAdvance = false
+            for (enabled in listOf(
+                true,
+                false,
+                true,
+            )) {
+                composeRule.runOnUiThread { player.applyQueueShuffle(enabled) }
+                composeRule.waitForIdle()
+                composeRule.mainClock.advanceTimeBy(64L)
+            }
+            composeRule.mainClock.autoAdvance = true
+            composeRule.runOnIdle {
+                assertEquals(
+                    0,
+                    nextUp.firstVisibleItemIndex,
+                )
+                assertEquals(
+                    0,
+                    overlay.firstVisibleItemIndex,
+                )
+                assertEquals(
+                    "5",
+                    player.currentMediaItem?.mediaId,
+                )
+            }
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+            composeRule.runOnIdle { player.release() }
+        }
+    }
 
     @Test
     @Config(qualifiers = "w400dp-h800dp-port")

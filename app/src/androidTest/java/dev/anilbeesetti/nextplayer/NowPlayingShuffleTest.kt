@@ -107,6 +107,10 @@ class NowPlayingShuffleTest {
                 true,
             )
             val first = order()
+            assertEquals(
+                1,
+                first.first(),
+            )
             toggleShuffle(
                 R.string.shuffle_on,
                 false,
@@ -130,7 +134,7 @@ class NowPlayingShuffleTest {
             )
             assertEquals(
                 1,
-                second[1],
+                second.first(),
             )
             assertEquals(
                 listOf(

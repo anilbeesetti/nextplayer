@@ -4,6 +4,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder
+import dev.anilbeesetti.nextplayer.feature.player.service.applyQueueShuffle
 import dev.anilbeesetti.nextplayer.feature.player.service.shuffledIndices
 import dev.anilbeesetti.nextplayer.feature.player.utils.withQueueEntryId
 import org.junit.Assert.assertEquals
@@ -16,6 +17,74 @@ import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
 class PlaylistStateTest {
+    @Test
+    fun shuffleStartsWithThePlayingEntryAndPreservesTheOriginalOrderAndPosition() = withPlaylist(
+        "repeat",
+        "middle",
+        "repeat",
+        "last",
+    ) { _, player ->
+        for (current in 0 until player.mediaItemCount) {
+            player.seekTo(
+                current,
+                5_000L,
+            )
+            val original = PlaylistState(player)
+            val originalKeys = (0 until original.mediaItemCount).map(original::getRowKey)
+
+            player.applyQueueShuffle(true)
+            val first = player.currentTimeline.shuffledIndices()
+            val shuffled = PlaylistState(player)
+            assertEquals(
+                current,
+                first.first(),
+            )
+            assertEquals(
+                listOf(
+                    0,
+                    1,
+                    2,
+                    3,
+                ),
+                first.sorted(),
+            )
+            assertEquals(
+                first.map(originalKeys::get),
+                first.indices.map(shuffled::getRowKey),
+            )
+            assertEquals(
+                first[1],
+                player.nextMediaItemIndex,
+            )
+
+            player.applyQueueShuffle(false)
+            assertEquals(
+                originalKeys,
+                first.indices.map(PlaylistState(player)::getRowKey),
+            )
+
+            player.applyQueueShuffle(true)
+            val second = player.currentTimeline.shuffledIndices()
+            assertNotEquals(
+                first,
+                second,
+            )
+            assertEquals(
+                current,
+                second.first(),
+            )
+            assertEquals(
+                current,
+                player.currentMediaItemIndex,
+            )
+            assertEquals(
+                5_000L,
+                player.currentPosition,
+            )
+            player.applyQueueShuffle(false)
+        }
+    }
+
     @Test
     fun removesRequestedItemAndPreservesRemainingOrder() = withPlaylist(
         "first",
