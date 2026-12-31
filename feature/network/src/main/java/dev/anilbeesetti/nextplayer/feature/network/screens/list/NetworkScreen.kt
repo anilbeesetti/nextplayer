@@ -30,6 +30,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,6 +78,12 @@ fun NetworkScreen(viewModel: NetworkViewModel) {
 internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkAction) -> Unit) {
     var connectionToDelete by remember { mutableStateOf<NetworkConnection?>(value = null) }
     var streamUrl by rememberSaveable { mutableStateOf(value = "") }
+    var streamName by rememberSaveable { mutableStateOf(value = "") }
+    var userAgent by rememberSaveable { mutableStateOf(value = "") }
+    var cookies by rememberSaveable { mutableStateOf(value = "") }
+    var referer by rememberSaveable { mutableStateOf(value = "") }
+    var customHeaders by remember { mutableStateOf(listOf<Pair<String, String>>()) }
+    var showAddHeaderDialog by rememberSaveable { mutableStateOf(value = false) }
     val trimmedStreamUrl = streamUrl.trim()
     val fabUpFocusRequester = remember { FocusRequester() }
 
@@ -134,6 +143,24 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
                     NetworkStreamCard(
                         url = streamUrl,
                         onUrlChange = { streamUrl = it },
+                        name = streamName,
+                        onNameChange = { streamName = it },
+                        userAgent = userAgent,
+                        onUserAgentChange = { userAgent = it },
+                        cookies = cookies,
+                        onCookiesChange = { cookies = it },
+                        referer = referer,
+                        onRefererChange = { referer = it },
+                        customHeaders = customHeaders,
+                        onAddHeaderClick = { showAddHeaderDialog = true },
+                        onHeaderChange = { index, key, value ->
+                            customHeaders = customHeaders.toMutableList().also {
+                                it[index] = key to value
+                            }
+                        },
+                        onRemoveHeader = { index ->
+                            customHeaders = customHeaders.filterIndexed { i, _ -> i != index }
+                        },
                         onOpenStream = {
                             onAction(NetworkAction.OpenStream(trimmedStreamUrl.toUri()))
                         },
@@ -141,6 +168,7 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
                         fabUpFocusRequester = fabUpFocusRequester,
                     )
                 }
+                
                 if (showEmptyState) {
                     item { NetworkEmptyState() }
                 } else {
@@ -189,6 +217,53 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
             },
         )
     }
+    
+    if (showAddHeaderDialog) {
+        var headerKey by remember { mutableStateOf(value = "") }
+        var headerValue by remember { mutableStateOf(value = "") }
+
+        NextDialog(
+            onDismissRequest = { showAddHeaderDialog = false },
+            title = { Text(text = stringResource(R.string.add_custom_header)) },
+            content = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NextOutlinedTextField(
+                        value = headerKey,
+                        onValueChange = { headerKey = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(text = stringResource(R.string.header_key)) },
+                        singleLine = true,
+                    )
+                    NextOutlinedTextField(
+                        value = headerValue,
+                        onValueChange = { headerValue = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(text = stringResource(R.string.header_value)) },
+                        singleLine = true,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val key = headerKey.trim()
+                        val value = headerValue.trim()
+                        if (key.isNotEmpty()) {
+                            customHeaders = customHeaders + (key to value)
+                            showAddHeaderDialog = false
+                        }
+                    },
+                ) {
+                    Text(text = stringResource(R.string.add))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddHeaderDialog = false }) {
+                    Text(text = stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
 }
 
 @Composable
@@ -196,6 +271,18 @@ private fun NetworkStreamCard(
     modifier: Modifier = Modifier,
     url: String,
     onUrlChange: (String) -> Unit,
+    name: String,
+    onNameChange: (String) -> Unit,
+    userAgent: String,
+    onUserAgentChange: (String) -> Unit,
+    cookies: String,
+    onCookiesChange: (String) -> Unit,
+    referer: String,
+    onRefererChange: (String) -> Unit,
+    customHeaders: List<Pair<String, String>>,
+    onAddHeaderClick: () -> Unit,
+    onHeaderChange: (index: Int, key: String, value: String) -> Unit,
+    onRemoveHeader: (index: Int) -> Unit,
     onOpenStream: () -> Unit,
     enabled: Boolean,
     fabUpFocusRequester: FocusRequester,
@@ -217,6 +304,8 @@ private fun NetworkStreamCard(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+
+        // URL
         NextOutlinedTextField(
             value = url,
             onValueChange = onUrlChange,
@@ -228,6 +317,93 @@ private fun NetworkStreamCard(
             placeholder = { Text(text = stringResource(R.string.example_url)) },
             singleLine = true,
         )
+
+        // Name (optional)
+        NextOutlinedTextField(
+            value = name,
+            onValueChange = onNameChange,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(text = stringResource(R.string.stream_name_optional)) },
+            singleLine = true,
+        )
+
+        // User-Agent (optional)
+        NextOutlinedTextField(
+            value = userAgent,
+            onValueChange = onUserAgentChange,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(text = stringResource(R.string.user_agent_optional)) },
+            singleLine = true,
+        )
+
+        // Cookies (optional)
+        NextOutlinedTextField(
+            value = cookies,
+            onValueChange = onCookiesChange,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(text = stringResource(R.string.cookies_optional)) },
+            singleLine = true,
+        )
+
+        // Referer (optional)
+        NextOutlinedTextField(
+            value = referer,
+            onValueChange = onRefererChange,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(text = stringResource(R.string.referer_optional)) },
+            singleLine = true,
+        )
+
+        // Custom headers (optional)
+        if (customHeaders.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.custom_headers),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            customHeaders.forEachIndexed { index, (key, value) ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    NextOutlinedTextField(
+                        value = key,
+                        onValueChange = { onHeaderChange(index, it, value) },
+                        modifier = Modifier.weight(1f),
+                        label = { Text(text = stringResource(R.string.header_key)) },
+                        singleLine = true,
+                    )
+                    NextOutlinedTextField(
+                        value = value,
+                        onValueChange = { onHeaderChange(index, key, it) },
+                        modifier = Modifier.weight(1f),
+                        label = { Text(text = stringResource(R.string.header_value)) },
+                        singleLine = true,
+                    )
+                    IconButton(onClick = { onRemoveHeader(index) }) {
+                        Icon(
+                            imageVector = NextIcons.Delete,
+                            contentDescription = stringResource(R.string.delete),
+                        )
+                    }
+                }
+            }
+        }
+
+        TextButton(
+            onClick = onAddHeaderClick,
+            modifier = Modifier.align(Alignment.Start),
+        ) {
+            Icon(
+                imageVector = NextIcons.Add,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.size(8.dp))
+            Text(text = stringResource(R.string.add_custom_header))
+        }
+
         Button(
             onClick = onOpenStream,
             enabled = enabled,
@@ -236,7 +412,9 @@ private fun NetworkStreamCard(
                 .thenIf(condition = enabled) {
                     focusRequester(focusRequester = fabUpFocusRequester)
                 },
-        ) { Text(text = stringResource(R.string.open_network_stream)) }
+        ) {
+            Text(text = stringResource(R.string.open_network_stream))
+        }
     }
 }
 
