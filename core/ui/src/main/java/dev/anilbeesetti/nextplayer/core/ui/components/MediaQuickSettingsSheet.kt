@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.core.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +54,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Sort
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -230,14 +232,20 @@ fun SortSettings(
         shape = MaterialTheme.shapes.large,
         pressedShape = ButtonDefaults.mediumPressedShape,
     )
-    val orderColors = ButtonDefaults.filledTonalButtonColors(
-        containerColor = if (ascending) colors.primaryContainer else colors.tertiaryContainer,
-        contentColor = if (ascending) colors.onPrimaryContainer else colors.onTertiaryContainer,
+    val orderContainerColor by animateColorAsState(
+        targetValue = if (ascending) colors.primaryContainer else colors.tertiaryContainer,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "Sort order background",
+    )
+    val directionContentColor by animateColorAsState(
+        targetValue = if (ascending) colors.onPrimaryContainer else colors.onTertiaryContainer,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "Sort order content",
     )
     val orderContentColor = if (hasDirection) {
-        orderColors.contentColor
+        directionContentColor
     } else {
-        orderColors.disabledContentColor
+        colors.onSurfaceVariant
     }
     val arrowRotation by animateFloatAsState(
         targetValue = if (hasDirection && ascending) 180f else 0f,
@@ -250,10 +258,16 @@ fun SortSettings(
         },
         modifier = Modifier
             .fillMaxWidth()
-            .tvFocusRing(shape = orderShapes.shape),
+            .tvFocusRing(shape = orderShapes.shape)
+            .graphicsLayer { alpha = if (hasDirection) 1f else 0.72f },
         enabled = hasDirection,
         shapes = orderShapes,
-        colors = orderColors,
+        colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = orderContainerColor,
+            contentColor = orderContentColor,
+            disabledContainerColor = colors.surfaceContainerHigh,
+            disabledContentColor = orderContentColor,
+        ),
         contentPadding = PaddingValues(14.dp),
     ) {
         Row(
@@ -265,7 +279,7 @@ fun SortSettings(
                 modifier = Modifier
                     .size(44.dp)
                     .background(
-                        orderContentColor.copy(alpha = orderContentColor.alpha * 0.16f),
+                        orderContentColor.copy(alpha = if (hasDirection) 0.16f else 0.10f),
                         CircleShape,
                     ),
                 contentAlignment = Alignment.Center,
@@ -279,8 +293,11 @@ fun SortSettings(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.sort_order),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = orderContentColor.copy(alpha = orderContentColor.alpha * 0.82f),
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontSize = 16.sp,
+                        letterSpacing = 0.1.sp,
+                    ),
+                    color = orderContentColor.copy(alpha = 0.82f),
                 )
                 Text(
                     text = stringResource(
@@ -290,7 +307,10 @@ fun SortSettings(
                             else -> R.string.descending
                         },
                     ),
-                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    style = MaterialTheme.typography.titleMediumEmphasized.copy(
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
                 )
             }
         }
