@@ -264,9 +264,16 @@ internal fun PlaybackOutputRow(
         isLastItem = true,
         selected = selected,
         colors = ListItemDefaults.segmentedColors(
-            containerColor = colors.surfaceContainerLow,
+            containerColor = colors.surfaceContainerHigh,
+            contentColor = colors.onSurface,
+            leadingContentColor = colors.onSurfaceVariant,
+            trailingContentColor = colors.onSurfaceVariant,
+            supportingContentColor = colors.onSurfaceVariant,
             selectedContainerColor = colors.secondaryContainer,
             selectedContentColor = colors.onSecondaryContainer,
+            selectedLeadingContentColor = colors.onSecondaryContainer,
+            selectedTrailingContentColor = colors.onSecondaryContainer,
+            selectedSupportingContentColor = colors.onSecondaryContainer,
         ),
         leadingContent = {
             Icon(
