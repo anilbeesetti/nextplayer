@@ -620,7 +620,8 @@ internal fun PlaybackOverlayContent(
                 }
             },
         )
-        if (!isCollapsed || expanded || dragging) {
+        // The collapsed card already supplies the surface and shadow at this endpoint.
+        if (!isCollapsed) {
             val sheetColor = MaterialTheme.colorScheme.primaryContainer
             Box(
                 Modifier
@@ -642,16 +643,17 @@ internal fun PlaybackOverlayContent(
                             )
                         }
                     }
-                    .graphicsLayer {
-                        shape = RoundedCornerShape(
-                            CompactPlaybackContainerCorner * (1f - expansion.value).coerceIn(
-                                0f,
-                                1f,
-                            ),
-                        )
-                        clip = true
-                        shadowElevation = 3.dp.toPx()
-                    }
+                    .playbackCardLayer(
+                        shape = {
+                            RoundedCornerShape(
+                                CompactPlaybackContainerCorner * (1f - expansion.value).coerceIn(
+                                    0f,
+                                    1f,
+                                ),
+                            )
+                        },
+                        expansion = { expansion.value },
+                    )
                     .background(sheetColor)
                     .testTag("playback_sheet")
                     .draggable(

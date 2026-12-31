@@ -7,6 +7,30 @@ import org.junit.Test
 
 class PlaybackArtworkStyleTest {
     @Test
+    fun playbackCardShadowFadesWithExpansionAndClampsOvershoot() {
+        assertEquals(
+            3.dp,
+            playbackCardShadowElevation(-0.1f),
+        )
+        assertEquals(
+            3.dp,
+            playbackCardShadowElevation(0f),
+        )
+        assertEquals(
+            1.5.dp,
+            playbackCardShadowElevation(0.5f),
+        )
+        assertEquals(
+            0.dp,
+            playbackCardShadowElevation(1f),
+        )
+        assertEquals(
+            0.dp,
+            playbackCardShadowElevation(1.1f),
+        )
+    }
+
+    @Test
     fun miniPlayerProgressFadesDuringTheStartOfExpansion() {
         assertEquals(
             1f,

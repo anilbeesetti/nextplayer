@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -61,6 +62,7 @@ import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import dev.anilbeesetti.nextplayer.core.model.MiniPlayerProgressStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.feature.player.extensions.noRippleClickable
 import dev.anilbeesetti.nextplayer.feature.player.service.PlaybackConnection
@@ -71,6 +73,22 @@ internal const val PlaybackArtworkAspectRatio = 16f / 10f
 private val CompactPlaybackArtworkHeight = 44.dp
 internal val CompactPlaybackArtworkCorner = CompactPlaybackArtworkHeight / 2
 internal val CompactPlaybackContainerCorner = 32.dp
+
+internal fun playbackCardShadowElevation(expansion: Float): Dp = 3.dp * (
+    1f - expansion.coerceIn(
+        0f,
+        1f,
+    )
+    )
+
+internal fun Modifier.playbackCardLayer(
+    shape: () -> Shape,
+    expansion: () -> Float = { 0f },
+): Modifier = graphicsLayer {
+    this.shape = shape()
+    clip = true
+    shadowElevation = playbackCardShadowElevation(expansion()).toPx()
+}
 
 @Composable
 internal fun MiniPlayer(
@@ -124,9 +142,9 @@ internal fun MiniPlayer(
                 )
             }
             .tvFocusRing(shape)
-            .noRippleClickable(onClick = onOpenPlayer),
+            .noRippleClickable(onClick = onOpenPlayer)
+            .thenIf(showContainer) { playbackCardLayer(shape = { shape }) },
         shape = shape,
-        shadowElevation = if (showContainer) 3.dp else 0.dp,
         color = if (showContainer) {
             MaterialTheme.colorScheme.primaryContainer
         } else {
