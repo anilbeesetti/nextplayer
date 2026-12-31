@@ -84,6 +84,8 @@ class PlayerPreferencesViewModel(
 
             is PlayerPreferencesUiEvent.ToggleUseMaterialYouControls ->
                 toggleUseMaterialYouControls()
+
+            is PlayerPreferencesUiEvent.ToggleDimVideoWithControls -> toggleDimVideoWithControls()
         }
     }
 
@@ -192,6 +194,14 @@ class PlayerPreferencesViewModel(
             }
         }
     }
+
+    private fun toggleDimVideoWithControls() {
+        viewModelScope.launch {
+            preferencesRepository.updatePlayerPreferences {
+                it.copy(dimVideoWithControls = !it.dimVideoWithControls)
+            }
+        }
+    }
 }
 
 @Stable
@@ -225,4 +235,5 @@ sealed interface PlayerPreferencesUiEvent {
     data class UpdateDefaultPlaybackSpeed(val value: Float) : PlayerPreferencesUiEvent
     data class UpdateControlAutoHideTimeout(val value: Int) : PlayerPreferencesUiEvent
     data object ToggleUseMaterialYouControls : PlayerPreferencesUiEvent
+    data object ToggleDimVideoWithControls : PlayerPreferencesUiEvent
 }

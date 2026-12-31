@@ -84,6 +84,7 @@ fun PlayerControls(
                         null
                     },
                     outputIcon = outputIcon,
+                    drawScrim = !playerPreferences.dimVideoWithControls,
                 )
             }
             Spacer(modifier = Modifier.weight(weight = 1f))
@@ -123,6 +124,7 @@ fun PlayerControls(
                         onShowOverlay(OverlayView.VIDEO_CONTENT_SCALE)
                     },
                     onPictureInPictureClick = onPictureInPictureClick,
+                    drawScrim = !playerPreferences.dimVideoWithControls,
                 )
             }
         }

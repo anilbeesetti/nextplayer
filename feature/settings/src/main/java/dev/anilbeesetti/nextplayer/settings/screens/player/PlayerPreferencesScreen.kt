@@ -107,6 +107,13 @@ private fun PlayerPreferencesScreenContent(
                     onClick = { onAction(PlayerPreferencesUiEvent.ToggleUseMaterialYouControls) },
                     isFirstItem = true,
                 )
+                PreferenceSwitch(
+                    title = stringResource(id = R.string.dim_video_with_controls),
+                    description = stringResource(id = R.string.dim_video_with_controls_description),
+                    icon = NextIcons.Brightness,
+                    isChecked = state.preferences.dimVideoWithControls,
+                    onClick = { onAction(PlayerPreferencesUiEvent.ToggleDimVideoWithControls) },
+                )
                 PreferenceSlider(
                     title = stringResource(R.string.controller_timeout),
                     description = if (state.preferences.controllerAutoHideTimeout == 0) {

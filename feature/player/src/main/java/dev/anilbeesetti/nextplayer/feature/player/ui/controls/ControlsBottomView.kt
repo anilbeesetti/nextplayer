@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
 import androidx.annotation.OptIn
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -84,6 +87,7 @@ fun ControlsBottomView(
     onPlayInBackgroundClick: () -> Unit,
     onSeek: (Long) -> Unit,
     onSeekEnd: () -> Unit,
+    drawScrim: Boolean = false,
 ) {
     val systemBarsPadding = WindowInsets.systemBars.union(
         WindowInsets.displayCutout,
@@ -91,7 +95,19 @@ fun ControlsBottomView(
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
     val timeButtonFocusRequester = remember { FocusRequester() }
-    BoxWithConstraints(modifier = modifier) {
+    // Keeps white controls readable on bright scenes when the whole video is not dimmed.
+    val scrimModifier = if (drawScrim) {
+        Modifier.background(
+            Brush.verticalGradient(
+                0.2f to Color.Transparent,
+                0.5f to Color.Black.copy(alpha = 0.3f),
+                1f to Color.Black.copy(alpha = 0.5f),
+            ),
+        )
+    } else {
+        Modifier
+    }
+    BoxWithConstraints(modifier = modifier.then(scrimModifier)) {
         val useCompactControls = maxWidth < 600.dp && !isTv
         Column(
             modifier = Modifier

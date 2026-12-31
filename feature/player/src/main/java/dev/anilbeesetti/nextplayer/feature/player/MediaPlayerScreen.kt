@@ -209,6 +209,7 @@ internal fun MediaPlayerContent(
                 displayAspectRatio = api?.displayAspectRatio,
                 cuesState = cuesState,
                 subtitlePositionState = subtitlePositionState,
+                dimVideoWithControls = playerPreferences.dimVideoWithControls,
                 subtitleConfiguration = SubtitleConfiguration(
                     useSystemCaptionStyle = playerPreferences.useSystemCaptionStyle,
                     showBackground = playerPreferences.subtitleBackground,
