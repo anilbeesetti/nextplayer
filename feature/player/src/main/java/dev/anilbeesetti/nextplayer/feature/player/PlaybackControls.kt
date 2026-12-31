@@ -279,7 +279,7 @@ private fun StraightPlaybackSeekTrack(
     Canvas(Modifier.fillMaxWidth().height(24.dp).clearAndSetSemantics {}) {
         val height = thickness.toPx()
         val top = (size.height - height) / 2
-        val corners = CornerRadius(2.dp.toPx())
+        val corners = CornerRadius(height / 2)
         val rtl = layoutDirection == LayoutDirection.Rtl
         val playedWidth = size.width * value
         drawRoundRect(
@@ -295,6 +295,7 @@ private fun StraightPlaybackSeekTrack(
             cornerRadius = corners,
         )
         if (playedWidth > 0f) {
+            val playedRadius = height.coerceAtMost(playedWidth) / 2
             drawRoundRect(
                 color = color,
                 topLeft = Offset(
@@ -305,7 +306,7 @@ private fun StraightPlaybackSeekTrack(
                     playedWidth,
                     height,
                 ),
-                cornerRadius = corners,
+                cornerRadius = CornerRadius(playedRadius),
             )
         }
         if (showThumb) {

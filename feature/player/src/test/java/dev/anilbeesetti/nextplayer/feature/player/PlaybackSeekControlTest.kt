@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import dev.anilbeesetti.nextplayer.core.model.NowPlayingSeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
@@ -33,6 +34,38 @@ class PlaybackSeekControlTest {
 
     @After
     fun tearDown() = composeRule.runOnIdle { player.release() }
+
+    @Test
+    fun flatTrackKeepsRoundedEndsWhileScrubbing() {
+        composeRule.setContent {
+            NextPlayerTheme {
+                PlaybackSeekControl(
+                    player = player,
+                    snapshot = rememberPlaybackSnapshot(player),
+                    style = NowPlayingSeekbarStyle.FLAT,
+                )
+            }
+        }
+
+        val track = composeRule.onNodeWithTag("playback_seek_track")
+        val resting = track.captureToImage().toPixelMap()
+        track.performTouchInput { down(center) }
+        val pressed = track.captureToImage().toPixelMap()
+        track.performTouchInput { up() }
+
+        // At 7 dp from the top, the thickened track fills the middle but its ends curve away.
+        val y = pressed.height * 7 / 24
+        val middle = pressed.width / 2
+        assertFalse(resting[middle, y] == pressed[middle, y])
+        assertEquals(
+            resting[0, y],
+            pressed[0, y],
+        )
+        assertEquals(
+            resting[pressed.width - 1, y],
+            pressed[pressed.width - 1, y],
+        )
+    }
 
     @Test
     fun stylesChangeTheTrackAndUseTheSameSeekAction() {
