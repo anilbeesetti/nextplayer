@@ -31,7 +31,7 @@ data class ApplicationPreferences(
     val showThumbnailField: Boolean = true,
     val showPlayedProgress: Boolean = true,
 
-    val newVideoThresholdDays: Int = 7,
+    val newVideoThresholdDays: Int = DEFAULT_NEW_VIDEO_THRESHOLD_DAYS,
 
     // Thumbnail generation
     val thumbnailGenerationStrategy: ThumbnailGenerationStrategy =
@@ -42,13 +42,15 @@ data class ApplicationPreferences(
     val useBottomBarBlur: Boolean = false,
     val miniPlayerProgressStyle: MiniPlayerProgressStyle = MiniPlayerProgressStyle.DEFAULT,
     val nowPlayingSeekbarStyle: SeekbarStyle = SeekbarStyle.WAVY,
-    val videoTitleLineLimit: VideoTitleLineLimit = VideoTitleLineLimit.TWO,
+    val videoTitleLineLimit: VideoTitleLineLimit = DEFAULT_VIDEO_TITLE_LINE_LIMIT,
     val videoTitleEllipsis: VideoTitleEllipsis = VideoTitleEllipsis.END,
     val playlistItemSorts: Map<Long, Sort> = emptyMap(),
     val showVideoListItemBackgrounds: Boolean = false,
 ) {
 
     companion object {
+        const val DEFAULT_NEW_VIDEO_THRESHOLD_DAYS = 7
+        val DEFAULT_VIDEO_TITLE_LINE_LIMIT = VideoTitleLineLimit.TWO
         const val DEFAULT_THUMBNAIL_FRAME_POSITION = 0.33f
     }
 }

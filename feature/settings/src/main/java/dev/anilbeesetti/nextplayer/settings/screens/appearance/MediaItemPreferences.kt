@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -35,6 +34,10 @@ internal fun MediaItemPreferences(
         val maxLines = if (lineLimit == VideoTitleLineLimit.FULL) 0 else lineLimit.maxLines
         PreferenceSlider(
             title = stringResource(R.string.max_video_title_lines),
+            titleValue = stringResource(
+                R.string.video_title_line_count,
+                maxLines,
+            ),
             description = stringResource(R.string.max_video_title_lines_description),
             icon = NextIcons.Title,
             isFirstItem = true,
@@ -50,11 +53,11 @@ internal fun MediaItemPreferences(
                 }
                 onAction(AppearancePreferencesEvent.UpdateVideoTitleLineLimit(limit))
             },
-            trailingContent = {
-                Text(
-                    text = stringResource(
-                        R.string.video_title_line_count,
-                        maxLines,
+            resetButtonLabel = stringResource(R.string.reset_max_video_title_lines),
+            onReset = {
+                onAction(
+                    AppearancePreferencesEvent.UpdateVideoTitleLineLimit(
+                        ApplicationPreferences.DEFAULT_VIDEO_TITLE_LINE_LIMIT,
                     ),
                 )
             },

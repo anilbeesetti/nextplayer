@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.ThumbnailGenerationStrategy
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ClickablePreferenceItem
@@ -121,7 +122,8 @@ private fun MediaLibraryPreferencesScreenContent(
                         key = "mark_new_media",
                     ),
                     title = stringResource(id = R.string.mark_new_media),
-                    description = if (preferences.newVideoThresholdDays == 0) {
+                    description = stringResource(R.string.mark_new_media_description),
+                    titleValue = if (preferences.newVideoThresholdDays == 0) {
                         stringResource(id = R.string.off)
                     } else {
                         pluralStringResource(
@@ -137,6 +139,14 @@ private fun MediaLibraryPreferencesScreenContent(
                     onValueChange = {
                         onAction(
                             MediaLibraryPreferencesUiEvent.UpdateNewVideoThreshold(it.roundToInt()),
+                        )
+                    },
+                    resetButtonLabel = stringResource(R.string.reset_new_video_threshold),
+                    onReset = {
+                        onAction(
+                            MediaLibraryPreferencesUiEvent.UpdateNewVideoThreshold(
+                                ApplicationPreferences.DEFAULT_NEW_VIDEO_THRESHOLD_DAYS,
+                            ),
                         )
                     },
                     isLastItem = true,

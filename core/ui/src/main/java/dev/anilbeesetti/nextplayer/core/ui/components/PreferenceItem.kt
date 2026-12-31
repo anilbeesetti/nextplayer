@@ -51,6 +51,7 @@ fun PreferenceItem(
     isLastItem: Boolean = false,
     belowContent: @Composable (() -> Unit)? = null,
     valueLabel: String? = null,
+    titleValue: String? = null,
     trailingContent: @Composable (() -> Unit)? = null,
 ) {
     val content: @Composable () -> Unit = {
@@ -61,6 +62,7 @@ fun PreferenceItem(
                 icon = icon,
                 enabled = enabled,
                 valueLabel = valueLabel,
+                titleValue = titleValue,
             )
             belowContent?.invoke()
         }
@@ -101,6 +103,7 @@ private fun PreferenceControlHeader(
     icon: ImageVector?,
     enabled: Boolean,
     valueLabel: String?,
+    titleValue: String?,
 ) {
     val colors = ListItemDefaults.segmentedColors()
     Row(
@@ -122,10 +125,37 @@ private fun PreferenceControlHeader(
             )
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = preferenceTitleStyle,
-            )
+            if (titleValue == null) {
+                Text(
+                    text = title,
+                    style = preferenceTitleStyle,
+                )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = title,
+                        modifier = Modifier.weight(1f).alignByBaseline(),
+                        style = preferenceTitleStyle,
+                    )
+                    Text(
+                        text = titleValue,
+                        modifier = Modifier.alignByBaseline(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (enabled) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            colors.disabledSupportingContentColor
+                        },
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
             if (description != null) {
                 Text(
                     text = description,

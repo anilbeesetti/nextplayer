@@ -114,7 +114,7 @@
     <string name="dark_theme">Dark theme</string>
     <string name="dark_theme_description">Choose when Next Player uses dark colors. System follows your device’s theme.</string>
     <string name="app_language">App language</string>
-    <string name="app_language_description">Choose the language Next Player uses for menus and settings.</string>
+    <string name="app_language_description">Follow your device’s language or choose one for Next Player.</string>
     <string name="video_zoom">Video zoom</string>
     <string name="dynamic_theme">Dynamic color theme</string>
     <string name="dynamic_theme_description">Apply colors from system wallpaper to the application theme</string>
@@ -405,6 +405,8 @@
     <string name="select_all">Select all</string>
     <string name="deselect_all">Deselect all</string>
     <string name="reset_long_press_speed">Reset long press speed</string>
+    <string name="reset_max_video_title_lines">Reset max lines</string>
+    <string name="reset_new_video_threshold">Reset new media badge duration</string>
     <string name="reset_seek_increment">Reset seek increment</string>
     <string name="reset_controller_timeout">Reset controller timeout</string>
     <string name="reset_default_playback_speed">Reset default playback speed</string>
@@ -864,7 +866,8 @@
     <string name="chapters">Chapters</string>
     <string name="chapter_number">Chapter %1$d</string>
     <string name="show_chapters">Show chapters</string>
-    <string name="mark_new_media">Mark newly added media as new</string>
+    <string name="mark_new_media">New media badge</string>
+    <string name="mark_new_media_description">Set how long videos count as new after they’re added. Choose 0 days to turn the badges off.</string>
     <plurals name="days_count">
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>

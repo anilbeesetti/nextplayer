@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +22,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
+import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -38,6 +41,8 @@ fun PreferenceSlider(
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit = {},
     onReset: (() -> Unit)? = null,
+    titleValue: String? = null,
+    resetButtonLabel: String? = null,
     trailingContent: @Composable () -> Unit = {},
 ) {
     val span = valueRange.endInclusive - valueRange.start
@@ -85,6 +90,7 @@ fun PreferenceSlider(
             }
         },
         title = title,
+        titleValue = titleValue,
         description = description,
         icon = icon,
         onClick = {},
@@ -106,6 +112,17 @@ fun PreferenceSlider(
                     onValueChange = onValueChange,
                     onValueChangeFinished = onValueChangeFinished,
                 )
+                if (onReset != null && resetButtonLabel != null) {
+                    FilledIconButton(
+                        onClick = onReset,
+                        enabled = enabled,
+                    ) {
+                        Icon(
+                            imageVector = NextIcons.History,
+                            contentDescription = resetButtonLabel,
+                        )
+                    }
+                }
                 CompositionLocalProvider(LocalContentColor provides trailingColor) {
                     ProvideTextStyle(
                         value = MaterialTheme.typography.labelSmall,
