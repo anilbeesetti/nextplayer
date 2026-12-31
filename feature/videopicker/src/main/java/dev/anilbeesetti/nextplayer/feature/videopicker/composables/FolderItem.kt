@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
@@ -133,13 +134,7 @@ private fun FolderListItem(
                     contentDescription = "",
                     tint = MaterialTheme.colorScheme.surfaceContainerHigh,
                     modifier = Modifier
-                        .width(
-                            width = min(
-                                90.dp,
-                                b =
-                                    LocalConfiguration.current.screenWidthDp.dp * 0.3f,
-                            ),
-                        )
+                        .width(width = folderThumbnailWidth(preferences.thumbnailScale))
                         .aspectRatio(ratio = 20 / 17f),
                 )
 
@@ -266,13 +261,7 @@ private fun FolderGridItem(
                         contentDescription = "",
                         tint = MaterialTheme.colorScheme.surfaceContainerHigh,
                         modifier = Modifier
-                            .width(
-                                width = min(
-                                    90.dp,
-                                    b =
-                                        LocalConfiguration.current.screenWidthDp.dp * 0.3f,
-                                ),
-                            )
+                            .width(width = folderThumbnailWidth(preferences.thumbnailScale))
                             .aspectRatio(ratio = 20 / 17f),
                     )
 
@@ -455,3 +444,9 @@ fun FolderGridItemWithNewVideosOverflowPreview() {
         )
     }
 }
+
+@Composable
+private fun folderThumbnailWidth(scale: Float): Dp = min(
+    90.dp,
+    LocalConfiguration.current.screenWidthDp.dp * 0.3f,
+) * scale

@@ -70,8 +70,8 @@ fun MediaView(
 
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
-    val folderMinWidth = if (isTv) 160.dp else 90.dp
-    val videoMinWidth = if (isTv) 240.dp else 130.dp
+    val folderMinWidth = (if (isTv) 160.dp else 90.dp) * preferences.thumbnailScale
+    val videoMinWidth = (if (isTv) 240.dp else 130.dp) * preferences.thumbnailScale
 
     BoxWithConstraints {
         val contentHorizontalPadding = when (preferences.mediaLayoutMode) {

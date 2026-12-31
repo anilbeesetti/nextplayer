@@ -30,6 +30,7 @@ data class ApplicationPreferences(
     val showSizeField: Boolean = false,
     val showThumbnailField: Boolean = true,
     val showPlayedProgress: Boolean = true,
+    val thumbnailScale: Float = 1f,
 
     val newVideoThresholdDays: Int = 7,
 
