@@ -66,6 +66,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.rememberScrollToTopOnSort
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
+import dev.anilbeesetti.nextplayer.core.ui.theme.listActionLabelStyle
 import dev.anilbeesetti.nextplayer.feature.more.components.moreListBottomPadding
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.CenterCircularProgressBar
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.MediaDragSelection
@@ -444,7 +445,10 @@ private fun TrashListActions(enabled: Boolean, onDeleteAll: () -> Unit, onSort: 
                 modifier = Modifier.size(18.dp),
             )
             Spacer(Modifier.size(6.dp))
-            Text(text = stringResource(R.string.delete_all))
+            Text(
+                text = stringResource(R.string.delete_all),
+                style = listActionLabelStyle,
+            )
         }
         FilledTonalIconButton(
             onClick = onSort,

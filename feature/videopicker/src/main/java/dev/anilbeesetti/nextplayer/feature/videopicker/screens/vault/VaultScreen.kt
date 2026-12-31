@@ -91,6 +91,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.core.ui.theme.listActionLabelStyle
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.CenterCircularProgressBar
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.MediaDragSelection
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.PreserveMediaGridAnchor
@@ -750,6 +751,7 @@ private fun VaultListActions(
                 Spacer(Modifier.size(6.dp))
                 Text(
                     text = stringResource(R.string.playlist_shuffle),
+                    style = listActionLabelStyle,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

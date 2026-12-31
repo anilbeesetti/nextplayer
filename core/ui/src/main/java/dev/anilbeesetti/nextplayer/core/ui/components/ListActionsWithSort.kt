@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.core.ui.theme.listActionLabelStyle
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -88,6 +89,7 @@ fun ListActionsWithSort(
                         Spacer(Modifier.size(6.dp))
                         Text(
                             text = trailingLabel,
+                            style = listActionLabelStyle,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -148,6 +150,7 @@ fun TertiaryLeadingActionButton(
         Spacer(Modifier.size(6.dp))
         Text(
             text = label,
+            style = listActionLabelStyle,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

@@ -85,6 +85,7 @@ import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.preview.DayNightPreview
 import dev.anilbeesetti.nextplayer.core.ui.preview.VideoPickerPreviewParameterProvider
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.core.ui.theme.listActionLabelStyle
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.CenterCircularProgressBar
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.MediaPickerQuickSettingsSheet
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.MediaView
@@ -398,6 +399,7 @@ private fun MediaPickerListActions(
                         Spacer(Modifier.size(6.dp))
                         Text(
                             text = stringResource(R.string.playlist_shuffle),
+                            style = listActionLabelStyle,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -427,6 +429,7 @@ private fun MediaPickerListActions(
                         Spacer(Modifier.size(6.dp))
                         Text(
                             text = stringResource(R.string.resume),
+                            style = listActionLabelStyle,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

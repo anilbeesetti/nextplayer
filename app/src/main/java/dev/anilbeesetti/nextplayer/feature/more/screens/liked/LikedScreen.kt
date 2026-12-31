@@ -55,6 +55,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
+import dev.anilbeesetti.nextplayer.core.ui.theme.listActionLabelStyle
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.CenterCircularProgressBar
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.MediaDragSelection
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.VideoListItem
@@ -310,7 +311,10 @@ private fun LikedListActions(canShuffle: Boolean, onShuffle: () -> Unit, onSort:
                 modifier = Modifier.size(18.dp),
             )
             Spacer(Modifier.size(6.dp))
-            Text(text = stringResource(R.string.playlist_shuffle))
+            Text(
+                text = stringResource(R.string.playlist_shuffle),
+                style = listActionLabelStyle,
+            )
         }
         Spacer(Modifier.weight(1f))
         FilledTonalIconButton(

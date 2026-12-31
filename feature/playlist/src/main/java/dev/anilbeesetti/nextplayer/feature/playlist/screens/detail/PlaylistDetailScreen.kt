@@ -145,6 +145,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.selectableMediaListColors
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.core.ui.theme.listActionLabelStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListDescriptionStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.mediaListTitleStyle
 import java.text.DateFormat
@@ -1229,6 +1230,7 @@ private fun PlaylistOverviewButton(
         Text(
             text = text,
             modifier = Modifier.clearAndSetSemantics {},
+            style = listActionLabelStyle,
             textAlign = TextAlign.Center,
         )
     }

@@ -19,10 +19,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.core.ui.theme.listActionLabelStyle
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -72,7 +74,8 @@ fun ListSelectionToolbar(
                                 paddedCount,
                                 totalItemsSize,
                             ),
-                            style = MaterialTheme.typography.labelLarge.copy(
+                            style = listActionLabelStyle.copy(
+                                fontWeight = FontWeight.SemiBold,
                                 fontFeatureSettings = "tnum",
                             ),
                             maxLines = 1,
@@ -113,6 +116,7 @@ fun ListSelectionToolbar(
                                     R.string.selection_all
                                 },
                             ),
+                            style = listActionLabelStyle,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )

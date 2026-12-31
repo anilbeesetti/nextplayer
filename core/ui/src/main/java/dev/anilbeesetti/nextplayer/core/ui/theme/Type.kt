@@ -24,6 +24,14 @@ val mediaListTitleStyle: TextStyle
 val mediaListDescriptionStyle: TextStyle
     @Composable get() = MaterialTheme.typography.bodyMedium
 
+val listActionLabelStyle: TextStyle
+    @Composable get() = MaterialTheme.typography.labelLarge.copy(
+        fontSize = 16.sp,
+        lineHeight = 20.sp,
+        letterSpacing = 0.1.sp,
+        fontWeight = FontWeight.Medium,
+    )
+
 fun supportsExpressiveTypography(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
 
 fun typographyFor(style: TypographyStyle): Typography = when (style) {

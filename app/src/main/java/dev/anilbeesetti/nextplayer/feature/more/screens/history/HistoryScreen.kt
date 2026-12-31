@@ -59,6 +59,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.playbackScreenInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
+import dev.anilbeesetti.nextplayer.core.ui.theme.listActionLabelStyle
 import dev.anilbeesetti.nextplayer.feature.more.components.HistoryEmptyState
 import dev.anilbeesetti.nextplayer.feature.more.components.moreListBottomPadding
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.CenterCircularProgressBar
@@ -387,6 +388,7 @@ private fun HistoryListActions(
             Spacer(Modifier.size(6.dp))
             Text(
                 text = stringResource(R.string.clear_history),
+                style = listActionLabelStyle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
