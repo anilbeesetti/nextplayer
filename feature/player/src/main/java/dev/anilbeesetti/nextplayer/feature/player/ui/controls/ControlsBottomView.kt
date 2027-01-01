@@ -95,6 +95,7 @@ fun ControlsBottomView(
     val timeButtonFocusRequester = remember { FocusRequester() }
     BoxWithConstraints(modifier = modifier) {
         val useCompactControls = maxWidth < 600.dp && !isTv
+        val moveMediaSettingsToBottom = useCompactControls && chaptersState.chapters.isNotEmpty()
         Column(
             modifier = Modifier
                 .padding(systemBarsPadding.copy(top = 0.dp))
@@ -204,11 +205,16 @@ fun ControlsBottomView(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    PlayerButton(onClick = onMediaSettingsClick) {
-                        Icon(
-                            imageVector = NextIcons.Settings,
-                            contentDescription = stringResource(R.string.settings),
-                        )
+                    if (!moveMediaSettingsToBottom) {
+                        PlayerButton(
+                            onClick = onMediaSettingsClick,
+                            containerColor = PlayerButtonBlackAlpha,
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_settings_slider_white),
+                                contentDescription = stringResource(R.string.settings),
+                            )
+                        }
                     }
 
                     if (!useCompactControls && !isTv) RotateButton()
@@ -231,6 +237,17 @@ fun ControlsBottomView(
                     alignment = controlsAlignment,
                 ),
             ) {
+                if (moveMediaSettingsToBottom) {
+                    PlayerButton(
+                        onClick = onMediaSettingsClick,
+                        containerColor = PlayerButtonBlackAlpha,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_settings_spider_white),
+                            contentDescription = stringResource(R.string.settings),
+                        )
+                    }
+                }
                 PlayerButton(
                     onClick = onVideoContentScaleClick,
                     onLongClick = onVideoContentScaleLongClick,
