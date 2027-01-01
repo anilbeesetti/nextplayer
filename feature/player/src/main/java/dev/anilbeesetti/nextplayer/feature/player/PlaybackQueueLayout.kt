@@ -391,7 +391,7 @@ internal fun QueuePanel(
                         onDragStopped = { sheet.settle(it) },
                     ).padding(
                         start = 24.dp,
-                        top = 16.dp,
+                        top = 24.dp,
                         end = 24.dp,
                         bottom = 8.dp,
                     ),
