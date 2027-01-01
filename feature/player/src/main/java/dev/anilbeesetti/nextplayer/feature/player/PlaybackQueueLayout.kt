@@ -326,8 +326,6 @@ internal fun QueueMiniRow(
     }
 }
 
-private const val QueueToolbarRevealStart = 1.65f
-
 /** The queue under the player; its handle drags it and the list hands it scrolls first. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -338,11 +336,15 @@ internal fun QueuePanel(
     modifier: Modifier = Modifier,
     canChangeSpeed: Boolean = player.isCommandAvailable(Player.COMMAND_SET_SPEED_AND_PITCH),
 ) {
-    val toolbarVisible by remember(sheet) {
-        derivedStateOf { sheet.progress > QueueToolbarRevealStart }
-    }
     val toolbarBottomPadding = bottomInset + QueueToolbarBottomMargin
-    val toolbarTravel = toolbarBottomPadding + QueueToolbarHeight
+    val toolbarInset = toolbarBottomPadding + QueueToolbarHeight
+    val toolbarInsetPx = with(LocalDensity.current) { toolbarInset.toPx() }
+    val toolbarVisible by remember(
+        sheet,
+        toolbarInsetPx,
+    ) {
+        derivedStateOf { sheet.progress > 1f && sheet.offsetFromFull < toolbarInsetPx }
+    }
     val bottomInsetPx = with(LocalDensity.current) { bottomInset.roundToPx() }
     val queue = rememberPlaylistState(player)
     val listState = rememberLazyListState()
@@ -416,7 +418,7 @@ internal fun QueuePanel(
                     player,
                     Modifier.weight(1f).nestedScroll(connection),
                     bottomInset = if (toolbarVisible) {
-                        toolbarTravel
+                        toolbarInset
                     } else {
                         bottomInset
                     },
@@ -442,14 +444,10 @@ internal fun QueuePanel(
                     queueVideoUris = queue::queueVideoUris,
                     modifier = Modifier.align(Alignment.BottomCenter)
                         .offset {
-                            val reveal = smoothStep(
-                                QueueToolbarRevealStart,
-                                2f,
-                                sheet.progress,
-                            )
+                            // Anchor the bar to the full-height panel as the viewport resizes.
                             IntOffset(
                                 0,
-                                (toolbarTravel * (1f - reveal)).roundToPx(),
+                                sheet.offsetFromFull.roundToInt(),
                             )
                         }.padding(
                             start = 8.dp,

@@ -72,6 +72,7 @@ internal class PlaybackQueueSheet(
     var flingThreshold = 1_000f
 
     val panelTop: Float get() = top.value
+    val offsetFromFull: Float get() = panelTop - full
 
     /** 0 at the player, 1 at the half queue and 2 at the queue; a spring overshoots slightly. */
     val progress: Float
