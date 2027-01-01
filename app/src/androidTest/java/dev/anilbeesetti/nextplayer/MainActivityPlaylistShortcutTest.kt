@@ -78,7 +78,8 @@ class MainActivityPlaylistShortcutTest {
 
     private fun awaitText(text: String) {
         composeRule.waitUntil(timeoutMillis = 30_000) {
-            composeRule.onAllNodesWithText(text = text).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText(text = text)
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
         }
         composeRule.onNodeWithText(text = text).assertIsDisplayed()
     }
