@@ -108,6 +108,10 @@ class PlaylistDetailScreenTest {
         ).assertIsDisplayed()
         composeRule.onNodeWithText("All").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("More").performClick()
+        composeRule.onNodeWithText("1 video selected").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Like").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Share").assertIsDisplayed()
+        composeRule.onNodeWithText("Add to playlist").assertIsDisplayed()
         composeRule.onNodeWithText("Remove from playlist").performClick()
         composeRule.onNodeWithText("Remove").performClick()
         assertEquals(
@@ -117,6 +121,49 @@ class PlaylistDetailScreenTest {
             ),
             actions,
         )
+    }
+
+    @Test
+    fun streamSelectionShowsPlayAllWithoutLocalActions() {
+        val streams = List(2) { index ->
+            item(
+                uri = "https://example.com/video/$index",
+                name = "Stream $index",
+                parentPath = "",
+                position = index,
+            ).copy(video = null)
+        }
+        val actions = mutableListOf<PlaylistDetailUiAction>()
+        composeRule.setContent {
+            NextPlayerTheme {
+                PlaylistDetailScreenForTest(
+                    state = PlaylistDetailUiState(
+                        playlistDataState = DataState.Success(
+                            playlist(*streams.toTypedArray()).copy(type = PlaylistType.M3U_URL),
+                        ),
+                        selectedItemIds = streams.mapTo(
+                            mutableSetOf(),
+                            PlaylistItem::id,
+                        ),
+                    ),
+                    onAction = { actions.add(it) },
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("More").performClick()
+        composeRule.onNodeWithText("2 videos selected").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Like").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Share").assertDoesNotExist()
+        composeRule.onNodeWithText("Add to playlist").assertDoesNotExist()
+        composeRule.onNodeWithText("Remove from playlist").assertDoesNotExist()
+        composeRule.onNodeWithText("Play all").performClick()
+        composeRule.runOnIdle {
+            assertEquals(
+                PlaylistDetailUiAction.PlaySelected,
+                actions.single(),
+            )
+        }
     }
 
     @Test

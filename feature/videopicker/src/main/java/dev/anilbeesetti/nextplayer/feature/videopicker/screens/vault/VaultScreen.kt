@@ -80,6 +80,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListViewportShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
+import dev.anilbeesetti.nextplayer.core.ui.components.SelectionBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.TopAppBarActionStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.playbackScreenInsets
@@ -95,7 +96,6 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.listActionLabelStyle
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.CenterCircularProgressBar
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.MediaDragSelection
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.PreserveMediaGridAnchor
-import dev.anilbeesetti.nextplayer.feature.videopicker.composables.SelectionBarAction
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.VideoItem
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.mediaGridItems
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.VaultBiometricButton
@@ -584,6 +584,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
                     SelectionBarAction(
                         label = R.string.delete,
                         icon = NextIcons.Delete,
+                        destructive = true,
                         onClick = { showDeleteConfirmation = true },
                     ),
                 )

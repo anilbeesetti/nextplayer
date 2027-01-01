@@ -27,7 +27,6 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,13 +38,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ExpressiveDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextModalBottomSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistTargetList
 import dev.anilbeesetti.nextplayer.core.ui.components.PlaylistTargetRow
-import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetAction
-import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetContent
+import dev.anilbeesetti.nextplayer.core.ui.components.SelectionActionsSheet
+import dev.anilbeesetti.nextplayer.core.ui.components.SelectionBarAction
+import dev.anilbeesetti.nextplayer.core.ui.components.SelectionPreviewItem
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -66,12 +67,6 @@ internal fun PlaylistDetailSelection(
     val enabled = !state.updateActionState.isRunning
     var showActions by rememberSaveable(selecting) { mutableStateOf(false) }
     var confirmRemoval by rememberSaveable(selecting) { mutableStateOf(false) }
-    val selectionLabel = pluralStringResource(
-        R.plurals.selection_video_count,
-        count,
-        count,
-    )
-
     AnimatedVisibility(
         visible = selecting,
         modifier = modifier,
@@ -100,71 +95,57 @@ internal fun PlaylistDetailSelection(
     }
 
     if (selecting && showActions) {
-        val localVideos = state.visibleItems.asSequence()
-            .filter { it.id in state.selectedItemIds }
-            .mapNotNull { it.video }
-            .toList()
-        val allLiked = localVideos.isNotEmpty() && localVideos.all { it.likedAt != null }
-        val dismiss = { showActions = false }
-        fun dispatch(action: PlaylistDetailUiAction) {
-            dismiss()
-            onAction(action)
-        }
-        NextModalBottomSheet(
-            onDismissRequest = dismiss,
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        ) {
-            SelectionSheetContent(
-                topPadding = 16.dp,
-                itemSpacing = 4.dp,
-            ) {
-                Text(
-                    text = selectionLabel,
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(bottom = 12.dp),
+        val selectedItems = state.visibleItems.filter { it.id in state.selectedItemIds }
+        val localVideos = selectedItems.mapNotNull { it.video }
+        val hasLocalVideos = localVideos.isNotEmpty()
+        SelectionActionsSheet(
+            title = pluralStringResource(
+                R.plurals.selection_video_count,
+                count,
+                count,
+            ),
+            previewItems = selectedItems.take(3).map { item ->
+                SelectionPreviewItem(
+                    icon = NextIcons.Video,
+                    thumbnail = (item.video?.uriString ?: item.uri).toUri(),
                 )
-                SelectionSheetAction(
-                    icon = NextIcons.Play,
-                    label = stringResource(R.string.play_all),
-                    isFirstItem = true,
-                    onClick = { dispatch(PlaylistDetailUiAction.PlaySelected) },
-                )
-                if (localVideos.isNotEmpty()) {
-                    SelectionSheetAction(
-                        icon = if (allLiked) NextIcons.Favorite else NextIcons.FavoriteOutline,
-                        label = stringResource(
-                            if (allLiked) R.string.unlike_video else R.string.like_video,
+            },
+            onDismiss = { showActions = false },
+            onPlayAction = { onAction(PlaylistDetailUiAction.PlaySelected) },
+            playLabel = if (count > 1) R.string.play_all else R.string.play,
+            isLiked = hasLocalVideos && localVideos.all { it.likedAt != null },
+            onLikeChange = if (hasLocalVideos) {
+                { onAction(PlaylistDetailUiAction.ToggleLikeSelected) }
+            } else {
+                null
+            },
+            onShareAction = if (hasLocalVideos) {
+                { onAction(PlaylistDetailUiAction.ShareSelected) }
+            } else {
+                null
+            },
+            actions = buildList {
+                if (hasLocalVideos) {
+                    add(
+                        SelectionBarAction(
+                            label = R.string.add_to_playlist,
+                            icon = NextIcons.PlaylistAdd,
+                            onClick = { onAction(PlaylistDetailUiAction.ShowSelectionTargets) },
                         ),
-                        onClick = { dispatch(PlaylistDetailUiAction.ToggleLikeSelected) },
-                    )
-                    SelectionSheetAction(
-                        icon = NextIcons.Share,
-                        label = stringResource(R.string.share),
-                        onClick = { dispatch(PlaylistDetailUiAction.ShareSelected) },
-                    )
-                    SelectionSheetAction(
-                        icon = NextIcons.PlaylistAdd,
-                        label = stringResource(R.string.add_to_playlist),
-                        isLastItem = true,
-                        onClick = { dispatch(PlaylistDetailUiAction.ShowSelectionTargets) },
                     )
                 }
                 if (canRemove) {
-                    SelectionSheetAction(
-                        icon = NextIcons.Delete,
-                        label = stringResource(R.string.remove_selected_from_playlist),
-                        isFirstItem = true,
-                        isLastItem = true,
-                        destructive = true,
-                        onClick = {
-                            dismiss()
-                            confirmRemoval = true
-                        },
+                    add(
+                        SelectionBarAction(
+                            label = R.string.remove_selected_from_playlist,
+                            icon = NextIcons.Delete,
+                            destructive = true,
+                            onClick = { confirmRemoval = true },
+                        ),
                     )
                 }
-            }
-        }
+            },
+        )
     }
 
     if (selecting && confirmRemoval) {
