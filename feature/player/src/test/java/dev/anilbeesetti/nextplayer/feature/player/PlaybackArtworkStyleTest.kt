@@ -96,7 +96,39 @@ class PlaybackArtworkStyleTest {
         )
         assertEquals(
             expandedCorner,
-            queueArtworkCorner(0f),
+            queueArtworkCorner(
+                0f,
+                landscape = false,
+            ),
+        )
+    }
+
+    @Test
+    fun landscapeQueueArtworkCornersShrinkLinearlyToTheThumbnail() {
+        val checkpoints = mapOf(
+            -0.1f to 24.dp,
+            0f to 24.dp,
+            0.5f to 21.dp,
+            1f to 18.dp,
+            1.5f to 15.dp,
+            2f to 12.dp,
+            2.1f to 12.dp,
+        )
+        for ((progress, corner) in checkpoints) {
+            assertEquals(
+                corner,
+                queueArtworkCorner(
+                    progress,
+                    landscape = true,
+                ),
+            )
+        }
+        assertEquals(
+            0.dp,
+            queueArtworkCorner(
+                1f,
+                landscape = false,
+            ),
         )
     }
 

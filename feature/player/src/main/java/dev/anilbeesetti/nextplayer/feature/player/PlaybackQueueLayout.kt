@@ -141,12 +141,17 @@ internal fun QueueArtworkBanner(
     bounds: () -> Rect,
     progress: () -> Float,
     modifier: Modifier = Modifier,
-    scrims: Boolean = true,
+    landscape: Boolean = false,
 ) {
     val fade = MaterialTheme.colorScheme.primaryContainer
     Box(
         Modifier.followBounds(bounds).graphicsLayer {
-            shape = RoundedCornerShape(queueArtworkCorner(progress()))
+            shape = RoundedCornerShape(
+                queueArtworkCorner(
+                    progress(),
+                    landscape,
+                ),
+            )
             clip = true
         }.then(modifier).testTag("queue_artwork"),
     ) {
@@ -155,7 +160,7 @@ internal fun QueueArtworkBanner(
             Modifier.fillMaxSize(),
             RectangleShape,
         )
-        if (scrims) {
+        if (!landscape) {
             Spacer(
                 Modifier.fillMaxSize().drawWithCache {
                     val bottomFade = Brush.verticalGradient(
@@ -232,22 +237,35 @@ private fun queueArtworkFadeStrength(progress: Float): Float {
     return fadeIn * (1f - fadeOut)
 }
 
-/** Rounded in the player, square as the banner, and a rounded thumbnail in the queue. */
-internal fun queueArtworkCorner(progress: Float): Dp = if (progress <= 1f) {
-    lerp(
-        ExpandedPlaybackArtworkCorner,
-        0.dp,
-        progress.coerceIn(
-            0f,
-            1f,
-        ),
-    )
-} else {
-    lerp(
-        0.dp,
-        12.dp,
-        (progress - 1f).coerceAtMost(1f),
-    )
+/** Landscape goes straight to the thumbnail. Portrait passes through a square banner. */
+internal fun queueArtworkCorner(progress: Float, landscape: Boolean): Dp {
+    val thumbnailCorner = 12.dp
+    if (landscape) {
+        return lerp(
+            ExpandedPlaybackArtworkCorner,
+            thumbnailCorner,
+            (progress / 2f).coerceIn(
+                0f,
+                1f,
+            ),
+        )
+    }
+    return if (progress <= 1f) {
+        lerp(
+            ExpandedPlaybackArtworkCorner,
+            0.dp,
+            progress.coerceIn(
+                0f,
+                1f,
+            ),
+        )
+    } else {
+        lerp(
+            0.dp,
+            thumbnailCorner,
+            (progress - 1f).coerceAtMost(1f),
+        )
+    }
 }
 
 /** The player folded into one row above the queue; the banner supplies its thumbnail. */

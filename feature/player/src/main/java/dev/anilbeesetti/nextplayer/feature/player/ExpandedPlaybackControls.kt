@@ -501,7 +501,7 @@ internal fun ExpandedPlaybackControls(
                         bounds = { artworkAt(queueProgress()) },
                         progress = queueProgress,
                         modifier = dragModifier.then(artworkModifier),
-                        scrims = false,
+                        landscape = true,
                     )
                 }
                 if (miniRowShown) {

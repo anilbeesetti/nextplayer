@@ -932,7 +932,10 @@ internal fun PlaybackOverlayContent(
                     .graphicsLayer {
                         // Starts from the queue banner's corners when the queue was open.
                         val open = if (queueSheet.engaged) {
-                            queueArtworkCorner(queueSheet.progress)
+                            queueArtworkCorner(
+                                queueSheet.progress,
+                                landscape,
+                            )
                         } else {
                             ExpandedPlaybackArtworkCorner
                         }
