@@ -71,7 +71,7 @@ class PlayerPreferencesViewModel(
         }
     }
 
-    fun selectControlLayout(
+    fun applyControlLayout(
         layout: SavedPlayerLayout,
         orientation: BottomControlsOrientation? = null,
     ) {
@@ -81,16 +81,6 @@ class PlayerPreferencesViewModel(
                 orientation,
             )
         }
-    }
-
-    fun applyControlLayout(
-        layout: SavedPlayerLayout,
-        orientation: BottomControlsOrientation? = null,
-    ) {
-        selectControlLayout(
-            layout,
-            orientation,
-        )
         exitControlLayouts()
     }
 

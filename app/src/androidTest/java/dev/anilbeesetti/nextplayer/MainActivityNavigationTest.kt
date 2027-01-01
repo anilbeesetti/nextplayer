@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
@@ -173,16 +174,12 @@ class MainActivityNavigationTest {
     }
 
     @Test
-    fun portraitLayoutCarouselSelectsImmediatelyAndReturnsAfterRotation() {
+    fun portraitLayoutCarouselEditsTheCenteredLayoutWithoutActivatingIt() {
         val repository = GlobalContext.get().get<PreferencesRepository>()
         val original = repository.playerPreferences.value
         val activity = composeRule.activity
-        val customizeControls = composeRule.onNodeWithText(
+        val portraitLayout = composeRule.onNodeWithText(
             text = activity.getString(R.string.portrait_player_layout),
-        )
-        val playerSettings = activity.getString(R.string.player_name)
-        val back = composeRule.onNodeWithContentDescription(
-            label = activity.getString(R.string.navigate_up),
         )
 
         try {
@@ -191,19 +188,29 @@ class MainActivityNavigationTest {
                     it.copy(
                         activePlayerLayoutId = PlayerLayoutPresets.YouTube,
                         activePlayerLayoutIds = emptyMap(),
+                        builtInLayoutOptions = emptyMap(),
+                        useMaterialYouControls = false,
                     )
                 }
             }
             composeRule.onNodeWithContentDescription(label = activity.getString(R.string.settings))
                 .performClick()
-            composeRule.onNodeWithText(text = playerSettings).performClick()
-            composeRule.onNodeWithText(text = activity.getString(R.string.landscape_player_layout))
-                .assertIsDisplayed()
-            customizeControls.performClick()
-            back.assertIsDisplayed()
-            composeRule.onNodeWithContentDescription(
-                label = activity.getString(R.string.player_layout_youtube),
-            ).assert(isSelected())
+            composeRule.onNodeWithText(text = activity.getString(R.string.player_name))
+                .performClick()
+            portraitLayout.performClick()
+            composeRule.onNodeWithText(text = activity.getString(R.string.apply))
+                .assertDoesNotExist()
+            val mxIndex = repository.playerPreferences.value.playerLayouts.indexOfFirst {
+                it.id == PlayerLayoutPresets.Mx
+            }
+            composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
+                .performScrollToIndex(mxIndex)
+            val mxCard = composeRule.onNodeWithContentDescription(
+                label = activity.getString(R.string.player_layout_mx),
+            )
+            mxCard.performClick()
+            mxCard.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
+
             composeRule.activityRule.scenario.onActivity {
                 it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
             }
@@ -211,51 +218,24 @@ class MainActivityNavigationTest {
                 composeRule.activity.resources.configuration.orientation ==
                     Configuration.ORIENTATION_LANDSCAPE
             }
-            back.performTouchInput { click() }
+            composeRule.onNodeWithText(text = activity.getString(R.string.material_you_controls))
+                .performScrollTo().performClick()
             composeRule.waitUntil(timeoutMillis = 5_000) {
-                composeRule.onAllNodesWithText(text = playerSettings)
-                    .fetchSemanticsNodes().isNotEmpty()
+                repository.playerPreferences.value.builtInLayoutOptions[PlayerLayoutPresets.Mx]
+                    ?.useMaterialYouControls == true
             }
-            customizeControls.assertIsDisplayed()
-
-            customizeControls.performClick()
-            back.assertIsDisplayed()
-            composeRule.activityRule.scenario.onActivity {
-                it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-            }
-            composeRule.waitUntil(timeoutMillis = 10_000) {
-                composeRule.activity.resources.configuration.orientation ==
-                    Configuration.ORIENTATION_PORTRAIT
-            }
-            val mxIndex = repository.playerPreferences.value.playerLayouts.indexOfFirst {
-                it.id == PlayerLayoutPresets.Mx
-            }
-            composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
-                .performScrollToIndex(mxIndex)
-            composeRule.onNodeWithText(text = activity.getString(R.string.apply))
-                .assertDoesNotExist()
-            val mxCard = composeRule.onNodeWithContentDescription(
-                label = activity.getString(R.string.player_layout_mx),
-            )
-            mxCard.performClick()
-            mxCard.assert(isSelected())
-            composeRule.waitUntil(timeoutMillis = 5_000) {
-                repository.playerPreferences.value.resolvePlayerLayout(
-                    BottomControlsOrientation.PORTRAIT,
-                ).id == PlayerLayoutPresets.Mx
-            }
+            composeRule.onNodeWithContentDescription(
+                label = activity.getString(R.string.navigate_up),
+            ).performTouchInput { click() }
+            composeRule.onNodeWithText(text = activity.getString(R.string.player_name))
+                .assertIsDisplayed()
+            portraitLayout.assertIsDisplayed()
+            val preferences = repository.playerPreferences.value
             assertEquals(
                 PlayerLayoutPresets.YouTube,
-                repository.playerPreferences.value.resolvePlayerLayout(
-                    BottomControlsOrientation.LANDSCAPE,
-                ).id,
+                preferences.resolvePlayerLayout(BottomControlsOrientation.PORTRAIT).id,
             )
-            back.performTouchInput { click() }
-            composeRule.waitUntil(timeoutMillis = 5_000) {
-                composeRule.onAllNodesWithText(text = playerSettings)
-                    .fetchSemanticsNodes().isNotEmpty()
-            }
-            customizeControls.assertIsDisplayed()
+            assertTrue(PlayerLayoutPresets.YouTube !in preferences.builtInLayoutOptions)
         } finally {
             runBlocking { repository.updatePlayerPreferences { original } }
         }
@@ -299,8 +279,7 @@ class MainActivityNavigationTest {
             layoutCard.performTouchInput { longClick() }
             composeRule.onNodeWithText(text = activity.getString(R.string.customize_layout))
                 .assertIsDisplayed()
-            composeRule.onNodeWithText(text = settings).performClick()
-            composeRule.onNodeWithText(text = deleteLayout).assertDoesNotExist()
+            composeRule.onNodeWithText(text = settings).assertDoesNotExist()
             pressBack()
 
             layoutCard.performSemanticsAction(SemanticsActions.OnLongClick)

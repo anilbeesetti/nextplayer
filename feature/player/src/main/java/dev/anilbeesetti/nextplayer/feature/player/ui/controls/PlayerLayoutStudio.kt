@@ -3,7 +3,6 @@ package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,13 +18,13 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.PagerScope
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -53,6 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -80,7 +80,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,6 +91,7 @@ import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
@@ -100,6 +100,7 @@ import dev.anilbeesetti.nextplayer.core.model.bottomControls
 import dev.anilbeesetti.nextplayer.core.model.layoutOptions
 import dev.anilbeesetti.nextplayer.core.model.resolvePlayerLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetAction
@@ -130,7 +131,6 @@ private val PreviewNavigationBarHeight = 24.dp
 private val PreviewBorderWidth = 4.dp
 private val OffCenterPreviewBorderWidth = 2.dp
 private val PreviewPageSpacing = 12.dp
-private val CompactPreviewPadding = 16.dp
 private val CompactPreviewMaxHeight = 336.dp
 private val CopyEditSaver = Saver<BottomControlsEdit?, String>(
     save = { it?.let { Json.encodeToString(it) } },
@@ -175,15 +175,6 @@ internal fun PlayerLayoutStudio(
         }
     }
     val compactPicker = pickerScaffold != null
-    if (compactPicker) {
-        val selectedId = remember(
-            preferences,
-            layoutOrientation,
-        ) {
-            preferences.resolvePlayerLayout(layoutOrientation).id
-        }
-        LaunchedEffect(selectedId) { session.updateActiveLayout(selectedId) }
-    }
     var copyEdit by rememberSaveable(stateSaver = CopyEditSaver) {
         mutableStateOf<BottomControlsEdit?>(null)
     }
@@ -201,6 +192,12 @@ internal fun PlayerLayoutStudio(
     fun openNewLayout(source: SavedPlayerLayout? = null) {
         initialCopySourceId = source?.id
         nameRequest = true
+    }
+    fun saveLayoutOptions(layout: SavedPlayerLayout, options: PlayerLayoutOptions) {
+        session.saveOptions(
+            layout,
+            options,
+        )?.let(onSave)
     }
     val actionShapes = ButtonDefaults.shapes()
     val editing = session.editing
@@ -343,9 +340,13 @@ internal fun PlayerLayoutStudio(
         LayoutActionsDialog(
             title = layout.displayName(),
             onDismissRequest = { actionsLayoutId = null },
-            onSettings = {
-                actionsLayoutId = null
-                settingsLayoutId = layout.id
+            onSettings = if (compactPicker) {
+                null
+            } else {
+                {
+                    actionsLayoutId = null
+                    settingsLayoutId = layout.id
+                }
             },
             onCopy = {
                 actionsLayoutId = null
@@ -383,10 +384,10 @@ internal fun PlayerLayoutStudio(
         LayoutSettingsSheet(
             options = preferences.layoutOptions(settingsLayout.controls),
             onOptionsChange = { options ->
-                session.saveOptions(
+                saveLayoutOptions(
                     settingsLayout,
                     options,
-                )?.let(onSave)
+                )
             },
             onDismiss = { settingsLayoutId = null },
         )
@@ -461,8 +462,12 @@ internal fun PlayerLayoutStudio(
             contentAlignment = if (compactPicker) Alignment.TopCenter else Alignment.Center,
         ) {
             val frameThickness = PreviewBorderWidth * 2
+            val compactCarouselHeight = CompactPreviewMaxHeight + frameThickness + captionHeight
             val availableHeight = if (compactPicker) {
-                maxHeight - captionHeight
+                minOf(
+                    maxHeight,
+                    compactCarouselHeight,
+                ) - captionHeight
             } else {
                 maxHeight
             }
@@ -472,16 +477,8 @@ internal fun PlayerLayoutStudio(
                 landscape -> 0.82f
                 else -> 0.74f
             }
-            val widthLimit = if (compactPicker) {
-                minOf(
-                    (maxWidth - CompactPreviewPadding * 2 - PreviewPageSpacing) / 2,
-                    CompactPreviewMaxHeight * previewAspectRatio + frameThickness,
-                )
-            } else {
-                maxWidth * previewWidthFraction
-            }
             val cardWidth = minOf(
-                widthLimit,
+                maxWidth * previewWidthFraction,
                 availableHeight.coerceAtLeast(0.dp) * previewAspectRatio,
                 maxPreviewHeight * previewAspectRatio + frameThickness,
             ).coerceAtLeast(1.dp)
@@ -489,14 +486,9 @@ internal fun PlayerLayoutStudio(
             val previewPage: @Composable PagerScope.(Int) -> Unit = { index ->
                 val layout = pages.getOrNull(index)
                 val label = layout?.displayName() ?: stringResource(R.string.new_player_layout)
-                val isCurrent = index == pager.currentPage
-                val pageOffset = if (compactPicker) {
-                    0f
-                } else {
-                    abs(
-                        pager.currentPage - index + pager.currentPageOffsetFraction,
-                    ).coerceAtMost(1f)
-                }
+                val pageOffset = abs(
+                    pager.currentPage - index + pager.currentPageOffsetFraction,
+                ).coerceAtMost(1f)
                 val previewAlpha = 1f - 0.35f * pageOffset
                 val radius = 20.dp - 4.dp * pageOffset
                 val cardShape = RoundedCornerShape(radius)
@@ -507,20 +499,24 @@ internal fun PlayerLayoutStudio(
                     Color.Black
                 }
                 val isActive = layout?.id == session.activeId
-                val borderColor = if (compactPicker) {
-                    if (isActive) colors.primary else colors.outlineVariant
-                } else {
-                    lerp(
-                        colors.primary,
-                        colors.outlineVariant,
-                        pageOffset,
-                    )
-                }
-                val borderWidth = if (compactPicker && !isActive) {
-                    OffCenterPreviewBorderWidth
-                } else {
-                    PreviewBorderWidth -
-                        (PreviewBorderWidth - OffCenterPreviewBorderWidth) * pageOffset
+                val borderColor = lerp(
+                    colors.primary,
+                    colors.outlineVariant,
+                    pageOffset,
+                )
+                val borderWidth = PreviewBorderWidth -
+                    (PreviewBorderWidth - OffCenterPreviewBorderWidth) * pageOffset
+                val onCardClick: () -> Unit = {
+                    scope.launch {
+                        if (index != pager.currentPage || pager.currentPageOffsetFraction != 0f) {
+                            pager.animateScrollToPage(index)
+                        }
+                        if (layout == null) {
+                            openNewLayout()
+                        } else if (!compactPicker) {
+                            actionsLayoutId = layout.id
+                        }
+                    }
                 }
                 val clickAction = if (compactPicker) {
                     val optionsLabel = layout?.let {
@@ -531,28 +527,19 @@ internal fun PlayerLayoutStudio(
                     }
                     Modifier.combinedClickable(
                         enabled = activeScreen,
-                        role = if (layout == null) Role.Button else Role.RadioButton,
-                        onClick = { if (layout == null) openNewLayout() else onApply(layout) },
+                        role = Role.Button,
+                        onClick = onCardClick,
                         onLongClickLabel = optionsLabel,
                         onLongClick = layout?.let { { actionsLayoutId = it.id } },
                     )
                 } else {
-                    Modifier.clickable(enabled = activeScreen) {
-                        scope.launch {
-                            if (!isCurrent || pager.currentPageOffsetFraction != 0f) {
-                                pager.animateScrollToPage(index)
-                            }
-                            if (layout == null) {
-                                openNewLayout()
-                            } else {
-                                actionsLayoutId = layout.id
-                            }
-                        }
-                    }
+                    Modifier.clickable(
+                        enabled = activeScreen,
+                        onClick = onCardClick,
+                    )
                 }
                 val cardAction = clickAction.semantics {
                     contentDescription = label
-                    if (compactPicker && layout != null) selected = isActive
                 }
                 Column(
                     modifier = if (compactPicker) cardAction else Modifier,
@@ -648,8 +635,7 @@ internal fun PlayerLayoutStudio(
                             label = label,
                             width = cardWidth,
                             height = captionHeight,
-                            isActive = isActive,
-                            showSelection = layout != null,
+                            pageOffset = pageOffset,
                         )
                     }
                 }
@@ -672,16 +658,13 @@ internal fun PlayerLayoutStudio(
             } else {
                 HorizontalPager(
                     state = pager,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = if (compactPicker) {
+                        Modifier.fillMaxWidth().heightIn(max = compactCarouselHeight)
+                    } else {
+                        Modifier.fillMaxWidth()
+                    },
                     userScrollEnabled = activeScreen,
-                    contentPadding = PaddingValues(
-                        horizontal = if (compactPicker) {
-                            CompactPreviewPadding
-                        } else {
-                            (maxWidth - cardWidth) / 2
-                        },
-                    ),
-                    pageSize = if (compactPicker) PageSize.Fixed(cardWidth) else PageSize.Fill,
+                    contentPadding = PaddingValues(horizontal = (maxWidth - cardWidth) / 2),
                     pageSpacing = PreviewPageSpacing,
                     verticalAlignment = Alignment.CenterVertically,
                     key = pageKey,
@@ -691,7 +674,35 @@ internal fun PlayerLayoutStudio(
         }
     }
     if (pickerScaffold != null) {
-        pickerScaffold(carousel)
+        pickerScaffold { modifier ->
+            Column(modifier) {
+                carousel(Modifier.fillMaxWidth())
+                val focused = pages.getOrNull(pager.settledPage)
+                if (focused != null) {
+                    val layout = session.effectiveLayout(
+                        focused,
+                        preferences,
+                    )
+                    key(layout.id) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                            ListSectionTitle(text = stringResource(R.string.layout_settings))
+                            LayoutSettingsRows(
+                                options = preferences.layoutOptions(layout.controls),
+                                enabled = !pager.isScrollInProgress,
+                                onOptionsChange = { options ->
+                                    if (!pager.isScrollInProgress) {
+                                        saveLayoutOptions(
+                                            layout,
+                                            options,
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
         return
     }
 
@@ -752,55 +763,22 @@ internal fun PlayerLayoutStudio(
 }
 
 @Composable
-private fun LayoutPreviewCaption(
-    label: String,
-    width: Dp,
-    height: Dp,
-    isActive: Boolean,
-    showSelection: Boolean,
-) {
+private fun LayoutPreviewCaption(label: String, width: Dp, height: Dp, pageOffset: Float) {
     val colors = MaterialTheme.colorScheme
-    Row(
+    Box(
         modifier = Modifier.width(width).height(height).padding(horizontal = 4.dp)
             .clearAndSetSemantics {},
-        horizontalArrangement = Arrangement.spacedBy(
-            8.dp,
-            Alignment.CenterHorizontally,
-        ),
-        verticalAlignment = Alignment.CenterVertically,
+        contentAlignment = Alignment.Center,
     ) {
-        if (isActive) {
-            Box(
-                modifier = Modifier.size(20.dp).background(
-                    colors.primary,
-                    CircleShape,
-                ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = NextIcons.Check,
-                    contentDescription = null,
-                    tint = colors.onPrimary,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
-        } else if (showSelection) {
-            Box(
-                Modifier.size(20.dp).border(
-                    2.dp,
-                    colors.outline,
-                    CircleShape,
-                ),
-            )
-        }
         Text(
             text = label,
-            modifier = Modifier.weight(
-                1f,
-                fill = false,
+            color = lerp(
+                colors.onSurface,
+                colors.onSurfaceVariant,
+                pageOffset,
             ),
-            color = if (isActive) colors.primary else colors.onSurface,
             style = MaterialTheme.typography.labelLarge,
+            textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -811,7 +789,7 @@ private fun LayoutPreviewCaption(
 private fun LayoutActionsDialog(
     title: String,
     onDismissRequest: () -> Unit,
-    onSettings: () -> Unit,
+    onSettings: (() -> Unit)?,
     onCopy: () -> Unit,
     onCustomize: (() -> Unit)?,
     onDelete: (() -> Unit)?,
@@ -821,16 +799,19 @@ private fun LayoutActionsDialog(
         title = title,
         content = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SelectionSheetAction(
-                    icon = NextIcons.Settings,
-                    label = stringResource(R.string.settings),
-                    onClick = onSettings,
-                    isFirstItem = true,
-                )
+                if (onSettings != null) {
+                    SelectionSheetAction(
+                        icon = NextIcons.Settings,
+                        label = stringResource(R.string.settings),
+                        onClick = onSettings,
+                        isFirstItem = true,
+                    )
+                }
                 SelectionSheetAction(
                     icon = NextIcons.Copy,
                     label = stringResource(R.string.copy_player_layout_action),
                     onClick = onCopy,
+                    isFirstItem = onSettings == null,
                     isLastItem = onCustomize == null && onDelete == null,
                 )
                 if (onCustomize != null) {

@@ -27,7 +27,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlay
 fun CustomizeControlsScreen(
     preferences: PlayerPreferences,
     onSave: (SavedPlayerLayout) -> Unit,
-    onApply: (SavedPlayerLayout) -> Unit,
+    onApply: (SavedPlayerLayout) -> Unit = {},
     onDelete: (String) -> Unit,
     onNavigateUp: () -> Unit,
     layoutOrientation: BottomControlsOrientation? = null,

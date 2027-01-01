@@ -6,6 +6,7 @@ import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
+import dev.anilbeesetti.nextplayer.core.model.savePlayerLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -105,6 +106,27 @@ class PlayerLayoutSessionTest {
         assertEquals(
             saved,
             session.pages.single { it.id == layout.id },
+        )
+    }
+
+    @Test
+    fun inactiveLayoutReadsOptionsPersistedAfterTheSessionWasCreated() {
+        val preferences = PlayerPreferences()
+        val session = PlayerLayoutSession(preferences)
+        val mx = session.pages.single { it.id == PlayerLayoutPresets.Mx }
+        val options = PlayerLayoutOptions(useMaterialYouControls = true)
+        val updated = mx.copy(controls = mx.controls.copy(options = options))
+
+        assertEquals(
+            updated,
+            session.effectiveLayout(
+                mx,
+                preferences.savePlayerLayout(updated),
+            ),
+        )
+        assertEquals(
+            PlayerLayoutPresets.YouTube,
+            session.activeId,
         )
     }
 

@@ -10,9 +10,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -21,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -94,38 +96,43 @@ class PlayerEditorPlaybackTest {
     }
 
     @Test
-    fun portraitPickerRestoresWhenTheSelectionIsSavedAfterRecreation() {
+    fun portraitPickerRestoresFocusedLayoutSettingsWithoutApplyingIt() {
         val restorationTester = StateRestorationTester(composeRule)
-        val portrait = BottomControlsOrientation.PORTRAIT
-        var preferences by mutableStateOf(PlayerPreferences())
-        var pendingSelection: SavedPlayerLayout? = null
+        val preferences = PlayerPreferences(useMaterialYouControls = false)
+        var savedLayout: SavedPlayerLayout? = null
+        var applied = false
         restorationTester.setContent {
             NextPlayerTheme {
                 CustomizeControlsScreen(
                     preferences = preferences,
-                    onSave = {},
-                    onApply = { pendingSelection = it },
+                    onSave = { savedLayout = it },
+                    onApply = { applied = true },
                     onDelete = {},
                     onNavigateUp = {},
-                    layoutOrientation = portrait,
-                    pickerScaffold = { carousel -> carousel(Modifier) },
+                    layoutOrientation = BottomControlsOrientation.PORTRAIT,
+                    pickerScaffold = { content -> content(Modifier) },
                 )
             }
         }
-        val mxCard = composeRule.onNodeWithContentDescription(
-            composeRule.activity.getString(R.string.player_layout_mx),
-        )
-        mxCard.performClick()
+        val mxIndex = preferences.playerLayouts.indexOfFirst { it.id == PlayerLayoutPresets.Mx }
+        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
+            .performScrollToIndex(mxIndex)
 
         restorationTester.emulateSavedInstanceStateRestore()
-        composeRule.runOnIdle {
-            preferences = preferences.applyPlayerLayout(
-                requireNotNull(pendingSelection),
-                portrait,
-            )
-        }
+        composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.player_layout_mx),
+        ).performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.material_you_controls))
+            .performClick()
 
-        mxCard.assertIsSelected()
+        composeRule.runOnIdle {
+            assertEquals(
+                PlayerLayoutPresets.Mx,
+                savedLayout?.id,
+            )
+            assertTrue(savedLayout?.controls?.options?.useMaterialYouControls == true)
+            assertFalse(applied)
+        }
     }
 
     @Test

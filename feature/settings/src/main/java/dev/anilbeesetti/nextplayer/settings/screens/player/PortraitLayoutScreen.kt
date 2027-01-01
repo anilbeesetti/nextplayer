@@ -3,6 +3,8 @@ package dev.anilbeesetti.nextplayer.settings.screens.player
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -19,6 +21,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.playbackScreenInsets
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.CustomizeControlsScreen
+import dev.anilbeesetti.nextplayer.settings.PreferenceScreenBottomPadding
 
 @Composable
 fun PortraitLayoutScreen(viewModel: PlayerPreferencesViewModel) {
@@ -32,16 +35,10 @@ fun PortraitLayoutScreen(viewModel: PlayerPreferencesViewModel) {
                 orientation,
             )
         },
-        onApply = { layout ->
-            viewModel.selectControlLayout(
-                layout,
-                orientation,
-            )
-        },
         onDelete = viewModel::deleteControlLayout,
         onNavigateUp = viewModel::exitControlLayouts,
         layoutOrientation = orientation,
-        pickerScaffold = { carousel ->
+        pickerScaffold = { content ->
             Scaffold(
                 contentWindowInsets = playbackScreenInsets(),
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -59,11 +56,15 @@ fun PortraitLayoutScreen(viewModel: PlayerPreferencesViewModel) {
                     )
                 },
             ) { padding ->
-                carousel(
+                content(
                     Modifier.fillMaxSize()
                         .padding(padding)
                         .consumeWindowInsets(padding)
-                        .padding(top = 16.dp),
+                        .verticalScroll(rememberScrollState())
+                        .padding(
+                            top = 16.dp,
+                            bottom = PreferenceScreenBottomPadding,
+                        ),
                 )
             }
         },

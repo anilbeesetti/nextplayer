@@ -49,11 +49,14 @@ internal class PlayerLayoutSession(
         layout: SavedPlayerLayout,
         preferences: PlayerPreferences,
     ): SavedPlayerLayout {
-        if (layout.id != activeId || layout != originals.firstOrNull { it.id == layout.id }) {
+        if (layout != originals.firstOrNull { it.id == layout.id }) {
             return layout
         }
-        val activeLayout = preferences.resolvePlayerLayout(layoutOrientation)
-        return activeLayout.takeIf { it.id == layout.id } ?: layout
+        if (layout.id == activeId) {
+            val activeLayout = preferences.resolvePlayerLayout(layoutOrientation)
+            if (activeLayout.id == layout.id) return activeLayout
+        }
+        return preferences.playerLayouts.firstOrNull { it.id == layout.id } ?: layout
     }
 
     fun edit(layout: SavedPlayerLayout) {
@@ -76,10 +79,6 @@ internal class PlayerLayoutSession(
 
     fun closeEditor() {
         editing = null
-    }
-
-    fun updateActiveLayout(id: String) {
-        activeId = id
     }
 
     fun nextCopyName(format: (Int) -> String): String = generateSequence(1) { it + 1 }
