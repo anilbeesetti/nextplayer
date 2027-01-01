@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -261,11 +262,25 @@ class PlaybackQueueSheetTest {
     @Config(qualifiers = "w400dp-h800dp-port")
     fun playingRowFollowsTheFingerInThePlayerQueue() = verifyPlayingRowReorder(inSheet = false)
 
-    private fun verifyPlayingRowReorder(inSheet: Boolean) {
+    @Test
+    @Config(qualifiers = "w400dp-h800dp-port")
+    fun playingRowDoesNotAutoScrollNextUp() = verifyPlayingRowReorder(
+        inSheet = true,
+        checkEdge = true,
+    )
+
+    @Test
+    @Config(qualifiers = "w400dp-h800dp-port")
+    fun playingRowDoesNotAutoScrollThePlayerQueue() = verifyPlayingRowReorder(
+        inSheet = false,
+        checkEdge = true,
+    )
+
+    private fun verifyPlayingRowReorder(inSheet: Boolean, checkEdge: Boolean = false) {
         val player = composeRule.runOnIdle {
             ExoPlayer.Builder(composeRule.activity).build().apply {
                 setMediaItems(
-                    List(5) { index ->
+                    List(if (checkEdge) 30 else 5) { index ->
                         MediaItem.Builder().setMediaId("$index").setUri("file:///$index.mp4")
                             .setMediaMetadata(
                                 MediaMetadata.Builder().setTitle("Video $index").build(),
@@ -315,6 +330,46 @@ class PlaybackQueueSheetTest {
                 "Video 2",
                 useUnmergedTree = true,
             )
+            if (checkEdge) {
+                val title = playing.fetchSemanticsNode().boundsInRoot.center
+                val start = title.copy(x = if (inSheet) 35f else title.x)
+                val end = start.copy(y = list.fetchSemanticsNode().boundsInRoot.bottom - 12f)
+                fun scrollPosition(): Float = list.fetchSemanticsNode()
+                    .config[SemanticsProperties.VerticalScrollAxisRange].value()
+                val initialScroll = scrollPosition()
+                composeRule.mainClock.autoAdvance = false
+                root.performTouchInput { down(start) }
+                composeRule.mainClock.advanceTimeBy(650)
+                repeat(12) { index ->
+                    root.performTouchInput {
+                        moveTo(
+                            lerp(
+                                start,
+                                end,
+                                (index + 1) / 12f,
+                            ),
+                        )
+                    }
+                    composeRule.mainClock.advanceTimeByFrame()
+                }
+                composeRule.mainClock.advanceTimeBy(800)
+                val whileDragging = scrollPosition()
+                root.performTouchInput { up() }
+                composeRule.mainClock.autoAdvance = true
+                composeRule.waitForIdle()
+                assertEquals(
+                    initialScroll,
+                    whileDragging,
+                    0f,
+                )
+                assertEquals(
+                    initialScroll,
+                    scrollPosition(),
+                    0f,
+                )
+                assertTrue(composeRule.runOnIdle { player.currentMediaItemIndex > 2 })
+                return
+            }
             val first = composeRule.onNodeWithText(
                 "Video 0",
                 useUnmergedTree = true,
@@ -380,6 +435,7 @@ class PlaybackQueueSheetTest {
                 }
             }
         } finally {
+            composeRule.mainClock.autoAdvance = true
             composeRule.runOnIdle { player.release() }
         }
     }
