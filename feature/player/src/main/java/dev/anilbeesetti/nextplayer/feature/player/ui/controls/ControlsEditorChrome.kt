@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Redo
@@ -39,13 +40,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 
 @Composable
-internal fun PortraitControlsEditorChrome(
+internal fun ControlsEditorChrome(
     windowWidth: Dp,
     windowHeight: Dp,
+    orientation: BottomControlsOrientation,
     revealControls: Modifier,
     cancelModifier: Modifier,
     actionsEnabled: Boolean,
@@ -60,9 +63,24 @@ internal fun PortraitControlsEditorChrome(
     previewFrameModifier: Modifier = Modifier,
     preview: @Composable (Modifier) -> Unit,
 ) {
+    val isPortrait = orientation == BottomControlsOrientation.PORTRAIT
+    val shortSide = minOf(
+        windowWidth,
+        windowHeight,
+    )
+    val longSide = maxOf(
+        windowWidth,
+        windowHeight,
+    )
+    val playbackWidth = if (isPortrait) shortSide else longSide
+    val playbackHeight = if (isPortrait) longSide else shortSide
+    val aspectRatio = playbackWidth / playbackHeight
+    val previewTag = if (isPortrait) "portrait-controls-preview" else "landscape-controls-preview"
     Column(
-        modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize().safeDrawingPadding()
+            .padding(vertical = if (isPortrait) 8.dp else 4.dp),
+        verticalArrangement = Arrangement.spacedBy(if (isPortrait) 12.dp else 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(
             modifier = revealControls.fillMaxWidth().padding(horizontal = 16.dp),
@@ -87,15 +105,6 @@ internal fun PortraitControlsEditorChrome(
             modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 8.dp),
             contentAlignment = Alignment.Center,
         ) {
-            val portraitWidth = minOf(
-                windowWidth,
-                windowHeight,
-            )
-            val portraitHeight = maxOf(
-                windowWidth,
-                windowHeight,
-            )
-            val aspectRatio = portraitWidth / portraitHeight
             val previewWidth = minOf(
                 maxWidth,
                 maxHeight * aspectRatio,
@@ -106,12 +115,12 @@ internal fun PortraitControlsEditorChrome(
                 Box(
                     previewFrameModifier.width(previewWidth).aspectRatio(aspectRatio)
                         .clip(frameShape)
-                        .testTag("portrait-controls-preview"),
+                        .testTag(previewTag),
                 ) {
                     // Keep the playback layout's dp width and measure touch targets in preview pixels.
                     CompositionLocalProvider(
                         LocalDensity provides Density(
-                            density = density.density * (previewWidth / portraitWidth),
+                            density = density.density * (previewWidth / playbackWidth),
                             fontScale = density.fontScale,
                         ),
                     ) {
@@ -127,22 +136,27 @@ internal fun PortraitControlsEditorChrome(
                 }
             }
         }
-        Row(revealControls.fillMaxWidth().padding(horizontal = 32.dp)) {
-            PortraitEditorAction(
+        Row(
+            revealControls
+                .then(if (isPortrait) Modifier else Modifier.widthIn(max = 420.dp))
+                .fillMaxWidth()
+                .padding(horizontal = 32.dp),
+        ) {
+            ControlsEditorAction(
                 icon = NextIcons.Settings,
                 label = stringResource(R.string.settings),
                 enabled = actionsEnabled,
                 modifier = Modifier.weight(1f),
                 onClick = onSettings,
             )
-            PortraitEditorAction(
+            ControlsEditorAction(
                 icon = Icons.AutoMirrored.Rounded.Undo,
                 label = stringResource(R.string.undo),
                 enabled = actionsEnabled && canUndo,
                 modifier = Modifier.weight(1f),
                 onClick = onUndo,
             )
-            PortraitEditorAction(
+            ControlsEditorAction(
                 icon = Icons.AutoMirrored.Rounded.Redo,
                 label = stringResource(R.string.redo),
                 enabled = actionsEnabled && canRedo,
@@ -154,7 +168,7 @@ internal fun PortraitControlsEditorChrome(
 }
 
 @Composable
-private fun PortraitEditorAction(
+private fun ControlsEditorAction(
     icon: ImageVector,
     label: String,
     enabled: Boolean,

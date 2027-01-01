@@ -85,8 +85,6 @@ fun ControlsTopView(
     titleSlotContent: (@Composable () -> Unit)? = null,
     moreEnabled: Boolean = true,
     titleColor: Color = Color.White,
-    titleModifier: Modifier = Modifier,
-    titleActionsModifier: Modifier = Modifier,
     outputIcon: ImageVector = Icons.Rounded.Cast,
     onOutputClick: (() -> Unit)? = null,
     backEnabled: Boolean = true,
@@ -139,7 +137,6 @@ fun ControlsTopView(
                 title = title,
                 style = MaterialTheme.typography.titleMedium,
                 color = titleColor,
-                modifier = titleModifier,
             )
             if (dynamicRangeLabelRes != null) {
                 Text(
@@ -151,7 +148,6 @@ fun ControlsTopView(
         }
 
         Row(
-            modifier = titleActionsModifier,
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {

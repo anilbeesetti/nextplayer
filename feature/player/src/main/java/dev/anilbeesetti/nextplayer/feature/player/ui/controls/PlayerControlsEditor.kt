@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -69,7 +68,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -184,8 +182,6 @@ internal fun PlayerControlsEditor(
         init = createHistory,
     )
     val draftLayout = history.layout
-    var toolbarPosition by remember { mutableStateOf<EditorToolbarPosition?>(null) }
-    var toolbarAnchors by remember { mutableStateOf(EditorToolbarAnchors()) }
     fun clearSelection() {
         playbackMenuOpen = false
         timeMenuAnchor = null
@@ -366,13 +362,7 @@ internal fun PlayerControlsEditor(
         Box(modifier) {
             EditablePlaybackControls(
                 modifier = Modifier
-                    .onGloballyPositioned {
-                        val bounds = it.boundsInRoot()
-                        dragState.groupBounds = bounds
-                        if (!isPortrait && playbackPosition == PlaybackControlsPosition.CENTER) {
-                            toolbarAnchors = toolbarAnchors.copy(centeredPlayback = bounds)
-                        }
-                    }
+                    .onGloballyPositioned { dragState.groupBounds = it.boundsInRoot() }
                     .graphicsLayer { alpha = if (!dragState.isDragging) 1f else 0f }
                     .dragPlaybackGroup(
                         dragState,
@@ -468,26 +458,13 @@ internal fun PlayerControlsEditor(
 
         Column(Modifier.fillMaxSize()) {
             ControlsTopView(
-                modifier = if (isPortrait) {
-                    revealControls
-                } else {
-                    revealControls.focusRequester(focusRequester)
-                },
+                modifier = revealControls,
                 title = stringResource(R.string.media_name),
                 titleColor = Color.White.copy(alpha = 0.38f),
                 videoDecoderMode = null,
                 inlineActionCount = 0,
-                onBackClick = requestExit,
-                backEnabled = !isPortrait,
+                backEnabled = false,
                 moreEnabled = false,
-                titleModifier = Modifier.onGloballyPositioned {
-                    if (!isPortrait) toolbarAnchors = toolbarAnchors.copy(title = it.boundsInRoot())
-                },
-                titleActionsModifier = Modifier.onGloballyPositioned {
-                    if (!isPortrait) {
-                        toolbarAnchors = toolbarAnchors.copy(titleActions = it.boundsInRoot())
-                    }
-                },
                 titleSlotContent = {
                     topSlots.forEach { slot ->
                         slotButton(
@@ -501,13 +478,7 @@ internal fun PlayerControlsEditor(
 
             PlayerShortcutRowLayout(
                 shortcutAlignment,
-                revealControls.onGloballyPositioned {
-                    if (!isPortrait) {
-                        toolbarAnchors = toolbarAnchors.copy(
-                            shortcutsBottom = it.boundsInRoot().bottom,
-                        )
-                    }
-                },
+                revealControls,
             ) {
                 for ((index, shortcut) in shortcuts.withIndex()) {
                     key(shortcut.slot) {
@@ -541,13 +512,7 @@ internal fun PlayerControlsEditor(
             Box(Modifier.weight(1f))
 
             ControlsBottomView(
-                modifier = revealControls.fillMaxWidth().onGloballyPositioned {
-                    if (!isPortrait) {
-                        toolbarAnchors = toolbarAnchors.copy(
-                            bottomControlsTop = it.boundsInRoot().top,
-                        )
-                    }
-                },
+                modifier = revealControls.fillMaxWidth(),
                 progressState = progressState,
                 chaptersState = chaptersState,
                 showRemainingTime = showRemainingTime,
@@ -670,26 +635,6 @@ internal fun PlayerControlsEditor(
                 playbackGroup(revealControls)
             }
         }
-        if (!isPortrait) {
-            FloatingControlsEditorToolbar(
-                modifier = Modifier.matchParentSize().then(revealControls),
-                position = toolbarPosition,
-                visible = !dragState.isDragging,
-                anchors = if (playbackPosition == PlaybackControlsPosition.CENTER) {
-                    toolbarAnchors
-                } else {
-                    toolbarAnchors.copy(centeredPlayback = null)
-                },
-                onPositionChange = { toolbarPosition = it },
-                canUndo = history.canUndo,
-                canRedo = history.canRedo,
-                canApply = canApply,
-                onSettings = ::openLayoutSettings,
-                onUndo = ::undoEdit,
-                onRedo = ::redoEdit,
-                onApply = applyEdits,
-            )
-        }
         if (dragState.isDragging) {
             Box(
                 Modifier.matchParentSize(),
@@ -706,7 +651,14 @@ internal fun PlayerControlsEditor(
     }
     val statusBarHeight = previewStatusBarHeight()
     val previewCutout = if (!isPortrait && history.options.avoidControlsDisplayCutout) {
-        WindowInsets.displayCutout.exclude(WindowInsets.systemBars)
+        // Convert to dp before the preview scales its density.
+        val cutout = WindowInsets.displayCutout.exclude(WindowInsets.systemBars).asPaddingValues()
+        WindowInsets(
+            left = cutout.calculateLeftPadding(direction),
+            top = cutout.calculateTopPadding(),
+            right = cutout.calculateRightPadding(direction),
+            bottom = cutout.calculateBottomPadding(),
+        )
     } else {
         null
     }
@@ -750,31 +702,24 @@ internal fun PlayerControlsEditor(
                     }
                 },
             )
-            if (isPortrait) {
-                PortraitControlsEditorChrome(
-                    windowWidth = maxWidth,
-                    windowHeight = maxHeight,
-                    revealControls = revealControls,
-                    cancelModifier = Modifier.focusRequester(focusRequester),
-                    actionsEnabled = interactive && !dragState.isDragging,
-                    canApply = canApply,
-                    canUndo = history.canUndo,
-                    canRedo = history.canRedo,
-                    onCancel = requestExit,
-                    onApply = applyEdits,
-                    onSettings = ::openLayoutSettings,
-                    onUndo = ::undoEdit,
-                    onRedo = ::redoEdit,
-                    previewFrameModifier = previewFrameModifier,
-                    preview = canvas,
-                )
-            } else {
-                canvas(
-                    Modifier.fillMaxSize().systemBarsPadding()
-                        .then(previewFrameModifier)
-                        .testTag("landscape-controls-preview"),
-                )
-            }
+            ControlsEditorChrome(
+                windowWidth = maxWidth,
+                windowHeight = maxHeight,
+                orientation = orientation,
+                revealControls = revealControls,
+                cancelModifier = Modifier.focusRequester(focusRequester),
+                actionsEnabled = interactive && !dragState.isDragging,
+                canApply = canApply,
+                canUndo = history.canUndo,
+                canRedo = history.canRedo,
+                onCancel = requestExit,
+                onApply = applyEdits,
+                onSettings = ::openLayoutSettings,
+                onUndo = ::undoEdit,
+                onRedo = ::redoEdit,
+                previewFrameModifier = previewFrameModifier,
+                preview = canvas,
+            )
         }
     }
 }

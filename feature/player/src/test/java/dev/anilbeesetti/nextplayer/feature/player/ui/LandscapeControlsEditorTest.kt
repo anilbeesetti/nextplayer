@@ -51,7 +51,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.DisplayCutoutCompat
@@ -208,7 +208,7 @@ class LandscapeControlsEditorTest {
         fun row(id: Int) = composeRule.onNodeWithText(composeRule.activity.getString(id))
         composeRule.onNodeWithContentDescription(layout.name).performClick()
         row(R.string.customize_layout).performClick()
-        action(R.string.layout_settings).performClick()
+        action(R.string.settings).performClick()
         row(R.string.player_control_backgrounds).performClick()
         row(R.string.player_control_background_material).performClick()
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
@@ -220,11 +220,11 @@ class LandscapeControlsEditorTest {
         restoration.emulateSavedInstanceStateRestore()
         composeRule.runOnIdle { showStudio = true }
 
-        action(R.string.layout_settings).assertIsDisplayed()
+        action(R.string.settings).assertIsDisplayed()
         action(R.string.redo).assertIsEnabled().performClick()
         action(R.string.undo).assertIsEnabled()
         action(R.string.redo).assertIsNotEnabled()
-        action(R.string.apply).assertIsEnabled()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.apply)).assertIsEnabled()
     }
 
     @Test
@@ -284,14 +284,18 @@ class LandscapeControlsEditorTest {
             SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
             useUnmergedTree = true,
         )
-        seekbar.assertHeightIsEqualTo(16.dp)
+        assertEquals(
+            16f,
+            seekbar.getUnclippedBoundsInRoot().heightDp,
+            1f,
+        )
         val previewNavigationBar = composeRule.onNodeWithTag("preview-navigation-bar")
         previewNavigationBar.assertIsDisplayed()
         assertEquals(
             PlayerButtonBlackAlpha.compositeOver(colorScheme.surfaceContainerHigh),
             speed.previewFill(),
         )
-        action(R.string.layout_settings).performClick()
+        action(R.string.settings).performClick()
         row(R.string.player_control_backgrounds).performClick()
         row(R.string.player_control_background_transparent).performClick()
         row(R.string.player_control_backgrounds).assertIsDisplayed()
@@ -303,7 +307,11 @@ class LandscapeControlsEditorTest {
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
             .performSemanticsAction(SemanticsActions.Dismiss)
         previewNavigationBar.assertDoesNotExist()
-        seekbar.assertHeightIsEqualTo(20.dp)
+        assertEquals(
+            20f,
+            seekbar.getUnclippedBoundsInRoot().heightDp,
+            1f,
+        )
         assertEquals(
             colorScheme.tertiaryContainer,
             speed.previewFill(),
@@ -319,19 +327,25 @@ class LandscapeControlsEditorTest {
         )
         action(R.string.undo).performClick()
         previewNavigationBar.assertIsDisplayed()
-        seekbar.assertHeightIsEqualTo(16.dp)
+        assertEquals(
+            16f,
+            seekbar.getUnclippedBoundsInRoot().heightDp,
+            1f,
+        )
         assertEquals(
             PlayerButtonBlackAlpha.compositeOver(colorScheme.surfaceContainerHigh),
             speed.previewFill(),
         )
-        action(R.string.apply).assertIsNotEnabled()
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.apply),
+        ).assertIsNotEnabled()
         repeat(4) { action(R.string.redo).performClick() }
         previewNavigationBar.assertDoesNotExist()
         assertEquals(
             original,
             saved,
         )
-        action(R.string.apply).performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.apply)).performClick()
         assertEquals(
             PlayerLayoutOptions(
                 controlBackground = PlayerControlBackground.MATERIAL_YOU,
@@ -385,7 +399,9 @@ class LandscapeControlsEditorTest {
         seekbar.assert(style(R.string.seekbar_style_thick))
         action(R.string.undo).performClick()
         seekbar.assert(style(R.string.now_playing_seekbar_classic))
-        action(R.string.apply).assertIsNotEnabled()
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.apply),
+        ).assertIsNotEnabled()
         action(R.string.redo).performClick()
         seekbar.assert(style(R.string.seekbar_style_thick))
         composeRule.runOnIdle {
@@ -394,7 +410,7 @@ class LandscapeControlsEditorTest {
                 saved,
             )
         }
-        action(R.string.apply).performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.apply)).performClick()
         composeRule.runOnIdle {
             assertEquals(
                 original.copy(seekbarStyle = SeekbarStyle.THICK),
@@ -451,7 +467,9 @@ class LandscapeControlsEditorTest {
             ),
         )
 
-        action(R.string.apply).assertIsNotEnabled()
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.apply),
+        ).assertIsNotEnabled()
         seekbarSlot(
             1,
             R.string.bottom_controls_empty_slot,
@@ -462,7 +480,9 @@ class LandscapeControlsEditorTest {
         option(R.string.player_seekbar_time_above).performClick()
         combined.assertIsDisplayed().performClick()
         option(R.string.player_seekbar_time_on_sides).assertIsDisplayed().performClick()
-        action(R.string.apply).assertIsNotEnabled()
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.apply),
+        ).assertIsNotEnabled()
         duration.performClick()
         option(R.string.player_seekbar_time_above).performClick()
 
@@ -476,7 +496,7 @@ class LandscapeControlsEditorTest {
                 preferences,
             )
         }
-        action(R.string.apply).performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.apply)).performClick()
         composeRule.runOnIdle {
             assertEquals(
                 original.copy(seekbarLayout = SeekbarLayout.TIME_ABOVE),
@@ -504,7 +524,7 @@ class LandscapeControlsEditorTest {
             4,
             R.string.playback_speed,
         ).assertIsDisplayed().assertWidthIsEqualTo(36.dp).assertHeightIsEqualTo(36.dp)
-        action(R.string.apply).performClick()
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.apply)).performClick()
         composeRule.runOnIdle {
             assertEquals(
                 listOf(
@@ -799,7 +819,7 @@ class LandscapeControlsEditorTest {
             empty,
         ).assertDoesNotExist()
         add.assertDoesNotExist()
-        composeRule.onNodeWithContentDescription(label(R.string.apply)).performClick()
+        composeRule.onNodeWithText(label(R.string.apply)).performClick()
         composeRule.runOnIdle {
             assertEquals(
                 15,
@@ -877,7 +897,7 @@ class LandscapeControlsEditorTest {
             original,
             preferences,
         )
-        composeRule.onNodeWithContentDescription(label(R.string.apply)).performClick()
+        composeRule.onNodeWithText(label(R.string.apply)).performClick()
         assertEquals(
             15,
             preferences.landscapeBottomControls.centeredBottomSlotCount,
@@ -920,10 +940,8 @@ class LandscapeControlsEditorTest {
         )
         val root = composeRule.onRoot()
         val originalCenter = group.fetchSemanticsNode().boundsInRoot.center
-        val toolbar = composeRule.onNodeWithContentDescription(label(R.string.move_editor_toolbar))
-        val originalHandle = toolbar.fetchSemanticsNode()
-        val toolbarId = originalHandle.id
-        val toolbarLeft = originalHandle.boundsInRoot.left
+        val settings = composeRule.onNodeWithContentDescription(label(R.string.settings))
+        val settingsBounds = settings.fetchSemanticsNode().boundsInRoot
         val positions = listOf(
             R.string.playback_drop_center,
             R.string.playback_drop_bottom_start,
@@ -945,7 +963,7 @@ class LandscapeControlsEditorTest {
         }
 
         startDrag()
-        toolbar.assertDoesNotExist()
+        settings.assertIsDisplayed().assertIsNotEnabled()
         for (position in positions) {
             composeRule.onNodeWithText(label(position)).assertIsDisplayed()
         }
@@ -973,15 +991,10 @@ class LandscapeControlsEditorTest {
                 up()
             }
             composeRule.onNodeWithText(label(position)).assertDoesNotExist()
-            val restoredHandle = toolbar.fetchSemanticsNode()
+            settings.assertIsEnabled()
             assertEquals(
-                toolbarId,
-                restoredHandle.id,
-            )
-            assertEquals(
-                toolbarLeft,
-                restoredHandle.boundsInRoot.left,
-                1f,
+                settingsBounds,
+                settings.fetchSemanticsNode().boundsInRoot,
             )
             val movedCenter = group.fetchSemanticsNode().boundsInRoot.center
             when (position) {
@@ -1003,7 +1016,7 @@ class LandscapeControlsEditorTest {
                 )
             }
         }
-        composeRule.onNodeWithContentDescription(label(R.string.apply)).performClick()
+        composeRule.onNodeWithText(label(R.string.apply)).performClick()
         composeRule.runOnIdle {
             assertEquals(
                 PlaybackControlsPosition.END,
@@ -1074,8 +1087,6 @@ class LandscapeControlsEditorTest {
         )
         assertTrue(cancel.fetchSemanticsNode().boundsInRoot.bottom < preview.top)
         assertTrue(settings.fetchSemanticsNode().boundsInRoot.top > preview.bottom)
-        composeRule.onNodeWithContentDescription(activity.getString(R.string.move_editor_toolbar))
-            .assertDoesNotExist()
         val previewTitleBounds = previewTitle.fetchSemanticsNode().boundsInRoot
         assertTrue(apply.fetchSemanticsNode().boundsInRoot.bottom < previewTitleBounds.top)
         val bottomControls = addBottomSlot.fetchSemanticsNode().boundsInRoot
@@ -1155,13 +1166,16 @@ class LandscapeControlsEditorTest {
 
         val emptyUtilitySlot = secondBottomLeftSlot(R.string.bottom_controls_empty_slot)
         val utilitySlot = secondBottomLeftSlot(R.string.background_play)
-        utilitySlot.assertIsDisplayed().assertWidthIsEqualTo(40.dp)
+        utilitySlot.assertIsDisplayed()
+        assertEquals(
+            40f,
+            utilitySlot.getUnclippedBoundsInRoot().let { (it.right - it.left).value },
+            1f,
+        )
         val defaultSlot = titleSlot(R.string.now_playing)
         val assignedSlot = titleSlot(R.string.chapters)
         val chapters = composeRule.onNodeWithText(composeRule.activity.getString(R.string.chapters))
-        val apply = composeRule.onNodeWithContentDescription(
-            composeRule.activity.getString(R.string.apply),
-        )
+        val apply = composeRule.onNodeWithText(composeRule.activity.getString(R.string.apply))
         val discard = composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.discard_control_layout),
         )
@@ -1169,77 +1183,67 @@ class LandscapeControlsEditorTest {
             composeRule.activity.getString(R.string.keep_editing_control_layout),
         )
         val settings = composeRule.onNodeWithContentDescription(
-            composeRule.activity.getString(R.string.layout_settings),
+            composeRule.activity.getString(R.string.settings),
         )
-        val back = composeRule.onNodeWithContentDescription(
+        val cancel = composeRule.onNodeWithText(composeRule.activity.getString(R.string.cancel))
+        val previewBack = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.navigate_up),
         )
 
         composeRule.onNodeWithText("HW").assertIsDisplayed()
         composeRule.onNodeWithText("1X").assertIsDisplayed()
         composeRule.onAllNodes(isDialog()).assertCountEquals(0)
-        for ((control, size) in listOf(
-            R.string.more to 40.dp,
-            R.string.controls_lock to 40.dp,
+        for (control in listOf(
+            R.string.more,
+            R.string.controls_lock,
         )) {
             composeRule.onNodeWithContentDescription(composeRule.activity.getString(control))
                 .assertIsDisplayed()
                 .assertIsNotEnabled()
-                .assertWidthIsEqualTo(size)
-                .assertHeightIsEqualTo(size)
         }
-        composeRule.onNodeWithText(
-            composeRule.activity.getString(R.string.media_name),
-        ).assertIsDisplayed()
+        previewBack.assertIsDisplayed().assertIsNotEnabled()
+        val title = composeRule.onNodeWithText(composeRule.activity.getString(R.string.media_name))
+        title.assertIsDisplayed()
         settings.assertIsEnabled()
         apply.assertIsNotEnabled()
-        val settingsBounds = settings.assertHeightIsEqualTo(36.dp).getUnclippedBoundsInRoot()
-        val applyBounds = apply.assertHeightIsEqualTo(36.dp).getUnclippedBoundsInRoot()
+        val preview = composeRule.onNodeWithTag("landscape-controls-preview")
+            .fetchSemanticsNode().boundsInRoot
+        val window = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
         assertEquals(
-            settingsBounds.top,
-            applyBounds.top,
-        )
-        assertTrue(settingsBounds.right <= applyBounds.left)
-        val titleRow = back.getUnclippedBoundsInRoot()
-        assertTrue(applyBounds.top < titleRow.bottom && titleRow.top < applyBounds.bottom)
-        val handle = composeRule.onNodeWithContentDescription(
-            composeRule.activity.getString(R.string.move_editor_toolbar),
-        )
-        val titleBounds = composeRule.onNodeWithText(
-            composeRule.activity.getString(R.string.media_name),
-        )
-            .getUnclippedBoundsInRoot()
-        assertTrue(handle.getUnclippedBoundsInRoot().left > titleBounds.right)
-        assertTrue(
-            applyBounds.right < composeRule.onNodeWithText("HW").getUnclippedBoundsInRoot().left,
+            preview.height * (window.width / window.height),
+            preview.width,
+            2f,
         )
         assertEquals(
-            ((titleBounds.top + titleBounds.bottom) / 2).value,
-            ((applyBounds.top + applyBounds.bottom) / 2).value,
+            window.center.x,
+            preview.center.x,
             1f,
         )
-        val beforeDrag = handle.fetchSemanticsNode().boundsInRoot
-        handle.performTouchInput {
-            swipe(
-                start = center,
-                end = center + Offset(
-                    -260f,
-                    110f,
-                ),
+        assertTrue(cancel.fetchSemanticsNode().boundsInRoot.bottom < preview.top)
+        assertTrue(apply.fetchSemanticsNode().boundsInRoot.bottom < preview.top)
+        listOf(
+            R.string.settings,
+            R.string.undo,
+            R.string.redo,
+        ).forEach { action ->
+            val bounds = composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(action),
             )
+                .fetchSemanticsNode().boundsInRoot
+            assertTrue(bounds.top > preview.bottom)
         }
-        val afterDrag = handle.fetchSemanticsNode().boundsInRoot
-        assertTrue(afterDrag.left < beforeDrag.left)
-        assertTrue(afterDrag.top > beforeDrag.top)
-        apply.assertIsNotEnabled()
+
         val group = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.playback_controls_group),
         )
         fun moveOption(label: Int) =
             composeRule.onNodeWithText(composeRule.activity.getString(label))
-        val dockedGroup = group.assertHeightIsEqualTo(
-            BottomPlayPauseSize,
-        ).getUnclippedBoundsInRoot()
+        val dockedGroup = group.getUnclippedBoundsInRoot()
+        assertEquals(
+            BottomPlayPauseSize.value,
+            dockedGroup.heightDp,
+            1f,
+        )
         group.assertIsNotSelected().performClick().assertIsSelected()
         moveOption(R.string.move_playback_controls_bottom).assertDoesNotExist()
         moveOption(R.string.move_playback_controls_center).performClick()
@@ -1256,7 +1260,7 @@ class LandscapeControlsEditorTest {
         emptyCenterSlot.assertIsDisplayed()
 
         apply.assertIsDisplayed()
-        back.performClick()
+        cancel.performClick()
         keepEditing.performClick()
         group.performClick()
         moveOption(R.string.move_playback_controls_center).assertDoesNotExist()
@@ -1318,14 +1322,14 @@ class LandscapeControlsEditorTest {
             )
         }
 
-        back.performClick()
+        cancel.performClick()
         composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.discard_control_layout_title),
         ).assertIsDisplayed()
         keepEditing.performClick()
         assignedSlot.assertIsDisplayed()
         emptyUtilitySlot.assertIsDisplayed()
-        back.performClick()
+        cancel.performClick()
         discard.performClick()
         composeRule.runOnIdle {
             assertEquals(
@@ -1339,7 +1343,7 @@ class LandscapeControlsEditorTest {
 
         defaultSlot.performClick()
         chapters.performScrollTo().performClick()
-        back.performClick()
+        cancel.performClick()
         discard.performClick()
         composeRule.runOnIdle {
             assertEquals(
@@ -1483,8 +1487,9 @@ class LandscapeControlsEditorTest {
         val lock = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.controls_lock),
         )
-        val backBounds = back.getUnclippedBoundsInRoot()
-        val lockBounds = lock.getUnclippedBoundsInRoot()
+        val frame = composeRule.onNodeWithTag("landscape-controls-preview")
+        fun bounds(node: SemanticsNodeInteraction) = node.fetchSemanticsNode().boundsInRoot
+        val originalFrame = bounds(frame)
 
         val statusBars = WindowInsetsCompat.Type.statusBars()
         val navigationBars = WindowInsetsCompat.Type.navigationBars()
@@ -1545,70 +1550,45 @@ class LandscapeControlsEditorTest {
             )
         }
 
-        assertTrue(
-            "Expected the back button below the visible status bar",
-            back.getUnclippedBoundsInRoot().top > backBounds.top,
-        )
-        assertTrue(
-            "Expected the lock button above the visible navigation bar",
-            lock.getUnclippedBoundsInRoot().bottom < lockBounds.bottom,
-        )
-
-        val handle = composeRule.onNodeWithContentDescription(
-            composeRule.activity.getString(R.string.move_editor_toolbar),
-        )
-        handle.performTouchInput {
-            swipe(
-                start = center,
-                end = center + Offset(
-                    0f,
-                    72f,
-                ),
-            )
-        }
-        fun gapFromBack() = handle.getUnclippedBoundsInRoot().top -
-            back.getUnclippedBoundsInRoot().top
-        val gapWithBars = gapFromBack()
-        assertTrue(gapWithBars > 36.dp)
+        val insetFrame = bounds(frame)
+        assertTrue(insetFrame.top > originalFrame.top)
+        assertTrue(insetFrame.bottom < originalFrame.bottom)
         val previewStatus = composeRule.onNodeWithTag("preview-status-bar")
         val previewNavigation = composeRule.onNodeWithTag("preview-navigation-bar")
         previewStatus.assertIsDisplayed()
         previewNavigation.assertIsDisplayed()
-        val backWithBars = back.getUnclippedBoundsInRoot()
-        val lockWithBars = lock.getUnclippedBoundsInRoot()
+        val backWithBars = bounds(back)
+        val lockWithBars = bounds(lock)
 
         composeRule.runOnIdle { includeSystemBarInsets = false }
 
         previewStatus.assertDoesNotExist()
         previewNavigation.assertDoesNotExist()
         assertEquals(
-            gapWithBars,
-            gapFromBack(),
+            insetFrame,
+            bounds(frame),
         )
-        val backWithoutBars = back.getUnclippedBoundsInRoot()
-        val lockWithoutBars = lock.getUnclippedBoundsInRoot()
+        val backWithoutBars = bounds(back)
+        val lockWithoutBars = bounds(lock)
         assertTrue(backWithoutBars.top < backWithBars.top)
-        assertTrue(backWithoutBars.top > backBounds.top)
         assertTrue(lockWithoutBars.bottom > lockWithBars.bottom)
-        assertTrue(lockWithoutBars.bottom < lockBounds.bottom)
 
         composeRule.runOnIdle { avoidControlsCutout = true }
-        composeRule.runOnIdle {
-            ViewCompat.dispatchApplyWindowInsets(
-                rootView,
-                insets,
-            )
-        }
-
-        assertTrue(back.getUnclippedBoundsInRoot().left > backBounds.left)
-        assertTrue(lock.getUnclippedBoundsInRoot().left > lockBounds.left)
-
-        val toolbarLeft = handle.fetchSemanticsNode().boundsInRoot.left
-        val titleRight = composeRule.onNodeWithText(
-            composeRule.activity.getString(R.string.media_name),
+        assertEquals(
+            insetFrame,
+            bounds(frame),
         )
-            .fetchSemanticsNode().boundsInRoot.right
-        assertTrue(toolbarLeft > titleRight)
+        val scale = insetFrame.width / composeRule.onRoot().fetchSemanticsNode().boundsInRoot.width
+        assertEquals(
+            40f * scale,
+            bounds(back).left - backWithoutBars.left,
+            1.5f,
+        )
+        assertEquals(
+            40f * scale,
+            bounds(lock).left - lockWithoutBars.left,
+            1.5f,
+        )
 
         composeRule.runOnIdle { includeSystemBarInsets = true }
         val group = composeRule.onNodeWithContentDescription(
@@ -1638,6 +1618,7 @@ class LandscapeControlsEditorTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun editorMatchesPlaybackSeekbarPillsAndTransportSpacing() {
         var editing by mutableStateOf(false)
         composeRule.setContent {
@@ -1709,24 +1690,48 @@ class LandscapeControlsEditorTest {
         )
         val timeline = listOf(
             position,
-            duration,
             seekbar,
+            duration,
         )
-        val timelineBounds = timeline.map { it.getUnclippedBoundsInRoot() }
+        val window = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
         val playPauseCenter = playPause.fetchSemanticsNode().boundsInRoot.center
 
         composeRule.runOnIdle { editing = true }
 
-        assertEquals(
-            timelineBounds,
-            timeline.map { it.getUnclippedBoundsInRoot() },
-        )
+        val frame = composeRule.onNodeWithTag("landscape-controls-preview")
+            .fetchSemanticsNode().boundsInRoot
+        val scale = frame.width / window.width
+        val previewTimeline = timeline.map { it.fetchSemanticsNode().boundsInRoot }
+        assertTrue(previewTimeline.first().left > frame.left)
+        assertTrue(previewTimeline.last().right < frame.right)
+        previewTimeline.zipWithNext().forEach { (left, right) ->
+            assertTrue(
+                "Preview timeline bounds are $previewTimeline",
+                left.right <= right.left,
+            )
+        }
+        previewTimeline.forEach { bounds ->
+            assertEquals(
+                previewTimeline.first().center.y,
+                bounds.center.y,
+                1f,
+            )
+        }
         val editorGroup = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.playback_controls_group),
         )
+        val groupBounds = editorGroup.fetchSemanticsNode().boundsInRoot
+        assertTrue(previewTimeline.maxOf { it.bottom } < groupBounds.top)
+        val groupCenter = groupBounds.center
         assertEquals(
-            playPauseCenter,
-            editorGroup.fetchSemanticsNode().boundsInRoot.center,
+            (window.bottom - playPauseCenter.y) * scale,
+            frame.bottom - groupCenter.y,
+            2f,
+        )
+        assertEquals(
+            frame.center.x,
+            groupCenter.x,
+            1f,
         )
         playPause.assertDoesNotExist()
         position.assertIsEnabled()
@@ -1752,3 +1757,5 @@ class LandscapeControlsEditorTest {
         ),
     )
 }
+
+private val DpRect.heightDp get() = (bottom - top).value

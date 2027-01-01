@@ -70,9 +70,7 @@ class MainActivityNavigationTest {
         )
         val repository = GlobalContext.get().get<PreferencesRepository>()
         val preferences = repository.playerPreferences.value
-        val toolbar = composeRule.onNodeWithContentDescription(
-            label = activity.getString(R.string.move_editor_toolbar),
-        )
+        val cancel = composeRule.onNodeWithText(text = activity.getString(R.string.cancel))
         val grid = composeRule.onNode(
             SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex),
         )
@@ -90,7 +88,7 @@ class MainActivityNavigationTest {
             .performClick()
         composeRule.onNodeWithText(text = landscapeLayout).performClick()
         grid.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
-        toolbar.assertDoesNotExist()
+        cancel.assertDoesNotExist()
 
         composeRule.onNodeWithContentDescription(label = presets.first())
             .performSemanticsAction(SemanticsActions.OnClick)
@@ -100,8 +98,7 @@ class MainActivityNavigationTest {
                 composeRule.activity.requestedOrientation ==
                 ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         }
-        toolbar.assertIsDisplayed()
-        pressBack()
+        cancel.assertIsDisplayed().performClick()
 
         composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.activity.resources.configuration.orientation ==
@@ -142,7 +139,7 @@ class MainActivityNavigationTest {
             mx,
         )
         val mxCard = composeRule.onNodeWithContentDescription(label = mx)
-        val layoutSettings = activity.getString(R.string.layout_settings)
+        val layoutSettings = activity.getString(R.string.settings)
         val apply = composeRule.onNodeWithText(text = activity.getString(R.string.apply))
         val grid = composeRule.onNode(
             SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex),
