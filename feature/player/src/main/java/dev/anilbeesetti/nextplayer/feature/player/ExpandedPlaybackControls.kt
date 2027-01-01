@@ -769,11 +769,14 @@ internal fun ExpandedPlaybackControls(
                             controls(
                                 measured { transportBounds = it }.graphicsLayer {
                                     val progress = queueProgress()
+                                    val queueFraction = progress.coerceIn(
+                                        0f,
+                                        1f,
+                                    )
+                                    // Blend the tighter portrait spacing into the existing queue stage.
                                     translationY = blockShift(progress) -
-                                        stages.transportLift * progress.coerceIn(
-                                            0f,
-                                            1f,
-                                        )
+                                        14.dp.toPx() * (1f - queueFraction) -
+                                        stages.transportLift * queueFraction
                                     alpha = 1f - smoothStep(
                                         1f,
                                         1.3f,
