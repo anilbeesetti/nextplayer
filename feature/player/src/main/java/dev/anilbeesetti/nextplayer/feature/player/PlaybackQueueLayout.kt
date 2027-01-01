@@ -26,7 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
@@ -141,7 +141,6 @@ internal fun QueueArtworkBanner(
     scrims: Boolean = true,
 ) {
     val fade = MaterialTheme.colorScheme.primaryContainer
-    val scrim = MaterialTheme.colorScheme.scrim
     Box(
         Modifier.followBounds(bounds).graphicsLayer {
             shape = RoundedCornerShape(queueArtworkCorner(progress()))
@@ -153,38 +152,51 @@ internal fun QueueArtworkBanner(
             Modifier.fillMaxSize(),
             RectangleShape,
         )
-        // The banner melts into the player at the bottom and keeps the header readable on top.
-        Spacer(
-            Modifier.fillMaxSize().drawBehind {
-                val value = progress()
-                val strength = smoothStep(
-                    .05f,
-                    .6f,
-                    value,
-                ) * (
-                    1f - smoothStep(
-                        1f,
-                        1.4f,
-                        value,
+        if (scrims) {
+            // Blend both edges into the player background while the artwork spans the screen.
+            Spacer(
+                Modifier.fillMaxSize().drawWithCache {
+                    val topFade = Brush.verticalGradient(
+                        colors = listOf(
+                            fade,
+                            fade.copy(alpha = 0f),
+                        ),
+                        endY = minOf(
+                            120.dp.toPx(),
+                            size.height / 2,
+                        ),
                     )
-                    )
-                if (!scrims || strength <= 0f) return@drawBehind
-                drawRect(
-                    Brush.verticalGradient(
-                        0f to scrim.copy(alpha = .4f),
-                        .3f to Color.Transparent,
-                    ),
-                    alpha = strength,
-                )
-                drawRect(
-                    Brush.verticalGradient(
+                    val bottomFade = Brush.verticalGradient(
                         .35f to Color.Transparent,
                         1f to fade,
-                    ),
-                    alpha = strength,
-                )
-            },
-        )
+                    )
+                    onDrawBehind {
+                        val value = progress()
+                        val strength = smoothStep(
+                            .05f,
+                            .6f,
+                            value,
+                        ) * (
+                            1f - smoothStep(
+                                1f,
+                                1.4f,
+                                value,
+                            )
+                            )
+                        if (strength > 0f) {
+                            drawRect(
+                                topFade,
+                                alpha = strength,
+                            )
+                            drawRect(
+                                bottomFade,
+                                alpha = strength,
+                            )
+                        }
+                    }
+                },
+            )
+        }
     }
 }
 
