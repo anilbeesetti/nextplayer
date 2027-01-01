@@ -583,9 +583,13 @@ class LandscapeControlsEditorTest {
         decoderSlot.performClick()
         options.assertIsDisplayed()
         decoder.assertIsSelected()
-        assertTrue(
-            none.fetchSemanticsNode().boundsInRoot.top <
-                decoder.fetchSemanticsNode().boundsInRoot.top,
+        val noneBounds = none.fetchSemanticsNode().boundsInRoot
+        val decoderBounds = decoder.fetchSemanticsNode().boundsInRoot
+        assertTrue(noneBounds.left < decoderBounds.left)
+        assertEquals(
+            noneBounds.top,
+            decoderBounds.top,
+            1f,
         )
         none.performClick()
         options.assertDoesNotExist()
