@@ -7,7 +7,7 @@ import org.junit.Test
 
 class PlaybackArtworkStyleTest {
     @Test
-    fun playbackCardShadowFadesWithExpansionAndClampsOvershoot() {
+    fun playbackCardShadowSoftensEarlyInExpansionAndClampsOvershoot() {
         assertEquals(
             3.dp,
             playbackCardShadowElevation(-0.1f),
@@ -17,8 +17,12 @@ class PlaybackArtworkStyleTest {
             playbackCardShadowElevation(0f),
         )
         assertEquals(
-            1.5.dp,
+            0.75.dp,
             playbackCardShadowElevation(0.5f),
+        )
+        assertEquals(
+            0.1875.dp,
+            playbackCardShadowElevation(0.75f),
         )
         assertEquals(
             0.dp,

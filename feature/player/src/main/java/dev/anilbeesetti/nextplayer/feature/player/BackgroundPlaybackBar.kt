@@ -75,12 +75,13 @@ internal val CompactPlaybackArtworkCorner = CompactPlaybackArtworkHeight / 2
 internal val ExpandedPlaybackArtworkCorner = 24.dp
 internal val CompactPlaybackContainerCorner = 32.dp
 
-internal fun playbackCardShadowElevation(expansion: Float): Dp = 3.dp * (
-    1f - expansion.coerceIn(
+internal fun playbackCardShadowElevation(expansion: Float): Dp {
+    val remaining = 1f - expansion.coerceIn(
         0f,
         1f,
     )
-    )
+    return 3.dp * (remaining * remaining)
+}
 
 internal fun Modifier.playbackCardLayer(
     shape: () -> Shape,
