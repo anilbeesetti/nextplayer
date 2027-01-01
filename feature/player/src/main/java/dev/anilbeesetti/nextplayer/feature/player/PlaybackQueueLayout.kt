@@ -1,10 +1,5 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -331,6 +326,8 @@ internal fun QueueMiniRow(
     }
 }
 
+private const val QueueToolbarRevealStart = 1.65f
+
 /** The queue under the player; its handle drags it and the list hands it scrolls first. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -342,10 +339,10 @@ internal fun QueuePanel(
     canChangeSpeed: Boolean = player.isCommandAvailable(Player.COMMAND_SET_SPEED_AND_PITCH),
 ) {
     val toolbarVisible by remember(sheet) {
-        derivedStateOf { sheet.stage == QueueStage.QUEUE && sheet.atRest }
+        derivedStateOf { sheet.progress > QueueToolbarRevealStart }
     }
     val toolbarBottomPadding = bottomInset + QueueToolbarBottomMargin
-    val toolbarBottomPaddingPx = with(LocalDensity.current) { toolbarBottomPadding.roundToPx() }
+    val toolbarTravel = toolbarBottomPadding + QueueToolbarHeight
     val bottomInsetPx = with(LocalDensity.current) { bottomInset.roundToPx() }
     val queue = rememberPlaylistState(player)
     val listState = rememberLazyListState()
@@ -419,7 +416,7 @@ internal fun QueuePanel(
                     player,
                     Modifier.weight(1f).nestedScroll(connection),
                     bottomInset = if (toolbarVisible) {
-                        toolbarBottomPadding + QueueToolbarHeight
+                        toolbarTravel
                     } else {
                         bottomInset
                     },
@@ -428,26 +425,7 @@ internal fun QueuePanel(
                     lazyListState = listState,
                 )
             }
-            AnimatedVisibility(
-                visible = toolbarVisible,
-                modifier = Modifier.align(Alignment.BottomCenter)
-                    .padding(
-                        start = 8.dp,
-                        end = 8.dp,
-                        bottom = toolbarBottomPadding,
-                    ),
-                enter = slideInVertically(
-                    animationSpec = tween(
-                        160,
-                        easing = FastOutSlowInEasing,
-                    ),
-                    initialOffsetY = { it + toolbarBottomPaddingPx },
-                ),
-                exit = slideOutVertically(
-                    animationSpec = tween(120),
-                    targetOffsetY = { it + toolbarBottomPaddingPx },
-                ),
-            ) {
+            if (toolbarVisible) {
                 PlaybackQueueToolbar(
                     player = player,
                     hasCurrentItem = queue.currentQueueIndex in 0 until queue.mediaItemCount,
@@ -462,6 +440,22 @@ internal fun QueuePanel(
                     },
                     onClearQueue = queue::clearExceptCurrentItem,
                     queueVideoUris = queue::queueVideoUris,
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                        .offset {
+                            val reveal = smoothStep(
+                                QueueToolbarRevealStart,
+                                2f,
+                                sheet.progress,
+                            )
+                            IntOffset(
+                                0,
+                                (toolbarTravel * (1f - reveal)).roundToPx(),
+                            )
+                        }.padding(
+                            start = 8.dp,
+                            end = 8.dp,
+                            bottom = toolbarBottomPadding,
+                        ),
                 )
             }
         }

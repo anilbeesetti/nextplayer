@@ -198,8 +198,10 @@ class PlaybackQueueSheetTest {
                 composeRule.activity.getString(R.string.queue_actions),
             )
             toolbarActions.assertDoesNotExist()
+            composeRule.runOnIdle { sheet.dragBy(-112f) }
+            val enteringToolbarTop = toolbarActions.getUnclippedBoundsInRoot().top
             composeRule.runOnIdle { sheet.animateTo(QueueStage.QUEUE) }
-            toolbarActions.assertExists()
+            assertTrue(enteringToolbarTop > toolbarActions.getUnclippedBoundsInRoot().top)
             composeRule.runOnIdle { sheet.stepBack() }
             toolbarActions.assertDoesNotExist()
 
