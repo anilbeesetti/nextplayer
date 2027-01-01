@@ -217,8 +217,7 @@ internal fun MediaPlayerControls(
                         }
                 },
         ) {
-            val castSlots = if (controller != null) 1 else 0
-            val inlineActionCount = (inlineTopActionCount(maxWidth) - castSlots).coerceAtLeast(0)
+            val inlineActionCount = inlineTopActionCount(maxWidth)
             if (mediaPresentationState.showBufferingIndicator) {
                 CircularProgressIndicator(
                     Modifier
@@ -247,7 +246,6 @@ internal fun MediaPlayerControls(
                     title = state.renamedVideoTitles[videoUri] ?: metadataState.title.orEmpty(),
                     dynamicRangeLabelRes = dynamicRangeLabelRes,
                     playerPreferences = playerPreferences,
-                    videoDecoderMode = videoDecoderMode,
                     inlineActionCount = inlineActionCount,
                     controlsVisibilityState = controlsVisibilityState,
                     seekGestureState = seekGestureState,
@@ -256,16 +254,10 @@ internal fun MediaPlayerControls(
                     chaptersState = chaptersState,
                     isPipSupported = isPipSupported,
                     onShowOverlay = ::showOverlay,
-                    showOutputAction = controller != null && !isTv,
                     onBackClick = { onAction(PlayerAction.NavigateUp) },
                     onPlayInBackgroundClick = { onAction(PlayerAction.PlayInBackground) },
                     onToggleTimeDisplay = { onAction(PlayerAction.ToggleTimeDisplay) },
                     onPictureInPictureClick = onPictureInPictureClick,
-                    outputIcon = if (presentation.connection == PlaybackConnection.CAST) {
-                        Icons.Rounded.CastConnected
-                    } else {
-                        Icons.Rounded.Cast
-                    },
                     middleControlsModifier = Modifier.thenIf(condition = isTv) {
                         focusRequester(focusRequester = middleControlsFocusRequester)
                             .onFocusChanged { isMiddleControlsFocused = it.hasFocus }
@@ -320,8 +312,13 @@ internal fun MediaPlayerControls(
                 onSubtitleOptionEvent = {
                     onAction(PlayerAction.OnSubtitleOptionEvent(event = it))
                 },
-                onVideoContentScaleChanged =
-                    videoZoomAndContentScaleState::onVideoContentScaleChanged,
+                onVideoContentScaleChanged = videoZoomAndContentScaleState::onVideoContentScaleChanged,
+                showOutputAction = controller != null && !isTv,
+                outputIcon = if (presentation.connection == PlaybackConnection.CAST) {
+                    Icons.Rounded.CastConnected
+                } else {
+                    Icons.Rounded.Cast
+                },
                 outputContent = {
                     PlaybackOutputContent(
                         presentation = presentation,
