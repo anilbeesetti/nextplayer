@@ -908,11 +908,15 @@ private fun Modifier.expansionReveal(
 }
 
 @Composable
-internal fun PlaybackCollapseButton(onCollapse: (() -> Unit)?, modifier: Modifier) {
-    val colors = IconButtonDefaults.filledIconButtonColors(
-        containerColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = .7f),
+private fun playbackHeaderButtonColors(): IconButtonColors =
+    IconButtonDefaults.filledIconButtonColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.primary,
     )
+
+@Composable
+internal fun PlaybackCollapseButton(onCollapse: (() -> Unit)?, modifier: Modifier) {
+    val colors = playbackHeaderButtonColors()
     val icon: @Composable () -> Unit = {
         Icon(
             Icons.Rounded.KeyboardArrowDown,
@@ -962,10 +966,7 @@ private fun PlaybackHeaderActions(
         deviceName,
         audioOutput,
     )
-    val colors = IconButtonDefaults.filledIconButtonColors(
-        containerColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = .7f),
-        contentColor = MaterialTheme.colorScheme.primary,
-    )
+    val colors = playbackHeaderButtonColors()
     val labelLineHeight = 20.sp
     val outputChipHeight = with(LocalDensity.current) { labelLineHeight.toDp() } + 18.dp
     Row(
