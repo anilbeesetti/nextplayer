@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -264,14 +265,14 @@ class PlaybackQueueSheetTest {
 
     @Test
     @Config(qualifiers = "w400dp-h800dp-port")
-    fun playingRowDoesNotAutoScrollNextUp() = verifyPlayingRowReorder(
+    fun playingRowAutoScrollsNextUp() = verifyPlayingRowReorder(
         inSheet = true,
         checkEdge = true,
     )
 
     @Test
     @Config(qualifiers = "w400dp-h800dp-port")
-    fun playingRowDoesNotAutoScrollThePlayerQueue() = verifyPlayingRowReorder(
+    fun playingRowAutoScrollsThePlayerQueue() = verifyPlayingRowReorder(
         inSheet = false,
         checkEdge = true,
     )
@@ -333,7 +334,13 @@ class PlaybackQueueSheetTest {
             if (checkEdge) {
                 val title = playing.fetchSemanticsNode().boundsInRoot.center
                 val start = title.copy(x = if (inSheet) 35f else title.x)
-                val end = start.copy(y = list.fetchSemanticsNode().boundsInRoot.bottom - 12f)
+                val edgeInset = with(composeRule.density) {
+                    (if (inSheet) QueueToolbarHeight + QueueToolbarBottomMargin else 0.dp).toPx()
+                }
+                val end = start.copy(
+                    y =
+                        list.fetchSemanticsNode().boundsInRoot.bottom - edgeInset - 12f,
+                )
                 fun scrollPosition(): Float = list.fetchSemanticsNode()
                     .config[SemanticsProperties.VerticalScrollAxisRange].value()
                 val initialScroll = scrollPosition()
@@ -354,19 +361,20 @@ class PlaybackQueueSheetTest {
                 }
                 composeRule.mainClock.advanceTimeBy(800)
                 val whileDragging = scrollPosition()
+                playing.assertIsDisplayed()
                 root.performTouchInput { up() }
                 composeRule.mainClock.autoAdvance = true
                 composeRule.waitForIdle()
+                assertTrue(
+                    "The queue did not scroll at the edge",
+                    whileDragging > initialScroll,
+                )
                 assertEquals(
-                    initialScroll,
                     whileDragging,
-                    0f,
-                )
-                assertEquals(
-                    initialScroll,
                     scrollPosition(),
-                    0f,
+                    1f,
                 )
+                playing.assertIsDisplayed()
                 assertTrue(composeRule.runOnIdle { player.currentMediaItemIndex > 2 })
                 return
             }

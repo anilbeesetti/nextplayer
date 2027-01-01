@@ -14,7 +14,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -96,7 +95,6 @@ import sh.calvin.reorderable.DragGestureDetector
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
-import sh.calvin.reorderable.rememberScroller
 
 private val QueueRowHorizontalInset = 16.dp
 private val QueueCurrentItemCorner = CornerSize(60.dp)
@@ -167,30 +165,11 @@ internal fun PlaybackQueueContent(
         derivedStateOf { shuffleMotion.value != 0f }
     }
     val shuffling = animatedShuffle != isShuffled || settlingShuffle
-    val draggingCurrentRow = remember(playlistState) { mutableStateOf(false) }
-    val edgeScrollState = remember(
-        lazyListState,
-        draggingCurrentRow,
-    ) {
-        object : ScrollableState by lazyListState {
-            override val canScrollBackward: Boolean
-                get() = !draggingCurrentRow.value && lazyListState.canScrollBackward
-            override val canScrollForward: Boolean
-                get() = !draggingCurrentRow.value && lazyListState.canScrollForward
-        }
-    }
-    val edgeScroller = rememberScroller(
-        scrollableState = edgeScrollState,
-        // Match the library's default speed for other rows.
-        pixelAmountProvider = { lazyListState.layoutInfo.viewportSize.height * 0.05f },
-    )
     val reorderableLazyListState = rememberReorderableLazyListState(
         lazyListState = lazyListState,
-        scroller = edgeScroller,
-    ) {
-            from,
-            to,
-        ->
+        // Next Up's floating toolbar covers the bottom of the scrollable viewport.
+        scrollThresholdPadding = PaddingValues(bottom = bottomInset),
+    ) { from, to ->
         if (playlistState.previewMove(
                 from.index,
                 to.index,
@@ -309,11 +288,7 @@ internal fun PlaybackQueueContent(
                                 isCurrentItem = isCurrentItem,
                                 canReorder = canEdit && !playlistState.isMovePending &&
                                     playlistState.mediaItemCount > 1,
-                                dragFromHandle = onReorderDragChanged != null,
-                                onReorderDragChanged = { dragging ->
-                                    draggingCurrentRow.value = dragging && isCurrentItem
-                                    onReorderDragChanged?.invoke(dragging)
-                                },
+                                onReorderDragChanged = onReorderDragChanged,
                                 showRemoveButton =
                                     !hasTouchscreen && canEdit && playlistState.mediaItemCount > 1,
                                 allowSwipe = hasTouchscreen && canEdit &&
@@ -419,8 +394,7 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
     colors: ListItemColors,
     isCurrentItem: Boolean,
     canReorder: Boolean,
-    dragFromHandle: Boolean,
-    onReorderDragChanged: (Boolean) -> Unit,
+    onReorderDragChanged: ((Boolean) -> Unit)?,
     showRemoveButton: Boolean,
     allowSwipe: Boolean,
     onSwipeRemove: () -> Boolean,
@@ -430,15 +404,16 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val hapticFeedback = LocalHapticFeedback.current
+    val dragFromHandle = onReorderDragChanged != null
     val dragModifier = Modifier.draggableHandle(
         enabled = canReorder,
         onDragStarted = {
-            onReorderDragChanged(true)
+            onReorderDragChanged?.invoke(true)
             hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
         },
         onDragStopped = {
             onDrop()
-            onReorderDragChanged(false)
+            onReorderDragChanged?.invoke(false)
             hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureEnd)
         },
         interactionSource = interactionSource,
