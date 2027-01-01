@@ -15,11 +15,15 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -125,7 +129,6 @@ internal fun PlayerControlsEditor(
     onEdit: (BottomControlsEdit) -> Unit,
     onDismiss: () -> Unit,
     seekbarStyle: SeekbarStyle? = null,
-    systemBarsEffect: @Composable (Boolean) -> Unit = {},
 ) {
     val isPortrait = orientation == BottomControlsOrientation.PORTRAIT
     var playbackMenuOpen by remember { mutableStateOf(false) }
@@ -160,7 +163,6 @@ internal fun PlayerControlsEditor(
         saver = BottomControlsEditHistory.saver(createHistory),
         init = createHistory,
     )
-    systemBarsEffect(history.options.showSystemBarsWithControls)
     val draftLayout = history.layout
     var toolbarPosition by remember { mutableStateOf<EditorToolbarPosition?>(null) }
     var toolbarAnchors by remember { mutableStateOf(EditorToolbarAnchors()) }
@@ -226,7 +228,7 @@ internal fun PlayerControlsEditor(
             options = history.options,
             onOptionsChange = history::setOptions,
             onDismiss = { showLayoutSettings = false },
-            followSystemBarSetting = true,
+            inEditor = true,
         )
     }
 
@@ -274,7 +276,6 @@ internal fun PlayerControlsEditor(
             selectedAction = selection.action,
             isPipSupported = isPipSupported,
             chaptersAreFixed = draftActions.timeAboveSeekbar,
-            showSystemBars = history.options.showSystemBarsWithControls,
             onDismiss = { slotSelection = null },
             onSelect = {
                 assign(
@@ -666,16 +667,28 @@ internal fun PlayerControlsEditor(
             }
         }
     }
+    val statusBarHeight = previewStatusBarHeight()
+    val previewCutout = if (!isPortrait && history.options.avoidControlsDisplayCutout) {
+        WindowInsets.displayCutout.exclude(WindowInsets.systemBars)
+    } else {
+        null
+    }
     val canvas: @Composable (Modifier) -> Unit = { modifier ->
-        BoxWithConstraints(
-            modifier = modifier.onGloballyPositioned { dragState.editorBounds = it.boundsInRoot() },
-            content = content,
-        )
+        PlayerControlsPreview(
+            showSystemBars = history.options.showSystemBarsWithControls,
+            statusBarHeight = statusBarHeight,
+            modifier = modifier,
+            additionalInsets = previewCutout,
+        ) {
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxSize()
+                    .onGloballyPositioned { dragState.editorBounds = it.boundsInRoot() },
+                content = content,
+            )
+        }
     }
     CompositionLocalProvider(
         LocalUseMaterialYouControls provides history.options.useMaterialYouControls,
-        LocalAvoidControlsDisplayCutout provides history.options.avoidControlsDisplayCutout,
-        LocalIncludeSystemBarInsets provides history.options.showSystemBarsWithControls,
     ) {
         BoxWithConstraints(
             modifier = Modifier.fillMaxSize()
@@ -710,16 +723,10 @@ internal fun PlayerControlsEditor(
                     onSettings = ::openLayoutSettings,
                     onUndo = ::undoEdit,
                     onRedo = ::redoEdit,
-                ) { modifier ->
-                    // The outer controls already reserve the real screen insets.
-                    CompositionLocalProvider(
-                        LocalPlayerControlsInsetsOverride provides WindowInsets(0),
-                    ) {
-                        canvas(modifier)
-                    }
-                }
+                    preview = canvas,
+                )
             } else {
-                canvas(Modifier.fillMaxSize())
+                canvas(Modifier.fillMaxSize().systemBarsPadding())
             }
         }
     }
@@ -730,15 +737,15 @@ internal fun LayoutSettingsSheet(
     options: PlayerLayoutOptions,
     onOptionsChange: (PlayerLayoutOptions) -> Unit,
     onDismiss: () -> Unit,
-    followSystemBarSetting: Boolean = false,
+    inEditor: Boolean = false,
 ) {
     QuickSettingsSheet(
         onDismiss = onDismiss,
         horizontalPadding = 16.dp,
-        reserveSystemBarSpace = followSystemBarSetting,
+        reserveSystemBarSpace = inEditor,
     ) {
-        if (followSystemBarSetting) {
-            PlayerSystemBarsEffect(showBars = options.showSystemBarsWithControls)
+        if (inEditor) {
+            PlayerSystemBarsEffect(showBars = true)
         }
         QuickSettingsSectionTitle(
             text = stringResource(R.string.layout_settings),

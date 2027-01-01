@@ -45,7 +45,6 @@ internal fun ControlSlotOptionsSheet(
     selectedAction: BottomControlAction?,
     isPipSupported: Boolean,
     chaptersAreFixed: Boolean,
-    showSystemBars: Boolean,
     onDismiss: () -> Unit,
     onSelect: (BottomControlAction?) -> Unit,
 ) {
@@ -66,7 +65,7 @@ internal fun ControlSlotOptionsSheet(
         horizontalPadding = 16.dp,
         reserveSystemBarSpace = true,
     ) { closeSheet ->
-        PlayerSystemBarsEffect(showBars = showSystemBars)
+        PlayerSystemBarsEffect(showBars = true)
         QuickSettingsSectionTitle(
             text = stringResource(R.string.bottom_controls_choose_action),
             topPadding = 0.dp,

@@ -219,7 +219,6 @@ class LandscapeControlsEditorTest {
     fun layoutSettingsAreUndoableAndSaveOnlyOnApply() {
         val original = PlayerLayoutControls()
         var saved = original
-        var showSystemBars = true
         composeRule.setContent {
             NextPlayerTheme {
                 val player = rememberPreviewPlayer()
@@ -238,7 +237,6 @@ class LandscapeControlsEditorTest {
                     showRemainingTimeAtEnd = false,
                     onEdit = { saved = it.applyTo(original) },
                     onDismiss = {},
-                    systemBarsEffect = { showBars -> SideEffect { showSystemBars = showBars } },
                 )
             }
         }
@@ -250,21 +248,23 @@ class LandscapeControlsEditorTest {
             useUnmergedTree = true,
         )
         seekbar.assertHeightIsEqualTo(16.dp)
+        val previewNavigationBar = composeRule.onNodeWithTag("preview-navigation-bar")
+        previewNavigationBar.assertIsDisplayed()
         action(R.string.layout_settings).performClick()
         row(R.string.material_you_controls).performClick()
         row(R.string.avoid_controls_display_cutout).performClick()
         row(R.string.show_system_bars_with_controls).performClick()
-        composeRule.runOnIdle { assertTrue(!showSystemBars) }
         row(R.string.done).assertDoesNotExist()
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
             .performSemanticsAction(SemanticsActions.Dismiss)
+        previewNavigationBar.assertDoesNotExist()
         seekbar.assertHeightIsEqualTo(20.dp)
         repeat(3) { action(R.string.undo).performClick() }
-        composeRule.runOnIdle { assertTrue(showSystemBars) }
+        previewNavigationBar.assertIsDisplayed()
         seekbar.assertHeightIsEqualTo(16.dp)
         action(R.string.apply).assertIsNotEnabled()
         repeat(3) { action(R.string.redo).performClick() }
-        composeRule.runOnIdle { assertTrue(!showSystemBars) }
+        previewNavigationBar.assertDoesNotExist()
         assertEquals(
             original,
             saved,
@@ -1426,6 +1426,12 @@ class LandscapeControlsEditorTest {
 
         val statusBars = WindowInsetsCompat.Type.statusBars()
         val navigationBars = WindowInsetsCompat.Type.navigationBars()
+        val statusInsets = Insets.of(
+            0,
+            with(composeRule.density) { 48.dp.roundToPx() },
+            0,
+            0,
+        )
         val insets = WindowInsetsCompat.Builder()
             .setDisplayCutout(
                 DisplayCutoutCompat(
@@ -1449,12 +1455,11 @@ class LandscapeControlsEditorTest {
             )
             .setInsets(
                 statusBars,
-                Insets.of(
-                    0,
-                    with(composeRule.density) { 48.dp.roundToPx() },
-                    0,
-                    0,
-                ),
+                statusInsets,
+            )
+            .setInsetsIgnoringVisibility(
+                statusBars,
+                statusInsets,
             )
             .setInsets(
                 navigationBars,
@@ -1503,21 +1508,27 @@ class LandscapeControlsEditorTest {
             back.getUnclippedBoundsInRoot().top
         val gapWithBars = gapFromBack()
         assertTrue(gapWithBars > 36.dp)
+        val previewStatus = composeRule.onNodeWithTag("preview-status-bar")
+        val previewNavigation = composeRule.onNodeWithTag("preview-navigation-bar")
+        previewStatus.assertIsDisplayed()
+        previewNavigation.assertIsDisplayed()
+        val backWithBars = back.getUnclippedBoundsInRoot()
+        val lockWithBars = lock.getUnclippedBoundsInRoot()
 
         composeRule.runOnIdle { includeSystemBarInsets = false }
 
+        previewStatus.assertDoesNotExist()
+        previewNavigation.assertDoesNotExist()
         assertEquals(
             gapWithBars,
             gapFromBack(),
         )
-        assertEquals(
-            backBounds,
-            back.getUnclippedBoundsInRoot(),
-        )
-        assertEquals(
-            lockBounds,
-            lock.getUnclippedBoundsInRoot(),
-        )
+        val backWithoutBars = back.getUnclippedBoundsInRoot()
+        val lockWithoutBars = lock.getUnclippedBoundsInRoot()
+        assertTrue(backWithoutBars.top < backWithBars.top)
+        assertTrue(backWithoutBars.top > backBounds.top)
+        assertTrue(lockWithoutBars.bottom > lockWithBars.bottom)
+        assertTrue(lockWithoutBars.bottom < lockBounds.bottom)
 
         composeRule.runOnIdle { avoidControlsCutout = true }
         composeRule.runOnIdle {
@@ -1545,7 +1556,12 @@ class LandscapeControlsEditorTest {
         composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.move_playback_controls_center),
         ).performClick()
-        val expected = composeRule.onRoot().fetchSemanticsNode().boundsInRoot.center
+        val statusBounds = previewStatus.fetchSemanticsNode().boundsInRoot
+        val navigationBounds = previewNavigation.fetchSemanticsNode().boundsInRoot
+        val expected = Offset(
+            statusBounds.center.x,
+            (statusBounds.top + navigationBounds.bottom) / 2,
+        )
         val actual = group.fetchSemanticsNode().boundsInRoot.center
         assertEquals(
             expected.x,
@@ -1581,7 +1597,10 @@ class LandscapeControlsEditorTest {
                             chaptersState = chapters,
                             showRemainingTime = true,
                             showRemainingTimeAtEnd = false,
-                            options = PlayerLayoutOptions(useMaterialYouControls = true),
+                            options = PlayerLayoutOptions(
+                                useMaterialYouControls = true,
+                                showSystemBarsWithControls = false,
+                            ),
                             onEdit = {},
                             onDismiss = {},
                         )

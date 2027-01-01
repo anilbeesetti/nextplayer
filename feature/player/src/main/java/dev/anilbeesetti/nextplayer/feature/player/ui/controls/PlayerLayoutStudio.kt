@@ -9,11 +9,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,7 +20,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerScope
@@ -30,10 +27,6 @@ import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BatteryFull
-import androidx.compose.material.icons.filled.SignalCellularAlt
-import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
@@ -124,7 +117,6 @@ import kotlin.time.Duration
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 
-private val PreviewNavigationBarHeight = 24.dp
 private val PreviewBorderWidth = 4.dp
 private val OffCenterPreviewBorderWidth = 2.dp
 private val PreviewPageSpacing = 12.dp
@@ -250,6 +242,12 @@ internal fun PlayerLayoutStudio(
         )
     }
     if (editing != null && editorOrientation != null) {
+        if (activeScreen) {
+            PlayerSystemBarsEffect(
+                showBars = true,
+                restoreOnDispose = !editActiveLayout,
+            )
+        }
         val copyOnApply = editActiveLayout && PlayerLayoutPresets.find(editing.id) != null
         copyEdit?.let { edit ->
             val resources = LocalContext.current.resources
@@ -285,14 +283,6 @@ internal fun PlayerLayoutStudio(
             seekbarLayout = editing.controls.seekbarLayout,
             seekbarStyle = editing.controls.seekbarStyle,
             options = preferences.layoutOptions(editing.controls),
-            systemBarsEffect = { showBars ->
-                if (activeScreen) {
-                    PlayerSystemBarsEffect(
-                        showBars = showBars,
-                        restoreOnDispose = !editActiveLayout,
-                    )
-                }
-            },
             allowUnchangedApply = session.canSaveUneditedLayout(),
             isPipSupported = isPipSupported,
             isTv = isTv,
@@ -1016,16 +1006,7 @@ private fun PlayerLayoutCardPreview(
     )
     val hasChapters = chapters.chapters.isNotEmpty()
     val layoutOptions = preferences.layoutOptions(layout.controls)
-    val density = LocalDensity.current
-
-    @OptIn(ExperimentalLayoutApi::class)
-    val statusBarInsets = WindowInsets.statusBarsIgnoringVisibility
-    val statusBarHeight = with(density) { statusBarInsets.getTop(this).toDp() }
-    // The preview draws its own system bars and has no physical display cutout.
-    val previewInsets = WindowInsets(
-        top = if (layoutOptions.showSystemBarsWithControls) statusBarHeight else 0.dp,
-        bottom = if (layoutOptions.showSystemBarsWithControls) PreviewNavigationBarHeight else 0.dp,
-    )
+    val statusBarHeight = previewStatusBarHeight()
     val controls = remember(
         layout,
         orientation,
@@ -1047,9 +1028,12 @@ private fun PlayerLayoutCardPreview(
                 CompositionLocalProvider(
                     LocalControlsVisibilityState provides visibility,
                     LocalUseMaterialYouControls provides layoutOptions.useMaterialYouControls,
-                    LocalPlayerControlsInsetsOverride provides previewInsets,
                 ) {
-                    Box(Modifier.fillMaxSize()) {
+                    PlayerControlsPreview(
+                        showSystemBars = layoutOptions.showSystemBarsWithControls,
+                        statusBarHeight = statusBarHeight,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
                         PlayerControls(
                             player = player,
                             title = title,
@@ -1078,13 +1062,6 @@ private fun PlayerLayoutCardPreview(
                                 onShowOverlay = {},
                             ),
                         )
-                        if (layoutOptions.showSystemBarsWithControls) {
-                            PreviewStatusBar(
-                                height = statusBarHeight,
-                                modifier = Modifier.align(Alignment.TopCenter),
-                            )
-                            PreviewNavigationBar(Modifier.align(Alignment.BottomCenter))
-                        }
                     }
                 }
             },
@@ -1130,58 +1107,6 @@ private fun PlayerLayoutCardPreview(
                     while (true) awaitPointerEvent()
                 }
             },
-        )
-    }
-}
-
-@Composable
-private fun PreviewStatusBar(height: Dp, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier.fillMaxWidth()
-            .height(height)
-            .padding(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = "9:41",
-            color = Color.White,
-            style = MaterialTheme.typography.labelMedium,
-        )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            for (icon in listOf(
-                Icons.Filled.SignalCellularAlt,
-                Icons.Filled.Wifi,
-                Icons.Filled.BatteryFull,
-            )) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun PreviewNavigationBar(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier.fillMaxWidth().height(PreviewNavigationBarHeight),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier.size(
-                width = 108.dp,
-                height = 3.dp,
-            ).background(
-                Color.White,
-                CircleShape,
-            ),
         )
     }
 }
