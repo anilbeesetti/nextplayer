@@ -16,6 +16,15 @@ internal enum class PlayerButtonGroup {
 internal val LocalPlayerButtonGroup = compositionLocalOf<PlayerButtonGroup?> { null }
 
 @Composable
+internal fun playbackTransportColors(playPause: Boolean): IconButtonColors {
+    val scheme = MaterialTheme.colorScheme
+    return IconButtonDefaults.filledIconButtonColors(
+        containerColor = if (playPause) scheme.tertiaryFixedDim else scheme.secondaryFixedDim,
+        contentColor = if (playPause) scheme.onTertiaryFixed else scheme.onSecondaryFixed,
+    )
+}
+
+@Composable
 internal fun PlayerButtonGroup.materialColors(active: Boolean = false): IconButtonColors {
     val scheme = MaterialTheme.colorScheme
     return when (this) {

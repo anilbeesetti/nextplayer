@@ -63,7 +63,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
@@ -313,10 +312,9 @@ internal fun FloatingControlsEditorToolbar(
                             contentDescription = stringResource(R.string.move_editor_toolbar),
                         )
                     }
-                    NextOverflowMenu(
+                    ControlsEditorMenu(
                         expanded = visible && handleMenuOpen,
                         onDismissRequest = { handleMenuOpen = false },
-                        visibleAnchorGap = 4.dp,
                         shape = MaterialTheme.shapes.medium,
                     ) {
                         for ((label, corner) in listOf(

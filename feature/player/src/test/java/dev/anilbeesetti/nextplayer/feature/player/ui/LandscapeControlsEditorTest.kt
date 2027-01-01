@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -18,10 +20,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
@@ -31,6 +36,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isDialog
@@ -51,6 +57,7 @@ import androidx.core.view.DisplayCutoutCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutControls
@@ -82,6 +89,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w850dp-h390dp-land")
@@ -216,11 +224,20 @@ class LandscapeControlsEditorTest {
     }
 
     @Test
+    @Config(sdk = [36])
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun layoutSettingsAreUndoableAndSaveOnlyOnApply() {
-        val original = PlayerLayoutControls()
+        val original = PlayerLayoutControls(
+            landscapeBottomControls = BottomControlsLayout.Default.copy(
+                shortcuts = listOf(BottomControlAction.SPEED),
+            ),
+        )
         var saved = original
+        lateinit var colorScheme: ColorScheme
         composeRule.setContent {
             NextPlayerTheme {
+                val colors = MaterialTheme.colorScheme
+                SideEffect { colorScheme = colors }
                 val player = rememberPreviewPlayer()
                 val progress = rememberVisiblePlaybackProgress(
                     player,
@@ -243,6 +260,22 @@ class LandscapeControlsEditorTest {
         fun action(id: Int) =
             composeRule.onNodeWithContentDescription(composeRule.activity.getString(id))
         fun row(id: Int) = composeRule.onNodeWithText(composeRule.activity.getString(id))
+        fun SemanticsNodeInteraction.previewFill(): Color {
+            val pixels = captureToImage().toPixelMap()
+            return pixels[
+                pixels.width / 2,
+                pixels.height / 12,
+            ]
+        }
+        val speed = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(
+                R.string.bottom_controls_slot,
+                composeRule.activity.getString(R.string.bottom_controls_shortcuts),
+                1,
+                composeRule.activity.getString(R.string.playback_speed),
+            ),
+        )
+        val playback = action(R.string.playback_controls_group)
         val seekbar = composeRule.onNode(
             SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
             useUnmergedTree = true,
@@ -250,6 +283,10 @@ class LandscapeControlsEditorTest {
         seekbar.assertHeightIsEqualTo(16.dp)
         val previewNavigationBar = composeRule.onNodeWithTag("preview-navigation-bar")
         previewNavigationBar.assertIsDisplayed()
+        assertEquals(
+            colorScheme.surfaceContainerHigh,
+            speed.previewFill(),
+        )
         action(R.string.layout_settings).performClick()
         row(R.string.material_you_controls).performClick()
         row(R.string.avoid_controls_display_cutout).performClick()
@@ -259,9 +296,21 @@ class LandscapeControlsEditorTest {
             .performSemanticsAction(SemanticsActions.Dismiss)
         previewNavigationBar.assertDoesNotExist()
         seekbar.assertHeightIsEqualTo(20.dp)
+        assertEquals(
+            colorScheme.tertiaryContainer,
+            speed.previewFill(),
+        )
+        assertEquals(
+            colorScheme.tertiaryFixedDim,
+            playback.previewFill(),
+        )
         repeat(3) { action(R.string.undo).performClick() }
         previewNavigationBar.assertIsDisplayed()
         seekbar.assertHeightIsEqualTo(16.dp)
+        assertEquals(
+            colorScheme.surfaceContainerHigh,
+            speed.previewFill(),
+        )
         action(R.string.apply).assertIsNotEnabled()
         repeat(3) { action(R.string.redo).performClick() }
         previewNavigationBar.assertDoesNotExist()

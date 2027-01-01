@@ -7,7 +7,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -86,7 +85,7 @@ private fun PlayPauseControl(
         )
     }
     if (useMaterialYou) {
-        val colors = MaterialTheme.colorScheme
+        val colors = playbackTransportColors(playPause = true)
         FilledIconToggleButton(
             modifier = focusModifier
                 .size(size)
@@ -100,10 +99,10 @@ private fun PlayPauseControl(
             enabled = state.isEnabled,
             shape = CircleShape,
             colors = IconButtonDefaults.filledIconToggleButtonColors(
-                containerColor = colors.tertiaryFixedDim,
-                contentColor = colors.onTertiaryFixed,
-                checkedContainerColor = colors.tertiaryFixedDim,
-                checkedContentColor = colors.onTertiaryFixed,
+                containerColor = colors.containerColor,
+                contentColor = colors.contentColor,
+                checkedContainerColor = colors.containerColor,
+                checkedContentColor = colors.contentColor,
             ),
             content = content,
         )

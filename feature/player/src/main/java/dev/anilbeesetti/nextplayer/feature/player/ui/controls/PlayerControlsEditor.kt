@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -27,13 +29,16 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -53,6 +58,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.pointerInput
@@ -105,9 +111,13 @@ import dev.anilbeesetti.nextplayer.core.ui.components.labelRes
 import dev.anilbeesetti.nextplayer.core.ui.components.seekbarStyleLabel
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
+import dev.anilbeesetti.nextplayer.feature.player.buttons.LocalPlayerButtonGroup
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayPauseIconInset
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSkipButtonSize
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSkipIconSize
+import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonGroup
+import dev.anilbeesetti.nextplayer.feature.player.buttons.materialColors
+import dev.anilbeesetti.nextplayer.feature.player.buttons.playbackTransportColors
 import dev.anilbeesetti.nextplayer.feature.player.state.BottomControlsEditHistory
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.state.PlayerSystemBarsEffect
@@ -302,6 +312,11 @@ internal fun PlayerControlsEditor(
             action = action,
             automaticSource = automaticSource,
         )
+        val previewColors = when {
+            action == null || !LocalUseMaterialYouControls.current -> null
+            action == BottomControlAction.PLAY_PAUSE -> playbackTransportColors(playPause = true)
+            else -> LocalPlayerButtonGroup.current?.materialColors()
+        }
         BottomControlSlotButton(
             slot = slot,
             action = action,
@@ -325,6 +340,7 @@ internal fun PlayerControlsEditor(
             dropHaptics = true,
             displayIndex = displayIndex,
             sourceSlot = automaticSource ?: slot,
+            previewColors = previewColors,
         )
     }
 
@@ -853,10 +869,9 @@ private fun EditableSeekbar(
                 content()
             }
         }
-        NextOverflowMenu(
+        ControlsEditorMenu(
             expanded = menuOpen,
             onDismissRequest = onDismissMenu,
-            visibleAnchorGap = 4.dp,
         ) {
             SeekbarStyle.entries.forEach { option ->
                 NextOverflowMenuItem(
@@ -881,6 +896,11 @@ private fun EditableTimeButton(
     Box {
         BottomControlSlotSurface(
             isSelected = menuOpen,
+            previewColors = if (LocalUseMaterialYouControls.current) {
+                PlayerButtonGroup.TIMELINE.materialColors()
+            } else {
+                null
+            },
             modifier = Modifier.clickable(
                 role = Role.Button,
                 onClick = onOpenMenu,
@@ -891,10 +911,9 @@ private fun EditableTimeButton(
                 content()
             }
         }
-        NextOverflowMenu(
+        ControlsEditorMenu(
             expanded = menuOpen,
             onDismissRequest = onDismissMenu,
-            visibleAnchorGap = 4.dp,
         ) {
             NextOverflowMenuItem(
                 label = stringResource(
@@ -922,6 +941,7 @@ private fun EditablePlaybackControls(
     Box(Modifier.width(BottomTransportWidth)) {
         BottomControlSlotSurface(
             isSelected = menuOpen,
+            transparentAtRest = LocalUseMaterialYouControls.current,
             modifier = Modifier.fillMaxWidth()
                 .height(BottomPlayPauseSize)
                 .then(modifier)
@@ -936,10 +956,9 @@ private fun EditablePlaybackControls(
         ) {
             PlaybackGroupIcons()
         }
-        NextOverflowMenu(
+        ControlsEditorMenu(
             expanded = menuOpen,
             onDismissRequest = onDismissMenu,
-            visibleAnchorGap = 4.dp,
         ) {
             PlaybackControlsPosition.entries.forEach { destination ->
                 if (destination != position) {
@@ -967,7 +986,29 @@ private fun EditablePlaybackControls(
 }
 
 @Composable
+internal fun ControlsEditorMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    shape: Shape = MaterialTheme.shapes.extraLarge,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    NextOverflowMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        visibleAnchorGap = 4.dp,
+        shape = shape,
+        // Menu items add another 4 dp on each horizontal side.
+        contentPadding = PaddingValues(
+            horizontal = 4.dp,
+            vertical = 8.dp,
+        ),
+        content = content,
+    )
+}
+
+@Composable
 private fun PlaybackGroupIcons() {
+    val useMaterialYou = LocalUseMaterialYouControls.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(
@@ -993,15 +1034,24 @@ private fun PlaybackGroupIcons() {
                 PlaybackSkipIconSize,
             ),
         )) {
-            Box(
-                Modifier.width(width),
-                contentAlignment = Alignment.Center,
+            val colors = if (useMaterialYou) {
+                playbackTransportColors(playPause = icon == R.drawable.ic_play)
+            } else {
+                null
+            }
+            Surface(
+                modifier = Modifier.size(width),
+                shape = CircleShape,
+                color = colors?.containerColor ?: Color.Transparent,
+                contentColor = colors?.contentColor ?: LocalContentColor.current,
             ) {
-                Icon(
-                    painter = painterResource(icon),
-                    contentDescription = null,
-                    modifier = Modifier.size(iconSize),
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(icon),
+                        contentDescription = null,
+                        modifier = Modifier.size(iconSize),
+                    )
+                }
             }
         }
     }

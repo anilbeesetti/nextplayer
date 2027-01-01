@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -24,7 +22,6 @@ internal fun PlaybackSkipButton(
     content: @Composable () -> Unit,
 ) {
     if (LocalUseMaterialYouControls.current) {
-        val colors = MaterialTheme.colorScheme
         FilledIconButton(
             modifier = modifier
                 .size(PlaybackSkipButtonSize)
@@ -32,10 +29,7 @@ internal fun PlaybackSkipButton(
             onClick = onClick,
             enabled = enabled,
             shape = CircleShape,
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = colors.secondaryFixedDim,
-                contentColor = colors.onSecondaryFixed,
-            ),
+            colors = playbackTransportColors(playPause = false),
             content = content,
         )
     } else {

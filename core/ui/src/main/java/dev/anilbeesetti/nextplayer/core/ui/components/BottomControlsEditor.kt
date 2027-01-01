@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SegmentedButton
@@ -55,6 +56,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.Painter
@@ -114,6 +116,7 @@ fun BottomControlSlotButton(
     dropHaptics: Boolean = false,
     displayIndex: Int = slot.index,
     sourceSlot: BottomControlSlot = slot,
+    previewColors: IconButtonColors? = null,
 ) {
     val description = stringResource(
         R.string.bottom_controls_slot,
@@ -153,6 +156,7 @@ fun BottomControlSlotButton(
         isEmpty = action == null,
         highlighted = highlighted,
         isDropHovered = isDropHovered,
+        previewColors = previewColors,
     ) {
         Box(contentAlignment = Alignment.Center) {
             BottomControlGlyph(
@@ -171,11 +175,14 @@ fun BottomControlSlotSurface(
     isEmpty: Boolean = false,
     highlighted: Boolean = true,
     isDropHovered: Boolean = false,
+    previewColors: IconButtonColors? = null,
+    transparentAtRest: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val outline = if (isSelected) colors.primary else colors.outline
     val shape = if (highlighted) RoundedCornerShape(8.dp) else CircleShape
+    val preview = previewColors.takeUnless { isEmpty || isSelected || isDropHovered }
     Surface(
         modifier = modifier
             .then(
@@ -218,12 +225,14 @@ fun BottomControlSlotSurface(
                     else -> Modifier
                 },
             ),
-        shape = shape,
+        shape = if (preview == null) shape else CircleShape,
         color = when {
             isDropHovered -> colors.primary
             isSelected && highlighted && !isEmpty -> colors.primaryContainer
             isSelected -> colors.primary
             isEmpty -> colors.surfaceVariant
+            preview != null -> preview.containerColor
+            transparentAtRest -> Color.Transparent
             highlighted -> colors.surfaceContainerHigh
             else -> colors.secondaryContainer
         },
@@ -232,6 +241,7 @@ fun BottomControlSlotSurface(
             isSelected && highlighted && !isEmpty -> colors.onPrimaryContainer
             isSelected -> colors.onPrimary
             isEmpty -> colors.onSurfaceVariant
+            preview != null -> preview.contentColor
             highlighted -> colors.onSurface
             else -> colors.onSecondaryContainer
         },

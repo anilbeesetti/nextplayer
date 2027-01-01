@@ -51,6 +51,7 @@ fun NextOverflowMenu(
     onDismissRequest: () -> Unit,
     visibleAnchorGap: Dp? = null,
     shape: Shape = MaterialTheme.shapes.extraLarge,
+    contentPadding: PaddingValues = PaddingValues(vertical = 4.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shadowPadding = 16.dp
@@ -111,11 +112,7 @@ fun NextOverflowMenu(
                     inactiveShape = shape,
                 ),
                 shadowElevation = 0.dp,
-                // Expressive menu items already inset their state layer by 4 dp horizontally.
-                contentPadding = PaddingValues(
-                    horizontal = 0.dp,
-                    vertical = 4.dp,
-                ),
+                contentPadding = contentPadding,
                 content = content,
             )
         }

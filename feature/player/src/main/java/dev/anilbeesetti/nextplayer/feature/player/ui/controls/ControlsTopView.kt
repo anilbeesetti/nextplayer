@@ -265,13 +265,11 @@ internal fun PlayerShortcutRow(
         controlsAlignment,
         modifier,
     ) {
-        CompositionLocalProvider(LocalPlayerButtonGroup provides PlayerButtonGroup.SHORTCUTS) {
-            for ((index, action) in actions.withIndex()) {
-                key(
-                    index,
-                    action,
-                ) { actionButton(action) }
-            }
+        for ((index, action) in actions.withIndex()) {
+            key(
+                index,
+                action,
+            ) { actionButton(action) }
         }
     }
 }
@@ -298,8 +296,11 @@ internal fun PlayerShortcutRowLayout(
             controlsAlignment,
         ),
         verticalAlignment = Alignment.CenterVertically,
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(LocalPlayerButtonGroup provides PlayerButtonGroup.SHORTCUTS) {
+            content()
+        }
+    }
 }
 
 internal enum class PlayerTopAction(
