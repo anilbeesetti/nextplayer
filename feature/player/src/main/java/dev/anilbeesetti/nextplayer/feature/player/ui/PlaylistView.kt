@@ -146,8 +146,16 @@ internal fun PlaybackQueueContent(
     val rowColors = ListItemDefaults.segmentedColors(
         containerColor = if (groupRows) Color.Unspecified else colorScheme.surfaceContainerLowest,
         contentColor = if (groupRows) Color.Unspecified else colorScheme.onSurface,
-        selectedContainerColor = colorScheme.surfaceContainerLowest,
-        selectedContentColor = colorScheme.primary,
+        selectedContainerColor = if (groupRows) {
+            colorScheme.surfaceContainerLowest
+        } else {
+            colorScheme.primaryContainer
+        },
+        selectedContentColor = if (groupRows) {
+            colorScheme.primary
+        } else {
+            colorScheme.onPrimaryContainer
+        },
     )
     val context = LocalContext.current
     val hasTouchscreen = remember(context) {
