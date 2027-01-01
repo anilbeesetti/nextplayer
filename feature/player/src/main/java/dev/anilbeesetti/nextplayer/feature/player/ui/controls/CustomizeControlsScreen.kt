@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
 import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -30,7 +31,8 @@ fun CustomizeControlsScreen(
     onDelete: (String) -> Unit,
     onNavigateUp: () -> Unit,
     layoutOrientation: BottomControlsOrientation? = null,
-    gridScaffold: (@Composable (content: @Composable (Modifier) -> Unit) -> Unit)? = null,
+    gridScaffold: (@Composable (content: @Composable (Modifier, PaddingValues) -> Unit) -> Unit)? =
+        null,
 ) {
     val context = LocalContext.current
     val player = rememberPreviewPlayer()

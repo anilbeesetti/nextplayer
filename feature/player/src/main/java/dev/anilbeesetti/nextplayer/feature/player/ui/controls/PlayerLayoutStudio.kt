@@ -112,6 +112,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetAction
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.core.ui.extensions.plus
 import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.LocalPlayerControlBackground
 import dev.anilbeesetti.nextplayer.feature.player.PlayerControls
@@ -161,7 +162,8 @@ internal fun PlayerLayoutStudio(
     onDelete: ((String) -> Unit)? = null,
     editActiveLayout: Boolean = false,
     layoutOrientation: BottomControlsOrientation? = null,
-    gridScaffold: (@Composable (content: @Composable (Modifier) -> Unit) -> Unit)? = null,
+    gridScaffold: (@Composable (content: @Composable (Modifier, PaddingValues) -> Unit) -> Unit)? =
+        null,
 ) {
     val session = rememberSaveable(
         saver = PlayerLayoutSession.saver(
@@ -517,10 +519,11 @@ internal fun PlayerLayoutStudio(
                                 }
                             }
                         }
-                        gridScaffold { modifier ->
+                        gridScaffold { modifier, contentPadding ->
                             PlayerLayoutGrid(
                                 state = gridState,
                                 modifier = modifier,
+                                contentPadding = contentPadding,
                                 layouts = pages,
                                 previewAspectRatio = previewAspectRatio,
                                 enabled = interactive,
@@ -791,6 +794,7 @@ private fun SharedTransitionScope.layoutPreviewBounds(
 private fun PlayerLayoutGrid(
     state: LazyGridState,
     modifier: Modifier,
+    contentPadding: PaddingValues,
     layouts: List<SavedPlayerLayout>,
     previewAspectRatio: Float,
     enabled: Boolean,
@@ -806,7 +810,7 @@ private fun PlayerLayoutGrid(
         columns = GridCells.Adaptive(136.dp),
         state = state,
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 16.dp),
+        contentPadding = contentPadding + PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         userScrollEnabled = enabled,

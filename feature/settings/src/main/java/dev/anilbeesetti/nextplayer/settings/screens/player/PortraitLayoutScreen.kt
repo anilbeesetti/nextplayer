@@ -1,8 +1,8 @@
 package dev.anilbeesetti.nextplayer.settings.screens.player
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +18,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.playbackScreenInsets
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.core.ui.extensions.plus
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.CustomizeControlsScreen
 import dev.anilbeesetti.nextplayer.settings.PreferenceScreenBottomPadding
 
@@ -56,13 +57,11 @@ fun PortraitLayoutScreen(viewModel: PlayerPreferencesViewModel) {
                 },
             ) { padding ->
                 content(
-                    Modifier.fillMaxSize()
-                        .padding(padding)
-                        .consumeWindowInsets(padding)
-                        .padding(
-                            top = 16.dp,
-                            bottom = PreferenceScreenBottomPadding,
-                        ),
+                    Modifier.fillMaxSize().consumeWindowInsets(padding),
+                    padding + PaddingValues(
+                        top = 16.dp,
+                        bottom = PreferenceScreenBottomPadding,
+                    ),
                 )
             }
         },
