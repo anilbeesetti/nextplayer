@@ -627,4 +627,9 @@
     <string name="queue_move_down">在队列中向后移动</string>
     <string name="playback_dismissed">已停止播放</string>
     <string name="play_on">播放设备</string>
+    <string name="decoder_preferences_description">本地和网络视频的默认解码器</string>
+    <string name="decoder_local">解码器（本地）</string>
+    <string name="decoder_local_description">选择默认用于本地视频的解码器</string>
+    <string name="decoder_network">解码器（网络）</string>
+    <string name="decoder_network_description">选择默认用于网络视频的解码器</string>
 </resources>

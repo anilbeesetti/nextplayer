@@ -659,4 +659,9 @@
         <item quantity="many">%d wideo w kolejce</item>
         <item quantity="other">%d videos lined up</item>
     </plurals>
+    <string name="decoder_preferences_description">Domyślne dekodery dla wideo lokalnych i sieciowych</string>
+    <string name="decoder_local">Dekoder (lokalny)</string>
+    <string name="decoder_local_description">Wybierz dekoder, który ma być domyślnie używany do odtwarzania lokalnych plików wideo</string>
+    <string name="decoder_network">Dekoder (sieciowy)</string>
+    <string name="decoder_network_description">Wybierz dekoder, który ma być domyślnie używany do odtwarzania wideo z sieci</string>
 </resources>

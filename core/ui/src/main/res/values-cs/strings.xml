@@ -650,4 +650,9 @@
     <string name="error_opening_subtitle">Nešlo otevřít soubor titulek</string>
     <string name="close">Zavřít</string>
     <string name="playback_dismissed">Přehrávání ukončeno</string>
+    <string name="decoder_preferences_description">Výchozí dekodéry pro místní a síťové videa</string>
+    <string name="decoder_network">Dekodér (síť)</string>
+    <string name="decoder_network_description">Vyberte výchozí dekodér, který se bude používat pro síťové videa</string>
+    <string name="decoder_local">Dekodér (místní)</string>
+    <string name="decoder_local_description">Vyberte výchozí dekodér, který se bude používat pro místní videa</string>
 </resources>
