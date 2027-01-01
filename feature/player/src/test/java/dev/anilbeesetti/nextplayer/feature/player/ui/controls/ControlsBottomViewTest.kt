@@ -213,20 +213,24 @@ class ControlsBottomViewTest {
                 assertTrue(rotation.left >= speed.right)
             }
             listOf(
-                R.string.select_playback_speed,
-                R.string.screen_rotation,
-            ).forEach { resource ->
+                R.string.select_playback_speed to false,
+                R.string.screen_rotation to !compact,
+                R.string.settings to true,
+            ).forEach { (resource, mustBeAboveSeekbar) ->
                 val description = composeRule.activity.getString(resource)
                 composeRule.onAllNodesWithContentDescription(description).assertCountEquals(1)
+
                 val bounds = composeRule.onNodeWithContentDescription(description)
-                    .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                    .assertIsDisplayed()
+                    .fetchSemanticsNode()
+                    .boundsInRoot
+
                 assertTrue(
-                    "Control must be ${if (compact) "below" else "above"} the seekbar",
-                    if (compact) {
-                        bounds.top >= seekbarBounds.bottom
+                    "Control must be ${if (mustBeAboveSeekbar) "above" else "below"} the seekbar",
+                    if (mustBeAboveSeekbar) {
+                        bounds.bottom <= seekbarBounds.top
                     } else {
-                        bounds.bottom <=
-                            seekbarBounds.top
+                        bounds.top >= seekbarBounds.bottom
                     },
                 )
             }
@@ -260,11 +264,9 @@ class ControlsBottomViewTest {
                     onChaptersClick = {},
                     onVideoContentScaleClick = {},
                     onVideoContentScaleLongClick = {},
-                    onLockControlsClick = {},
                     onPictureInPictureClick = {},
                     onPlaybackSpeedClick = {},
                     onMediaSettingsClick = {},
-                    onPlayInBackgroundClick = {},
                     onSeek = player::seekTo,
                     onSeekEnd = {},
                 )
