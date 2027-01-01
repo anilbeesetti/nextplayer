@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,7 +77,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -97,7 +102,9 @@ import dev.anilbeesetti.nextplayer.core.model.resolvePlayerLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
+import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBarAction
 import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetAction
+import dev.anilbeesetti.nextplayer.core.ui.components.TopAppBarActionStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -397,8 +404,14 @@ internal fun PlayerLayoutStudio(
     val isCurrentLayoutInUse = current?.id == session.activeId
     val actionsEnabled = activeScreen && !pager.isScrollInProgress
     val landscape = orientation == BottomControlsOrientation.LANDSCAPE
+    val portraitPicker = layoutOrientation == BottomControlsOrientation.PORTRAIT &&
+        !editActiveLayout
     val verticalCarousel = !landscape && layoutOrientation == BottomControlsOrientation.LANDSCAPE
     val colors = MaterialTheme.colorScheme
+    val captionStyle = MaterialTheme.typography.titleMedium
+    val captionHeight = with(LocalDensity.current) {
+        captionStyle.lineHeight.toDp().coerceAtLeast(20.dp) + 16.dp
+    }
     val layoutTitle: @Composable (Modifier) -> Unit = { titleModifier ->
         Crossfade(
             targetState = current?.displayName() ?: stringResource(R.string.new_player_layout),
@@ -417,15 +430,35 @@ internal fun PlayerLayoutStudio(
             )
         }
     }
-    Box(
-        Modifier.fillMaxSize().background(
+    val applyButton: @Composable (Modifier) -> Unit = { buttonModifier ->
+        Button(
+            modifier = buttonModifier,
+            shapes = actionShapes,
+            enabled = actionsEnabled && current != null && !isCurrentLayoutInUse,
+            onClick = { current?.let(onApply) },
+        ) {
+            LayoutActionLabel(
+                NextIcons.Check,
+                stringResource(
+                    if (isCurrentLayoutInUse) R.string.player_layout_in_use else R.string.apply,
+                ),
+            )
+        }
+    }
+    val screenBackground = if (portraitPicker) {
+        Modifier.background(colors.surface)
+    } else {
+        Modifier.background(
             Brush.verticalGradient(
                 listOf(
                     colors.surfaceContainer,
                     colors.surface,
                 ),
             ),
-        ),
+        )
+    }
+    Box(
+        Modifier.fillMaxSize().then(screenBackground),
     ) {
         Box(
             Modifier.matchParentSize().pointerInput(Unit) {
@@ -450,53 +483,80 @@ internal fun PlayerLayoutStudio(
                     Arrangement.SpaceBetween
                 },
             ) {
-                FilledTonalButton(
-                    onClick = onDismiss,
-                    enabled = activeScreen,
-                    shapes = actionShapes,
-                ) {
-                    LayoutActionLabel(
-                        NextIcons.Close,
-                        stringResource(R.string.exit),
-                    )
-                }
-                if (landscape) {
-                    layoutTitle(Modifier.weight(1f))
-                }
-                Button(
-                    shapes = actionShapes,
-                    enabled = actionsEnabled && current != null && !isCurrentLayoutInUse,
-                    onClick = { current?.let(onApply) },
-                ) {
-                    LayoutActionLabel(
-                        NextIcons.Check,
-                        stringResource(
-                            if (isCurrentLayoutInUse) {
-                                R.string.player_layout_in_use
-                            } else {
-                                R.string.apply
-                            },
-                        ),
-                    )
+                if (portraitPicker) {
+                    NextTopAppBarAction(
+                        onClick = onDismiss,
+                        enabled = activeScreen,
+                        style = TopAppBarActionStyle.TONAL,
+                    ) {
+                        Icon(
+                            imageVector = NextIcons.ArrowBack,
+                            contentDescription = stringResource(R.string.navigate_up),
+                        )
+                    }
+                    if (landscape) {
+                        Text(
+                            text = stringResource(R.string.portrait_player_layout),
+                            modifier = Modifier.weight(1f).semantics { heading() },
+                            color = colors.onSurface,
+                            style = nextTopAppBarTitleStyle,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        applyButton(Modifier)
+                    }
+                } else {
+                    FilledTonalButton(
+                        onClick = onDismiss,
+                        enabled = activeScreen,
+                        shapes = actionShapes,
+                    ) {
+                        LayoutActionLabel(
+                            NextIcons.Close,
+                            stringResource(R.string.exit),
+                        )
+                    }
+                    if (landscape) {
+                        layoutTitle(Modifier.weight(1f))
+                    }
+                    applyButton(Modifier)
                 }
             }
             if (!landscape) {
-                layoutTitle(Modifier.padding(horizontal = 16.dp))
+                if (portraitPicker) {
+                    Text(
+                        text = stringResource(R.string.portrait_player_layout),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
+                            .semantics { heading() },
+                        color = colors.onSurface,
+                        style = MaterialTheme.typography.headlineLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                        ),
+                    )
+                } else {
+                    layoutTitle(Modifier.padding(horizontal = 16.dp))
+                }
             }
             BoxWithConstraints(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentAlignment = Alignment.Center,
             ) {
                 val frameThickness = PreviewBorderWidth * 2
-                val maxPreviewHeight = (maxHeight - frameThickness).coerceAtLeast(0.dp)
+                val availableHeight = if (portraitPicker) {
+                    maxHeight - captionHeight
+                } else {
+                    maxHeight
+                }
+                val maxPreviewHeight = (availableHeight - frameThickness).coerceAtLeast(0.dp)
                 val previewWidthFraction = when {
                     verticalCarousel -> 0.92f
+                    portraitPicker -> 0.68f
                     landscape -> 0.82f
                     else -> 0.74f
                 }
                 val cardWidth = minOf(
                     maxWidth * previewWidthFraction,
-                    maxHeight * previewAspectRatio,
+                    availableHeight.coerceAtLeast(0.dp) * previewAspectRatio,
                     maxPreviewHeight * previewAspectRatio + frameThickness,
                 )
                 val pageKey: (Int) -> String = { pages.getOrNull(it)?.id ?: "new-layout" }
@@ -516,106 +576,127 @@ internal fun PlayerLayoutStudio(
                     } else {
                         Color.Black
                     }
-                    val borderColor = lerp(
-                        colors.primary,
-                        colors.outlineVariant,
-                        pageOffset,
-                    )
                     val isActive = layout?.id == session.activeId
-                    Surface(
-                        modifier = Modifier
-                            .width(cardWidth)
-                            .graphicsLayer {
-                                scaleX = 1f - 0.14f * pageOffset
-                                scaleY = scaleX
-                                if (!landscape) alpha = previewAlpha
-                            }
-                            .clip(cardShape)
-                            .drawPreviewBorder(
-                                color = if (landscape) {
-                                    borderColor.copy(
-                                        alpha = previewAlpha,
-                                    )
-                                } else {
-                                    borderColor
-                                },
-                                radius = radius,
-                                width = PreviewBorderWidth -
-                                    (PreviewBorderWidth - OffCenterPreviewBorderWidth) * pageOffset,
-                            )
-                            .clickable(enabled = activeScreen) {
-                                scope.launch {
-                                    if (!isCurrent || pager.currentPageOffsetFraction != 0f) {
-                                        pager.animateScrollToPage(index)
-                                    }
-                                    if (layout == null) {
-                                        openNewLayout()
+                    val borderColor = if (portraitPicker) {
+                        if (isActive) colors.primary else colors.outlineVariant
+                    } else {
+                        lerp(
+                            colors.primary,
+                            colors.outlineVariant,
+                            pageOffset,
+                        )
+                    }
+                    val borderWidth = PreviewBorderWidth -
+                        (PreviewBorderWidth - OffCenterPreviewBorderWidth) * pageOffset
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Surface(
+                            modifier = Modifier
+                                .width(cardWidth)
+                                .graphicsLayer {
+                                    scaleX = 1f - 0.14f * pageOffset
+                                    scaleY = scaleX
+                                    if (!landscape) alpha = previewAlpha
+                                }
+                                .clip(cardShape)
+                                .drawPreviewBorder(
+                                    color = if (landscape) {
+                                        borderColor.copy(
+                                            alpha = previewAlpha,
+                                        )
                                     } else {
-                                        actionsLayoutId = layout.id
+                                        borderColor
+                                    },
+                                    radius = radius,
+                                    width = borderWidth,
+                                )
+                                .clickable(enabled = activeScreen) {
+                                    scope.launch {
+                                        if (!isCurrent || pager.currentPageOffsetFraction != 0f) {
+                                            pager.animateScrollToPage(index)
+                                        }
+                                        if (layout == null) {
+                                            openNewLayout()
+                                        } else {
+                                            actionsLayoutId = layout.id
+                                        }
                                     }
                                 }
-                            }
-                            .semantics { contentDescription = label },
-                        shape = cardShape,
-                        color = Color.Transparent,
-                        contentColor = colors.onSurface,
-                    ) {
-                        Box(
-                            Modifier.padding(PreviewBorderWidth)
-                                .fillMaxWidth()
-                                .aspectRatio(previewAspectRatio)
-                                .clip(previewShape),
-                            contentAlignment = Alignment.Center,
+                                .semantics {
+                                    contentDescription = label
+                                    if (portraitPicker && layout != null) selected = isActive
+                                },
+                            shape = cardShape,
+                            color = Color.Transparent,
+                            contentColor = colors.onSurface,
                         ) {
                             Box(
-                                Modifier.matchParentSize()
-                                    .graphicsLayer { if (landscape) alpha = previewAlpha }
-                                    .background(previewBackground),
+                                Modifier.padding(PreviewBorderWidth)
+                                    .fillMaxWidth()
+                                    .aspectRatio(previewAspectRatio)
+                                    .clip(previewShape),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                if (layout != null) {
-                                    PlayerLayoutCardPreview(
-                                        layout = session.effectiveLayout(
-                                            layout,
-                                            preferences,
-                                        ),
-                                        preferences = preferences,
-                                        orientation = layoutOrientation ?: orientation,
-                                        previewWidth = previewWindowWidth,
-                                        title = if (isActive) {
-                                            previewTitle
-                                        } else {
-                                            stringResource(
-                                                R.string.media_name,
-                                            )
-                                        },
-                                        videoDecoderMode = previewDecoderMode.takeIf { isActive },
-                                        activeProgress = progressState.takeIf { isActive },
-                                        activeChapters = chaptersState.takeIf { isActive },
-                                        isPipSupported = isPipSupported,
-                                        isTv = isTv,
-                                    )
-                                } else {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = colors.tertiaryContainer,
-                                            contentColor = colors.onTertiaryContainer,
-                                        ) {
-                                            Box(
-                                                Modifier.size(72.dp),
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                Icon(
-                                                    imageVector = NextIcons.Add,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(32.dp),
+                                Box(
+                                    Modifier.matchParentSize()
+                                        .graphicsLayer { if (landscape) alpha = previewAlpha }
+                                        .background(previewBackground),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    if (layout != null) {
+                                        PlayerLayoutCardPreview(
+                                            layout = session.effectiveLayout(
+                                                layout,
+                                                preferences,
+                                            ),
+                                            preferences = preferences,
+                                            orientation = layoutOrientation ?: orientation,
+                                            previewWidth = previewWindowWidth,
+                                            title = if (isActive) {
+                                                previewTitle
+                                            } else {
+                                                stringResource(
+                                                    R.string.media_name,
                                                 )
+                                            },
+                                            videoDecoderMode = previewDecoderMode.takeIf {
+                                                isActive
+                                            },
+                                            activeProgress = progressState.takeIf { isActive },
+                                            activeChapters = chaptersState.takeIf { isActive },
+                                            isPipSupported = isPipSupported,
+                                            isTv = isTv,
+                                        )
+                                    } else {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Surface(
+                                                shape = CircleShape,
+                                                color = colors.tertiaryContainer,
+                                                contentColor = colors.onTertiaryContainer,
+                                            ) {
+                                                Box(
+                                                    Modifier.size(72.dp),
+                                                    contentAlignment = Alignment.Center,
+                                                ) {
+                                                    Icon(
+                                                        imageVector = NextIcons.Add,
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(32.dp),
+                                                    )
+                                                }
                                             }
                                         }
                                     }
                                 }
                             }
+                        }
+                        if (portraitPicker) {
+                            LayoutPreviewCaption(
+                                label = label,
+                                width = cardWidth,
+                                height = captionHeight,
+                                isActive = isActive,
+                                isNewLayout = layout == null,
+                            )
                         }
                     }
                 }
@@ -647,7 +728,71 @@ internal fun PlayerLayoutStudio(
                     )
                 }
             }
+            if (portraitPicker && !landscape) {
+                applyButton(
+                    Modifier.fillMaxWidth().padding(
+                        horizontal = 24.dp,
+                        vertical = 8.dp,
+                    ),
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun LayoutPreviewCaption(
+    label: String,
+    width: Dp,
+    height: Dp,
+    isActive: Boolean,
+    isNewLayout: Boolean,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.width(width)
+            .height(height)
+            .padding(top = 8.dp)
+            .semantics { hideFromAccessibility() },
+        horizontalArrangement = Arrangement.spacedBy(
+            8.dp,
+            Alignment.CenterHorizontally,
+        ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (!isNewLayout) {
+            if (isActive) {
+                Box(
+                    modifier = Modifier.size(20.dp).background(
+                        colors.primary,
+                        CircleShape,
+                    ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = NextIcons.Check,
+                        contentDescription = null,
+                        tint = colors.onPrimary,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+            } else {
+                Box(
+                    Modifier.size(20.dp).border(
+                        2.dp,
+                        colors.outline,
+                        CircleShape,
+                    ),
+                )
+            }
+        }
+        Text(
+            text = label,
+            color = if (isActive) colors.primary else colors.onSurfaceVariant,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

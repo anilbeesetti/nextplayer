@@ -173,15 +173,17 @@ class MainActivityNavigationTest {
     }
 
     @Test
-    fun layoutCarouselExitAndApplyReturnToSettingsAfterRotation() {
+    fun portraitLayoutCarouselBackAndApplyReturnToSettingsAfterRotation() {
         val repository = GlobalContext.get().get<PreferencesRepository>()
         val original = repository.playerPreferences.value
         val activity = composeRule.activity
         val customizeControls = composeRule.onNodeWithText(
             text = activity.getString(R.string.portrait_player_layout),
         )
-        val exitLabel = activity.getString(R.string.exit)
-        val exit = composeRule.onNodeWithText(text = exitLabel)
+        val playerSettings = activity.getString(R.string.player_name)
+        val back = composeRule.onNodeWithContentDescription(
+            label = activity.getString(R.string.navigate_up),
+        )
 
         try {
             runBlocking {
@@ -194,12 +196,14 @@ class MainActivityNavigationTest {
             }
             composeRule.onNodeWithContentDescription(label = activity.getString(R.string.settings))
                 .performClick()
-            composeRule.onNodeWithText(text = activity.getString(R.string.player_name))
-                .performClick()
+            composeRule.onNodeWithText(text = playerSettings).performClick()
             composeRule.onNodeWithText(text = activity.getString(R.string.landscape_player_layout))
                 .assertIsDisplayed()
             customizeControls.performClick()
-            exit.assertIsDisplayed()
+            back.assertIsDisplayed()
+            composeRule.onNodeWithContentDescription(
+                label = activity.getString(R.string.player_layout_youtube),
+            ).assert(isSelected())
             composeRule.activityRule.scenario.onActivity {
                 it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
             }
@@ -207,14 +211,15 @@ class MainActivityNavigationTest {
                 composeRule.activity.resources.configuration.orientation ==
                     Configuration.ORIENTATION_LANDSCAPE
             }
-            exit.performTouchInput { click() }
+            back.performTouchInput { click() }
             composeRule.waitUntil(timeoutMillis = 5_000) {
-                composeRule.onAllNodesWithText(text = exitLabel).fetchSemanticsNodes().isEmpty()
+                composeRule.onAllNodesWithText(text = playerSettings)
+                    .fetchSemanticsNodes().isNotEmpty()
             }
             customizeControls.assertIsDisplayed()
 
             customizeControls.performClick()
-            exit.assertIsDisplayed()
+            back.assertIsDisplayed()
             composeRule.activityRule.scenario.onActivity {
                 it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
             }
@@ -241,7 +246,8 @@ class MainActivityNavigationTest {
                 ).id,
             )
             composeRule.waitUntil(timeoutMillis = 5_000) {
-                composeRule.onAllNodesWithText(text = exitLabel).fetchSemanticsNodes().isEmpty()
+                composeRule.onAllNodesWithText(text = playerSettings)
+                    .fetchSemanticsNodes().isNotEmpty()
             }
             customizeControls.assertIsDisplayed()
         } finally {
