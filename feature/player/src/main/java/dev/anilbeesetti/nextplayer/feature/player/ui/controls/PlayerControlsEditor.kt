@@ -144,6 +144,9 @@ internal fun PlayerControlsEditor(
     onDismiss: () -> Unit,
     seekbarStyle: SeekbarStyle? = null,
     onApplyUnchanged: (() -> Unit)? = null,
+    previewFrameModifier: Modifier = Modifier,
+    animateReveal: Boolean = true,
+    interactive: Boolean = true,
 ) {
     val isPortrait = orientation == BottomControlsOrientation.PORTRAIT
     var playbackMenuOpen by remember { mutableStateOf(false) }
@@ -243,7 +246,10 @@ internal fun PlayerControlsEditor(
             onDismiss()
         }
     }
-    BackHandler(onBack = requestExit)
+    BackHandler(
+        enabled = interactive,
+        onBack = requestExit,
+    )
 
     if (showLayoutSettings) {
         LayoutSettingsSheet(
@@ -384,7 +390,7 @@ internal fun PlayerControlsEditor(
         }
     }
 
-    val reveal = remember { Animatable(0f) }
+    val reveal = remember { Animatable(if (animateReveal) 0f else 1f) }
     val focusRequester = remember { FocusRequester() }
     val inputModeManager = LocalInputModeManager.current
     val editorTitle = stringResource(
@@ -392,13 +398,15 @@ internal fun PlayerControlsEditor(
     )
     LaunchedEffect(reveal) {
         if (inputModeManager.inputMode == InputMode.Keyboard) focusRequester.requestFocus()
-        reveal.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(
-                durationMillis = 300,
-                easing = FastOutSlowInEasing,
-            ),
-        )
+        if (animateReveal) {
+            reveal.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = 300,
+                    easing = FastOutSlowInEasing,
+                ),
+            )
+        }
     }
     val revealControls = Modifier.graphicsLayer {
         alpha = ((reveal.value - 0.4f) / 0.6f).coerceIn(
@@ -741,7 +749,7 @@ internal fun PlayerControlsEditor(
                     windowHeight = maxHeight,
                     revealControls = revealControls,
                     cancelModifier = Modifier.focusRequester(focusRequester),
-                    actionsEnabled = !dragState.isDragging,
+                    actionsEnabled = interactive && !dragState.isDragging,
                     canApply = canApply,
                     canUndo = history.canUndo,
                     canRedo = history.canRedo,
@@ -750,6 +758,7 @@ internal fun PlayerControlsEditor(
                     onSettings = ::openLayoutSettings,
                     onUndo = ::undoEdit,
                     onRedo = ::redoEdit,
+                    previewFrameModifier = previewFrameModifier,
                     preview = canvas,
                 )
             } else {

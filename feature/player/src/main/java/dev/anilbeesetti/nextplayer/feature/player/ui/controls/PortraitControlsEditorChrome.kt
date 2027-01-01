@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,6 +58,7 @@ internal fun PortraitControlsEditorChrome(
     onSettings: () -> Unit,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
+    previewFrameModifier: Modifier = Modifier,
     preview: @Composable (Modifier) -> Unit,
 ) {
     Column(
@@ -102,8 +104,15 @@ internal fun PortraitControlsEditorChrome(
             if (previewWidth > 0.dp) {
                 val density = LocalDensity.current
                 val frameShape = RoundedCornerShape(24.dp)
+                val frameBackground = if (previewFrameModifier == Modifier) {
+                    Modifier
+                } else {
+                    Modifier.background(Color.Black)
+                }
                 Box(
-                    Modifier.width(previewWidth).aspectRatio(aspectRatio).clip(frameShape)
+                    previewFrameModifier.width(previewWidth).aspectRatio(aspectRatio)
+                        .clip(frameShape)
+                        .then(frameBackground)
                         .testTag("portrait-controls-preview"),
                 ) {
                     // Keep the playback layout's dp width and measure touch targets in preview pixels.

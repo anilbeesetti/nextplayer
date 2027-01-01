@@ -1,7 +1,17 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -58,6 +68,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -67,6 +78,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
@@ -74,6 +86,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -190,16 +203,29 @@ internal fun PlayerLayoutStudio(
     }
     val actionShapes = ButtonDefaults.shapes()
     val editing = session.editing
-    val editorOrientation = if (editing !=
+    val gridTransition = if (gridState != null) {
+        updateTransition(
+            targetState = editing,
+            label = "Portrait layout navigation",
+        )
+    } else {
         null
-    ) {
+    }
+    val editorOrientation = if (editing != null) {
         rememberSaveable(editing.id) { layoutOrientation ?: orientation }
     } else {
         null
     }
+    // Lock after the opening animation when the window is already oriented correctly.
+    val lockedOrientation = when {
+        gridTransition == null -> editorOrientation
+        gridTransition.currentState != null -> layoutOrientation ?: orientation
+        editorOrientation != orientation -> editorOrientation
+        else -> null
+    }
     if (activeScreen) {
         LayoutStudioOrientationEffect(
-            editorOrientation,
+            lockedOrientation,
             overridePlaybackOrientation = editActiveLayout,
         )
     }
@@ -248,14 +274,12 @@ internal fun PlayerLayoutStudio(
         )
     }
     if (editing != null && editorOrientation != null) {
-        if (activeScreen) {
+        if (activeScreen && (gridTransition == null || gridTransition.currentState != null)) {
             PlayerSystemBarsEffect(
                 showBars = true,
                 restoreOnDispose = !editActiveLayout,
             )
         }
-        val copyOnApply = PlayerLayoutPresets.find(editing.id) != null
-        val isNewLayout = session.canSaveUneditedLayout()
         copyEdit?.let { edit ->
             val resources = LocalContext.current.resources
             val originalName = editing.displayName()
@@ -288,16 +312,27 @@ internal fun PlayerLayoutStudio(
                 },
             )
         }
+    }
+
+    @Composable
+    fun Editor(
+        layout: SavedPlayerLayout,
+        orientation: BottomControlsOrientation,
+        frameModifier: Modifier = Modifier,
+        interactive: Boolean = true,
+    ) {
+        val copyOnApply = PlayerLayoutPresets.find(layout.id) != null
+        val isNewLayout = session.canSaveUneditedLayout(layout.id)
         PlayerControlsEditor(
-            layout = editing.controls.bottomControls(editorOrientation),
-            orientation = editorOrientation,
+            layout = layout.controls.bottomControls(orientation),
+            orientation = orientation,
             progressState = progressState,
             chaptersState = chaptersState,
             showRemainingTime = preferences.showRemainingTime,
             showRemainingTimeAtEnd = preferences.showRemainingTimeAtEnd,
-            seekbarLayout = editing.controls.seekbarLayout,
-            seekbarStyle = editing.controls.seekbarStyle,
-            options = preferences.layoutOptions(editing.controls),
+            seekbarLayout = layout.controls.seekbarLayout,
+            seekbarStyle = layout.controls.seekbarStyle,
+            options = preferences.layoutOptions(layout.controls),
             allowUnchangedApply = isNewLayout,
             isPipSupported = isPipSupported,
             isTv = isTv,
@@ -322,19 +357,28 @@ internal fun PlayerLayoutStudio(
             },
             onDismiss = if (editActiveLayout) onDismiss else session::closeEditor,
             onApplyUnchanged = if (gridState != null && !isNewLayout &&
-                editing.id != session.activeId
+                layout.id != session.activeId
             ) {
                 { session.selectEditingLayout()?.let(onApply) }
             } else {
                 null
             },
+            previewFrameModifier = frameModifier,
+            animateReveal = gridState == null,
+            interactive = interactive,
+        )
+    }
+    if (gridTransition == null && editing != null && editorOrientation != null) {
+        Editor(
+            layout = editing,
+            orientation = editorOrientation,
         )
         return
     }
     if (editActiveLayout) return
 
     BackHandler(
-        enabled = activeScreen,
+        enabled = activeScreen && editing == null,
         onBack = onDismiss,
     )
 
@@ -433,29 +477,75 @@ internal fun PlayerLayoutStudio(
             isTv = isTv,
         )
     }
-    if (gridScaffold != null && gridState != null) {
-        LaunchedEffect(pages.size) {
-            session.takeRequestedPage()?.let { gridState.scrollToItem(it) }
-        }
-        gridScaffold { modifier ->
-            PlayerLayoutGrid(
-                state = gridState,
-                modifier = modifier,
-                layouts = pages,
-                previewAspectRatio = previewAspectRatio,
-                enabled = activeScreen,
-                onEdit = { layout ->
-                    session.edit(
-                        session.effectiveLayout(
-                            layout,
-                            preferences,
-                        ),
-                    )
+    if (gridScaffold != null && gridState != null && gridTransition != null) {
+        SharedTransitionLayout(Modifier.fillMaxSize()) {
+            val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+            gridTransition.AnimatedContent(
+                modifier = Modifier.fillMaxSize(),
+                contentKey = { it?.id },
+                transitionSpec = {
+                    (fadeIn(effects) togetherWith fadeOut(effects)).using(null)
                 },
-                onOptions = { actionsLayoutId = it.id },
-                onCreate = { openNewLayout() },
-                preview = preview,
-            )
+            ) { displayedLayout ->
+                val interactive = activeScreen && displayedLayout == editing
+                val visibility = this
+                Box(
+                    Modifier.fillMaxSize().then(
+                        if (interactive) Modifier else Modifier.inactiveLayoutScreen(),
+                    ),
+                ) {
+                    if (displayedLayout != null) {
+                        Editor(
+                            layout = displayedLayout,
+                            orientation = layoutOrientation ?: orientation,
+                            frameModifier = layoutPreviewBounds(
+                                displayedLayout.id,
+                                visibility,
+                            ),
+                            interactive = interactive,
+                        )
+                    } else {
+                        val gridSettled = editing == null && gridTransition.currentState == null &&
+                            !gridTransition.isRunning && !isTransitionActive
+                        LaunchedEffect(
+                            gridSettled,
+                            pages.size,
+                        ) {
+                            if (gridSettled) {
+                                session.takeRequestedPage()?.let {
+                                    gridState.animateScrollToItem(it)
+                                }
+                            }
+                        }
+                        gridScaffold { modifier ->
+                            PlayerLayoutGrid(
+                                state = gridState,
+                                modifier = modifier,
+                                layouts = pages,
+                                previewAspectRatio = previewAspectRatio,
+                                enabled = interactive,
+                                onEdit = { layout ->
+                                    session.edit(
+                                        session.effectiveLayout(
+                                            layout,
+                                            preferences,
+                                        ),
+                                    )
+                                },
+                                onOptions = { actionsLayoutId = it.id },
+                                onCreate = { openNewLayout() },
+                                preview = preview,
+                                previewFrameModifier = { layout ->
+                                    layoutPreviewBounds(
+                                        layout.id,
+                                        visibility,
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
+            }
         }
         return
     }
@@ -663,6 +753,40 @@ internal fun PlayerLayoutStudio(
     }
 }
 
+private fun Modifier.inactiveLayoutScreen(): Modifier =
+    clearAndSetSemantics { hideFromAccessibility() }
+        .focusProperties { canFocus = false }
+        .pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    awaitPointerEvent(PointerEventPass.Initial).changes.forEach {
+                        it.consume()
+                    }
+                }
+            }
+        }
+
+@Composable
+private fun SharedTransitionScope.layoutPreviewBounds(
+    layoutId: String,
+    visibility: AnimatedVisibilityScope,
+): Modifier {
+    val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    return Modifier.sharedBounds(
+        sharedContentState = rememberSharedContentState(layoutId),
+        animatedVisibilityScope = visibility,
+        enter = fadeIn(effects),
+        exit = fadeOut(effects),
+        boundsTransform = { _, _ ->
+            tween(
+                durationMillis = 320,
+                easing = FastOutSlowInEasing,
+            )
+        },
+        resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(),
+    )
+}
+
 @Composable
 private fun PlayerLayoutGrid(
     state: LazyGridState,
@@ -674,6 +798,7 @@ private fun PlayerLayoutGrid(
     onOptions: (SavedPlayerLayout) -> Unit,
     onCreate: () -> Unit,
     preview: @Composable (SavedPlayerLayout) -> Unit,
+    previewFrameModifier: @Composable (SavedPlayerLayout) -> Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val maxCardWidth = GridPreviewMaxHeight * previewAspectRatio + PreviewBorderWidth * 2
@@ -715,7 +840,11 @@ private fun PlayerLayoutGrid(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     LayoutPreviewFrame(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = if (layout == null) {
+                            Modifier.fillMaxWidth()
+                        } else {
+                            previewFrameModifier(layout).fillMaxWidth()
+                        },
                         aspectRatio = previewAspectRatio,
                         radius = 18.dp,
                         borderWidth = OffCenterPreviewBorderWidth,

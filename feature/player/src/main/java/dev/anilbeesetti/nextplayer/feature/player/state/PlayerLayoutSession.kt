@@ -174,7 +174,5 @@ internal class PlayerLayoutSession(
         layouts.indexOfFirst { it.id == id }.takeIf { it >= 0 }
     }
 
-    fun canSaveUneditedLayout(): Boolean = editing?.id?.let { id ->
-        layouts.none { it.id == id }
-    } == true
+    fun canSaveUneditedLayout(id: String): Boolean = layouts.none { it.id == id }
 }

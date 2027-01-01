@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -21,9 +22,11 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -148,7 +151,28 @@ class PlayerEditorPlaybackTest {
             activity.getString(R.string.player_layout_mx),
         )
         val cancel = composeRule.onNodeWithText(activity.getString(R.string.cancel))
-        mxCard.performClick()
+        val preview = composeRule.onNodeWithTag(
+            "portrait-controls-preview",
+            useUnmergedTree = true,
+        )
+        val cardWidth = mxCard.fetchSemanticsNode().boundsInRoot.width
+        composeRule.mainClock.autoAdvance = false
+        try {
+            mxCard.performSemanticsAction(SemanticsActions.OnClick)
+            repeat(9) {
+                composeRule.mainClock.advanceTimeByFrame()
+                composeRule.waitForIdle()
+            }
+            val expandingWidth = preview.fetchSemanticsNode().boundsInRoot.width
+            composeRule.mainClock.advanceTimeBy(400)
+            val expandedWidth = preview.fetchSemanticsNode().boundsInRoot.width
+            assertTrue(
+                "Expected a shared frame between $cardWidth and $expandedWidth, got $expandingWidth",
+                expandingWidth > cardWidth && expandingWidth < expandedWidth,
+            )
+        } finally {
+            composeRule.mainClock.autoAdvance = true
+        }
         cancel.assertIsDisplayed()
 
         restorationTester.emulateSavedInstanceStateRestore()
