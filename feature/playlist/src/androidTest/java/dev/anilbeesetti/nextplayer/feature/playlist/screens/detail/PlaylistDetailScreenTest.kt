@@ -7,6 +7,7 @@ import android.util.Base64
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.toArgb
@@ -46,6 +47,7 @@ import dev.anilbeesetti.nextplayer.core.model.Video
 import dev.anilbeesetti.nextplayer.core.ui.base.ActionState
 import dev.anilbeesetti.nextplayer.core.ui.base.DataState
 import dev.anilbeesetti.nextplayer.core.ui.components.CapturePlaylistShortcutArtwork
+import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -114,6 +116,42 @@ class PlaylistDetailScreenTest {
                 PlaylistDetailUiAction.RemoveSelected,
             ),
             actions,
+        )
+    }
+
+    @Test
+    fun lastPlaylistVideoScrollsAboveTheMiniPlayer() {
+        val videos = Array(20) { index ->
+            item(
+                uri = "content://videos/$index",
+                name = "Video $index.mp4",
+                parentPath = "/Movies",
+                position = index,
+            )
+        }
+        val playbackInset = 112.dp
+        composeRule.setContent {
+            NextPlayerTheme {
+                CompositionLocalProvider(LocalNavigationBottomPadding provides playbackInset) {
+                    PlaylistDetailScreenForTest(
+                        state = PlaylistDetailUiState(
+                            playlistDataState = DataState.Success(playlist(*videos)),
+                        ),
+                    )
+                }
+            }
+        }
+
+        val list = composeRule.onNode(hasScrollToIndexAction())
+        list.performScrollToIndex(videos.lastIndex)
+        val lastVideo = composeRule.onNodeWithText("Video ${videos.lastIndex}")
+        lastVideo.assertIsDisplayed()
+        val gap = list.fetchSemanticsNode().boundsInRoot.bottom -
+            lastVideo.fetchSemanticsNode().boundsInRoot.bottom
+        val insetPixels = with(composeRule.density) { playbackInset.roundToPx() }
+        assertTrue(
+            "Expected at least ${insetPixels}px below the last video, got ${gap}px",
+            gap >= insetPixels,
         )
     }
 

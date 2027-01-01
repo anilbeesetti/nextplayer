@@ -447,6 +447,7 @@ internal fun PlaylistDetailScreenContent(
     }
 
     Scaffold(
+        contentWindowInsets = playbackScreenInsets(),
         modifier = if (showOverview && !useCompactHeader) {
             Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
         } else {
