@@ -65,7 +65,7 @@ internal fun PortraitControlsEditorChrome(
     ) {
         Row(
             modifier = revealControls.fillMaxWidth().padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FilledTonalButton(
@@ -75,15 +75,6 @@ internal fun PortraitControlsEditorChrome(
             ) {
                 Text(stringResource(R.string.cancel))
             }
-            Text(
-                text = stringResource(R.string.portrait_player_layout),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium,
-                color = Color.White,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
             Button(
                 onClick = onApply,
                 enabled = actionsEnabled && canApply,
