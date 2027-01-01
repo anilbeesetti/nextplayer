@@ -58,6 +58,7 @@ import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonBlackAlpha
 import dev.anilbeesetti.nextplayer.feature.player.buttons.RotateButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.ShuffleButton
+import dev.anilbeesetti.nextplayer.feature.player.buttons.MediaSettingButton
 import dev.anilbeesetti.nextplayer.feature.player.extensions.drawableRes
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
@@ -206,15 +207,9 @@ fun ControlsBottomView(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (!moveMediaSettingsToBottom) {
-                        PlayerButton(
+                        MediaSettingButton(
                             onClick = onMediaSettingsClick,
-                            containerColor = PlayerButtonBlackAlpha,
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_settings_slider_white),
-                                contentDescription = stringResource(R.string.settings),
-                            )
-                        }
+                        )
                     }
 
                     if (!useCompactControls && !isTv) RotateButton()
@@ -238,15 +233,10 @@ fun ControlsBottomView(
                 ),
             ) {
                 if (moveMediaSettingsToBottom) {
-                    PlayerButton(
+                    MediaSettingButton(
                         onClick = onMediaSettingsClick,
-                        containerColor = PlayerButtonBlackAlpha,
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_settings_slider_white),
-                            contentDescription = stringResource(R.string.settings),
-                        )
-                    }
+                        useBottomRowStyle = true,
+                    )
                 }
                 PlayerButton(
                     onClick = onVideoContentScaleClick,
