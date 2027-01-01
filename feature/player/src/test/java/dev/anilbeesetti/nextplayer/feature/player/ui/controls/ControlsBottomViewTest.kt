@@ -229,7 +229,7 @@ class ControlsBottomViewTest {
             listOf(
                 R.string.select_playback_speed to false,
                 R.string.screen_rotation to !compact,
-                R.string.settings to true,
+                R.string.settings to !compact,
             ).forEach { (resource, mustBeAboveSeekbar) ->
                 val description = composeRule.activity.getString(resource)
                 composeRule.onAllNodesWithContentDescription(description).assertCountEquals(1)
