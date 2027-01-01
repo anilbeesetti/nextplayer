@@ -393,11 +393,7 @@ fun NavigationLayout(
         state.currentStack.lastOrNull()?.let { state.topLevelContentKeys.contains(element = it) } ==
             true
     val showBottomBar = showNavigation && !showNavRail
-    val hazeState = if (useBottomBarBlur && showBottomBar) {
-        rememberBottomBarHazeState()
-    } else {
-        null
-    }
+    val floatingBar = bottomBarStyle == BottomBarStyle.FLOATING
 
     val systemBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val navigationExtent by animateDpAsState(
@@ -417,6 +413,13 @@ fun NavigationLayout(
         0f,
         1f,
     )
+    val hazeState = if (useBottomBarBlur &&
+        (showBottomBar || (floatingBar && !showNavRail && navigationVisibility > 0f))
+    ) {
+        rememberBottomBarHazeState()
+    } else {
+        null
+    }
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             modifier = modifier.thenIf(playerExpanded) {
@@ -431,7 +434,11 @@ fun NavigationLayout(
                         Modifier.height(navigationExtent)
                             .graphicsLayer {
                                 val headroom = NavigationShadowHeadroom * navigationVisibility
-                                alpha = navigationVisibility
+                                alpha = if (floatingBar && navigationVisibility > 0f) {
+                                    1f
+                                } else {
+                                    navigationVisibility
+                                }
                                 // Include the shadow in the layer's damage and compositing bounds.
                                 outsets = LayerOutsets(top = headroom)
                                 shape = TopOverflowShape(headroom)
@@ -446,6 +453,11 @@ fun NavigationLayout(
                                 .onSizeChanged {
                                     navigationHeight =
                                         with(density) { it.height.toDp() }
+                                }
+                                .thenIf(floatingBar) {
+                                    graphicsLayer {
+                                        translationY = size.height * (1f - navigationVisibility)
+                                    }
                                 }
                                 .thenIf(!showNavigation || !showBottomBar) {
                                     semantics { hideFromAccessibility() }
