@@ -369,7 +369,6 @@ internal fun QueuePanel(
             topEnd = 28.dp,
         ),
         color = BottomSheetDefaults.ContainerColor,
-        shadowElevation = 6.dp,
     ) {
         Box {
             Column(Modifier.fillMaxSize()) {
