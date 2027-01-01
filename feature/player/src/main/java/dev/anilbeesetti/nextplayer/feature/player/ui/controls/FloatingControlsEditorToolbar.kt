@@ -66,6 +66,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import kotlin.math.roundToInt
 
 private val ToolbarMargin = 8.dp
@@ -80,14 +81,52 @@ internal data class EditorToolbarAnchors(
     val bottomControlsTop: Float? = null,
 )
 
+// Keep pixel distances to the nearest controls-box edges as the system bar insets change.
+internal data class EditorToolbarPosition(
+    val offset: Offset = Offset.Zero,
+    val fromEnd: Boolean = false,
+    val fromBottom: Boolean = false,
+) {
+    fun resolve(xTravel: Float, yTravel: Float, topAnchor: Float): Offset = Offset(
+        (if (fromEnd) xTravel - offset.x else offset.x).coerceIn(
+            0f,
+            xTravel,
+        ),
+        (if (fromBottom) yTravel - offset.y else topAnchor + offset.y).coerceIn(
+            0f,
+            yTravel,
+        ),
+    )
+
+    companion object {
+        fun fromOffset(
+            offset: Offset,
+            xTravel: Float,
+            yTravel: Float,
+            topAnchor: Float,
+        ): EditorToolbarPosition {
+            val fromEnd = offset.x > xTravel / 2
+            val fromBottom = offset.y > (topAnchor + yTravel) / 2
+            return EditorToolbarPosition(
+                offset = Offset(
+                    if (fromEnd) xTravel - offset.x else offset.x,
+                    if (fromBottom) yTravel - offset.y else offset.y - topAnchor,
+                ),
+                fromEnd = fromEnd,
+                fromBottom = fromBottom,
+            )
+        }
+    }
+}
+
 @Composable
 internal fun FloatingControlsEditorToolbar(
     modifier: Modifier,
-    position: Offset?,
+    position: EditorToolbarPosition?,
     isPortrait: Boolean,
     anchors: EditorToolbarAnchors,
     visible: Boolean,
-    onPositionChange: (Offset) -> Unit,
+    onPositionChange: (EditorToolbarPosition) -> Unit,
     canUndo: Boolean,
     canRedo: Boolean,
     canApply: Boolean,
@@ -140,11 +179,13 @@ internal fun FloatingControlsEditorToolbar(
     val insets = playerControlsInsets.asPaddingValues()
 
     BoxWithConstraints(
-        modifier = modifier.padding(insets).padding(
-            start = ToolbarMargin,
-            end = ToolbarMargin,
-            bottom = ToolbarMargin,
-        ).onGloballyPositioned { viewport = it.boundsInRoot() },
+        modifier = modifier
+            .padding(insets.copy(bottom = insets.playerControlsBottomPadding()))
+            .padding(
+                start = ToolbarMargin,
+                end = ToolbarMargin,
+            )
+            .onGloballyPositioned { viewport = it.boundsInRoot() },
         contentAlignment = AbsoluteAlignment.TopLeft,
     ) {
         val horizontalPadding = 6.dp
@@ -162,6 +203,9 @@ internal fun FloatingControlsEditorToolbar(
         val toolbarHeight = buttonHeight + ToolbarVerticalPadding * 2
         val xTravel = with(density) { (maxWidth - toolbarWidth).coerceAtLeast(0.dp).toPx() }
         val yTravel = with(density) { (maxHeight - toolbarHeight).coerceAtLeast(0.dp).toPx() }
+        val topAnchor = with(density) {
+            (insets.playerControlsTopPadding() - insets.calculateTopPadding()).toPx()
+        }
 
         // The drag area is inset, so undo its horizontal shift for the default position.
         val centerAdjustment = with(density) {
@@ -183,21 +227,22 @@ internal fun FloatingControlsEditorToolbar(
                 isLtr = isLtr,
             )
         }
-        val defaultPosition = Offset(
-            if (xTravel > 0f) {
-                (if (isLtr) defaultOffset.x else xTravel - defaultOffset.x) / xTravel
-            } else {
-                0f
-            },
-            if (yTravel > 0f) defaultOffset.y / yTravel else 0f,
+        val currentOffset by rememberUpdatedState(
+            position?.resolve(
+                xTravel,
+                yTravel,
+                topAnchor,
+            ) ?: Offset(
+                if (isLtr) defaultOffset.x else xTravel - defaultOffset.x,
+                defaultOffset.y,
+            ),
         )
-        val currentPosition by rememberUpdatedState(position ?: defaultPosition)
         Surface(
             modifier = Modifier.absoluteOffset {
-                val x = currentPosition.x * xTravel
+                val x = currentOffset.x
                 IntOffset(
                     (if (isLtr) x else xTravel - x).roundToInt(),
-                    (currentPosition.y * yTravel).roundToInt(),
+                    currentOffset.y.roundToInt(),
                 )
             }.width(toolbarWidth)
                 .graphicsLayer { alpha = if (visible) opacity else 0f }
@@ -231,29 +276,35 @@ internal fun FloatingControlsEditorToolbar(
                         ).pointerInput(
                             xTravel,
                             yTravel,
+                            topAnchor,
                             direction,
                             visible,
                         ) {
                             if (!visible) return@pointerInput
-                            var draggedPosition = Offset.Zero
+                            var draggedOffset = Offset.Zero
                             detectDragGestures(
-                                onDragStart = { draggedPosition = currentPosition },
+                                onDragStart = { draggedOffset = currentOffset },
                             ) { change, amount ->
                                 change.consume()
                                 val dx = if (isLtr) amount.x else -amount.x
-                                draggedPosition = Offset(
-                                    advance(
-                                        draggedPosition.x,
-                                        dx,
+                                draggedOffset = Offset(
+                                    (draggedOffset.x + dx).coerceIn(
+                                        0f,
                                         xTravel,
                                     ),
-                                    advance(
-                                        draggedPosition.y,
-                                        amount.y,
+                                    (draggedOffset.y + amount.y).coerceIn(
+                                        0f,
                                         yTravel,
                                     ),
                                 )
-                                updatePosition(draggedPosition)
+                                updatePosition(
+                                    EditorToolbarPosition.fromOffset(
+                                        draggedOffset,
+                                        xTravel,
+                                        yTravel,
+                                        topAnchor,
+                                    ),
+                                )
                             }
                         },
                         onClick = { handleMenuOpen = true },
@@ -272,21 +323,16 @@ internal fun FloatingControlsEditorToolbar(
                         shape = MaterialTheme.shapes.medium,
                     ) {
                         for ((label, corner) in listOf(
-                            R.string.move_editor_toolbar_top_start to Offset(
-                                0f,
-                                0f,
+                            R.string.move_editor_toolbar_top_start to EditorToolbarPosition(),
+                            R.string.move_editor_toolbar_top_end to EditorToolbarPosition(
+                                fromEnd = true,
                             ),
-                            R.string.move_editor_toolbar_top_end to Offset(
-                                1f,
-                                0f,
+                            R.string.move_playback_controls_start to EditorToolbarPosition(
+                                fromBottom = true,
                             ),
-                            R.string.move_playback_controls_start to Offset(
-                                0f,
-                                1f,
-                            ),
-                            R.string.move_playback_controls_end to Offset(
-                                1f,
-                                1f,
+                            R.string.move_playback_controls_end to EditorToolbarPosition(
+                                fromEnd = true,
+                                fromBottom = true,
                             ),
                         )) {
                             NextOverflowMenuItem(
@@ -412,15 +458,6 @@ private fun defaultToolbarOffset(
             maxTop,
         ),
     )
-}
-
-private fun advance(position: Float, delta: Float, travel: Float): Float = if (travel > 0f) {
-    (position + delta / travel).coerceIn(
-        0f,
-        1f,
-    )
-} else {
-    position
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

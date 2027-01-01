@@ -176,7 +176,7 @@ internal fun PlayerControlsEditor(
     )
     systemBarsEffect(history.options.showSystemBarsWithControls)
     val draftLayout = history.layout
-    var toolbarPosition by remember { mutableStateOf<Offset?>(null) }
+    var toolbarPosition by remember { mutableStateOf<EditorToolbarPosition?>(null) }
     var toolbarAnchors by remember { mutableStateOf(EditorToolbarAnchors()) }
     fun clearSelection() {
         playbackMenuOpen = false

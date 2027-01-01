@@ -1444,8 +1444,29 @@ class LandscapeControlsEditorTest {
             lock.getUnclippedBoundsInRoot().bottom < lockBounds.bottom,
         )
 
+        val handle = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.move_editor_toolbar),
+        )
+        handle.performTouchInput {
+            swipe(
+                start = center,
+                end = center + Offset(
+                    0f,
+                    72f,
+                ),
+            )
+        }
+        fun gapFromBack() = handle.getUnclippedBoundsInRoot().top -
+            back.getUnclippedBoundsInRoot().top
+        val gapWithBars = gapFromBack()
+        assertTrue(gapWithBars > 36.dp)
+
         composeRule.runOnIdle { includeSystemBarInsets = false }
 
+        assertEquals(
+            gapWithBars,
+            gapFromBack(),
+        )
         assertEquals(
             backBounds,
             back.getUnclippedBoundsInRoot(),
@@ -1466,9 +1487,6 @@ class LandscapeControlsEditorTest {
         assertTrue(back.getUnclippedBoundsInRoot().left > backBounds.left)
         assertTrue(lock.getUnclippedBoundsInRoot().left > lockBounds.left)
 
-        val handle = composeRule.onNodeWithContentDescription(
-            composeRule.activity.getString(R.string.move_editor_toolbar),
-        )
         val toolbarLeft = handle.fetchSemanticsNode().boundsInRoot.left
         val titleRight = composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.media_name),

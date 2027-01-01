@@ -8,6 +8,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -94,14 +95,16 @@ fun ControlsTopView(
     val decoderVisible =
         titleSlotContent == null &&
             BottomControlAction.DECODER in bottomTitleActions
-    // Use the default top spacing when there are no insets on that edge.
-    val extraTopPadding = if (controlsPadding.calculateTopPadding() == 0.dp) 16.dp else 0.dp
     Row(
         modifier = modifier
-            .padding(controlsPadding.copy(bottom = 0.dp))
+            .padding(
+                controlsPadding.copy(
+                    top = controlsPadding.playerControlsTopPadding(),
+                    bottom = 0.dp,
+                ),
+            )
             .padding(horizontal = TopControlsHorizontalPadding)
             .padding(bottom = 16.dp)
-            .padding(top = extraTopPadding)
             .fillMaxWidth()
             .focusProperties { onEnter = { firstControlFocusRequester.requestFocus() } }
             .focusGroup(),
@@ -348,6 +351,12 @@ internal val playerControlsInsets: WindowInsets
             barInsets
         }
     }
+
+internal fun PaddingValues.playerControlsTopPadding() =
+    calculateTopPadding().takeUnless { it == 0.dp } ?: 16.dp
+
+internal fun PaddingValues.playerControlsBottomPadding() =
+    calculateBottomPadding().takeUnless { it == 0.dp } ?: 8.dp
 
 @Composable
 internal fun inlineTopActionCount(width: Dp): Int {

@@ -118,13 +118,14 @@ internal fun ControlsBottomView(
             BottomControlsHorizontalPadding * 2
         Column(
             modifier = Modifier
-                .padding(controlsPadding.copy(top = 0.dp))
-                .padding(horizontal = BottomControlsHorizontalPadding)
-                .padding(top = 16.dp)
                 .padding(
-                    bottom =
-                        8.dp.takeIf { controlsPadding.calculateBottomPadding() == 0.dp } ?: 0.dp,
-                ),
+                    controlsPadding.copy(
+                        top = 0.dp,
+                        bottom = controlsPadding.playerControlsBottomPadding(),
+                    ),
+                )
+                .padding(horizontal = BottomControlsHorizontalPadding)
+                .padding(top = 16.dp),
         ) {
             Row(
                 modifier = Modifier
