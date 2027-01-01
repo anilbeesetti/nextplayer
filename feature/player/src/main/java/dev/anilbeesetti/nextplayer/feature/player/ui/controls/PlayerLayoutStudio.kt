@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerScope
+import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -395,6 +397,7 @@ internal fun PlayerLayoutStudio(
     val isCurrentLayoutInUse = current?.id == session.activeId
     val actionsEnabled = activeScreen && !pager.isScrollInProgress
     val landscape = orientation == BottomControlsOrientation.LANDSCAPE
+    val verticalCarousel = !landscape && layoutOrientation == BottomControlsOrientation.LANDSCAPE
     val colors = MaterialTheme.colorScheme
     val layoutTitle: @Composable (Modifier) -> Unit = { titleModifier ->
         Crossfade(
@@ -486,20 +489,18 @@ internal fun PlayerLayoutStudio(
             ) {
                 val frameThickness = PreviewBorderWidth * 2
                 val maxPreviewHeight = (maxHeight - frameThickness).coerceAtLeast(0.dp)
+                val previewWidthFraction = when {
+                    verticalCarousel -> 0.92f
+                    landscape -> 0.82f
+                    else -> 0.74f
+                }
                 val cardWidth = minOf(
-                    maxWidth * if (landscape) 0.82f else 0.74f,
+                    maxWidth * previewWidthFraction,
                     maxHeight * previewAspectRatio,
                     maxPreviewHeight * previewAspectRatio + frameThickness,
                 )
-                HorizontalPager(
-                    state = pager,
-                    userScrollEnabled = activeScreen,
-                    contentPadding = PaddingValues(horizontal = (maxWidth - cardWidth) / 2),
-                    pageSpacing = 12.dp,
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    key = { pages.getOrNull(it)?.id ?: "new-layout" },
-                ) { index ->
+                val pageKey: (Int) -> String = { pages.getOrNull(it)?.id ?: "new-layout" }
+                val previewPage: @Composable PagerScope.(Int) -> Unit = { index ->
                     val layout = pages.getOrNull(index)
                     val label = layout?.displayName() ?: stringResource(R.string.new_player_layout)
                     val isCurrent = index == pager.currentPage
@@ -523,7 +524,7 @@ internal fun PlayerLayoutStudio(
                     val isActive = layout?.id == session.activeId
                     Surface(
                         modifier = Modifier
-                            .fillMaxWidth()
+                            .width(cardWidth)
                             .graphicsLayer {
                                 scaleX = 1f - 0.14f * pageOffset
                                 scaleY = scaleX
@@ -617,6 +618,33 @@ internal fun PlayerLayoutStudio(
                             }
                         }
                     }
+                }
+                if (verticalCarousel) {
+                    val cardHeight = (cardWidth - frameThickness).coerceAtLeast(0.dp) /
+                        previewAspectRatio + frameThickness
+                    VerticalPager(
+                        state = pager,
+                        modifier = Modifier.fillMaxSize(),
+                        userScrollEnabled = activeScreen,
+                        contentPadding = PaddingValues(
+                            vertical = ((maxHeight - cardHeight) / 2).coerceAtLeast(0.dp),
+                        ),
+                        pageSpacing = 12.dp,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        key = pageKey,
+                        pageContent = previewPage,
+                    )
+                } else {
+                    HorizontalPager(
+                        state = pager,
+                        modifier = Modifier.fillMaxWidth(),
+                        userScrollEnabled = activeScreen,
+                        contentPadding = PaddingValues(horizontal = (maxWidth - cardWidth) / 2),
+                        pageSpacing = 12.dp,
+                        verticalAlignment = Alignment.CenterVertically,
+                        key = pageKey,
+                        pageContent = previewPage,
+                    )
                 }
             }
         }

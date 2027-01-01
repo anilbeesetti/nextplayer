@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
@@ -82,6 +83,14 @@ class MainActivityNavigationTest {
         val carousel = composeRule.onNode(
             SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex),
         )
+        val initialScrollAxis = if (activity.resources.configuration.orientation ==
+            Configuration.ORIENTATION_PORTRAIT
+        ) {
+            SemanticsProperties.VerticalScrollAxisRange
+        } else {
+            SemanticsProperties.HorizontalScrollAxisRange
+        }
+        carousel.assert(SemanticsMatcher.keyIsDefined(initialScrollAxis))
         val layoutCount = layouts.size
         carousel.performScrollToIndex(layouts.indexOfFirst { it.id == PlayerLayoutPresets.YouTube })
         val youTubeCard = composeRule.onNodeWithContentDescription(label = youTubeStyle)
@@ -143,6 +152,9 @@ class MainActivityNavigationTest {
         assertTrue(toolbarHandle.center.y in title.top..title.bottom)
 
         pressBack()
+        carousel.assert(
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange),
+        )
         composeRule.onNodeWithText(text = newLayout).assertIsDisplayed()
         assertEquals(
             layoutCount,
