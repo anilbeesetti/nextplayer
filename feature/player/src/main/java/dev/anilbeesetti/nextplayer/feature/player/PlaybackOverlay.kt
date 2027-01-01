@@ -993,7 +993,7 @@ internal fun PlaybackOverlayContent(
                     .clipToPlaybackSheet(expandedClipBounds)
                     .background(
                         Brush.verticalGradient(
-                            .8f to sheetColor,
+                            .8f to sheetColor.copy(alpha = .75f),
                             1f to sheetColor.copy(alpha = 0f),
                         ),
                     ),
