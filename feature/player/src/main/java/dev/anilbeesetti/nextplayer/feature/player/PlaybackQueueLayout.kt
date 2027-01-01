@@ -8,12 +8,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,7 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
@@ -143,6 +141,7 @@ internal fun QueueArtworkBanner(
     scrims: Boolean = true,
 ) {
     val fade = MaterialTheme.colorScheme.primaryContainer
+    val scrim = MaterialTheme.colorScheme.scrim
     Box(
         Modifier.followBounds(bounds).graphicsLayer {
             shape = RoundedCornerShape(queueArtworkCorner(progress()))
@@ -154,57 +153,38 @@ internal fun QueueArtworkBanner(
             Modifier.fillMaxSize(),
             RectangleShape,
         )
-        if (scrims) {
-            val statusBars = WindowInsets.statusBars
-            // Blend both edges into the player background while the artwork spans the screen.
-            Spacer(
-                Modifier.fillMaxSize().drawWithCache {
-                    val statusBarHeight = statusBars.getTop(this).toFloat()
-                    val topFade = if (statusBarHeight > 0f) {
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                fade.copy(alpha = .85f),
-                                fade.copy(alpha = 0f),
-                            ),
-                            endY = statusBarHeight,
-                        )
-                    } else {
-                        null
-                    }
-                    val bottomFade = Brush.verticalGradient(
-                        .35f to Color.Transparent,
-                        .9f to fade.copy(alpha = .75f),
-                        1f to fade,
+        // The banner melts into the player at the bottom and keeps the header readable on top.
+        Spacer(
+            Modifier.fillMaxSize().drawBehind {
+                val value = progress()
+                val strength = smoothStep(
+                    .05f,
+                    .6f,
+                    value,
+                ) * (
+                    1f - smoothStep(
+                        1f,
+                        1.4f,
+                        value,
                     )
-                    onDrawBehind {
-                        val value = progress()
-                        val strength = smoothStep(
-                            .05f,
-                            .6f,
-                            value,
-                        ) * (
-                            1f - smoothStep(
-                                1f,
-                                1.4f,
-                                value,
-                            )
-                            )
-                        if (strength > 0f) {
-                            if (topFade != null) {
-                                drawRect(
-                                    topFade,
-                                    alpha = strength,
-                                )
-                            }
-                            drawRect(
-                                bottomFade,
-                                alpha = strength,
-                            )
-                        }
-                    }
-                },
-            )
-        }
+                    )
+                if (!scrims || strength <= 0f) return@drawBehind
+                drawRect(
+                    Brush.verticalGradient(
+                        0f to scrim.copy(alpha = .4f),
+                        .3f to Color.Transparent,
+                    ),
+                    alpha = strength,
+                )
+                drawRect(
+                    Brush.verticalGradient(
+                        .35f to Color.Transparent,
+                        1f to fade,
+                    ),
+                    alpha = strength,
+                )
+            },
+        )
     }
 }
 
