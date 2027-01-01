@@ -4,8 +4,11 @@ import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.Player
 import androidx.media3.extractor.metadata.Chapter
@@ -42,6 +45,8 @@ internal fun BoxScope.OverlayShowView(
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
     dolbyVisionConversion: Boolean? = null,
     onDolbyVisionConversionChange: (Boolean) -> Unit = {},
+    showOutputAction: Boolean = false,
+    outputIcon: ImageVector = Icons.Rounded.Cast,
     outputContent: @Composable () -> Unit = {},
 ) {
     Box(
@@ -54,6 +59,15 @@ internal fun BoxScope.OverlayShowView(
                     Modifier
                 },
             ),
+    )
+
+    MediaSettingsView(
+        show = overlayView == OverlayView.MEDIA_SETTINGS,
+        player = player,
+        onSelectAudioClick = onSelectAudioClick,
+        onSelectSubtitleClick = onSelectSubtitleClick,
+        onSubtitleOptionEvent = onSubtitleOptionEvent,
+        onDismiss = onDismiss,
     )
 
     AudioTrackSelectorView(
@@ -117,6 +131,8 @@ internal fun BoxScope.OverlayShowView(
         } else {
             null
         },
+        showOutputAction = showOutputAction,
+        outputIcon = outputIcon,
         onDismissInfo = { onShowOverlay(OverlayView.MORE_OPTIONS) },
         hdrEnabled = hdrEnabled,
         hdrSwitchInProgress = hdrSwitchInProgress,
@@ -139,6 +155,7 @@ val Configuration.isPortrait: Boolean
 enum class OverlayView {
     OUTPUT,
     DECODER_SELECTOR,
+    MEDIA_SETTINGS,
     AUDIO_SELECTOR,
     SUBTITLE_SELECTOR,
     PLAYBACK_SPEED,
