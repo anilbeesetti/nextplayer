@@ -30,6 +30,7 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.service.applyQueueShuffle
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlaybackQueueContent
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -229,7 +230,7 @@ class PlaybackQueueSheetTest {
 
     @Test
     @Config(qualifiers = "w400dp-h800dp-port")
-    fun downwardDragKeepsTheSheetInPlaceAcrossTheHandleBoundary() = verifyQueueReorder(
+    fun downwardDragLowersTheSheetBesideTheHandleAndReordersOnTheHandle() = verifyQueueReorder(
         itemCount = 4,
         downward = true,
     )
@@ -289,18 +290,22 @@ class PlaybackQueueSheetTest {
             val root = composeRule.onRoot()
             if (downward) {
                 val besideHandle = first.center.copy(x = first.right + 16f)
+                val end = besideHandle.copy(y = besideHandle.y + 80f)
                 root.performTouchInput {
                     down(besideHandle)
-                    moveTo(besideHandle.copy(y = besideHandle.y + 80f))
+                    moveTo(end)
                 }
                 composeRule.runOnIdle {
-                    assertEquals(
-                        160f,
-                        sheet.panelTop,
-                        0f,
-                    )
+                    assertTrue(sheet.panelTop > 160f)
                 }
-                root.performTouchInput { up() }
+                root.performTouchInput {
+                    moveTo(
+                        end,
+                        delayMillis = 300,
+                    )
+                    up()
+                }
+                composeRule.waitForIdle()
             }
             root.performTouchInput { down(start) }
             repeat(12) { step ->

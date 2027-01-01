@@ -358,7 +358,7 @@ class MediaPickerScreenTest {
     }
 
     @Test
-    fun pullingDownAtTopOfInfoContentKeepsTheSheetOpen() {
+    fun pullingDownAtTopOfInfoContentDismissesTheSheet() {
         var visible by mutableStateOf(true)
         val mediaInfo = MediaInfo(
             video = Video.sample,
@@ -389,12 +389,11 @@ class MediaPickerScreenTest {
         general.performScrollTo().assertIsDisplayed()
         scroller.performTouchInput { swipeDown() }
 
-        composeRule.onNodeWithText("Info").assertIsDisplayed()
-        general.assertIsDisplayed()
+        composeRule.onNodeWithText("Info").assertDoesNotExist()
     }
 
     @Test
-    fun pullingDownAtTopOfPlaylistListKeepsTheSheetOpen() {
+    fun playlistPickerScrollsBehindDoneAndHandsOffDownwardDragToTheSheet() {
         var visible by mutableStateOf(true)
         val playlists = List(24) { index ->
             PlaylistSummary(
@@ -427,7 +426,6 @@ class MediaPickerScreenTest {
         }
 
         val list = composeRule.onNode(hasScrollToIndexAction())
-        list.performTouchInput { swipeDown() }
         composeRule.onNodeWithText("Playlist 0").assertIsDisplayed()
         val done = composeRule.onNodeWithText("Done").assertIsDisplayed()
         val listBounds = list.fetchSemanticsNode().boundsInRoot
@@ -468,6 +466,13 @@ class MediaPickerScreenTest {
         list.performScrollToIndex(playlists.lastIndex)
         val lastPlaylist = composeRule.onNodeWithText("Playlist 23").assertIsDisplayed()
         assertTrue(lastPlaylist.fetchSemanticsNode().boundsInRoot.bottom < insetButtonBounds.top)
+
+        list.performTouchInput { swipeDown() }
+        done.assertIsDisplayed()
+
+        list.performScrollToIndex(1)
+        list.performTouchInput { swipeDown() }
+        done.assertDoesNotExist()
     }
 
     @Test

@@ -88,11 +88,7 @@ internal class PlaybackQueueSheet(
     /** True while the panel shows, including while it moves between stages. */
     val engaged: Boolean get() = top.value < closed - 0.5f
 
-    val atRest: Boolean get() = !top.isRunning && top.value in listOf(
-        full,
-        half,
-        closed,
-    )
+    val atRest: Boolean get() = !top.isRunning && top.value == anchor(stage)
 
     fun setAnchors(closed: Float, half: Float, full: Float) {
         if (closed == this.closed && half == this.half && full == this.full) return

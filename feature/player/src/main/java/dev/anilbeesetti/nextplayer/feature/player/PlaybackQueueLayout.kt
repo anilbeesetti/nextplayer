@@ -376,7 +376,7 @@ internal fun QueuePanel(
     }
 }
 
-/** An upward list swipe expands the queue. Lowering it requires a drag on the header. */
+/** The list scrolls back to the top before a downward drag lowers the queue. */
 private class QueueScrollConnection(
     private val sheet: PlaybackQueueSheet,
     private val isReordering: () -> Boolean,
@@ -390,6 +390,19 @@ private class QueueScrollConnection(
         } else {
             Offset.Zero
         }
+
+    override fun onPostScroll(
+        consumed: Offset,
+        available: Offset,
+        source: NestedScrollSource,
+    ): Offset = if (!isReordering() && available.y > 0f && source == NestedScrollSource.UserInput) {
+        Offset(
+            0f,
+            sheet.dragBy(available.y),
+        )
+    } else {
+        Offset.Zero
+    }
 
     override suspend fun onPreFling(available: Velocity): Velocity {
         if (isReordering() || sheet.atRest) return Velocity.Zero
