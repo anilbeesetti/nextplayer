@@ -124,28 +124,42 @@ class ControlsBottomViewTest {
 
     @Test
     @Config(qualifiers = "w600dp-h800dp-port")
-    fun upFromSeekbarEntersTimeThenRightVisitsChaptersAndSpeed() {
+    fun upFromSeekbarEntersTimeThenRightVisitsChaptersAndSettings() {
         val player = composeRule.runOnIdle { TestPlayer() }
         try {
             showControls(player = player)
             val seekbar = composeRule.onNode(
                 SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
             )
-            seekbar.requestFocus().performKeyInput { pressKey(Key.DirectionUp) }
+
+            seekbar.requestFocus().performKeyInput {
+                pressKey(Key.DirectionUp)
+            }
+
             composeRule.onNodeWithText(text = "00:00 / 01:00")
                 .assertIsFocused()
                 .performKeyInput { pressKey(Key.DirectionCenter) }
+
             composeRule.onNodeWithText(text = "-01:00 / 01:00")
                 .assertIsFocused()
                 .performKeyInput { pressKey(Key.DirectionRight) }
+
             composeRule.onNodeWithText(text = "Opening")
                 .assertIsFocused()
                 .performKeyInput { pressKey(Key.DirectionRight) }
-            composeRule.onNodeWithText(text = "1.0")
+
+            composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.settings),
+            )
                 .assertIsFocused()
                 .performKeyInput { pressKey(Key.DirectionDown) }
-            seekbar.assertIsFocused().performKeyInput { pressKey(Key.DirectionUp) }
-            composeRule.onNodeWithText(text = "-01:00 / 01:00").assertIsFocused()
+
+            seekbar.assertIsFocused().performKeyInput {
+                pressKey(Key.DirectionUp)
+            }
+
+            composeRule.onNodeWithText(text = "-01:00 / 01:00")
+                .assertIsFocused()
         } finally {
             composeRule.runOnIdle { player.release() }
         }
