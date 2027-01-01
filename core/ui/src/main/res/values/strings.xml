@@ -541,7 +541,7 @@
     <string name="customize_layout">Customize layout</string>
     <string name="layout_settings">Layout settings</string>
     <string name="customize_controls">Player layout</string>
-    <string name="portrait_player_layout">Portrait player layout</string>
+    <string name="portrait_player_layout">Portrait layout</string>
     <string name="landscape_player_layout">Landscape player layout</string>
     <string name="customize_controls_description">Choose or edit a player layout</string>
     <string name="bottom_controls_customization_description">Arrange shortcuts separately for portrait and landscape</string>
@@ -916,6 +916,7 @@
     <string name="bottom_bar_floating">Floating</string>
     <string name="bottom_bar_material">Docked</string>
     <string name="new_player_layout">New layout</string>
+    <string name="player_layout_options">Options for %1$s</string>
     <string name="delete_player_layout">Delete layout</string>
     <string name="delete_player_layout_confirmation">Permanently delete “%1$s”?</string>
     <string name="delete_active_player_layout_confirmation">Delete “%1$s”? The player will switch to %2$s.</string>

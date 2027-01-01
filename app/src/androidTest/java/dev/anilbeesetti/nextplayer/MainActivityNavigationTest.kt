@@ -12,7 +12,6 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -173,7 +172,7 @@ class MainActivityNavigationTest {
     }
 
     @Test
-    fun portraitLayoutCarouselBackAndApplyReturnToSettingsAfterRotation() {
+    fun portraitLayoutCarouselSelectsImmediatelyAndReturnsAfterRotation() {
         val repository = GlobalContext.get().get<PreferencesRepository>()
         val original = repository.playerPreferences.value
         val activity = composeRule.activity
@@ -232,8 +231,13 @@ class MainActivityNavigationTest {
             }
             composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
                 .performScrollToIndex(mxIndex)
-            composeRule.onNode(hasText(activity.getString(R.string.apply)) and isEnabled())
-                .performTouchInput { click() }
+            composeRule.onNodeWithText(text = activity.getString(R.string.apply))
+                .assertDoesNotExist()
+            val mxCard = composeRule.onNodeWithContentDescription(
+                label = activity.getString(R.string.player_layout_mx),
+            )
+            mxCard.performClick()
+            mxCard.assert(isSelected())
             composeRule.waitUntil(timeoutMillis = 5_000) {
                 repository.playerPreferences.value.resolvePlayerLayout(
                     BottomControlsOrientation.PORTRAIT,
@@ -245,6 +249,7 @@ class MainActivityNavigationTest {
                     BottomControlsOrientation.LANDSCAPE,
                 ).id,
             )
+            back.performTouchInput { click() }
             composeRule.waitUntil(timeoutMillis = 5_000) {
                 composeRule.onAllNodesWithText(text = playerSettings)
                     .fetchSemanticsNodes().isNotEmpty()
@@ -270,6 +275,12 @@ class MainActivityNavigationTest {
         val cancel = activity.getString(R.string.cancel)
         val settings = activity.getString(R.string.settings)
         val youTubeStyle = activity.getString(R.string.player_layout_youtube)
+        val layoutOptions = composeRule.onNodeWithContentDescription(
+            label = activity.getString(
+                R.string.player_layout_options,
+                layout.name,
+            ),
+        )
         try {
             runBlocking {
                 repository.updatePlayerPreferences {
@@ -288,19 +299,19 @@ class MainActivityNavigationTest {
             composeRule.onNodeWithText(text = activity.getString(R.string.portrait_player_layout))
                 .performClick()
             composeRule.onNodeWithText(text = layout.name).assertIsDisplayed()
-            composeRule.onNodeWithContentDescription(label = layout.name).performClick()
+            layoutOptions.performClick()
             composeRule.onNodeWithText(text = activity.getString(R.string.customize_layout))
                 .assertIsDisplayed()
             composeRule.onNodeWithText(text = settings).performClick()
             composeRule.onNodeWithText(text = deleteLayout).assertDoesNotExist()
             pressBack()
 
-            composeRule.onNodeWithContentDescription(label = layout.name).performClick()
+            layoutOptions.performClick()
             composeRule.onNodeWithText(text = deleteLayout).performClick()
             composeRule.onNodeWithText(text = cancel).performClick()
             composeRule.onNodeWithText(text = layout.name).assertIsDisplayed()
 
-            composeRule.onNodeWithContentDescription(label = layout.name).performClick()
+            layoutOptions.performClick()
             composeRule.onNodeWithText(text = deleteLayout).performClick()
             composeRule.onNodeWithText(text = delete).performClick()
             composeRule.waitUntil(timeoutMillis = 5_000) {
@@ -309,7 +320,12 @@ class MainActivityNavigationTest {
             }
             composeRule.onNodeWithText(text = layout.name).assertDoesNotExist()
             composeRule.onNodeWithText(text = youTubeStyle).assertIsDisplayed()
-            composeRule.onNodeWithContentDescription(label = youTubeStyle).performClick()
+            composeRule.onNodeWithContentDescription(
+                label = activity.getString(
+                    R.string.player_layout_options,
+                    youTubeStyle,
+                ),
+            ).performClick()
             composeRule.onNodeWithText(text = deleteLayout).assertDoesNotExist()
         } finally {
             runBlocking { repository.updatePlayerPreferences { original } }

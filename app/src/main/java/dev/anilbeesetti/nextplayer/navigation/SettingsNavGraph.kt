@@ -39,6 +39,7 @@ import dev.anilbeesetti.nextplayer.settings.navigation.rememberPlayerPreferences
 import dev.anilbeesetti.nextplayer.settings.navigation.settingsEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.subtitlePreferencesEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.thumbnailPreferencesEntry
+import dev.anilbeesetti.nextplayer.settings.screens.player.PortraitLayoutScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -94,30 +95,34 @@ fun EntryProviderScope<NavKey>.settingsNavGraph(
             }
         }
         val viewModel = rememberPlayerPreferencesViewModel(onNavigateUp = navigateUp)
-        val state by viewModel.state.collectAsStateWithLifecycle()
         NextPlayerTheme(
             darkTheme = true,
             dynamicColor = dynamicColor,
             typographyStyle = typographyStyle,
         ) {
-            CustomizeControlsScreen(
-                preferences = state.preferences,
-                onSave = { layout ->
-                    viewModel.saveControlLayout(
-                        layout,
-                        route.orientation,
-                    )
-                },
-                onApply = { layout ->
-                    viewModel.applyControlLayout(
-                        layout,
-                        route.orientation,
-                    )
-                },
-                onDelete = viewModel::deleteControlLayout,
-                onNavigateUp = viewModel::exitControlLayouts,
-                layoutOrientation = route.orientation,
-            )
+            if (route.orientation == BottomControlsOrientation.PORTRAIT) {
+                PortraitLayoutScreen(viewModel)
+            } else {
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                CustomizeControlsScreen(
+                    preferences = state.preferences,
+                    onSave = { layout ->
+                        viewModel.saveControlLayout(
+                            layout,
+                            route.orientation,
+                        )
+                    },
+                    onApply = { layout ->
+                        viewModel.applyControlLayout(
+                            layout,
+                            route.orientation,
+                        )
+                    },
+                    onDelete = viewModel::deleteControlLayout,
+                    onNavigateUp = viewModel::exitControlLayouts,
+                    layoutOrientation = route.orientation,
+                )
+            }
         }
     }
 

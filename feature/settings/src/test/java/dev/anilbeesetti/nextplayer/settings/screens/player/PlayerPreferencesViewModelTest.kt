@@ -1,8 +1,10 @@
 package dev.anilbeesetti.nextplayer.settings.screens.player
 
 import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakePreferencesRepository
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
+import dev.anilbeesetti.nextplayer.core.model.resolvePlayerLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -66,6 +68,69 @@ class PlayerPreferencesViewModelTest {
             advanceUntilIdle()
             assertTrue(returned)
         }
+
+    @Test
+    fun portraitSelectionsStayInThePickerAndPersistInOrderOnBack() = runTest(context = dispatcher) {
+        val portrait = BottomControlsOrientation.PORTRAIT
+        val mx = requireNotNull(PlayerLayoutPresets.find(PlayerLayoutPresets.Mx))
+        val custom = SavedPlayerLayout(
+            "test",
+            "Test layout",
+            PlayerLayoutPresets.emptyControls,
+        )
+        var selectedAtExit: SavedPlayerLayout? = null
+        val viewModel = PlayerPreferencesViewModel(
+            preferencesRepository = repository,
+            output = PlayerPreferencesViewModel.Output(
+                navigateUp = {
+                    selectedAtExit = repository.playerPreferences.value
+                        .resolvePlayerLayout(portrait)
+                },
+            ),
+        )
+
+        viewModel.selectControlLayout(
+            mx,
+            portrait,
+        )
+        advanceUntilIdle()
+        assertEquals(
+            null,
+            selectedAtExit,
+        )
+        assertEquals(
+            mx,
+            repository.playerPreferences.value.resolvePlayerLayout(portrait),
+        )
+
+        viewModel.saveControlLayout(
+            custom,
+            portrait,
+        )
+        viewModel.selectControlLayout(
+            custom,
+            portrait,
+        )
+        viewModel.selectControlLayout(
+            mx,
+            portrait,
+        )
+        viewModel.exitControlLayouts()
+        advanceUntilIdle()
+        assertEquals(
+            mx,
+            selectedAtExit,
+        )
+        assertEquals(
+            listOf(custom),
+            repository.playerPreferences.value.savedPlayerLayouts,
+        )
+        assertEquals(
+            PlayerLayoutPresets.YouTube,
+            repository.playerPreferences.value
+                .resolvePlayerLayout(BottomControlsOrientation.LANDSCAPE).id,
+        )
+    }
 
     @Test
     fun exitingControlLayoutsWaitsForPendingSaves() = runTest(context = dispatcher) {

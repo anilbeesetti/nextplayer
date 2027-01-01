@@ -78,6 +78,10 @@ internal class PlayerLayoutSession(
         editing = null
     }
 
+    fun updateActiveLayout(id: String) {
+        activeId = id
+    }
+
     fun nextCopyName(format: (Int) -> String): String = generateSequence(1) { it + 1 }
         .map(format)
         .first { name ->

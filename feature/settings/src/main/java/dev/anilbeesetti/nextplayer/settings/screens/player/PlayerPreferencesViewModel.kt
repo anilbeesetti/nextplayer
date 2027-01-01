@@ -71,20 +71,27 @@ class PlayerPreferencesViewModel(
         }
     }
 
+    fun selectControlLayout(
+        layout: SavedPlayerLayout,
+        orientation: BottomControlsOrientation? = null,
+    ) {
+        updateControlLayouts {
+            it.applyPlayerLayout(
+                layout,
+                orientation,
+            )
+        }
+    }
+
     fun applyControlLayout(
         layout: SavedPlayerLayout,
         orientation: BottomControlsOrientation? = null,
     ) {
-        viewModelScope.launch {
-            layoutSaveJob?.join()
-            preferencesRepository.updatePlayerPreferences {
-                it.applyPlayerLayout(
-                    layout,
-                    orientation,
-                )
-            }
-            output.navigateUp()
-        }
+        selectControlLayout(
+            layout,
+            orientation,
+        )
+        exitControlLayouts()
     }
 
     fun exitControlLayouts() {

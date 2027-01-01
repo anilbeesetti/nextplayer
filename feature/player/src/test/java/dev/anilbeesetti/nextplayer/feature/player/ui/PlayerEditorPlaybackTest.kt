@@ -7,10 +7,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -27,6 +29,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutControls
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
@@ -88,6 +91,41 @@ class PlayerEditorPlaybackTest {
         ).forEach { label ->
             composeRule.onNodeWithContentDescription(context.getString(label)).assertIsEnabled()
         }
+    }
+
+    @Test
+    fun portraitPickerRestoresWhenTheSelectionIsSavedAfterRecreation() {
+        val restorationTester = StateRestorationTester(composeRule)
+        val portrait = BottomControlsOrientation.PORTRAIT
+        var preferences by mutableStateOf(PlayerPreferences())
+        var pendingSelection: SavedPlayerLayout? = null
+        restorationTester.setContent {
+            NextPlayerTheme {
+                CustomizeControlsScreen(
+                    preferences = preferences,
+                    onSave = {},
+                    onApply = { pendingSelection = it },
+                    onDelete = {},
+                    onNavigateUp = {},
+                    layoutOrientation = portrait,
+                    pickerScaffold = { carousel -> carousel(Modifier) },
+                )
+            }
+        }
+        val mxCard = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.player_layout_mx),
+        )
+        mxCard.performClick()
+
+        restorationTester.emulateSavedInstanceStateRestore()
+        composeRule.runOnIdle {
+            preferences = preferences.applyPlayerLayout(
+                requireNotNull(pendingSelection),
+                portrait,
+            )
+        }
+
+        mxCard.assertIsSelected()
     }
 
     @Test
