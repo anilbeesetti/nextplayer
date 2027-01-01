@@ -31,9 +31,17 @@ jobs:
       - name: Build Project with gradle
         run: ./gradlew assembleDebug
 
+      # Robolectric downloads SDK jars into Maven's local repository, outside Gradle's cache.
+      - name: Cache Robolectric SDKs
+        uses: actions/cache@v5
+        with:
+          path: ~/.m2/repository/org/robolectric/android-all-instrumented
+          key: robolectric-sdks-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-sdks-${{ runner.os }}-
+
       - name: Run Local Tests
         env:
-          JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2
+          JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2/
         run: ./gradlew test
 
       - name: Lint Checks

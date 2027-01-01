@@ -653,7 +653,7 @@ fun NextNavigationRail(state: TopLevelNavState, modifier: Modifier = Modifier) {
                     ) {
                         Icon(
                             imageVector = dest.icon,
-                            contentDescription = null,
+                            contentDescription = stringResource(dest.labelRes),
                             modifier = Modifier.size(24.dp),
                         )
                     }
