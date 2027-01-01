@@ -377,7 +377,7 @@ class PlaybackQueueSheetTest {
     }
 
     @Test
-    fun rotationKeepsNextUpOpenAndPromotesTheHalfStageInLandscape() {
+    fun rotationPreservesThePortraitStageAcrossLandscape() {
         lateinit var sheet: PlaybackQueueSheet
         composeRule.setContent { sheet = rememberPlaybackQueueSheet() }
         composeRule.runOnIdle {
@@ -394,20 +394,16 @@ class PlaybackQueueSheetTest {
                     full = 70f,
                     halfStage = false,
                 )
-                val expected = if (portraitStage == QueueStage.PLAYER) {
-                    QueueStage.PLAYER
-                } else {
-                    QueueStage.QUEUE
-                }
                 assertEquals(
-                    expected,
+                    portraitStage,
                     sheet.stage,
                 )
                 assertEquals(
-                    if (expected == QueueStage.QUEUE) 70f else 400f,
+                    if (portraitStage == QueueStage.PLAYER) 400f else 70f,
                     sheet.panelTop,
                     0f,
                 )
+                if (portraitStage == QueueStage.HALF) sheet.settle(velocity = -2_000f)
 
                 sheet.setAnchors(
                     closed = 700f,
@@ -415,11 +411,15 @@ class PlaybackQueueSheetTest {
                     full = 76f,
                 )
                 assertEquals(
-                    expected,
+                    portraitStage,
                     sheet.stage,
                 )
                 assertEquals(
-                    if (expected == QueueStage.QUEUE) 76f else 700f,
+                    when (portraitStage) {
+                        QueueStage.PLAYER -> 700f
+                        QueueStage.HALF -> 420f
+                        QueueStage.QUEUE -> 76f
+                    },
                     sheet.panelTop,
                     0f,
                 )

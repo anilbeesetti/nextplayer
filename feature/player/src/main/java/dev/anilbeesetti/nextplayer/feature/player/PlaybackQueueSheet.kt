@@ -96,8 +96,7 @@ internal class PlaybackQueueSheet(
         this.full = full
         this.halfStage = halfStage
         if (stageAvailabilityChanged || !top.isRunning) {
-            // Preserve open queues and promote the portrait-only half stage in landscape.
-            snapTo(if (stage == QueueStage.HALF && !halfStage) QueueStage.QUEUE else stage)
+            snapTo(stage)
         }
     }
 
@@ -138,19 +137,21 @@ internal class PlaybackQueueSheet(
             velocity > flingThreshold -> anchors.firstOrNull { it > position + 1f } ?: closed
             else -> anchors.minBy { abs(it - position) }
         }
-        if (target == full && position == full) {
-            // The handle has reached the top, so there is no remaining travel for the fling.
-            snapTo(QueueStage.QUEUE)
-            return
+        val targetStage = when {
+            target == full && !halfStage && stage == QueueStage.HALF -> QueueStage.HALF
+            target == full -> QueueStage.QUEUE
+            target == half -> QueueStage.HALF
+            else -> QueueStage.PLAYER
         }
-        animateTo(
-            when (target) {
-                full -> QueueStage.QUEUE
-                half -> QueueStage.HALF
-                else -> QueueStage.PLAYER
-            },
-            velocity,
-        )
+        if (target == full && position == full) {
+            // The panel has reached the top, so there is no remaining travel for the fling.
+            snapTo(targetStage)
+        } else {
+            animateTo(
+                targetStage,
+                velocity,
+            )
+        }
     }
 
     fun animateTo(target: QueueStage, velocity: Float = 0f) {
@@ -174,9 +175,10 @@ internal class PlaybackQueueSheet(
         launch { top.snapTo(anchor(target)) }
     }
 
+    // Keep the portrait target while drawing the half-open queue fully in landscape.
     private fun anchor(stage: QueueStage) = when (stage) {
         QueueStage.PLAYER -> closed
-        QueueStage.HALF -> half
+        QueueStage.HALF -> if (halfStage) half else full
         QueueStage.QUEUE -> full
     }
 
