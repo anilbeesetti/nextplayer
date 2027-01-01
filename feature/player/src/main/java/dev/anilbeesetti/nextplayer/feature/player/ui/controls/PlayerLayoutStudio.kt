@@ -48,6 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -178,16 +179,12 @@ internal fun PlayerLayoutStudio(
     }
     val actionShapes = ButtonDefaults.shapes()
     val editing = session.editing
-    val editorOrientation = if (editing !=
-        null
-    ) {
-        rememberSaveable(editing.id) { orientation }
-    } else {
-        null
+    val editorOrientationState = editing?.let {
+        rememberSaveable(it.id) { mutableStateOf(orientation) }
     }
     if (activeScreen) {
         LayoutStudioOrientationEffect(
-            editorOrientation,
+            editorOrientationState?.value,
             overridePlaybackOrientation = editActiveLayout,
         )
     }
@@ -232,7 +229,8 @@ internal fun PlayerLayoutStudio(
             },
         )
     }
-    if (editing != null && editorOrientation != null) {
+    if (editing != null && editorOrientationState != null) {
+        val editorOrientation = editorOrientationState.value
         val copyOnApply = editActiveLayout && PlayerLayoutPresets.find(editing.id) != null
         copyEdit?.let { edit ->
             val resources = LocalContext.current.resources
@@ -258,43 +256,51 @@ internal fun PlayerLayoutStudio(
                 },
             )
         }
-        PlayerControlsEditor(
-            layout = editing.controls.bottomControls(editorOrientation),
-            orientation = editorOrientation,
-            progressState = progressState,
-            chaptersState = chaptersState,
-            showRemainingTime = preferences.showRemainingTime,
-            showRemainingTimeAtEnd = preferences.showRemainingTimeAtEnd,
-            seekbarLayout = editing.controls.seekbarLayout,
-            seekbarStyle = editing.controls.seekbarStyle,
-            options = preferences.layoutOptions(editing.controls),
-            systemBarsEffect = { showBars ->
-                if (activeScreen) {
-                    PlayerSystemBarsEffect(
-                        showBars = showBars,
-                        restoreOnDispose = !editActiveLayout,
-                    )
-                }
-            },
-            allowUnchangedApply = session.canSaveUneditedLayout(),
-            isPipSupported = isPipSupported,
-            isTv = isTv,
-            shortcutAlignment = when (preferences.controlButtonsPosition) {
-                ControlButtonsPosition.LEFT -> Alignment.Start
-                ControlButtonsPosition.RIGHT -> Alignment.End
-            },
-            onEdit = { edit ->
-                if (copyOnApply) {
-                    copyEdit = edit
-                } else if (editActiveLayout) {
-                    session.editedLayout(edit)?.let(onSave)
-                    onDismiss()
-                } else {
-                    session.save(edit)?.let(onSave)
-                }
-            },
-            onDismiss = if (editActiveLayout) onDismiss else session::closeEditor,
-        )
+        key(editorOrientation) {
+            PlayerControlsEditor(
+                layout = editing.controls.bottomControls(editorOrientation),
+                orientation = editorOrientation,
+                progressState = progressState,
+                chaptersState = chaptersState,
+                showRemainingTime = preferences.showRemainingTime,
+                showRemainingTimeAtEnd = preferences.showRemainingTimeAtEnd,
+                seekbarLayout = editing.controls.seekbarLayout,
+                seekbarStyle = editing.controls.seekbarStyle,
+                options = preferences.layoutOptions(editing.controls),
+                systemBarsEffect = { showBars ->
+                    if (activeScreen) {
+                        PlayerSystemBarsEffect(
+                            showBars = showBars,
+                            restoreOnDispose = !editActiveLayout,
+                        )
+                    }
+                },
+                allowUnchangedApply = session.canSaveUneditedLayout(),
+                isPipSupported = isPipSupported,
+                isTv = isTv,
+                shortcutAlignment = when (preferences.controlButtonsPosition) {
+                    ControlButtonsPosition.LEFT -> Alignment.Start
+                    ControlButtonsPosition.RIGHT -> Alignment.End
+                },
+                onEdit = { edit ->
+                    if (copyOnApply) {
+                        copyEdit = edit
+                    } else if (editActiveLayout) {
+                        session.editedLayout(edit)?.let(onSave)
+                        onDismiss()
+                    } else {
+                        session.save(edit)?.let(onSave)
+                    }
+                },
+                onDismiss = if (editActiveLayout) onDismiss else session::closeEditor,
+                onSwitchOrientation = {
+                    editorOrientationState.value = when (editorOrientation) {
+                        BottomControlsOrientation.PORTRAIT -> BottomControlsOrientation.LANDSCAPE
+                        BottomControlsOrientation.LANDSCAPE -> BottomControlsOrientation.PORTRAIT
+                    }
+                },
+            )
+        }
         return
     }
     if (editActiveLayout) return

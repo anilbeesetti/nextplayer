@@ -130,6 +130,7 @@ internal fun FloatingControlsEditorToolbar(
     canUndo: Boolean,
     canRedo: Boolean,
     canApply: Boolean,
+    onSwitchOrientation: (() -> Unit)?,
     onSettings: () -> Unit,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
@@ -190,12 +191,14 @@ internal fun FloatingControlsEditorToolbar(
     ) {
         val horizontalPadding = 6.dp
         val gap = 4.dp
-        val buttonSize = ((maxWidth - horizontalPadding * 2 - gap * 4) / 5)
+        val buttonCount = if (onSwitchOrientation == null) 5 else 6
+        val spacing = gap * (buttonCount - 1) + horizontalPadding * 2
+        val buttonSize = ((maxWidth - spacing) / buttonCount)
             .coerceIn(
                 0.dp,
                 48.dp,
             )
-        val toolbarWidth = buttonSize * 5 + gap * 4 + horizontalPadding * 2
+        val toolbarWidth = buttonSize * buttonCount + spacing
         val buttonHeight = minOf(
             ToolbarButtonHeight,
             buttonSize,
@@ -346,6 +349,30 @@ internal fun FloatingControlsEditorToolbar(
                     }
                 }
 
+                val leadingActionShape = RoundedCornerShape(
+                    topStart = 24.dp,
+                    bottomStart = 24.dp,
+                    topEnd = 10.dp,
+                    bottomEnd = 10.dp,
+                )
+                if (onSwitchOrientation != null) {
+                    EditorToolbarButton(
+                        icon = NextIcons.Rotation,
+                        label = stringResource(
+                            if (isPortrait) {
+                                R.string.switch_to_landscape_controls
+                            } else {
+                                R.string.switch_to_portrait_controls
+                            },
+                        ),
+                        width = buttonSize,
+                        height = buttonHeight,
+                        colors = historyButtonColors,
+                        enabled = visible,
+                        shape = leadingActionShape,
+                        onClick = onSwitchOrientation,
+                    )
+                }
                 EditorToolbarButton(
                     icon = NextIcons.Settings,
                     label = stringResource(R.string.layout_settings),
@@ -353,12 +380,11 @@ internal fun FloatingControlsEditorToolbar(
                     height = buttonHeight,
                     colors = historyButtonColors,
                     enabled = visible,
-                    shape = RoundedCornerShape(
-                        topStart = 24.dp,
-                        bottomStart = 24.dp,
-                        topEnd = 10.dp,
-                        bottomEnd = 10.dp,
-                    ),
+                    shape = if (onSwitchOrientation == null) {
+                        leadingActionShape
+                    } else {
+                        RoundedCornerShape(10.dp)
+                    },
                     onClick = onSettings,
                 )
                 EditorToolbarButton(

@@ -535,8 +535,12 @@
     <string name="move_playback_controls_bottom">Move to bottom</string>
     <string name="discard_control_layout_title">Discard changes?</string>
     <string name="discard_control_layout_description">Your changes to the player controls layout will be lost.</string>
+    <string name="discard_control_layout_switch_description">Switching orientation will discard your unsaved layout changes.</string>
     <string name="discard_control_layout">Discard</string>
     <string name="keep_editing_control_layout">Keep editing</string>
+    <string name="switch_to_portrait_controls">Switch to portrait</string>
+    <string name="switch_to_landscape_controls">Switch to landscape</string>
+    <string name="discard_and_switch_control_layout">Discard and switch</string>
     <string name="apply">Apply</string>
     <string name="customize_layout">Customize layout</string>
     <string name="layout_settings">Layout settings</string>

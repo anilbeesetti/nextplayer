@@ -118,6 +118,8 @@ import dev.anilbeesetti.nextplayer.feature.player.state.BottomControlsEditHistor
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.state.PlayerSystemBarsEffect
 
+private enum class EditorDiscardAction { EXIT, SWITCH_ORIENTATION }
+
 @Composable
 internal fun PlayerControlsEditor(
     layout: BottomControlsLayout,
@@ -134,6 +136,7 @@ internal fun PlayerControlsEditor(
     allowUnchangedApply: Boolean = false,
     onEdit: (BottomControlsEdit) -> Unit,
     onDismiss: () -> Unit,
+    onSwitchOrientation: (() -> Unit)? = null,
     seekbarStyle: SeekbarStyle? = null,
     systemBarsEffect: @Composable (Boolean) -> Unit = {},
 ) {
@@ -146,7 +149,7 @@ internal fun PlayerControlsEditor(
     var moveSource by remember {
         mutableStateOf<Pair<BottomControlSlot, BottomControlAction>?>(null)
     }
-    var showDiscardDialog by remember { mutableStateOf(false) }
+    var discardAction by rememberSaveable { mutableStateOf<EditorDiscardAction?>(null) }
     var showLayoutSettings by remember { mutableStateOf(false) }
     val startingLayout = remember(
         layout,
@@ -213,15 +216,22 @@ internal fun PlayerControlsEditor(
     }
 
     val hasUnsavedChanges = history.hasChanges
-    val requestExit = {
+    fun proceed(action: EditorDiscardAction) {
+        when (action) {
+            EditorDiscardAction.EXIT -> onDismiss()
+            EditorDiscardAction.SWITCH_ORIENTATION -> onSwitchOrientation?.invoke()
+        }
+    }
+    fun requestAction(action: EditorDiscardAction) {
         if (dragState.isDragging) {
             dragState.cancel()
         } else if (hasUnsavedChanges) {
-            showDiscardDialog = true
+            discardAction = action
         } else {
-            onDismiss()
+            proceed(action)
         }
     }
+    val requestExit = { requestAction(EditorDiscardAction.EXIT) }
     BackHandler(onBack = requestExit)
 
     if (showLayoutSettings) {
@@ -233,22 +243,44 @@ internal fun PlayerControlsEditor(
         )
     }
 
-    if (showDiscardDialog) {
+    discardAction?.let { action ->
+        val switchingOrientation = action == EditorDiscardAction.SWITCH_ORIENTATION
         NextDialog(
             title = stringResource(R.string.discard_control_layout_title),
-            onDismissRequest = { showDiscardDialog = false },
-            content = { Text(stringResource(R.string.discard_control_layout_description)) },
+            onDismissRequest = { discardAction = null },
+            content = {
+                Text(
+                    stringResource(
+                        if (switchingOrientation) {
+                            R.string.discard_control_layout_switch_description
+                        } else {
+                            R.string.discard_control_layout_description
+                        },
+                    ),
+                )
+            },
             dismissButton = {
-                FilledTonalButton(onClick = { showDiscardDialog = false }) {
+                FilledTonalButton(onClick = { discardAction = null }) {
                     Text(stringResource(R.string.keep_editing_control_layout))
                 }
             },
             confirmButton = {
                 Button(
-                    onClick = onDismiss,
+                    onClick = {
+                        discardAction = null
+                        proceed(action)
+                    },
                     colors = destructiveButtonColors(),
                 ) {
-                    Text(stringResource(R.string.discard_control_layout))
+                    Text(
+                        stringResource(
+                            if (switchingOrientation) {
+                                R.string.discard_and_switch_control_layout
+                            } else {
+                                R.string.discard_control_layout
+                            },
+                        ),
+                    )
                 }
             },
         )
@@ -744,6 +776,9 @@ internal fun PlayerControlsEditor(
             canUndo = history.canUndo,
             canRedo = history.canRedo,
             canApply = hasUnsavedChanges || allowUnchangedApply,
+            onSwitchOrientation = onSwitchOrientation?.let {
+                { requestAction(EditorDiscardAction.SWITCH_ORIENTATION) }
+            },
             onSettings = {
                 clearSelection()
                 showLayoutSettings = true
