@@ -277,18 +277,47 @@ class PlaybackQueueSheetTest {
         checkEdge = true,
     )
 
-    private fun verifyPlayingRowReorder(inSheet: Boolean, checkEdge: Boolean = false) {
+    @Test
+    @Config(qualifiers = "w400dp-h800dp-port")
+    fun interruptedNextUpDragDoesNotDropThePlayingRow() = verifyPlayingRowReorder(
+        inSheet = true,
+        cancelDrag = true,
+    )
+
+    @Test
+    @Config(qualifiers = "w400dp-h800dp-port")
+    fun interruptedPlayerQueueDragDoesNotDropThePlayingRow() = verifyPlayingRowReorder(
+        inSheet = false,
+        cancelDrag = true,
+    )
+
+    @Test
+    @Config(qualifiers = "w400dp-h800dp-port")
+    fun playingRowStaysAttachedAfterFastDragToNextUpTopEdge() {
+        verifyPlayingRowReorder(
+            inSheet = true,
+            checkTopEdge = true,
+        )
+    }
+
+    private fun verifyPlayingRowReorder(
+        inSheet: Boolean,
+        checkEdge: Boolean = false,
+        cancelDrag: Boolean = false,
+        checkTopEdge: Boolean = false,
+    ) {
+        val playingIndex = if (checkTopEdge) 15 else 2
         val player = composeRule.runOnIdle {
             ExoPlayer.Builder(composeRule.activity).build().apply {
                 setMediaItems(
-                    List(if (checkEdge) 30 else 5) { index ->
+                    List(if (checkEdge || checkTopEdge) 30 else 5) { index ->
                         MediaItem.Builder().setMediaId("$index").setUri("file:///$index.mp4")
                             .setMediaMetadata(
                                 MediaMetadata.Builder().setTitle("Video $index").build(),
                             )
                             .build()
                     },
-                    2,
+                    playingIndex,
                     3_000L,
                 )
             }
@@ -325,12 +354,68 @@ class PlaybackQueueSheetTest {
                 }
             }
             val list = composeRule.onNode(hasScrollToIndexAction())
-            list.performScrollToIndex(0)
+            list.performScrollToIndex(if (checkTopEdge) 10 else 0)
             val root = composeRule.onRoot()
             val playing = composeRule.onNodeWithText(
-                "Video 2",
+                "Video $playingIndex",
                 useUnmergedTree = true,
             )
+            if (checkTopEdge) {
+                val title = playing.fetchSemanticsNode().boundsInRoot.center
+                val start = title.copy(x = 35f)
+                val top = list.fetchSemanticsNode().boundsInRoot.top
+                val atEdge = start.copy(y = top + 22f)
+                fun scrollPosition(): Float = list.fetchSemanticsNode()
+                    .config[SemanticsProperties.VerticalScrollAxisRange].value()
+                val startScroll = scrollPosition()
+                composeRule.mainClock.autoAdvance = false
+                root.performTouchInput { down(start) }
+                for (y in listOf(
+                    start.y - 25f,
+                    start.y - 220f,
+                    atEdge.y,
+                )) {
+                    root.performTouchInput { moveTo(start.copy(y = y)) }
+                    composeRule.mainClock.advanceTimeByFrame()
+                }
+                composeRule.mainClock.advanceTimeBy(900)
+                // Reproduce the backing row leaving the viewport before the pointer is released.
+                list.performScrollToIndex(23)
+                composeRule.mainClock.advanceTimeBy(100)
+                val recoveredScroll = scrollPosition()
+                composeRule.mainClock.advanceTimeBy(650)
+                assertTrue(
+                    "Edge scrolling stopped after recovery",
+                    recoveredScroll > scrollPosition(),
+                )
+                assertTrue(
+                    "The queue jumped forward during the upward drag",
+                    scrollPosition() <= startScroll,
+                )
+                playing.assertIsDisplayed()
+                val returnTo = atEdge.copy(y = top + 265f)
+                root.performTouchInput { moveTo(returnTo) }
+                composeRule.mainClock.advanceTimeBy(200)
+                val tolerance = with(composeRule.density) { 24.dp.toPx() }
+                assertTrue(
+                    "The playing row stopped following the gesture",
+                    abs(
+                        playing.fetchSemanticsNode().boundsInRoot.center.y - returnTo.y,
+                    ) < tolerance,
+                )
+                composeRule.runOnIdle {
+                    assertEquals(
+                        playingIndex,
+                        player.currentMediaItemIndex,
+                    )
+                }
+                root.performTouchInput { up() }
+                composeRule.mainClock.autoAdvance = true
+                composeRule.waitForIdle()
+                playing.assertIsDisplayed()
+                assertTrue(composeRule.runOnIdle { player.currentMediaItemIndex < playingIndex })
+                return
+            }
             if (checkEdge) {
                 val title = playing.fetchSemanticsNode().boundsInRoot.center
                 val start = title.copy(x = if (inSheet) 35f else title.x)
@@ -386,6 +471,41 @@ class PlaybackQueueSheetTest {
                 "Video 4",
                 useUnmergedTree = true,
             )
+            if (cancelDrag) {
+                val title = playing.fetchSemanticsNode().boundsInRoot.center
+                val start = title.copy(x = if (inSheet) 35f else title.x)
+                val end = start.copy(y = first.fetchSemanticsNode().boundsInRoot.center.y)
+                root.performTouchInput { down(start) }
+                if (!inSheet) composeRule.mainClock.advanceTimeBy(650)
+                repeat(12) { index ->
+                    root.performTouchInput {
+                        moveTo(
+                            lerp(
+                                start,
+                                end,
+                                (index + 1) / 12f,
+                            ),
+                        )
+                    }
+                }
+                val previewY = playing.fetchSemanticsNode().boundsInRoot.center.y
+                assertTrue(
+                    "The playing row did not move in the preview",
+                    previewY < title.y,
+                )
+                root.performTouchInput { cancel() }
+                composeRule.runOnIdle {
+                    assertEquals(
+                        2,
+                        player.currentMediaItemIndex,
+                    )
+                    assertEquals(
+                        "2",
+                        player.currentMediaItem?.mediaId,
+                    )
+                }
+                return
+            }
             val destinations = listOf(
                 first to 0,
                 last to 4,

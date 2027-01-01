@@ -14,6 +14,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.MutatePriority
+import androidx.compose.foundation.gestures.ScrollScope
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,6 +54,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -59,6 +64,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.LocalPinnableContainer
+import androidx.compose.ui.layout.PinnableContainer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -90,11 +97,14 @@ import dev.anilbeesetti.nextplayer.feature.player.service.setQueueShuffleEnabled
 import dev.anilbeesetti.nextplayer.feature.player.state.RemovedQueueItem
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlaylistState
 import dev.anilbeesetti.nextplayer.feature.player.utils.playlistQueueKey
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import sh.calvin.reorderable.DragGestureDetector
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import sh.calvin.reorderable.rememberScroller
 
 private val QueueRowHorizontalInset = 16.dp
 private val QueueCurrentItemCorner = CornerSize(60.dp)
@@ -165,10 +175,57 @@ internal fun PlaybackQueueContent(
         derivedStateOf { shuffleMotion.value != 0f }
     }
     val shuffling = animatedShuffle != isShuffled || settlingShuffle
+    var draggedRowKey by remember(playlistState) { mutableStateOf<String?>(null) }
+    LaunchedEffect(
+        lazyListState,
+        draggedRowKey,
+    ) {
+        val key = draggedRowKey ?: return@LaunchedEffect
+        var lastVisibleAnchor: Pair<Int, Int>? = null
+        snapshotFlow { lazyListState.layoutInfo }.collect { layout ->
+            if (layout.visibleItemsInfo.any { it.key == key }) {
+                lastVisibleAnchor = lazyListState.firstVisibleItemIndex to
+                    lazyListState.firstVisibleItemScrollOffset
+            } else if (draggedRowKey == key && playlistState.isReordering &&
+                !playlistState.isMovePending
+            ) {
+                // Keep the backing item available if a remeasure moves it outside the viewport.
+                lastVisibleAnchor?.let { (index, offset) ->
+                    lastVisibleAnchor = null
+                    lazyListState.requestScrollToItem(
+                        index,
+                        offset,
+                    )
+                }
+            }
+        }
+    }
+    val edgeScrollState = remember(lazyListState) {
+        object : ScrollableState by lazyListState {
+            override suspend fun scroll(
+                scrollPriority: MutatePriority,
+                block: suspend ScrollScope.() -> Unit,
+            ) = coroutineScope {
+                // Keep retries frame-bound, even if a viewport restore cancels the scroll immediately.
+                withFrameNanos {}
+                launch {
+                    lazyListState.scroll(
+                        scrollPriority,
+                        block,
+                    )
+                }.join()
+            }
+        }
+    }
     val reorderableLazyListState = rememberReorderableLazyListState(
         lazyListState = lazyListState,
         // Next Up's floating toolbar covers the bottom of the scrollable viewport.
         scrollThresholdPadding = PaddingValues(bottom = bottomInset),
+        scroller = rememberScroller(
+            scrollableState = edgeScrollState,
+            // Match the library's default edge-scroll speed.
+            pixelAmountProvider = { lazyListState.layoutInfo.viewportSize.height * 0.05f },
+        ),
     ) { from, to ->
         if (playlistState.previewMove(
                 from.index,
@@ -288,7 +345,11 @@ internal fun PlaybackQueueContent(
                                 isCurrentItem = isCurrentItem,
                                 canReorder = canEdit && !playlistState.isMovePending &&
                                     playlistState.mediaItemCount > 1,
-                                onReorderDragChanged = onReorderDragChanged,
+                                dragFromHandle = onReorderDragChanged != null,
+                                onReorderDragChanged = { dragging ->
+                                    draggedRowKey = if (dragging) rowKey else null
+                                    onReorderDragChanged?.invoke(dragging)
+                                },
                                 showRemoveButton =
                                     !hasTouchscreen && canEdit && playlistState.mediaItemCount > 1,
                                 allowSwipe = hasTouchscreen && canEdit &&
@@ -297,6 +358,7 @@ internal fun PlaybackQueueContent(
                                     playlistState.swipeRemoveItem(mediaItem.playlistQueueKey)
                                 },
                                 onDrop = playlistState::commitMove,
+                                onCancelReorder = playlistState::cancelMove,
                                 onClick = { playlistState.seekToItem(index = index) },
                                 onDelete = { playlistState.removeItem(index = index) },
                             )
@@ -394,34 +456,64 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
     colors: ListItemColors,
     isCurrentItem: Boolean,
     canReorder: Boolean,
-    onReorderDragChanged: ((Boolean) -> Unit)?,
+    dragFromHandle: Boolean,
+    onReorderDragChanged: (Boolean) -> Unit,
     showRemoveButton: Boolean,
     allowSwipe: Boolean,
     onSwipeRemove: () -> Boolean,
     onDrop: () -> Unit,
+    onCancelReorder: () -> Unit,
     onClick: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val hapticFeedback = LocalHapticFeedback.current
-    val dragFromHandle = onReorderDragChanged != null
-    val dragModifier = Modifier.draggableHandle(
-        enabled = canReorder,
-        onDragStarted = {
-            onReorderDragChanged?.invoke(true)
-            hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-        },
-        onDragStopped = {
-            onDrop()
-            onReorderDragChanged?.invoke(false)
-            hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureEnd)
-        },
-        interactionSource = interactionSource,
-        dragGestureDetector = if (dragFromHandle) {
+    val pinContainer = LocalPinnableContainer.current
+    var dragPin by remember { mutableStateOf<PinnableContainer.PinnedHandle?>(null) }
+    var released by remember { mutableStateOf(false) }
+    val gestureDetector = remember(dragFromHandle) {
+        val detector = if (dragFromHandle) {
             DragGestureDetector.Press
         } else {
             DragGestureDetector.LongPress
+        }
+        DragGestureDetector { onStart, onEnd, onCancel, onDrag ->
+            with(detector) {
+                detect(
+                    onDragStart = onStart,
+                    onDragEnd = {
+                        released = true
+                        onEnd()
+                    },
+                    onDragCancel = onCancel,
+                    onDrag = onDrag,
+                )
+            }
+        }
+    }
+    val dragModifier = Modifier.draggableHandle(
+        enabled = canReorder,
+        onDragStarted = {
+            released = false
+            // Keep the gesture owner composed if the list briefly measures it outside the viewport.
+            dragPin = pinContainer?.pin()
+            onReorderDragChanged(true)
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
         },
+        onDragStopped = {
+            // The reorder library also calls this when the gesture is cancelled or disposed.
+            if (released) {
+                onDrop()
+                hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureEnd)
+            } else {
+                onCancelReorder()
+            }
+            dragPin?.release()
+            dragPin = null
+            onReorderDragChanged(false)
+        },
+        interactionSource = interactionSource,
+        dragGestureDetector = gestureDetector,
     )
     QueueSwipeItem(
         enabled = allowSwipe,
