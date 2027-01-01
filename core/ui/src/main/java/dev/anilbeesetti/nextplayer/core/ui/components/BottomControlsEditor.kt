@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.Point
 import android.view.View
 import androidx.annotation.StringRes
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.layout.Arrangement
@@ -127,6 +128,10 @@ fun BottomControlSlotButton(
             sourceSlot,
         )
     }
+    var isDropHovered by remember(
+        slot,
+        orientation,
+    ) { mutableStateOf(false) }
     BottomControlSlotSurface(
         modifier = Modifier
             .size(size)
@@ -135,6 +140,8 @@ fun BottomControlSlotButton(
                 orientation = orientation,
                 onDrop = onDrop.takeIf { orientation.canEdit(slot) },
                 dropHaptics = dropHaptics,
+                targetSlot = sourceSlot,
+                onHoverChanged = { isDropHovered = it },
             )
             .combinedClickable(
                 role = Role.Button,
@@ -145,6 +152,7 @@ fun BottomControlSlotButton(
         isSelected = isSelected,
         isEmpty = action == null,
         highlighted = highlighted,
+        isDropHovered = isDropHovered,
     ) {
         Box(contentAlignment = Alignment.Center) {
             BottomControlGlyph(
@@ -162,15 +170,23 @@ fun BottomControlSlotSurface(
     modifier: Modifier = Modifier,
     isEmpty: Boolean = false,
     highlighted: Boolean = true,
+    isDropHovered: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val outline = if (isSelected) colors.primary else colors.outline
+    val shape = if (highlighted) RoundedCornerShape(8.dp) else CircleShape
     Surface(
         modifier = modifier
             .then(
-                if (highlighted) {
-                    Modifier.drawWithCache {
+                when {
+                    isDropHovered -> Modifier.border(
+                        width = 2.dp,
+                        color = colors.onPrimary,
+                        shape = shape,
+                    )
+
+                    highlighted -> Modifier.drawWithCache {
                         val stroke = Stroke(
                             width = 1.dp.toPx(),
                             pathEffect = PathEffect.dashPathEffect(
@@ -198,16 +214,13 @@ fun BottomControlSlotSurface(
                             )
                         }
                     }
-                } else {
-                    Modifier
+
+                    else -> Modifier
                 },
             ),
-        shape = if (highlighted) {
-            RoundedCornerShape(8.dp)
-        } else {
-            CircleShape
-        },
+        shape = shape,
         color = when {
+            isDropHovered -> colors.primary
             isSelected && highlighted && !isEmpty -> colors.primaryContainer
             isSelected -> colors.primary
             isEmpty -> colors.surfaceVariant
@@ -215,6 +228,7 @@ fun BottomControlSlotSurface(
             else -> colors.secondaryContainer
         },
         contentColor = when {
+            isDropHovered -> colors.onPrimary
             isSelected && highlighted && !isEmpty -> colors.onPrimaryContainer
             isSelected -> colors.onPrimary
             isEmpty -> colors.onSurfaceVariant
@@ -230,16 +244,21 @@ fun Modifier.bottomControlDropTarget(
     orientation: BottomControlsOrientation,
     onDrop: ((BottomControlSlot, BottomControlAction) -> Unit)?,
     dropHaptics: Boolean = false,
+    targetSlot: BottomControlSlot? = null,
+    onHoverChanged: (Boolean) -> Unit = {},
 ): Modifier {
     val latestOnDrop by rememberUpdatedState(onDrop)
+    val latestOnHoverChanged by rememberUpdatedState(onHoverChanged)
     val hapticFeedback by rememberUpdatedState(LocalHapticFeedback.current)
     val hapticsEnabled by rememberUpdatedState(dropHaptics)
     val target = remember(orientation) {
         object : DragAndDropTarget {
             override fun onEntered(event: DragAndDropEvent) {
+                val acceptsDrop = latestOnDrop != null
+                latestOnHoverChanged(acceptsDrop)
                 if (hapticsEnabled) {
                     hapticFeedback.performHapticFeedback(
-                        if (latestOnDrop != null) {
+                        if (acceptsDrop) {
                             HapticFeedbackType.GestureThresholdActivate
                         } else {
                             HapticFeedbackType.Reject
@@ -248,7 +267,16 @@ fun Modifier.bottomControlDropTarget(
                 }
             }
 
+            override fun onExited(event: DragAndDropEvent) {
+                latestOnHoverChanged(false)
+            }
+
+            override fun onEnded(event: DragAndDropEvent) {
+                latestOnHoverChanged(false)
+            }
+
             override fun onDrop(event: DragAndDropEvent): Boolean {
+                latestOnHoverChanged(false)
                 val drag = event.toAndroidDragEvent().localState as? DraggedControl ?: return false
                 if (drag.orientation != orientation) return false
                 val drop = latestOnDrop ?: return false
@@ -262,7 +290,8 @@ fun Modifier.bottomControlDropTarget(
     }
     return dragAndDropTarget(
         shouldStartDragAndDrop = {
-            (it.toAndroidDragEvent().localState as? DraggedControl)?.orientation == orientation
+            val drag = it.toAndroidDragEvent().localState as? DraggedControl
+            drag != null && drag.orientation == orientation && drag.slot != targetSlot
         },
         target = target,
     )
