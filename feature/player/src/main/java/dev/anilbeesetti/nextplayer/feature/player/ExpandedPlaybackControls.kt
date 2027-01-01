@@ -196,8 +196,14 @@ internal fun ExpandedPlaybackControls(
     }
     val metadata: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth().testTag("playback_metadata")) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).testTag("playback_title").then(metadataModifier)) {
+            Row(
+                modifier = Modifier.heightIn(min = 70.dp).padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f).testTag("playback_title").then(metadataModifier),
+                    verticalArrangement = Arrangement.spacedBy(ExpandedPlaybackMetadataGap),
+                ) {
                     PlaybackTitle(
                         title = title,
                         style = MaterialTheme.typography.expandedPlaybackTitle.copy(
@@ -714,7 +720,9 @@ internal fun ExpandedPlaybackControls(
                             ) { artworkOverlay() }
                         }
                         Column(
-                            Modifier.padding(horizontal = 24.dp),
+                            // Reserve room before the transport so the artwork and metadata
+                            // sit higher in the portrait layout.
+                            Modifier.padding(horizontal = 24.dp).padding(bottom = 20.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Box(

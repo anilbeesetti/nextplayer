@@ -4,10 +4,13 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.lerp
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.anilbeesetti.nextplayer.core.ui.theme.withExactExpressiveFontWeight
 
 internal const val ExpandedPlaybackSubtitleAlpha = 0.85f
+internal val ExpandedPlaybackMetadataGap = 2.dp
 
 internal val Typography.compactPlaybackTitle
     get() = titleSmall.copy(
@@ -23,12 +26,16 @@ internal val Typography.compactPlaybackSubtitle
     )
 
 internal val Typography.expandedPlaybackTitle
-    get() = headlineSmall.copy(fontWeight = FontWeight.Bold)
+    get() = headlineSmall.copy(
+        fontWeight = FontWeight.Bold,
+        lineHeightStyle = LineHeightStyle.Default,
+    )
 
 internal val Typography.expandedPlaybackSubtitle
     get() = titleMedium.copy(
         fontSize = 18.sp,
         letterSpacing = 0.sp,
+        lineHeightStyle = LineHeightStyle.Default,
     )
 
 internal fun Typography.playbackTitleAt(progress: Float): TextStyle {
