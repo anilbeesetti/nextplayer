@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -155,43 +156,15 @@ internal fun QueueArtworkBanner(
             RectangleShape,
         )
         if (scrims) {
-            val statusBars = WindowInsets.statusBars
             Spacer(
                 Modifier.fillMaxSize().drawWithCache {
-                    // A single wash protects the status icons and tapers behind the header.
-                    val topFade = Brush.verticalGradient(
-                        0f to fade.copy(alpha = .84f),
-                        .3f to fade.copy(alpha = .79f),
-                        .6f to fade.copy(alpha = .46f),
-                        .85f to fade.copy(alpha = .12f),
-                        1f to fade.copy(alpha = 0f),
-                        endY = minOf(
-                            statusBars.getTop(this) + 64.dp.toPx(),
-                            size.height / 2,
-                        ),
-                    )
                     val bottomFade = Brush.verticalGradient(
                         .35f to Color.Transparent,
                         1f to fade,
                     )
                     onDrawBehind {
-                        val value = progress()
-                        val strength = smoothStep(
-                            .05f,
-                            .6f,
-                            value,
-                        ) * (
-                            1f - smoothStep(
-                                1f,
-                                1.4f,
-                                value,
-                            )
-                            )
+                        val strength = queueArtworkFadeStrength(progress())
                         if (strength > 0f) {
-                            drawRect(
-                                topFade,
-                                alpha = strength,
-                            )
                             drawRect(
                                 bottomFade,
                                 alpha = strength,
@@ -202,6 +175,55 @@ internal fun QueueArtworkBanner(
             )
         }
     }
+}
+
+/** Draw above the moving artwork and below the header, starting at the screen edge. */
+@Composable
+internal fun QueueArtworkTopScrim(topInset: Float, progress: () -> Float) {
+    val fade = MaterialTheme.colorScheme.primaryContainer
+    val density = LocalDensity.current
+    val statusBarHeight = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
+    Spacer(
+        Modifier.fillMaxWidth().height(statusBarHeight + 64.dp)
+            .offset {
+                IntOffset(
+                    0,
+                    -topInset.roundToInt(),
+                )
+            }
+            .drawWithCache {
+                val topFade = Brush.verticalGradient(
+                    0f to fade.copy(alpha = .84f),
+                    .3f to fade.copy(alpha = .79f),
+                    .6f to fade.copy(alpha = .46f),
+                    .85f to fade.copy(alpha = .12f),
+                    1f to fade.copy(alpha = 0f),
+                )
+                onDrawBehind {
+                    val strength = queueArtworkFadeStrength(progress())
+                    if (strength > 0f) {
+                        drawRect(
+                            topFade,
+                            alpha = strength,
+                        )
+                    }
+                }
+            },
+    )
+}
+
+private fun queueArtworkFadeStrength(progress: Float): Float {
+    val fadeIn = smoothStep(
+        .05f,
+        .6f,
+        progress,
+    )
+    val fadeOut = smoothStep(
+        1f,
+        1.4f,
+        progress,
+    )
+    return fadeIn * (1f - fadeOut)
 }
 
 /** Rounded in the player, square as the banner, and a rounded thumbnail in the queue. */

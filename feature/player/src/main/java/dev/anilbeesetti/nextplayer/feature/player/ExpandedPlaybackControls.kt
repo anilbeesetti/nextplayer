@@ -623,6 +623,10 @@ internal fun ExpandedPlaybackControls(
                         // While the queue shows, collapsing starts from the banner.
                         modifier = dragModifier.then(artworkModifier),
                     )
+                    QueueArtworkTopScrim(
+                        topInset = topInset,
+                        progress = queueProgress,
+                    )
                 }
                 // A vertical swipe anywhere on the player moves it; the pager and slider keep theirs.
                 Column(Modifier.fillMaxSize().then(nowPlayingFocus).then(dragModifier)) {
