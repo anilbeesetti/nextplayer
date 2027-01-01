@@ -57,10 +57,16 @@ class TvSettingsFocusTest {
         press(Key.DirectionDown)
         press(Key.DirectionCenter)
         focused(R.string.mark_last_played_media)
-        press(Key.DirectionDown)
-        focused(R.string.manage_folders)
-        press(Key.DirectionDown)
-        focused(R.string.thumbnail_generation)
+        listOf(
+            R.string.mark_new_media,
+            R.string.manage_folders,
+            R.string.watch_history,
+            R.string.network_watch_history,
+            R.string.thumbnail_generation,
+        ).forEach { row ->
+            press(Key.DirectionDown)
+            focused(id = row)
+        }
         press(Key.DirectionCenter)
         composeRule.onNodeWithContentDescription(
             label = text(R.string.navigate_up),
