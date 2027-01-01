@@ -49,6 +49,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -57,6 +58,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
@@ -145,14 +147,29 @@ enum class TopLevelDestination(
 }
 
 @Composable
-fun rememberTopLevelNavState(): TopLevelNavState {
+fun rememberTopLevelNavState(restoreLastFolder: Boolean = false): TopLevelNavState {
     val destinations = TopLevelDestination.entries
     // Each tab keeps its own back stack; rememberNavBackStack persists it across config change and
     // process death.
+    val context = LocalContext.current
+    val lastFolders = remember(context) { LastFolders(context) }
     val backStacks = destinations.associate { dest ->
-        val backStack = rememberNavBackStack(dest.route)
+        val backStack = if (dest == TopLevelDestination.MEDIA) {
+            // The folders are always saved, so that switching the option on takes effect at once.
+            rememberNavBackStack(
+                *remember {
+                    if (restoreLastFolder) lastFolders.backStack() else arrayOf(dest.route)
+                },
+            )
+        } else {
+            rememberNavBackStack(dest.route)
+        }
         backStack.ensureRoot(dest.route)
         dest.route to backStack
+    }
+    val mediaStack = backStacks.getValue(TopLevelDestination.MEDIA.route)
+    LaunchedEffect(mediaStack) {
+        snapshotFlow { mediaStack.toList() }.collect(lastFolders::save)
     }
     val selectedIndex = rememberSaveable { mutableIntStateOf(value = 0) }
     return remember(

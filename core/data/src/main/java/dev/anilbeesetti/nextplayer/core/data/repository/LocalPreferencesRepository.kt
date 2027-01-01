@@ -19,6 +19,8 @@ class LocalPreferencesRepository(
     @Named(DiQualifiers.APPLICATION_SCOPE) private val applicationScope: CoroutineScope,
 ) : PreferencesRepository {
 
+    override val storedApplicationPreferences = appPreferencesDataSource.preferences
+
     override val applicationPreferences: StateFlow<ApplicationPreferences> =
         appPreferencesDataSource.preferences.stateIn(
             scope = applicationScope,

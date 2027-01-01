@@ -191,6 +191,19 @@ private fun MediaLibraryPreferencesScreenContent(
                     onClick = {
                         onAction(MediaLibraryPreferencesUiEvent.ToggleIncludeNetworkWatchHistory)
                     },
+                )
+                PreferenceSwitch(
+                    modifier = Modifier.restorableFocusItem(
+                        state = focusState,
+                        key = "remember_last_folder",
+                    ),
+                    title = stringResource(id = R.string.remember_last_folder),
+                    description = stringResource(id = R.string.remember_last_folder_description),
+                    icon = NextIcons.Folder,
+                    isChecked = preferences.rememberLastFolder,
+                    onClick = {
+                        onAction(MediaLibraryPreferencesUiEvent.ToggleRememberLastFolder)
+                    },
                     isLastItem = true,
                 )
             }

@@ -21,7 +21,8 @@ class MainViewModel(private val preferencesRepository: PreferencesRepository) :
 
     init {
         viewModelScope.launch {
-            preferencesRepository.applicationPreferences.collect { preferences ->
+            // Success must not carry mere defaults: the first screen depends on the preferences.
+            preferencesRepository.storedApplicationPreferences.collect { preferences ->
                 stateInternal.update { MainActivityUiState.Success(preferences = preferences) }
             }
         }
