@@ -143,6 +143,7 @@ internal fun PlayerControlsEditor(
     onEdit: (BottomControlsEdit) -> Unit,
     onDismiss: () -> Unit,
     seekbarStyle: SeekbarStyle? = null,
+    onApplyUnchanged: (() -> Unit)? = null,
 ) {
     val isPortrait = orientation == BottomControlsOrientation.PORTRAIT
     var playbackMenuOpen by remember { mutableStateOf(false) }
@@ -198,7 +199,13 @@ internal fun PlayerControlsEditor(
         clearSelection()
         history.redo()
     }
-    val applyEdits = { onEdit(history.batch) }
+    val applyEdits = {
+        if (!history.hasChanges && onApplyUnchanged != null) {
+            onApplyUnchanged()
+        } else {
+            onEdit(history.batch)
+        }
+    }
     val hasChapters = chaptersState.chapters.isNotEmpty()
     val draftActions = remember(
         draftLayout,
@@ -226,6 +233,7 @@ internal fun PlayerControlsEditor(
     }
 
     val hasUnsavedChanges = history.hasChanges
+    val canApply = hasUnsavedChanges || allowUnchangedApply || onApplyUnchanged != null
     val requestExit = {
         if (dragState.isDragging) {
             dragState.cancel()
@@ -665,7 +673,7 @@ internal fun PlayerControlsEditor(
                 onPositionChange = { toolbarPosition = it },
                 canUndo = history.canUndo,
                 canRedo = history.canRedo,
-                canApply = hasUnsavedChanges || allowUnchangedApply,
+                canApply = canApply,
                 onSettings = ::openLayoutSettings,
                 onUndo = ::undoEdit,
                 onRedo = ::redoEdit,
@@ -734,7 +742,7 @@ internal fun PlayerControlsEditor(
                     revealControls = revealControls,
                     cancelModifier = Modifier.focusRequester(focusRequester),
                     actionsEnabled = !dragState.isDragging,
-                    canApply = hasUnsavedChanges || allowUnchangedApply,
+                    canApply = canApply,
                     canUndo = history.canUndo,
                     canRedo = history.canRedo,
                     onCancel = requestExit,

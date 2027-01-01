@@ -6,6 +6,7 @@ import dev.anilbeesetti.nextplayer.core.common.extensions.round
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.Resume
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
@@ -82,6 +83,26 @@ class PlayerPreferencesViewModel(
             )
         }
         exitControlLayouts()
+    }
+
+    fun applyPortraitControlLayout(layout: SavedPlayerLayout) {
+        val orientation = BottomControlsOrientation.PORTRAIT
+        updateControlLayouts { preferences ->
+            val updated = if (PlayerLayoutPresets.find(layout.id) == null &&
+                layout !in preferences.playerLayouts
+            ) {
+                preferences.savePlayerLayout(
+                    layout,
+                    orientation,
+                )
+            } else {
+                preferences
+            }
+            updated.applyPlayerLayout(
+                layout,
+                orientation,
+            )
+        }
     }
 
     fun exitControlLayouts() {

@@ -33,10 +33,11 @@ fun PortraitLayoutScreen(viewModel: PlayerPreferencesViewModel) {
                 orientation,
             )
         },
+        onApply = viewModel::applyPortraitControlLayout,
         onDelete = viewModel::deleteControlLayout,
         onNavigateUp = viewModel::exitControlLayouts,
         layoutOrientation = orientation,
-        pickerScaffold = { content ->
+        gridScaffold = { content ->
             Scaffold(
                 contentWindowInsets = playbackScreenInsets(),
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,

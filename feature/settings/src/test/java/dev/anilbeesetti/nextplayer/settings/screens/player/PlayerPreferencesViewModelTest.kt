@@ -1,8 +1,11 @@
 package dev.anilbeesetti.nextplayer.settings.screens.player
 
 import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakePreferencesRepository
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
+import dev.anilbeesetti.nextplayer.core.model.resolvePlayerLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -65,6 +68,59 @@ class PlayerPreferencesViewModelTest {
             viewModel.applyControlLayout(layout)
             advanceUntilIdle()
             assertTrue(returned)
+        }
+
+    @Test
+    fun applyingPortraitLayoutsPersistsEditsAndKeepsThePickerOpen() =
+        runTest(context = dispatcher) {
+            val portrait = BottomControlsOrientation.PORTRAIT
+            val landscape = BottomControlsOrientation.LANDSCAPE
+            val mx = checkNotNull(PlayerLayoutPresets.find(PlayerLayoutPresets.Mx))
+            val copy = mx.copy(
+                id = "mx-copy",
+                name = "Copy 1 of MX style",
+                basePresetId = mx.id,
+            )
+            val viewModel = PlayerPreferencesViewModel(
+                preferencesRepository = repository,
+                output = PlayerPreferencesViewModel.Output(
+                    navigateUp = {
+                        error("Applying portrait controls should keep the picker open")
+                    },
+                ),
+            )
+
+            viewModel.applyPortraitControlLayout(mx)
+            advanceUntilIdle()
+            assertEquals(
+                mx.id,
+                repository.playerPreferences.value.resolvePlayerLayout(portrait).id,
+            )
+            assertTrue(repository.playerPreferences.value.savedPlayerLayouts.isEmpty())
+
+            val edited = copy.copy(
+                controls = copy.controls.copy(
+                    options = PlayerLayoutOptions(showSystemBarsWithControls = false),
+                ),
+            )
+            viewModel.applyPortraitControlLayout(copy)
+            viewModel.applyPortraitControlLayout(edited)
+            advanceUntilIdle()
+
+            val preferences = repository.playerPreferences.value
+            assertEquals(
+                listOf(edited),
+                preferences.savedPlayerLayouts,
+            )
+            assertEquals(
+                edited,
+                preferences.resolvePlayerLayout(portrait),
+            )
+            assertEquals(
+                PlayerLayoutPresets.YouTube,
+                preferences.resolvePlayerLayout(landscape).id,
+            )
+            assertTrue(preferences.builtInLayoutOptions.isEmpty())
         }
 
     @Test

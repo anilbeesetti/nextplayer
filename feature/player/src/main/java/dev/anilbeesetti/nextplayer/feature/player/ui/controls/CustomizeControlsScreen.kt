@@ -30,7 +30,7 @@ fun CustomizeControlsScreen(
     onDelete: (String) -> Unit,
     onNavigateUp: () -> Unit,
     layoutOrientation: BottomControlsOrientation? = null,
-    pickerScaffold: (@Composable (content: @Composable (Modifier) -> Unit) -> Unit)? = null,
+    gridScaffold: (@Composable (content: @Composable (Modifier) -> Unit) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val player = rememberPreviewPlayer()
@@ -68,7 +68,7 @@ fun CustomizeControlsScreen(
                 onDelete = onDelete,
                 onDismiss = onNavigateUp,
                 layoutOrientation = layoutOrientation,
-                pickerScaffold = pickerScaffold,
+                gridScaffold = gridScaffold,
             )
         }
     }

@@ -108,12 +108,36 @@ internal class PlayerLayoutSession(
         }
     }
 
-    fun save(edit: BottomControlsEdit): SavedPlayerLayout? {
-        val layout = editedLayout(edit) ?: return null
+    fun save(
+        edit: BottomControlsEdit,
+        copyName: String? = null,
+        activate: Boolean = false,
+    ): SavedPlayerLayout? {
+        val layout = editedLayout(
+            edit,
+            copyName,
+        ) ?: return null
         store(layout)
+        finishEditing(
+            layout,
+            activate,
+        )
+        return layout
+    }
+
+    fun selectEditingLayout(): SavedPlayerLayout? {
+        val layout = layouts.firstOrNull { it.id == editing?.id } ?: return null
+        finishEditing(
+            layout,
+            activate = true,
+        )
+        return layout
+    }
+
+    private fun finishEditing(layout: SavedPlayerLayout, activate: Boolean) {
+        if (activate) activeId = layout.id
         requestedPageId = layout.id
         closeEditor()
-        return layout
     }
 
     fun saveOptions(layout: SavedPlayerLayout, options: PlayerLayoutOptions): SavedPlayerLayout? {

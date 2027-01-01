@@ -15,12 +15,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerScope
 import androidx.compose.foundation.pager.VerticalPager
@@ -67,7 +70,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -120,7 +122,7 @@ import kotlinx.serialization.json.Json
 private val PreviewBorderWidth = 4.dp
 private val OffCenterPreviewBorderWidth = 2.dp
 private val PreviewPageSpacing = 12.dp
-private val CompactPreviewMaxHeight = 336.dp
+private val GridPreviewMaxHeight = 320.dp
 private val CopyEditSaver = Saver<BottomControlsEdit?, String>(
     save = { it?.let { Json.encodeToString(it) } },
     restore = { Json.decodeFromString<BottomControlsEdit>(it) },
@@ -146,7 +148,7 @@ internal fun PlayerLayoutStudio(
     onDelete: ((String) -> Unit)? = null,
     editActiveLayout: Boolean = false,
     layoutOrientation: BottomControlsOrientation? = null,
-    pickerScaffold: (@Composable (content: @Composable (Modifier) -> Unit) -> Unit)? = null,
+    gridScaffold: (@Composable (content: @Composable (Modifier) -> Unit) -> Unit)? = null,
 ) {
     val session = rememberSaveable(
         saver = PlayerLayoutSession.saver(
@@ -163,15 +165,19 @@ internal fun PlayerLayoutStudio(
             }
         }
     }
-    val compactPicker = pickerScaffold != null
+    val gridState = if (gridScaffold != null) rememberLazyGridState() else null
     var copyEdit by rememberSaveable(stateSaver = CopyEditSaver) {
         mutableStateOf<BottomControlsEdit?>(null)
     }
     val pages = session.pages
-    val pager = rememberPagerState(
-        initialPage = pages.indexOfFirst { it.id == session.activeId }.coerceAtLeast(0),
-        pageCount = { session.pages.size + 1 },
-    )
+    val carouselPager = if (gridScaffold == null) {
+        rememberPagerState(
+            initialPage = pages.indexOfFirst { it.id == session.activeId }.coerceAtLeast(0),
+            pageCount = { session.pages.size + 1 },
+        )
+    } else {
+        null
+    }
     var nameRequest by rememberSaveable { mutableStateOf(false) }
     var initialCopySourceId by rememberSaveable { mutableStateOf<String?>(null) }
     var actionsLayoutId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -248,7 +254,8 @@ internal fun PlayerLayoutStudio(
                 restoreOnDispose = !editActiveLayout,
             )
         }
-        val copyOnApply = editActiveLayout && PlayerLayoutPresets.find(editing.id) != null
+        val copyOnApply = PlayerLayoutPresets.find(editing.id) != null
+        val isNewLayout = session.canSaveUneditedLayout()
         copyEdit?.let { edit ->
             val resources = LocalContext.current.resources
             val originalName = editing.displayName()
@@ -265,11 +272,19 @@ internal fun PlayerLayoutStudio(
                 suggestedName = suggestedName,
                 onDismissRequest = { copyEdit = null },
                 onSave = { name ->
-                    session.editedLayout(
-                        edit,
-                        copyName = name,
-                    )?.let(onApply)
                     copyEdit = null
+                    if (editActiveLayout) {
+                        session.editedLayout(
+                            edit,
+                            copyName = name,
+                        )?.let(onApply)
+                    } else {
+                        session.save(
+                            edit,
+                            copyName = name,
+                            activate = true,
+                        )?.let(onApply)
+                    }
                 },
             )
         }
@@ -283,7 +298,7 @@ internal fun PlayerLayoutStudio(
             seekbarLayout = editing.controls.seekbarLayout,
             seekbarStyle = editing.controls.seekbarStyle,
             options = preferences.layoutOptions(editing.controls),
-            allowUnchangedApply = session.canSaveUneditedLayout(),
+            allowUnchangedApply = isNewLayout,
             isPipSupported = isPipSupported,
             isTv = isTv,
             shortcutAlignment = when (preferences.controlButtonsPosition) {
@@ -296,22 +311,28 @@ internal fun PlayerLayoutStudio(
                 } else if (editActiveLayout) {
                     session.editedLayout(edit)?.let(onSave)
                     onDismiss()
+                } else if (gridState != null) {
+                    session.save(
+                        edit,
+                        activate = true,
+                    )?.let(onApply)
                 } else {
                     session.save(edit)?.let(onSave)
                 }
             },
             onDismiss = if (editActiveLayout) onDismiss else session::closeEditor,
+            onApplyUnchanged = if (gridState != null && !isNewLayout &&
+                editing.id != session.activeId
+            ) {
+                { session.selectEditingLayout()?.let(onApply) }
+            } else {
+                null
+            },
         )
         return
     }
     if (editActiveLayout) return
 
-    LaunchedEffect(
-        editing,
-        pages.size,
-    ) {
-        session.takeRequestedPage()?.let { pager.scrollToPage(it) }
-    }
     BackHandler(
         enabled = activeScreen,
         onBack = onDismiss,
@@ -321,7 +342,7 @@ internal fun PlayerLayoutStudio(
         LayoutActionsDialog(
             title = layout.displayName(),
             onDismissRequest = { actionsLayoutId = null },
-            onSettings = if (compactPicker) {
+            onSettings = if (gridState != null) {
                 null
             } else {
                 {
@@ -333,7 +354,7 @@ internal fun PlayerLayoutStudio(
                 actionsLayoutId = null
                 openNewLayout(layout)
             },
-            onCustomize = if (PlayerLayoutPresets.find(layout.id) == null) {
+            onCustomize = if (gridState == null && PlayerLayoutPresets.find(layout.id) == null) {
                 {
                     actionsLayoutId = null
                     session.edit(
@@ -394,16 +415,61 @@ internal fun PlayerLayoutStudio(
         )
     }
 
+    val preview: @Composable (SavedPlayerLayout) -> Unit = { layout ->
+        val isActive = layout.id == session.activeId
+        PlayerLayoutCardPreview(
+            layout = session.effectiveLayout(
+                layout,
+                preferences,
+            ),
+            preferences = preferences,
+            orientation = layoutOrientation ?: orientation,
+            previewWidth = previewWindowWidth,
+            title = if (isActive) previewTitle else stringResource(R.string.media_name),
+            videoDecoderMode = previewDecoderMode.takeIf { isActive },
+            activeProgress = progressState.takeIf { isActive },
+            activeChapters = chaptersState.takeIf { isActive },
+            isPipSupported = isPipSupported,
+            isTv = isTv,
+        )
+    }
+    if (gridScaffold != null && gridState != null) {
+        LaunchedEffect(pages.size) {
+            session.takeRequestedPage()?.let { gridState.scrollToItem(it) }
+        }
+        gridScaffold { modifier ->
+            PlayerLayoutGrid(
+                state = gridState,
+                modifier = modifier,
+                layouts = pages,
+                previewAspectRatio = previewAspectRatio,
+                enabled = activeScreen,
+                onEdit = { layout ->
+                    session.edit(
+                        session.effectiveLayout(
+                            layout,
+                            preferences,
+                        ),
+                    )
+                },
+                onOptions = { actionsLayoutId = it.id },
+                onCreate = { openNewLayout() },
+                preview = preview,
+            )
+        }
+        return
+    }
+
+    val pager = checkNotNull(carouselPager)
+    LaunchedEffect(pages.size) {
+        session.takeRequestedPage()?.let { pager.scrollToPage(it) }
+    }
     val current = pages.getOrNull(pager.currentPage)
     val isCurrentLayoutInUse = current?.id == session.activeId
     val actionsEnabled = activeScreen && !pager.isScrollInProgress
     val landscape = orientation == BottomControlsOrientation.LANDSCAPE
     val verticalCarousel = !landscape && layoutOrientation == BottomControlsOrientation.LANDSCAPE
     val colors = MaterialTheme.colorScheme
-    val captionStyle = MaterialTheme.typography.labelLarge
-    val captionHeight = with(LocalDensity.current) {
-        (captionStyle.lineHeight.toDp() * 2).coerceAtLeast(48.dp)
-    }
     val layoutTitle: @Composable (Modifier) -> Unit = { titleModifier ->
         Crossfade(
             targetState = current?.displayName() ?: stringResource(R.string.new_player_layout),
@@ -440,19 +506,10 @@ internal fun PlayerLayoutStudio(
     val carousel: @Composable (Modifier) -> Unit = { modifier ->
         BoxWithConstraints(
             modifier = modifier,
-            contentAlignment = if (compactPicker) Alignment.TopCenter else Alignment.Center,
+            contentAlignment = Alignment.Center,
         ) {
             val frameThickness = PreviewBorderWidth * 2
-            val compactCarouselHeight = CompactPreviewMaxHeight + frameThickness + captionHeight
-            val availableHeight = if (compactPicker) {
-                minOf(
-                    maxHeight,
-                    compactCarouselHeight,
-                ) - captionHeight
-            } else {
-                maxHeight
-            }
-            val maxPreviewHeight = (availableHeight - frameThickness).coerceAtLeast(0.dp)
+            val maxPreviewHeight = (maxHeight - frameThickness).coerceAtLeast(0.dp)
             val previewWidthFraction = when {
                 verticalCarousel -> 0.92f
                 landscape -> 0.82f
@@ -460,7 +517,7 @@ internal fun PlayerLayoutStudio(
             }
             val cardWidth = minOf(
                 maxWidth * previewWidthFraction,
-                availableHeight.coerceAtLeast(0.dp) * previewAspectRatio,
+                maxHeight * previewAspectRatio,
                 maxPreviewHeight * previewAspectRatio + frameThickness,
             ).coerceAtLeast(1.dp)
             val cardHeight = (cardWidth - frameThickness).coerceAtLeast(0.dp) /
@@ -475,14 +532,11 @@ internal fun PlayerLayoutStudio(
                 val previewAlpha = 1f - 0.35f * pageOffset
                 val previewScale = 1f - 0.14f * pageOffset
                 val radius = 20.dp - 4.dp * pageOffset
-                val cardShape = RoundedCornerShape(radius)
-                val previewShape = RoundedCornerShape(radius - PreviewBorderWidth)
                 val previewBackground = if (layout == null) {
                     colors.surfaceContainerHigh
                 } else {
                     Color.Black
                 }
-                val isActive = layout?.id == session.activeId
                 val borderColor = lerp(
                     colors.primary,
                     colors.outlineVariant,
@@ -497,133 +551,33 @@ internal fun PlayerLayoutStudio(
                         }
                         if (layout == null) {
                             openNewLayout()
-                        } else if (!compactPicker) {
+                        } else {
                             actionsLayoutId = layout.id
                         }
                     }
                 }
-                val clickAction = if (compactPicker) {
-                    val optionsLabel = layout?.let {
-                        stringResource(
-                            R.string.player_layout_options,
-                            label,
-                        )
-                    }
-                    Modifier.combinedClickable(
-                        enabled = activeScreen,
-                        role = Role.Button,
-                        onClick = onCardClick,
-                        onLongClickLabel = optionsLabel,
-                        onLongClick = layout?.let { { actionsLayoutId = it.id } },
-                    )
-                } else {
-                    Modifier.clickable(
+                LayoutPreviewFrame(
+                    modifier = Modifier.width(cardWidth).graphicsLayer {
+                        scaleX = previewScale
+                        scaleY = previewScale
+                        if (!landscape) alpha = previewAlpha
+                    },
+                    interaction = Modifier.clickable(
                         enabled = activeScreen,
                         onClick = onCardClick,
-                    )
-                }
-                val cardAction = clickAction.semantics {
-                    contentDescription = label
-                }
-                Column(
-                    modifier = if (compactPicker) cardAction else Modifier,
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                    ).semantics { contentDescription = label },
+                    aspectRatio = previewAspectRatio,
+                    radius = radius,
+                    borderWidth = borderWidth,
+                    borderColor = if (landscape) {
+                        borderColor.copy(alpha = previewAlpha)
+                    } else {
+                        borderColor
+                    },
+                    background = previewBackground,
+                    contentAlpha = if (landscape) previewAlpha else 1f,
                 ) {
-                    Surface(
-                        modifier = Modifier
-                            .width(cardWidth)
-                            .graphicsLayer {
-                                scaleX = previewScale
-                                scaleY = previewScale
-                                if (!landscape) alpha = previewAlpha
-                            }
-                            .clip(cardShape)
-                            .drawPreviewBorder(
-                                color = if (landscape) {
-                                    borderColor.copy(
-                                        alpha = previewAlpha,
-                                    )
-                                } else {
-                                    borderColor
-                                },
-                                radius = radius,
-                                width = borderWidth,
-                            )
-                            .then(if (compactPicker) Modifier else cardAction),
-                        shape = cardShape,
-                        color = Color.Transparent,
-                        contentColor = colors.onSurface,
-                    ) {
-                        Box(
-                            Modifier.padding(PreviewBorderWidth)
-                                .fillMaxWidth()
-                                .aspectRatio(previewAspectRatio)
-                                .clip(previewShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Box(
-                                Modifier.matchParentSize()
-                                    .graphicsLayer { if (landscape) alpha = previewAlpha }
-                                    .background(previewBackground),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                if (layout != null) {
-                                    PlayerLayoutCardPreview(
-                                        layout = session.effectiveLayout(
-                                            layout,
-                                            preferences,
-                                        ),
-                                        preferences = preferences,
-                                        orientation = layoutOrientation ?: orientation,
-                                        previewWidth = previewWindowWidth,
-                                        title = if (isActive) {
-                                            previewTitle
-                                        } else {
-                                            stringResource(
-                                                R.string.media_name,
-                                            )
-                                        },
-                                        videoDecoderMode = previewDecoderMode.takeIf {
-                                            isActive
-                                        },
-                                        activeProgress = progressState.takeIf { isActive },
-                                        activeChapters = chaptersState.takeIf { isActive },
-                                        isPipSupported = isPipSupported,
-                                        isTv = isTv,
-                                    )
-                                } else {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = colors.tertiaryContainer,
-                                            contentColor = colors.onTertiaryContainer,
-                                        ) {
-                                            Box(
-                                                Modifier.size(72.dp),
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                Icon(
-                                                    imageVector = NextIcons.Add,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(32.dp),
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if (compactPicker) {
-                        LayoutPreviewCaption(
-                            label = label,
-                            modifier = Modifier.width(cardWidth).height(captionHeight)
-                                .graphicsLayer {
-                                    translationY = cardHeight.toPx() * (previewScale - 1f) / 2f
-                                },
-                            pageOffset = pageOffset,
-                        )
-                    }
+                    if (layout != null) preview(layout) else AddLayoutGlyph()
                 }
             }
             if (verticalCarousel) {
@@ -642,11 +596,7 @@ internal fun PlayerLayoutStudio(
             } else {
                 HorizontalPager(
                     state = pager,
-                    modifier = if (compactPicker) {
-                        Modifier.fillMaxWidth().heightIn(max = compactCarouselHeight)
-                    } else {
-                        Modifier.fillMaxWidth()
-                    },
+                    modifier = Modifier.fillMaxWidth(),
                     userScrollEnabled = activeScreen,
                     contentPadding = PaddingValues(horizontal = (maxWidth - cardWidth) / 2),
                     pageSpacing = PreviewPageSpacing,
@@ -657,11 +607,6 @@ internal fun PlayerLayoutStudio(
             }
         }
     }
-    if (pickerScaffold != null) {
-        pickerScaffold(carousel)
-        return
-    }
-
     Box(
         Modifier.fillMaxSize().background(
             Brush.verticalGradient(
@@ -719,25 +664,152 @@ internal fun PlayerLayoutStudio(
 }
 
 @Composable
-private fun LayoutPreviewCaption(label: String, modifier: Modifier, pageOffset: Float) {
+private fun PlayerLayoutGrid(
+    state: LazyGridState,
+    modifier: Modifier,
+    layouts: List<SavedPlayerLayout>,
+    previewAspectRatio: Float,
+    enabled: Boolean,
+    onEdit: (SavedPlayerLayout) -> Unit,
+    onOptions: (SavedPlayerLayout) -> Unit,
+    onCreate: () -> Unit,
+    preview: @Composable (SavedPlayerLayout) -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
-    Box(
-        modifier = modifier.padding(horizontal = 4.dp)
-            .clearAndSetSemantics {},
-        contentAlignment = Alignment.Center,
+    val maxCardWidth = GridPreviewMaxHeight * previewAspectRatio + PreviewBorderWidth * 2
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(136.dp),
+        state = state,
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        userScrollEnabled = enabled,
     ) {
-        Text(
-            text = label,
-            color = lerp(
-                colors.onSurface,
-                colors.onSurfaceVariant,
-                pageOffset,
-            ),
-            style = MaterialTheme.typography.labelLarge,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        items(
+            count = layouts.size + 1,
+            key = { layouts.getOrNull(it)?.id ?: "new-layout" },
+        ) { index ->
+            val layout = layouts.getOrNull(index)
+            val label = layout?.displayName() ?: stringResource(R.string.new_player_layout)
+            val optionsLabel = layout?.let {
+                stringResource(
+                    R.string.player_layout_options,
+                    label,
+                )
+            }
+            Box(contentAlignment = Alignment.TopCenter) {
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = maxCardWidth)
+                        .fillMaxWidth()
+                        .combinedClickable(
+                            enabled = enabled,
+                            role = Role.Button,
+                            onClick = { if (layout == null) onCreate() else onEdit(layout) },
+                            onLongClickLabel = optionsLabel,
+                            onLongClick = layout?.let { { onOptions(it) } },
+                        )
+                        .semantics { contentDescription = label },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    LayoutPreviewFrame(
+                        modifier = Modifier.fillMaxWidth(),
+                        aspectRatio = previewAspectRatio,
+                        radius = 18.dp,
+                        borderWidth = OffCenterPreviewBorderWidth,
+                        borderColor = colors.outlineVariant,
+                        background = if (layout ==
+                            null
+                        ) {
+                            colors.surfaceContainerHigh
+                        } else {
+                            Color.Black
+                        },
+                    ) {
+                        if (layout != null) {
+                            preview(layout)
+                        } else {
+                            AddLayoutGlyph(size = 56.dp)
+                        }
+                    }
+                    Text(
+                        text = label,
+                        modifier = Modifier.clearAndSetSemantics {},
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.onSurface,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LayoutPreviewFrame(
+    modifier: Modifier,
+    aspectRatio: Float,
+    radius: Dp,
+    borderWidth: Dp,
+    borderColor: Color,
+    background: Color,
+    interaction: Modifier = Modifier,
+    contentAlpha: Float = 1f,
+    content: @Composable () -> Unit,
+) {
+    val cardShape = RoundedCornerShape(radius)
+    Surface(
+        modifier = modifier.clip(cardShape)
+            .drawPreviewBorder(
+                color = borderColor,
+                radius = radius,
+                width = borderWidth,
+            )
+            .then(interaction),
+        shape = cardShape,
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        Box(
+            Modifier.padding(PreviewBorderWidth)
+                .fillMaxWidth()
+                .aspectRatio(aspectRatio)
+                .clip(RoundedCornerShape(radius - PreviewBorderWidth)),
+        ) {
+            Box(
+                Modifier.matchParentSize()
+                    .graphicsLayer { alpha = contentAlpha }
+                    .background(background),
+                contentAlignment = Alignment.Center,
+            ) {
+                content()
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddLayoutGlyph(size: Dp = 72.dp) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        shape = CircleShape,
+        color = colors.tertiaryContainer,
+        contentColor = colors.onTertiaryContainer,
+    ) {
+        Box(
+            modifier = Modifier.size(size),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = NextIcons.Add,
+                contentDescription = null,
+                modifier = Modifier.size(size * (4f / 9f)),
+            )
+        }
     }
 }
 
@@ -1100,7 +1172,7 @@ private fun PlayerLayoutCardPreview(
                 }
             }
         }
-        // Keep the live preview decorative so the pager owns all card interactions.
+        // Keep the live preview decorative so the card owns all interactions.
         Box(
             Modifier.matchParentSize().pointerInput(Unit) {
                 awaitPointerEventScope {

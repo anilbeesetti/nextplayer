@@ -1,5 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.player.state
 
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlayerControlBackground
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutControls
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
@@ -16,6 +18,52 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlayerLayoutSessionTest {
+    @Test
+    fun applyingAnEditedPresetAddsAndActivatesTheNamedCopy() {
+        val orientation = BottomControlsOrientation.PORTRAIT
+        val session = PlayerLayoutSession(
+            PlayerPreferences(),
+            orientation,
+        )
+        val preset = session.pages.first { it.id == PlayerLayoutPresets.Mx }
+        session.edit(preset)
+        val change = BottomControlsEdit.Batch(
+            edits = emptyList(),
+            options = PlayerLayoutOptions(showSystemBarsWithControls = false),
+        )
+
+        assertNull(session.save(change))
+        val copy = checkNotNull(
+            session.save(
+                edit = change,
+                copyName = "Copy 1 of MX style",
+                activate = true,
+            ),
+        )
+
+        assertEquals(
+            copy.id,
+            session.activeId,
+        )
+        assertEquals(
+            preset.id,
+            copy.basePresetId,
+        )
+        assertEquals(
+            change.options,
+            copy.controls.options,
+        )
+        assertEquals(
+            preset,
+            session.pages.first { it.id == preset.id },
+        )
+        assertEquals(
+            copy,
+            session.pages[checkNotNull(session.takeRequestedPage())],
+        )
+        assertNull(session.editing)
+    }
+
     @Test
     fun copyNameUsesTheFirstAvailableNumber() {
         val session = PlayerLayoutSession(

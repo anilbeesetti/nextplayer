@@ -9,8 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -26,7 +24,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextReplacement
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -129,7 +126,7 @@ class PlayerEditorPlaybackTest {
     }
 
     @Test
-    fun portraitPickerRestoresFocusedLayoutWithoutApplyingIt() {
+    fun portraitGridRestoresThePresetEditorWithoutApplyingIt() {
         val restorationTester = StateRestorationTester(composeRule)
         val preferences = PlayerPreferences()
         var applied = false
@@ -142,25 +139,21 @@ class PlayerEditorPlaybackTest {
                     onDelete = {},
                     onNavigateUp = {},
                     layoutOrientation = BottomControlsOrientation.PORTRAIT,
-                    pickerScaffold = { content -> content(Modifier) },
+                    gridScaffold = { content -> content(Modifier) },
                 )
             }
         }
-        val mxIndex = preferences.playerLayouts.indexOfFirst { it.id == PlayerLayoutPresets.Mx }
-        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
-            .performScrollToIndex(mxIndex)
+        val activity = composeRule.activity
+        val mxCard = composeRule.onNodeWithContentDescription(
+            activity.getString(R.string.player_layout_mx),
+        )
+        val cancel = composeRule.onNodeWithText(activity.getString(R.string.cancel))
+        mxCard.performClick()
+        cancel.assertIsDisplayed()
 
         restorationTester.emulateSavedInstanceStateRestore()
-        val mxCard = composeRule.onNodeWithContentDescription(
-            composeRule.activity.getString(R.string.player_layout_mx),
-        )
-        assertEquals(
-            composeRule.onRoot().fetchSemanticsNode().boundsInRoot.center.x,
-            mxCard.fetchSemanticsNode().boundsInRoot.center.x,
-            2f,
-        )
-        mxCard.performClick()
-
+        cancel.assertIsDisplayed().performClick()
+        mxCard.assertIsDisplayed()
         composeRule.runOnIdle { assertFalse(applied) }
     }
 
