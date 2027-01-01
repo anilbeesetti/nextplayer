@@ -77,7 +77,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -492,8 +491,7 @@ fun NavigationView(
     hazeState: HazeState? = null,
 ) {
     val containerColor = MaterialTheme.colorScheme.surfaceContainer
-    val borderAlpha = if (containerColor.luminance() >= 0.5f) 0.06f else 0.10f
-    val borderColor = MaterialTheme.colorScheme.scrim.copy(alpha = borderAlpha)
+    val borderColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.06f)
         .compositeOver(containerColor)
     val selectedIndex = destinations.indexOfFirst(isSelected)
     var dragPosition by remember(destinations) { mutableStateOf<Float?>(null) }
