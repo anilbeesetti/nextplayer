@@ -747,7 +747,8 @@ internal fun ExpandedPlaybackControls(
                                 style = seekbarStyle,
                                 modifier = Modifier.graphicsLayer {
                                     val progress = queueProgress()
-                                    translationY = blockShift(progress) -
+                                    // Move the track and time labels together to preserve their gap.
+                                    translationY = blockShift(progress) - 6.dp.toPx() -
                                         stages.seekLift * progress.coerceIn(
                                             0f,
                                             1f,
