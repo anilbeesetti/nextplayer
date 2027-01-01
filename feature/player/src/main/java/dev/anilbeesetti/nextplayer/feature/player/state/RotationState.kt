@@ -10,7 +10,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.media3.common.Player
 import androidx.media3.common.listen
 import androidx.media3.common.util.UnstableApi
@@ -105,13 +104,9 @@ internal fun LayoutStudioOrientationEffect(
             ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
     }
-    val previousOrientation = rememberSaveable { activity.requestedOrientation }
     DisposableEffect(activity) {
-        onDispose {
-            if (!activity.isChangingConfigurations) {
-                activity.requestedOrientation = previousOrientation
-            }
-        }
+        val previousOrientation = activity.requestedOrientation
+        onDispose { activity.requestedOrientation = previousOrientation }
     }
     SideEffect {
         if (activity.requestedOrientation != requestedOrientation) {

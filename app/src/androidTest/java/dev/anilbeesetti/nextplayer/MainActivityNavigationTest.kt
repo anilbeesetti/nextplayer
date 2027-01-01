@@ -6,8 +6,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
@@ -140,46 +138,11 @@ class MainActivityNavigationTest {
             label = activity.getString(R.string.move_editor_toolbar),
         ).fetchSemanticsNode().boundsInRoot
         assertTrue(toolbarHandle.left > title.right)
-        assertTrue(toolbarHandle.center.y in title.top..title.bottom)
-
-        fun editorAction(label: Int) = composeRule.onNodeWithContentDescription(
-            label = activity.getString(label),
+        assertEquals(
+            title.center.y,
+            toolbarHandle.center.y,
+            2f,
         )
-        val switchToPortrait = editorAction(R.string.switch_to_portrait_controls)
-        val switchToLandscape = editorAction(R.string.switch_to_landscape_controls)
-        val undo = editorAction(R.string.undo)
-        assertTrue(
-            switchToPortrait.fetchSemanticsNode().boundsInRoot.right <=
-                editorAction(R.string.layout_settings).fetchSemanticsNode().boundsInRoot.left,
-        )
-        editorAction(R.string.add_shortcut_slot).performClick()
-        switchToPortrait.performClick()
-        val discardAndSwitch = composeRule.onNodeWithText(
-            text = activity.getString(R.string.discard_and_switch_control_layout),
-        )
-        discardAndSwitch.assertIsDisplayed()
-        composeRule.onNodeWithText(text = activity.getString(R.string.keep_editing_control_layout))
-            .performClick()
-        switchToPortrait.assertIsDisplayed()
-        undo.assertIsEnabled()
-
-        switchToPortrait.performClick()
-        discardAndSwitch.performClick()
-        composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.activity.resources.configuration.orientation ==
-                Configuration.ORIENTATION_PORTRAIT
-        }
-        switchToLandscape.assertIsDisplayed()
-        undo.assertIsNotEnabled()
-
-        switchToLandscape.performClick()
-        composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.activity.resources.configuration.orientation ==
-                Configuration.ORIENTATION_LANDSCAPE
-        }
-        discardAndSwitch.assertDoesNotExist()
-        switchToPortrait.assertIsDisplayed()
-        undo.assertIsNotEnabled()
 
         pressBack()
         composeRule.onNodeWithText(text = newLayout).assertIsDisplayed()
@@ -190,7 +153,7 @@ class MainActivityNavigationTest {
         composeRule.onNodeWithText(text = activity.getString(R.string.create)).assertDoesNotExist()
         composeRule.onNodeWithContentDescription(label = newLayout).performClick()
         composeRule.onNode(hasText(layoutName) and hasSetTextAction()).assertIsDisplayed()
-        composeRule.onNodeWithText(text = activity.getString(R.string.cancel)).performClick()
+        pressBack()
         composeRule.activityRule.scenario.onActivity {
             assertEquals(
                 ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,

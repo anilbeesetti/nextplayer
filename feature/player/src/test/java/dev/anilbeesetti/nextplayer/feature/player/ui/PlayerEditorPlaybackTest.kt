@@ -181,13 +181,6 @@ class PlayerEditorPlaybackTest {
             openMore()
             openLayoutEditor()
             composeRule.runOnIdle { assertFalse(player.playWhenReady) }
-            composeRule.onNodeWithContentDescription(
-                composeRule.activity.getString(R.string.switch_to_landscape_controls),
-            ).performClick()
-            composeRule.onNodeWithContentDescription(
-                composeRule.activity.getString(R.string.switch_to_portrait_controls),
-            ).assertIsDisplayed()
-            composeRule.runOnIdle { assertFalse(player.playWhenReady) }
             back.performClick()
             composeRule.runOnIdle {
                 assertTrue(player.playWhenReady)
