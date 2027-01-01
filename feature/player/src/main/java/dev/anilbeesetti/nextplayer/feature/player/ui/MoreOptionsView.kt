@@ -208,9 +208,9 @@ private fun MoreOptionsButtons(
                     onClick = onRename,
                 )
             }
-            item(key = R.string.select_decoders) {
+            item(key = R.string.decoders) {
                 MoreOptionButton(
-                    label = stringResource(R.string.select_decoders),
+                    label = stringResource(R.string.decoders),
                     painter = rememberVectorPainter(NextIcons.Decoder),
                     onClick = {
                         onOptionClick(OverlayView.DECODER_SELECTOR)
@@ -219,9 +219,9 @@ private fun MoreOptionsButtons(
             }
 
             if (showOutputAction && outputIcon != null) {
-                item(key = R.string.playback_output) {
+                item(key = R.string.output) {
                     MoreOptionButton(
-                        label = stringResource(R.string.playback_output),
+                        label = stringResource(R.string.output),
                         painter = rememberVectorPainter(outputIcon),
                         onClick = {
                             onOptionClick(OverlayView.OUTPUT)
