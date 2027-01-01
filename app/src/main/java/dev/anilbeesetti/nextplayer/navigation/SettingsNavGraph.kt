@@ -5,7 +5,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.BindPlaybackOverlayHidden
+import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.CustomizeControlsScreen
 import dev.anilbeesetti.nextplayer.settings.Setting
 import dev.anilbeesetti.nextplayer.settings.navigation.aboutPreferencesEntry
@@ -39,9 +41,13 @@ import dev.anilbeesetti.nextplayer.settings.navigation.thumbnailPreferencesEntry
 import kotlinx.serialization.Serializable
 
 @Serializable
-private data object CustomizeControlsRoute : NavKey
+internal data object CustomizeControlsRoute : NavKey
 
-fun EntryProviderScope<NavKey>.settingsNavGraph(backStack: NavBackStack<NavKey>) {
+fun EntryProviderScope<NavKey>.settingsNavGraph(
+    backStack: NavBackStack<NavKey>,
+    dynamicColor: Boolean,
+    typographyStyle: TypographyStyle,
+) {
     settingsEntry(
         onNavigateUp = { backStack.removeLastIfNotRoot() },
         onItemClick = { setting ->
@@ -87,13 +93,19 @@ fun EntryProviderScope<NavKey>.settingsNavGraph(backStack: NavBackStack<NavKey>)
         }
         val viewModel = rememberPlayerPreferencesViewModel(onNavigateUp = navigateUp)
         val state by viewModel.state.collectAsStateWithLifecycle()
-        CustomizeControlsScreen(
-            preferences = state.preferences,
-            onSave = viewModel::saveControlLayout,
-            onApply = viewModel::applyControlLayout,
-            onDelete = viewModel::deleteControlLayout,
-            onNavigateUp = viewModel::exitControlLayouts,
-        )
+        NextPlayerTheme(
+            darkTheme = true,
+            dynamicColor = dynamicColor,
+            typographyStyle = typographyStyle,
+        ) {
+            CustomizeControlsScreen(
+                preferences = state.preferences,
+                onSave = viewModel::saveControlLayout,
+                onApply = viewModel::applyControlLayout,
+                onDelete = viewModel::deleteControlLayout,
+                onNavigateUp = viewModel::exitControlLayouts,
+            )
+        }
     }
 
     decoderPreferencesEntry(

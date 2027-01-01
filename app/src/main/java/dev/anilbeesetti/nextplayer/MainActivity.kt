@@ -104,6 +104,7 @@ import dev.anilbeesetti.nextplayer.feature.player.PlaybackOverlay
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 import dev.anilbeesetti.nextplayer.feature.player.service.ACTION_EXPAND_PLAYBACK
 import dev.anilbeesetti.nextplayer.navigation.ColorOsPredictiveBack
+import dev.anilbeesetti.nextplayer.navigation.CustomizeControlsRoute
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationBar
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationRail
 import dev.anilbeesetti.nextplayer.navigation.TopLevelDestination
@@ -198,23 +199,14 @@ class MainActivity : AppCompatActivity() {
             val state by viewModel.state.collectAsStateWithLifecycle()
             val playerPreferences by viewModel.playerPreferences.collectAsStateWithLifecycle()
             val shouldUseDarkTheme = shouldUseDarkTheme(state = state)
-
-            LaunchedEffect(key1 = shouldUseDarkTheme) {
-                darkSystemBars = shouldUseDarkTheme
-                WindowCompat.getInsetsController(
-                    window,
-                    window.decorView,
-                ).apply {
-                    isAppearanceLightStatusBars = !shouldUseDarkTheme
-                    isAppearanceLightNavigationBars = !shouldUseDarkTheme
-                }
-            }
+            val dynamicColor = shouldUseDynamicTheming(state = state)
+            val typography = typographyStyle(state)
 
             NextPlayerTheme(
                 darkTheme = shouldUseDarkTheme,
                 highContrastDarkTheme = shouldUseHighContrastDarkTheme(state = state),
-                dynamicColor = shouldUseDynamicTheming(state = state),
-                typographyStyle = typographyStyle(state),
+                dynamicColor = dynamicColor,
+                typographyStyle = typography,
             ) {
                 SyncPinnedPlaylistShortcuts(viewModel)
                 Surface(
@@ -223,6 +215,19 @@ class MainActivity : AppCompatActivity() {
                 ) {
                     val preferences = (state as? MainActivityUiState.Success)?.preferences
                     val navState = rememberTopLevelNavState()
+                    val useDarkSystemBars = shouldUseDarkTheme ||
+                        navState.currentStack.lastOrNull() == CustomizeControlsRoute
+
+                    LaunchedEffect(useDarkSystemBars) {
+                        darkSystemBars = useDarkSystemBars
+                        WindowCompat.getInsetsController(
+                            window,
+                            window.decorView,
+                        ).apply {
+                            isAppearanceLightStatusBars = !useDarkSystemBars
+                            isAppearanceLightNavigationBars = !useDarkSystemBars
+                        }
+                    }
                     var playbackExpanded by remember { mutableStateOf(false) }
                     val hasInAppBackDestination =
                         navState.hasInAppBackDestination || playbackExpanded
@@ -263,7 +268,11 @@ class MainActivity : AppCompatActivity() {
                             context = this@MainActivity,
                             backStack = moreStack,
                         )
-                        settingsNavGraph(backStack = navState.currentStack)
+                        settingsNavGraph(
+                            backStack = navState.currentStack,
+                            dynamicColor = dynamicColor,
+                            typographyStyle = typography,
+                        )
                     }
 
                     NavigationLayout(
