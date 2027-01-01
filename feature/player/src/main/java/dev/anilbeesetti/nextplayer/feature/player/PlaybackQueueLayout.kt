@@ -159,7 +159,7 @@ internal fun QueueArtworkBanner(
             Spacer(
                 Modifier.fillMaxSize().drawWithCache {
                     val bottomFade = Brush.verticalGradient(
-                        .4f to Color.Transparent,
+                        .5f to Color.Transparent,
                         1f to fade,
                     )
                     onDrawBehind {
