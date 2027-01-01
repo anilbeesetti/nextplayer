@@ -85,7 +85,7 @@ class NetworkBrowseViewModel(
 
     private val connection = MutableStateFlow<NetworkConnection?>(value = null)
     private var client: NetworkClient? = null
-    private var currentPath: String? = path
+    private val currentPath = MutableStateFlow(path)
 
     private val directoryFiles = MutableStateFlow<List<NetworkFile>?>(null)
 
@@ -97,9 +97,10 @@ class NetworkBrowseViewModel(
             combine(
                 flow = connection,
                 mediaRepository.observePlaybackHistory(),
-            ) { conn, history ->
-                val folderPrefix = currentPath?.trimEnd('/').orEmpty()
-                if (conn == null) {
+                currentPath,
+            ) { conn, history, path ->
+                val folderPrefix = path?.trimEnd('/').orEmpty()
+                val playbackHistory = if (conn == null) {
                     emptyMap()
                 } else {
                     history.mapNotNull { video ->
@@ -128,14 +129,15 @@ class NetworkBrowseViewModel(
                         filePath to video
                     }.toMap()
                 }
-            }.collect { playbackHistory ->
+                val recentlyPlayedPath = playbackHistory.maxByOrNull {
+                    it.value.lastPlayedAt?.time ?: Long.MIN_VALUE
+                }?.key
+                playbackHistory to recentlyPlayedPath
+            }.flowOn(defaultDispatcher).collect { (playbackHistory, recentlyPlayedPath) ->
                 stateInternal.update {
                     it.copy(
                         playbackHistory = playbackHistory,
-                        recentlyPlayedPath = playbackHistory.maxByOrNull {
-                            it.value.lastPlayedAt?.time
-                                ?: Long.MIN_VALUE
-                        }?.key,
+                        recentlyPlayedPath = recentlyPlayedPath,
                     )
                 }
             }
@@ -194,7 +196,7 @@ class NetworkBrowseViewModel(
             }
             val activeClient =
                 client ?: clientFactory.create(connection = conn).also { client = it }
-            if (currentPath == null) currentPath = activeClient.rootPath
+            if (currentPath.value == null) currentPath.value = activeClient.rootPath
             connection.value = conn
             if (!activeClient.isConnected()) {
                 val connected = activeClient.connect()
@@ -216,7 +218,7 @@ class NetworkBrowseViewModel(
     private fun loadCurrent() {
         val client = client ?: return
         val conn = connection.value ?: return
-        val path = currentPath ?: return
+        val path = currentPath.value ?: return
         directoryFiles.value = null
         stateInternal.update {
             it.copy(
@@ -277,7 +279,7 @@ class NetworkBrowseViewModel(
     }
 
     private fun retry() {
-        if (currentPath == null || client?.isConnected() != true) {
+        if (currentPath.value == null || client?.isConnected() != true) {
             connectAndLoad()
         } else {
             loadCurrent()
