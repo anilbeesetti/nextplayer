@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui
 
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -40,6 +41,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.painterResource
@@ -169,13 +171,21 @@ private fun MoreOptionsButtons(
     val trackOptions = PlayerTopAction.entries.drop(inlineActionCount)
     val minColumnWidth = 72.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
     val columnGap = 8.dp
+    val configuration = LocalConfiguration.current
     BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
+        val gridWidth = if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            configuration.screenWidthDp.dp * 0.45f - 48.dp
+        } else {
+            maxWidth
+        }
+
         val columns = remember(
+            gridWidth,
             minColumnWidth,
             trackOptions.size,
             showOutputAction,
         ) {
-            ((maxWidth + columnGap) / (minColumnWidth + columnGap))
+            ((gridWidth + columnGap) / (minColumnWidth + columnGap))
                 .toInt()
                 .coerceAtLeast(1)
                 .coerceAtMost(4)
