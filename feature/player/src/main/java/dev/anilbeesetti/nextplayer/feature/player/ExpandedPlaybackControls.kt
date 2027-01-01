@@ -396,22 +396,23 @@ internal fun ExpandedPlaybackControls(
                         progress / 2f,
                     )
                 }
+                val horizontalSpacing = 24.dp
+                val artworkVerticalPadding = 8.dp
+                val artworkWidth = minOf(
+                    maxWidth / 2 - horizontalSpacing * 2,
+                    (maxHeight - artworkVerticalPadding * 2) * artworkAspectRatio,
+                ).coerceAtLeast(0.dp) * ExpandedArtworkScale
+                val artworkHeight = artworkWidth / artworkAspectRatio
                 Row(
                     Modifier.fillMaxSize().then(nowPlayingFocus).then(dragModifier)
-                        .padding(end = 24.dp),
+                        .padding(end = horizontalSpacing),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    horizontalArrangement = Arrangement.spacedBy(horizontalSpacing),
                 ) {
-                    BoxWithConstraints(
-                        Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp),
+                    Box(
+                        Modifier.width(artworkWidth + horizontalSpacing)
+                            .fillMaxHeight().padding(vertical = artworkVerticalPadding),
                     ) {
-                        val startInset = 24.dp
-                        val artworkWidth = minOf(
-                            maxWidth - startInset,
-                            maxHeight * artworkAspectRatio,
-                        ).coerceAtLeast(0.dp) * ExpandedArtworkScale
-                        val artworkHeight = artworkWidth / artworkAspectRatio
-                        val endInset = (maxWidth - startInset - artworkWidth).coerceAtLeast(0.dp)
                         PlaybackArtworkCarousel(
                             player,
                             snapshot,
@@ -420,11 +421,8 @@ internal fun ExpandedPlaybackControls(
                                 .align(Alignment.CenterStart)
                                 .graphicsLayer { alpha = if (queueShown) 0f else 1f },
                             artworkWidth,
-                            PaddingValues(
-                                start = startInset,
-                                end = endInset,
-                            ),
-                            pageSpacing = startInset + endInset,
+                            PaddingValues(start = horizontalSpacing),
+                            pageSpacing = horizontalSpacing,
                             Modifier.onGloballyPositioned { coordinates ->
                                 container?.takeIf { it.isAttached }?.let {
                                     artworkBounds = it.localBoundingBoxOf(
@@ -435,7 +433,7 @@ internal fun ExpandedPlaybackControls(
                             }.then(if (queueShown) Modifier else artworkModifier),
                         )
                         Box(
-                            Modifier.align(Alignment.CenterStart).padding(start = startInset)
+                            Modifier.align(Alignment.CenterStart).padding(start = horizontalSpacing)
                                 .size(
                                     width = artworkWidth,
                                     height = artworkHeight,
