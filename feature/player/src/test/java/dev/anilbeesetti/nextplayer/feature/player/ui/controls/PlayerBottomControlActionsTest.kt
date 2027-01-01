@@ -241,6 +241,39 @@ class PlayerBottomControlActionsTest {
     }
 
     @Test
+    fun fillingTheSecondShortcutReusesTheSavedEmptySlot() {
+        val decoder = BottomControlAction.DECODER
+        val layout = BottomControlsLayout.Default.copy(
+            shortcuts = listOf(decoder) + List(5) { null },
+        )
+        fun shortcuts(current: BottomControlsLayout) = PlayerBottomControlActions(
+            layout = current,
+            isPipSupported = true,
+            hasChapters = false,
+            isTv = false,
+        ).shortcutEditorSlots(emptyList())
+
+        val secondSlot = shortcuts(layout)[1].slot
+        val edited = BottomControlsEdit.Assign(
+            orientation = BottomControlsOrientation.PORTRAIT,
+            slot = secondSlot,
+            action = decoder,
+            allowDuplicates = true,
+        ).applyTo(layout)
+
+        assertEquals(
+            listOf(
+                decoder,
+                decoder,
+                null,
+                null,
+                null,
+            ),
+            shortcuts(edited).map { it.action },
+        )
+    }
+
+    @Test
     fun removingAnOverflowShortcutClearsOnlyItsOwnCopy() {
         val stock = BottomControlsLayout.Default
         val layout = stock.copy(

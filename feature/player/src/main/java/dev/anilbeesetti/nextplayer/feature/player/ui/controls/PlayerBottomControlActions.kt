@@ -217,7 +217,7 @@ internal class PlayerBottomControlActions(
                 this,
                 ::automatic,
             )
-            for ((index, action) in stored.dropLastWhile { it == null }.withIndex()) {
+            for ((index, action) in stored.withIndex()) {
                 val resolvedAction = resolved[index]
                 if (resolvedAction != null) {
                     add(
