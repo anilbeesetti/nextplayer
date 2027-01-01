@@ -519,8 +519,6 @@
     <string name="media_name">Media name</string>
     <string name="edit_landscape_controls">Edit landscape controls</string>
     <string name="edit_portrait_controls">Edit portrait controls</string>
-    <string name="replace_control">Replace</string>
-    <string name="bottom_controls_move_hint">Tap another outlined slot to move this control.</string>
     <string name="playback_drop_center">Center</string>
     <string name="playback_drop_bottom_start">Bottom start</string>
     <string name="playback_drop_bottom">Bottom</string>
@@ -558,7 +556,7 @@
     <string name="bottom_controls_slot">%1$s, slot %2$d, %3$s</string>
     <string name="bottom_controls_empty_slot">Empty</string>
     <string name="bottom_controls_edit_hint">Tap a slot to choose a control, or drag a control onto a slot. Unassigned controls are in More.</string>
-    <string name="bottom_controls_choose_action">Choose a control for this slot</string>
+    <string name="bottom_controls_choose_action">Choose a control</string>
     <string name="show_system_bars_with_controls">Show system bars</string>
     <string name="show_system_bars_with_controls_description">Show the status and navigation bars when playback controls are visible.</string>
     <string name="avoid_controls_display_cutout">Avoid display cutout in controls</string>

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.AppSettingsAlt
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Audiotrack
+import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.BrightnessHigh
 import androidx.compose.material.icons.rounded.BugReport
@@ -200,6 +201,7 @@ object NextIcons {
     val Close = Icons.Rounded.Close
     val History = Icons.Rounded.History
     val HistoryToggleOff = Icons.Rounded.HistoryToggleOff
+    val Block = Icons.Rounded.Block
     val RemoveCircleOutline = Icons.Rounded.RemoveCircleOutline
     val Pan = Icons.Rounded.PanToolAlt
     val HideSource = Icons.Rounded.HideSource

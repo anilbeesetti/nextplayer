@@ -7,7 +7,6 @@ import android.graphics.Paint
 import android.graphics.Point
 import android.view.View
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.layout.Arrangement
@@ -72,7 +71,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -223,82 +221,6 @@ fun BottomControlSlotSurface(
         },
         content = content,
     )
-}
-
-@Composable
-fun BottomControlPaletteItem(
-    action: BottomControlAction,
-    orientation: BottomControlsOrientation,
-    assigned: Boolean,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enableDrag: Boolean = true,
-) {
-    val dragAction = if (enableDrag) {
-        rememberControlDragAction(
-            action,
-            orientation,
-        )
-    } else {
-        null
-    }
-    val colors = MaterialTheme.colorScheme
-    Column(
-        modifier = modifier
-            .combinedClickable(
-                role = Role.Button,
-                onClick = onClick,
-                onLongClick = dragAction,
-            )
-            .semantics { this.selected = assigned || selected }
-            .padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Box {
-            Surface(
-                modifier = Modifier.size(44.dp),
-                shape = CircleShape,
-                color = if (selected) colors.primary else colors.surfaceContainerHighest,
-                contentColor = if (selected) colors.onPrimary else colors.onSurface,
-                border = if (assigned) {
-                    BorderStroke(
-                        1.dp,
-                        colors.primary,
-                    )
-                } else {
-                    null
-                },
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    BottomControlGlyph(
-                        action = action,
-                        iconSize = 22.dp,
-                    )
-                }
-            }
-            if (assigned) {
-                Surface(
-                    modifier = Modifier.align(Alignment.TopEnd).size(16.dp),
-                    shape = CircleShape,
-                    color = colors.primary,
-                    contentColor = colors.onPrimary,
-                ) {
-                    Icon(
-                        NextIcons.Check,
-                        contentDescription = null,
-                        modifier = Modifier.padding(2.dp),
-                    )
-                }
-            }
-        }
-        Text(
-            text = stringResource(action.labelRes),
-            style = MaterialTheme.typography.labelMedium,
-            textAlign = TextAlign.Center,
-        )
-    }
 }
 
 @Composable

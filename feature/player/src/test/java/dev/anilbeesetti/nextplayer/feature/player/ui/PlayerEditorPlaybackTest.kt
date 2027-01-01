@@ -252,7 +252,7 @@ class PlayerEditorPlaybackTest {
                 context.getString(R.string.select_decoders),
             )
             composeRule.onNodeWithContentDescription(slot).performClick()
-            composeRule.onNodeWithText(context.getString(R.string.remove)).performClick()
+            composeRule.onNodeWithText(context.getString(R.string.none)).performClick()
             val confirmation = composeRule.onNodeWithText(
                 context.getString(R.string.discard_control_layout_title),
             )

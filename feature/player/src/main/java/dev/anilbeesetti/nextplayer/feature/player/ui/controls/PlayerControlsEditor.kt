@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -22,11 +21,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -34,7 +30,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -65,19 +60,15 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.BottomControlSlot
@@ -95,11 +86,9 @@ import dev.anilbeesetti.nextplayer.core.model.canEdit
 import dev.anilbeesetti.nextplayer.core.model.withPictureInPictureFallback
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.AboveSeekbarControlSize
-import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlPaletteItem
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlSlotButton
 import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlSlotSurface
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
-import dev.anilbeesetti.nextplayer.core.ui.components.NextDialogDefaults
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSwitch
@@ -142,11 +131,7 @@ internal fun PlayerControlsEditor(
     var playbackMenuOpen by remember { mutableStateOf(false) }
     var timeMenuAnchor by remember { mutableStateOf<TimeButtonLabel?>(null) }
     var seekbarMenuOpen by remember { mutableStateOf(false) }
-    var menuSlot by remember { mutableStateOf<BottomControlSlot?>(null) }
-    var pickerSlot by remember { mutableStateOf<BottomControlSlot?>(null) }
-    var moveSource by remember {
-        mutableStateOf<Pair<BottomControlSlot, BottomControlAction>?>(null)
-    }
+    var slotSelection by remember { mutableStateOf<ControlSlotSelection?>(null) }
     var showDiscardDialog by remember { mutableStateOf(false) }
     var showLayoutSettings by remember { mutableStateOf(false) }
     val startingLayout = remember(
@@ -183,9 +168,7 @@ internal fun PlayerControlsEditor(
         playbackMenuOpen = false
         timeMenuAnchor = null
         seekbarMenuOpen = false
-        menuSlot = null
-        pickerSlot = null
-        moveSource = null
+        slotSelection = null
     }
     fun openLayoutSettings() {
         clearSelection()
@@ -268,19 +251,31 @@ internal fun PlayerControlsEditor(
         )
     }
 
-    fun assign(
-        slot: BottomControlSlot,
-        action: BottomControlAction?,
-        automaticShortcut: BottomControlAction? = null,
-    ) {
-        val edit = BottomControlsEdit.Assign(
-            orientation,
-            slot,
-            action,
-            automaticShortcut,
+    fun assign(selection: ControlSlotSelection, action: BottomControlAction?) {
+        history.assign(
+            BottomControlsEdit.Assign(
+                orientation = orientation,
+                slot = selection.slot,
+                action = action,
+                automaticShortcut = selection.automaticShortcut,
+            ),
         )
-        history.assign(edit)
-        clearSelection()
+    }
+
+    slotSelection?.let { selection ->
+        ControlSlotOptionsSheet(
+            selectedAction = selection.action,
+            isPipSupported = isPipSupported,
+            chaptersAreFixed = draftActions.timeAboveSeekbar,
+            showSystemBars = history.options.showSystemBarsWithControls,
+            onDismiss = { slotSelection = null },
+            onSelect = {
+                assign(
+                    selection,
+                    it,
+                )
+            },
+        )
     }
 
     @Composable
@@ -294,77 +289,33 @@ internal fun PlayerControlsEditor(
         val action = assignedAction.takeUnless {
             draftActions.timeAboveSeekbar && it == BottomControlAction.CHAPTERS
         }
-        val automaticShortcut = action.takeIf { automatic }
-        Box {
-            BottomControlSlotButton(
-                slot = slot,
-                action = action,
-                orientation = orientation,
-                isSelected = slot == menuSlot || slot == moveSource?.first,
-                onClick = {
-                    val source = moveSource
-                    when {
-                        source?.first == slot -> moveSource = null
-
-                        source != null -> assign(
-                            slot,
-                            source.second,
-                            automaticShortcut,
-                        )
-
-                        action == null -> pickerSlot = slot
-
-                        else -> menuSlot = slot
-                    }
-                },
-                onDrop = {
-                    assign(
-                        slot,
-                        it,
-                        automaticShortcut,
-                    )
-                },
-                size = size,
-                inset = 0.dp,
-                highlighted = true,
-                dropHaptics = true,
-                displayIndex = displayIndex,
-            )
-            NextOverflowMenu(
-                expanded = menuSlot == slot,
-                onDismissRequest = { menuSlot = null },
-                visibleAnchorGap = 4.dp,
-                shape = MaterialTheme.shapes.medium,
-            ) {
-                NextOverflowMenuItem(
-                    label = stringResource(R.string.replace_control),
-                    icon = NextIcons.Edit,
-                    onClick = {
-                        menuSlot = null
-                        pickerSlot = slot
-                    },
+        val selection = ControlSlotSelection(
+            slot = slot,
+            action = action,
+            automaticShortcut = action.takeIf { automatic },
+        )
+        BottomControlSlotButton(
+            slot = slot,
+            action = action,
+            orientation = orientation,
+            isSelected = slot == slotSelection?.slot,
+            onClick = {
+                clearSelection()
+                slotSelection = selection
+            },
+            onDrop = {
+                clearSelection()
+                assign(
+                    selection,
+                    it,
                 )
-                NextOverflowMenuItem(
-                    label = stringResource(R.string.remove),
-                    icon = NextIcons.RemoveCircleOutline,
-                    onClick = {
-                        assign(
-                            slot,
-                            null,
-                            automaticShortcut,
-                        )
-                    },
-                )
-                NextOverflowMenuItem(
-                    label = stringResource(R.string.move),
-                    icon = NextIcons.Reorder,
-                    onClick = {
-                        menuSlot = null
-                        moveSource = action?.let { slot to it }
-                    },
-                )
-            }
-        }
+            },
+            size = size,
+            inset = 0.dp,
+            highlighted = true,
+            dropHaptics = true,
+            displayIndex = displayIndex,
+        )
     }
 
     val playbackGroup: @Composable (Modifier) -> Unit = { modifier ->
@@ -388,7 +339,7 @@ internal fun PlayerControlsEditor(
                 position = playbackPosition,
                 menuOpen = playbackMenuOpen,
                 onOpenMenu = {
-                    moveSource = null
+                    clearSelection()
                     playbackMenuOpen = true
                 },
                 onDismissMenu = { playbackMenuOpen = false },
@@ -400,7 +351,6 @@ internal fun PlayerControlsEditor(
     val reveal = remember { Animatable(0f) }
     val focusRequester = remember { FocusRequester() }
     val inputModeManager = LocalInputModeManager.current
-    val editorDensity = LocalDensity.current
     val editorTitle = stringResource(
         if (isPortrait) R.string.edit_portrait_controls else R.string.edit_landscape_controls,
     )
@@ -469,59 +419,6 @@ internal fun PlayerControlsEditor(
         val shortcuts = draftActions.shortcutEditorSlots(
             timeline.below.overflow,
         )
-        val automaticShortcuts = shortcuts.filter { it.isAutomatic }.associate {
-            it.slot to
-                it.action
-        }
-        val editableSlots = (
-            topSlots + utilities.before + utilities.after +
-                shortcuts.map { it.slot } + seekbarSlots
-            )
-            .filter(orientation::canEdit)
-
-        val slot = pickerSlot
-        if (slot != null) {
-            CompositionLocalProvider(LocalDensity provides editorDensity) {
-                Dialog(
-                    onDismissRequest = { pickerSlot = null },
-                    properties = NextDialogDefaults.dialogProperties,
-                ) {
-                    Surface(
-                        modifier = Modifier.padding(horizontal = NextDialogDefaults.dialogMargin)
-                            .widthIn(max = 600.dp)
-                            .fillMaxWidth(),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shape = MaterialTheme.shapes.extraLarge,
-                    ) {
-                        Column(
-                            modifier = Modifier.verticalScroll(rememberScrollState())
-                                .padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.bottom_controls_choose_action),
-                                modifier = Modifier.fillMaxWidth(),
-                                style = MaterialTheme.typography.titleLarge,
-                            )
-                            ControlPalette(
-                                layout = draftLayout,
-                                orientation = orientation,
-                                editableSlots = editableSlots,
-                                isPipSupported = isPipSupported,
-                                chaptersAreFixed = draftActions.timeAboveSeekbar,
-                                onPick = {
-                                    assign(
-                                        slot,
-                                        it,
-                                        automaticShortcuts[slot],
-                                    )
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-        }
 
         Column(Modifier.fillMaxSize()) {
             ControlsTopView(
@@ -596,34 +493,7 @@ internal fun PlayerControlsEditor(
                 }
             }
 
-            Box(
-                modifier = revealControls
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(
-                        start =
-                            padding.calculateStartPadding(direction) +
-                                BottomControlsHorizontalPadding,
-                        end =
-                            padding.calculateEndPadding(
-                                direction,
-                            ) + BottomControlsHorizontalPadding,
-                    ),
-            ) {
-                val transportAtBottom = playbackPosition != PlaybackControlsPosition.CENTER
-                if (moveSource != null) {
-                    Text(
-                        text = stringResource(R.string.bottom_controls_move_hint),
-                        modifier = Modifier.align(
-                            if (transportAtBottom) Alignment.Center else Alignment.TopCenter,
-                        )
-                            .semantics { liveRegion = LiveRegionMode.Polite },
-                        color = Color.White,
-                        style = MaterialTheme.typography.bodyLarge,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
+            Box(Modifier.weight(1f))
 
             ControlsBottomView(
                 modifier = revealControls.fillMaxWidth().onGloballyPositioned {
@@ -1127,46 +997,8 @@ private fun PlaybackGroupIcons() {
     }
 }
 
-@Composable
-private fun ControlPalette(
-    layout: BottomControlsLayout,
-    orientation: BottomControlsOrientation,
-    editableSlots: List<BottomControlSlot>,
-    isPipSupported: Boolean,
-    chaptersAreFixed: Boolean,
-    onPick: (BottomControlAction) -> Unit,
-) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val columns = (maxWidth / 76.dp).toInt().coerceIn(
-            1,
-            6,
-        )
-        val tileWidth = maxWidth / columns - 1.dp
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            maxItemsInEachRow = columns,
-        ) {
-            for (action in BottomControlAction.entries) {
-                if (action == BottomControlAction.LOCK ||
-                    (action == BottomControlAction.PIP && !isPipSupported) ||
-                    (action == BottomControlAction.CHAPTERS && chaptersAreFixed)
-                ) {
-                    continue
-                }
-                val assignedSlot = layout.slotOf(
-                    action,
-                )?.takeIf { it in editableSlots }
-                BottomControlPaletteItem(
-                    action = action,
-                    orientation = orientation,
-                    assigned = assignedSlot != null,
-                    selected = false,
-                    modifier = Modifier.width(tileWidth),
-                    onClick = { onPick(action) },
-                    enableDrag = false,
-                )
-            }
-        }
-    }
-}
+private data class ControlSlotSelection(
+    val slot: BottomControlSlot,
+    val action: BottomControlAction?,
+    val automaticShortcut: BottomControlAction?,
+)
