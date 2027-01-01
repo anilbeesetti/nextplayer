@@ -13,6 +13,7 @@ import androidx.annotation.RequiresApi
 import dev.anilbeesetti.nextplayer.core.common.di.DiQualifiers
 import dev.anilbeesetti.nextplayer.core.common.extensions.VIDEO_COLLECTION_URI
 import dev.anilbeesetti.nextplayer.core.common.extensions.prettyName
+import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import io.github.anilbeesetti.nextlib.mediainfo.MediaInfoBuilder
 import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
@@ -49,6 +50,7 @@ class MediaStoreMediaService(
     @Named(DiQualifiers.APPLICATION_SCOPE) private val applicationScope: CoroutineScope,
     @Named(DiQualifiers.IO_DISPATCHER)
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val preferencesRepository: PreferencesRepository,
 ) : MediaService {
 
     private data class MetadataKey(val uri: Uri, val size: Long, val modified: Long)
@@ -311,23 +313,31 @@ class MediaStoreMediaService(
     ): List<MediaVideo> {
         // A null folderPath scans every storage volume (e.g. SD cards / USB OTG). For a specific
         // folder, match it and its descendants, escaping LIKE metacharacters ('%', '_') in the path.
-        val selection = if (folderPath == null) {
-            null
-        } else {
-            "${MediaStore.Video.Media.DATA} LIKE ? ESCAPE '\\'"
+        val selectionBuilder = StringBuilder()
+        val selectionArgsBuilder = mutableListOf<String>()
+
+        if (folderPath != null) {
+            selectionBuilder.append("${MediaStore.Video.Media.DATA} LIKE ? ESCAPE '\\'")
+            selectionArgsBuilder.add("${folderPath.escapeLike()}/%")
         }
-        val selectionArgs = if (folderPath == null) {
-            null
-        } else {
-            arrayOf("${folderPath.escapeLike()}/%")
+
+        // When "show hidden files" is disabled, exclude dot-files and .nomedia folders.
+        val showHidden = preferencesRepository.playerPreferences.value.showHiddenFiles
+        if (!showHidden) {
+            if (selectionBuilder.isNotEmpty()) selectionBuilder.append(" AND ")
+            selectionBuilder.append(
+                "${MediaStore.Video.Media.DISPLAY_NAME} NOT LIKE '.%'",
+            )
         }
+
         val sortOrder = "${MediaStore.Video.Media.DISPLAY_NAME} ASC"
         return queryVideoCursor(loadMissingMetadata = loadMissingMetadata) {
             context.contentResolver.query(
                 VIDEO_COLLECTION_URI,
                 VIDEO_PROJECTION,
-                selection,
-                selectionArgs,
+                if (selectionBuilder.isNotEmpty()) selectionBuilder.toString() else null,
+                if (selectionArgsBuilder.isNotEmpty()) selectionArgsBuilder.toTypedArray()
+                else null,
                 sortOrder,
             )
         }

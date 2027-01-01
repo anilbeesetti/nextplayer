@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import dev.anilbeesetti.nextplayer.core.data.repository.fake.FakePreferencesRepository
 import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -65,6 +66,7 @@ class MediaStoreMediaServicePermissionTest {
                 MediaStoreMediaService(
                     context = context,
                     applicationScope = applicationScope,
+                    preferencesRepository = FakePreferencesRepository(),
                 ).fetchVideos()
                 fail("Expected MediaStore permission denial to be preserved")
             } catch (_: SecurityException) {
@@ -117,6 +119,7 @@ class MediaStoreMediaServicePermissionTest {
                 MediaStoreMediaService(
                     context = context,
                     applicationScope = applicationScope,
+                    preferencesRepository = FakePreferencesRepository(),
                 ).fetchVideos()
                 fail("Expected a null MediaStore cursor to fail the strict snapshot")
             } catch (_: IllegalStateException) {
