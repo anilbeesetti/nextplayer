@@ -146,16 +146,12 @@ internal fun PlaybackQueueContent(
     val rowColors = ListItemDefaults.segmentedColors(
         containerColor = if (groupRows) Color.Unspecified else colorScheme.surfaceContainerLowest,
         contentColor = if (groupRows) Color.Unspecified else colorScheme.onSurface,
-        selectedContainerColor = if (groupRows) {
-            colorScheme.surfaceContainerLowest
-        } else {
-            colorScheme.primaryContainer
-        },
-        selectedContentColor = if (groupRows) {
-            colorScheme.primary
-        } else {
-            colorScheme.onPrimaryContainer
-        },
+        selectedContainerColor = colorScheme.primaryContainer,
+        selectedContentColor = colorScheme.onPrimaryContainer,
+    )
+    val currentRowColors = rowColors.copy(
+        draggedContainerColor = colorScheme.primaryContainer,
+        draggedContentColor = colorScheme.onPrimaryContainer,
     )
     val context = LocalContext.current
     val hasTouchscreen = remember(context) {
@@ -268,20 +264,27 @@ internal fun PlaybackQueueContent(
                             )
                             val top = if (groupRows && isFirstItem) outerCorners else innerCorners
                             val bottom = if (groupRows && isLastItem) outerCorners else innerCorners
-                            PlaylistItemView(
-                                mediaItem = mediaItem,
-                                thumbnailWidth = thumbnailWidth,
-                                renamedTitle = renamedVideoTitles[uri],
-                                shape = RoundedCornerShape(
+                            val shape = remember(
+                                top,
+                                bottom,
+                                progress,
+                            ) {
+                                RoundedCornerShape(
                                     topStart = top.topStart.toCurrentCorner(progress),
                                     topEnd = top.topEnd.toCurrentCorner(progress),
                                     bottomStart = bottom.bottomStart.toCurrentCorner(progress),
                                     bottomEnd = bottom.bottomEnd.toCurrentCorner(progress),
-                                ),
-                                colors = rowColors,
+                                )
+                            }
+                            PlaylistItemView(
+                                mediaItem = mediaItem,
+                                thumbnailWidth = thumbnailWidth,
+                                renamedTitle = renamedVideoTitles[uri],
+                                shape = shape,
+                                colors = if (isCurrentItem) currentRowColors else rowColors,
                                 isCurrentItem = isCurrentItem,
-                                useCurrentItemPressStyle = !groupRows && isCurrentItem,
-                                canReorder = canEdit && playlistState.mediaItemCount > 1,
+                                canReorder = canEdit && !playlistState.isMovePending &&
+                                    playlistState.mediaItemCount > 1,
                                 onReorderDragChanged = onReorderDragChanged,
                                 showRemoveButton =
                                     !hasTouchscreen && canEdit && playlistState.mediaItemCount > 1,
@@ -387,7 +390,6 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
     shape: Shape,
     colors: ListItemColors,
     isCurrentItem: Boolean,
-    useCurrentItemPressStyle: Boolean,
     canReorder: Boolean,
     onReorderDragChanged: ((Boolean) -> Unit)?,
     showRemoveButton: Boolean,
@@ -431,7 +433,7 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
                 .fillMaxWidth()
                 .then(if (dragFromHandle) Modifier else dragModifier),
             selected = isCurrentItem,
-            useCurrentItemPressStyle = useCurrentItemPressStyle,
+            useCurrentItemInteractionStyle = isCurrentItem,
             contentPadding = PaddingValues(
                 top = 8.dp,
                 end = 8.dp,

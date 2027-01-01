@@ -23,6 +23,10 @@ import dev.anilbeesetti.nextplayer.feature.player.service.editShuffledQueue
 import dev.anilbeesetti.nextplayer.feature.player.service.shuffledIndices
 import dev.anilbeesetti.nextplayer.feature.player.utils.playlistQueueKey
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @UnstableApi
@@ -45,6 +49,7 @@ class PlaylistState(private val player: Player?) {
         private set
 
     val isReordering: Boolean get() = preview != null
+    val isMovePending: Boolean get() = preview?.committed == true
 
     var canEditQueue by mutableStateOf(false)
         private set
@@ -77,8 +82,14 @@ class PlaylistState(private val player: Player?) {
         }
     }
 
-    fun getRowKey(index: Int): String =
-        rowKeys[preview?.physicalIndexFor(index) ?: shuffledOrder?.get(index) ?: index]
+    fun getRowKey(index: Int): String {
+        val move = preview
+        return if (move != null) {
+            move.rowKeys[move.physicalIndexFor(index)]
+        } else {
+            rowKeys[shuffledOrder?.get(index) ?: index]
+        }
+    }
 
     val currentRowKey: String?
         get() = rowKeys.getOrNull(currentMediaItemIndex)
@@ -126,9 +137,14 @@ class PlaylistState(private val player: Player?) {
         playlistMetadata = if (canGetMetadata) player.playlistMetadata else MediaMetadata.EMPTY
         val updatedTimeline = if (canGetTimeline) player.currentTimeline else Timeline.EMPTY
         val shuffleEnabled = canGetTimeline && player.shuffleModeEnabled
-        if (isShuffled != shuffleEnabled) cancelMove()
         if (timeline !== updatedTimeline || isShuffled != shuffleEnabled) {
-            shuffledOrder = if (shuffleEnabled) updatedTimeline.shuffledIndices() else null
+            val updatedOrder = if (shuffleEnabled) updatedTimeline.shuffledIndices() else null
+            val sameOrder = preview?.matchesOriginalOrder(
+                updatedTimeline,
+                updatedOrder,
+            )
+            if (sameOrder == false) cancelMove()
+            shuffledOrder = updatedOrder
             timeline = updatedTimeline
         }
         currentMediaItemIndex =
@@ -136,11 +152,27 @@ class PlaylistState(private val player: Player?) {
     }
 
     suspend fun observe() {
-        playerStateObserver?.observe()
+        val observer = playerStateObserver ?: return
+        coroutineScope {
+            launch {
+                snapshotFlow { preview?.takeIf { it.committed } }.collectLatest { move ->
+                    if (move != null) {
+                        // A rejected or lost session command may never publish a new timeline.
+                        delay(2_000)
+                        if (preview === move) cancelMove()
+                    }
+                }
+            }
+            observer.observe()
+        }
     }
 
     fun previewMove(fromIndex: Int, toIndex: Int): Boolean {
-        if (player?.isCommandAvailable(Player.COMMAND_CHANGE_MEDIA_ITEMS) != true) return false
+        if (isMovePending ||
+            player?.isCommandAvailable(Player.COMMAND_CHANGE_MEDIA_ITEMS) != true
+        ) {
+            return false
+        }
         if (fromIndex == toIndex || fromIndex !in 0 until mediaItemCount ||
             toIndex !in 0 until mediaItemCount
         ) {
@@ -151,10 +183,11 @@ class PlaylistState(private val player: Player?) {
         if (move != null && fromIndex != move.toIndex) return false
         preview = if (move == null) {
             QueueMove(
-                timeline,
-                shuffledOrder,
-                fromIndex,
-                toIndex,
+                timeline = timeline,
+                shuffledOrder = shuffledOrder,
+                rowKeys = rowKeys,
+                fromIndex = fromIndex,
+                toIndex = toIndex,
             )
         } else {
             move.copy(toIndex = toIndex)
@@ -164,18 +197,27 @@ class PlaylistState(private val player: Player?) {
 
     fun commitMove() {
         val move = preview ?: return
-        preview = null
+        if (move.committed) return
         val player = player ?: return
         if (move.fromIndex == move.toIndex ||
             !player.isCommandAvailable(Player.COMMAND_GET_TIMELINE) ||
-            !player.isCommandAvailable(Player.COMMAND_CHANGE_MEDIA_ITEMS) ||
-            !move.canApplyTo(
-                player.currentTimeline,
-                player.shuffleModeEnabled,
-            )
+            !player.isCommandAvailable(Player.COMMAND_CHANGE_MEDIA_ITEMS)
         ) {
+            cancelMove()
             return
         }
+        val current = player.currentTimeline
+        val currentOrder = if (player.shuffleModeEnabled) current.shuffledIndices() else null
+        if (!move.matchesOriginalOrder(
+                current,
+                currentOrder,
+            )
+        ) {
+            cancelMove()
+            return
+        }
+        // Keep drawing the dropped order until the player publishes the new timeline.
+        preview = move.copy(committed = true)
         if (move.shuffledOrder != null) {
             player.editShuffledQueue(
                 key = move.keyAt(move.toIndex),
@@ -358,8 +400,10 @@ private fun Timeline.indexOfQueueKey(key: Any?): Int {
 private data class QueueMove(
     val timeline: Timeline,
     val shuffledOrder: List<Int>?,
+    val rowKeys: List<String>,
     val fromIndex: Int,
     val toIndex: Int,
+    val committed: Boolean = false,
 ) {
     fun physicalIndexFor(index: Int): Int = physicalIndex(originalIndexFor(index))
 
@@ -377,33 +421,22 @@ private data class QueueMove(
         else -> index
     }
 
-    fun canApplyTo(current: Timeline, shuffleEnabled: Boolean): Boolean {
-        if ((shuffledOrder != null) != shuffleEnabled) return false
+    fun matchesOriginalOrder(current: Timeline, order: List<Int>?): Boolean {
+        if (shuffledOrder != order) return false
         if (timeline === current) return true
         if (timeline.windowCount != current.windowCount) return false
-        if (shuffledOrder != null && current.shuffledIndices() != shuffledOrder) return false
 
-        // A refreshed timeline can still have the same queue order. Check only the affected rows.
+        // Timeline refreshes may change metadata without changing the order.
         val before = Timeline.Window()
         val after = Timeline.Window()
-        return (
-            minOf(
-                fromIndex,
-                toIndex,
-            )..maxOf(
-                fromIndex,
-                toIndex,
-            )
-            ).all { index ->
-            val physicalIndex = physicalIndex(index)
+        return (0 until current.windowCount).all { index ->
             timeline.getWindow(
-                physicalIndex,
+                index,
                 before,
-            ).mediaItem.playlistQueueKey ==
-                current.getWindow(
-                    physicalIndex,
-                    after,
-                ).mediaItem.playlistQueueKey
+            ).mediaItem.playlistQueueKey == current.getWindow(
+                index,
+                after,
+            ).mediaItem.playlistQueueKey
         }
     }
 }

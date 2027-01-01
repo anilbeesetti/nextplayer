@@ -55,10 +55,10 @@ internal fun PlayerVideoListItem(
     interactionSource: MutableInteractionSource? = null,
     shape: Shape = MaterialTheme.shapes.small,
     colors: ListItemColors? = null,
-    useCurrentItemPressStyle: Boolean = false,
+    useCurrentItemInteractionStyle: Boolean = false,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val ripple = if (useCurrentItemPressStyle) {
+    val ripple = if (useCurrentItemInteractionStyle) {
         RippleConfiguration(color = colorScheme.onSurface)
     } else {
         LocalRippleConfiguration.current
@@ -80,7 +80,8 @@ internal fun PlayerVideoListItem(
             ),
             shapes = ListItemDefaults.shapes(
                 shape = shape,
-                pressedShape = shape.takeIf { useCurrentItemPressStyle },
+                pressedShape = shape.takeIf { useCurrentItemInteractionStyle },
+                draggedShape = shape.takeIf { useCurrentItemInteractionStyle },
             ),
             content = {
                 Text(

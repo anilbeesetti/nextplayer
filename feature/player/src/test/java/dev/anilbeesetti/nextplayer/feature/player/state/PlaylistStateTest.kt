@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player.state
 
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -133,6 +134,43 @@ class PlaylistStateTest {
         assertEquals(
             listOf(element = "only"),
             player.mediaIds(),
+        )
+    }
+
+    @Test
+    fun droppingThePlayingRowDoesNotJumpBackBeforeThePlayerPublishesTheMove() = withPlaylist(
+        "first",
+        "playing",
+        "last",
+    ) { _, player ->
+        player.seekTo(
+            1,
+            5_000L,
+        )
+        val delayedPlayer = object : ForwardingPlayer(player) {
+            override fun moveMediaItem(currentIndex: Int, newIndex: Int) = Unit
+        }
+        val state = PlaylistState(delayedPlayer)
+        val playingKey = state.currentRowKey
+        assertTrue(
+            state.previewMove(
+                fromIndex = 1,
+                toIndex = 2,
+            ),
+        )
+        state.commitMove()
+
+        assertEquals(
+            "playing",
+            player.getMediaItemAt(1).mediaId,
+        )
+        assertEquals(
+            playingKey,
+            state.getRowKey(2),
+        )
+        assertEquals(
+            5_000L,
+            player.currentPosition,
         )
     }
 

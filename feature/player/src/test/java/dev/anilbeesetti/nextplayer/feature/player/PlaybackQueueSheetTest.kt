@@ -29,6 +29,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.service.applyQueueShuffle
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlaybackQueueContent
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -251,6 +252,137 @@ class PlaybackQueueSheetTest {
         itemCount = 4,
         downward = true,
     )
+
+    @Test
+    @Config(qualifiers = "w400dp-h800dp-port")
+    fun playingRowFollowsTheFingerInNextUp() = verifyPlayingRowReorder(inSheet = true)
+
+    @Test
+    @Config(qualifiers = "w400dp-h800dp-port")
+    fun playingRowFollowsTheFingerInThePlayerQueue() = verifyPlayingRowReorder(inSheet = false)
+
+    private fun verifyPlayingRowReorder(inSheet: Boolean) {
+        val player = composeRule.runOnIdle {
+            ExoPlayer.Builder(composeRule.activity).build().apply {
+                setMediaItems(
+                    List(5) { index ->
+                        MediaItem.Builder().setMediaId("$index").setUri("file:///$index.mp4")
+                            .setMediaMetadata(
+                                MediaMetadata.Builder().setTitle("Video $index").build(),
+                            )
+                            .build()
+                    },
+                    2,
+                    3_000L,
+                )
+            }
+        }
+        val listState = LazyListState()
+        lateinit var sheet: PlaybackQueueSheet
+        try {
+            composeRule.setContent {
+                NextPlayerTheme {
+                    if (inSheet) {
+                        sheet = rememberPlaybackQueueSheet()
+                        QueuePanel(
+                            player = player,
+                            sheet = sheet,
+                            bottomInset = 0.dp,
+                        )
+                    } else {
+                        PlaybackQueueContent(
+                            player = player,
+                            modifier = Modifier.fillMaxSize(),
+                            lazyListState = listState,
+                        )
+                    }
+                }
+            }
+            if (inSheet) {
+                composeRule.runOnIdle {
+                    sheet.setAnchors(
+                        closed = 800f,
+                        half = 420f,
+                        full = 20f,
+                    )
+                    sheet.snapTo(QueueStage.QUEUE)
+                }
+            }
+            val list = composeRule.onNode(hasScrollToIndexAction())
+            list.performScrollToIndex(0)
+            val root = composeRule.onRoot()
+            val playing = composeRule.onNodeWithText(
+                "Video 2",
+                useUnmergedTree = true,
+            )
+            val first = composeRule.onNodeWithText(
+                "Video 0",
+                useUnmergedTree = true,
+            )
+            val last = composeRule.onNodeWithText(
+                "Video 4",
+                useUnmergedTree = true,
+            )
+            val destinations = listOf(
+                first to 0,
+                last to 4,
+            )
+            for ((destination, expectedIndex) in destinations) {
+                val titlePosition = playing.fetchSemanticsNode().boundsInRoot.center
+                val start = titlePosition.copy(x = if (inSheet) 35f else titlePosition.x)
+                val end = start.copy(y = destination.fetchSemanticsNode().boundsInRoot.center.y)
+                val originalOrder = composeRule.runOnIdle {
+                    List(player.mediaItemCount) { player.getMediaItemAt(it).mediaId }
+                }
+                root.performTouchInput { down(start) }
+                if (!inSheet) composeRule.mainClock.advanceTimeBy(650)
+                repeat(12) { index ->
+                    val point = lerp(
+                        start,
+                        end,
+                        (index + 1) / 12f,
+                    )
+                    root.performTouchInput { moveTo(point) }
+                    val titleCenter = playing.fetchSemanticsNode().boundsInRoot.center
+                    val tolerance = with(composeRule.density) { 24.dp.toPx() }
+                    assertTrue(
+                        "Playing row drifted away from the finger",
+                        abs(titleCenter.y - point.y) < tolerance,
+                    )
+                }
+                composeRule.runOnIdle {
+                    assertEquals(
+                        originalOrder,
+                        List(player.mediaItemCount) { player.getMediaItemAt(it).mediaId },
+                    )
+                    if (inSheet) {
+                        assertEquals(
+                            20f,
+                            sheet.panelTop,
+                            0f,
+                        )
+                    }
+                }
+                root.performTouchInput { up() }
+                composeRule.runOnIdle {
+                    assertEquals(
+                        expectedIndex,
+                        player.currentMediaItemIndex,
+                    )
+                    assertEquals(
+                        "2",
+                        player.currentMediaItem?.mediaId,
+                    )
+                    assertEquals(
+                        3_000L,
+                        player.currentPosition,
+                    )
+                }
+            }
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
 
     private fun verifyQueueReorder(itemCount: Int, downward: Boolean = false) {
         val player = composeRule.runOnIdle {
