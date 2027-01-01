@@ -24,7 +24,7 @@ fun MediaSettingButton(
         Icon(
             painter = painterResource(R.drawable.ic_settings_slider_white),
             contentDescription = stringResource(R.string.settings),
-            modifier = Modifier.size(if (useBottomRowStyle) 24.dp else 20.dp),
+            modifier = Modifier.size(24.dp),
         )
     }
 }
