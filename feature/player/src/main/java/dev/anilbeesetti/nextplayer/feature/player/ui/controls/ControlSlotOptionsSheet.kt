@@ -29,13 +29,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlPainter
 import dev.anilbeesetti.nextplayer.core.ui.components.labelRes
@@ -70,12 +68,10 @@ internal fun ControlSlotOptionsSheet(
         reserveSystemBarSpace = true,
     ) { closeSheet ->
         PlayerSystemBarsEffect(showBars = showSystemBars)
-        Text(
+        QuickSettingsSectionTitle(
             text = stringResource(R.string.bottom_controls_choose_action),
-            modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp).semantics { heading() },
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
+            topPadding = 0.dp,
+            bottomPadding = 16.dp,
         )
         BoxWithConstraints(
             modifier = Modifier.fillMaxWidth().selectableGroup().tvListFocus(),
@@ -133,7 +129,7 @@ private fun ControlOptionButton(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(
-            modifier = Modifier.size(76.dp)
+            modifier = Modifier.size(68.dp)
                 .border(
                     width = 2.dp,
                     color = if (selected) colors.primary else Color.Transparent,
@@ -153,7 +149,7 @@ private fun ControlOptionButton(
                     bottomControlPainter(action)
                 },
                 contentDescription = null,
-                modifier = Modifier.size(30.dp),
+                modifier = Modifier.size(26.dp),
                 tint = colors.onSurface,
             )
         }
