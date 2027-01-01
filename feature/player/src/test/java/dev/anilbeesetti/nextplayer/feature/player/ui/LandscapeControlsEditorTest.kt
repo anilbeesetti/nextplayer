@@ -282,7 +282,10 @@ class LandscapeControlsEditorTest {
                         showRemainingTime = false,
                         showRemainingTimeAtEnd = false,
                         seekbarLayout = preferences.effectiveSeekbarLayout,
-                        onEdit = { preferences = it.applyTo(preferences) },
+                        onEdit = {
+                            preferences = it.applyTo(preferences)
+                            showEditor = false
+                        },
                         onDismiss = { showEditor = false },
                     )
                 }
@@ -399,7 +402,10 @@ class LandscapeControlsEditorTest {
                         ),
                         showRemainingTime = false,
                         showRemainingTimeAtEnd = false,
-                        onEdit = { preferences = it.applyTo(preferences) },
+                        onEdit = {
+                            preferences = it.applyTo(preferences)
+                            showEditor = false
+                        },
                         onDismiss = { showEditor = false },
                     )
                 }
@@ -580,7 +586,10 @@ class LandscapeControlsEditorTest {
                         ),
                         showRemainingTime = false,
                         showRemainingTimeAtEnd = false,
-                        onEdit = { preferences = it.applyTo(preferences) },
+                        onEdit = {
+                            preferences = it.applyTo(preferences)
+                            showEditor = false
+                        },
                         onDismiss = { showEditor = false },
                     )
                 }
@@ -934,7 +943,10 @@ class LandscapeControlsEditorTest {
                         ),
                         showRemainingTime = false,
                         showRemainingTimeAtEnd = false,
-                        onEdit = { preferences = it.applyTo(preferences) },
+                        onEdit = {
+                            preferences = it.applyTo(preferences)
+                            showEditor = false
+                        },
                         onDismiss = { showEditor = false },
                     )
                 }

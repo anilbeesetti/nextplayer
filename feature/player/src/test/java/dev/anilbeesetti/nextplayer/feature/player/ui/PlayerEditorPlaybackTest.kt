@@ -11,28 +11,28 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
-import androidx.compose.ui.test.swipeLeft
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutControls
+import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
+import dev.anilbeesetti.nextplayer.core.model.applyPlayerLayout
 import dev.anilbeesetti.nextplayer.core.model.savePlayerLayout
-import dev.anilbeesetti.nextplayer.core.model.selectPlayerLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.MediaPlayerContent
@@ -43,6 +43,7 @@ import dev.anilbeesetti.nextplayer.feature.player.buttons.NextButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PreviousButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.ShuffleButton
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.CustomizeControlsScreen
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -92,91 +93,75 @@ class PlayerEditorPlaybackTest {
     @Test
     @Config(qualifiers = "w915dp-h411dp-land")
     fun landscapeCarouselShowsLayoutActionsOnlyInTheCardDialog() {
-        val player = composeRule.runOnIdle { TestPlayer() }
-        try {
-            showPlayer(player)
-            val context = composeRule.activity
-            composeRule.onNodeWithContentDescription(
-                context.getString(R.string.more),
-            ).performClick()
-            composeRule.onNodeWithContentDescription(
-                context.getString(R.string.customize_layout),
-            ).performClick()
-
-            val title = composeRule.onNodeWithText("Test layout").fetchSemanticsNode().boundsInRoot
-            val exit = composeRule.onNodeWithText(context.getString(R.string.exit))
-                .fetchSemanticsNode().boundsInRoot
-            val inUse = composeRule.onNodeWithText(context.getString(R.string.player_layout_in_use))
-                .fetchSemanticsNode().boundsInRoot
-            composeRule.onNodeWithContentDescription(context.getString(R.string.layout_settings))
-                .assertDoesNotExist()
-            assertTrue(title.left >= exit.right && title.right <= inUse.left)
-            assertEquals(
-                exit.center.y,
-                title.center.y,
-                2f,
-            )
-            assertEquals(
-                inUse.center.y,
-                title.center.y,
-                2f,
-            )
-
-            val card = composeRule.onNodeWithContentDescription("Test layout")
-            val customize = composeRule.onNodeWithText(context.getString(R.string.customize_layout))
-            val windowHeight = composeRule.onRoot().fetchSemanticsNode().boundsInRoot.height
-            assertTrue(card.fetchSemanticsNode().boundsInRoot.height >= windowHeight * 0.7f)
-            customize.assertDoesNotExist()
-            card.performClick()
-            composeRule.onNodeWithText(context.getString(R.string.settings)).assertIsDisplayed()
-            composeRule.onNodeWithText(context.getString(R.string.cancel)).assertDoesNotExist()
-            composeRule.onNodeWithText(context.getString(R.string.copy_player_layout_action))
-                .assertIsDisplayed()
-            customize.performClick()
-            composeRule.onNodeWithText(context.getString(R.string.media_name)).assertExists()
-        } finally {
-            composeRule.runOnIdle { player.release() }
+        composeRule.setContent {
+            NextPlayerTheme {
+                CustomizeControlsScreen(
+                    preferences = testPreferences,
+                    onSave = {},
+                    onApply = {},
+                    onDelete = {},
+                    onNavigateUp = {},
+                )
+            }
         }
+        val context = composeRule.activity
+        val title = composeRule.onNodeWithText("Test layout").fetchSemanticsNode().boundsInRoot
+        val exit = composeRule.onNodeWithText(context.getString(R.string.exit))
+            .fetchSemanticsNode().boundsInRoot
+        val inUse = composeRule.onNodeWithText(context.getString(R.string.player_layout_in_use))
+            .fetchSemanticsNode().boundsInRoot
+        composeRule.onNodeWithContentDescription(context.getString(R.string.layout_settings))
+            .assertDoesNotExist()
+        assertTrue(title.left >= exit.right && title.right <= inUse.left)
+        assertEquals(
+            exit.center.y,
+            title.center.y,
+            2f,
+        )
+        assertEquals(
+            inUse.center.y,
+            title.center.y,
+            2f,
+        )
+
+        val card = composeRule.onNodeWithContentDescription("Test layout")
+        val customize = composeRule.onNodeWithText(context.getString(R.string.customize_layout))
+        val windowHeight = composeRule.onRoot().fetchSemanticsNode().boundsInRoot.height
+        assertTrue(card.fetchSemanticsNode().boundsInRoot.height >= windowHeight * 0.7f)
+        customize.assertDoesNotExist()
+        card.performClick()
+        composeRule.onNodeWithText(context.getString(R.string.settings)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.cancel)).assertDoesNotExist()
+        composeRule.onNodeWithText(context.getString(R.string.copy_player_layout_action))
+            .assertIsDisplayed()
+        customize.performClick()
+        composeRule.onNodeWithText(context.getString(R.string.media_name)).assertExists()
     }
 
     @Test
-    fun layoutCarouselStartsAfterTheMoreOverlayFinishesClosing() {
+    fun activeLayoutEditorStartsAfterTheMoreOverlayFinishesClosing() {
         val player = composeRule.runOnIdle { TestPlayer() }
         try {
             showPlayer(player)
             val context = composeRule.activity
             val moreTitle = composeRule.onNodeWithText(context.getString(R.string.more))
-            val carouselExit = composeRule.onNodeWithText(context.getString(R.string.exit))
-            composeRule.onNodeWithContentDescription(
-                context.getString(R.string.more),
-            ).performClick()
+            val editorTitle = composeRule.onNodeWithText(context.getString(R.string.media_name))
+            openMore()
             moreTitle.assertExists()
             composeRule.mainClock.autoAdvance = false
-            composeRule.onNodeWithContentDescription(
-                context.getString(R.string.customize_layout),
-            ).performClick()
+            openLayoutEditor()
             composeRule.mainClock.advanceTimeByFrame()
             moreTitle.assertExists()
-            carouselExit.assertDoesNotExist()
+            editorTitle.assertDoesNotExist()
 
             composeRule.mainClock.advanceTimeUntil(timeoutMillis = 1_500) {
-                composeRule.onAllNodesWithText(context.getString(R.string.exit))
+                composeRule.onAllNodesWithText(context.getString(R.string.media_name))
                     .fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.mainClock.advanceTimeByFrame()
-            val activeCard = composeRule.onNodeWithContentDescription("Test layout")
-            activeCard.assertIsNotEnabled()
-
             composeRule.mainClock.advanceTimeBy(1_500)
             moreTitle.assertDoesNotExist()
-            carouselExit.assertExists()
-            val window = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
-            val card = activeCard.assertIsEnabled().fetchSemanticsNode().boundsInRoot
-            assertEquals(
-                window.width / window.height,
-                card.width / card.height,
-                0.01f,
-            )
+            editorTitle.assertExists()
+            composeRule.onNodeWithText(context.getString(R.string.exit)).assertDoesNotExist()
         } finally {
             composeRule.mainClock.autoAdvance = true
             composeRule.runOnIdle { player.release() }
@@ -189,18 +174,12 @@ class PlayerEditorPlaybackTest {
         try {
             showPlayer(player)
 
-            val more = composeRule.onNodeWithContentDescription(
-                composeRule.activity.getString(R.string.more),
-            )
-            val customize = composeRule.onNodeWithContentDescription(
-                composeRule.activity.getString(R.string.customize_layout),
-            )
-            val back = composeRule.onNodeWithText(
-                composeRule.activity.getString(R.string.exit),
+            val back = composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.navigate_up),
             )
             composeRule.runOnIdle { assertTrue(player.playWhenReady) }
-            more.performClick()
-            customize.performClick()
+            openMore()
+            openLayoutEditor()
             composeRule.runOnIdle { assertFalse(player.playWhenReady) }
             back.performClick()
             composeRule.runOnIdle {
@@ -208,8 +187,8 @@ class PlayerEditorPlaybackTest {
                 player.pause()
             }
 
-            more.performClick()
-            customize.performClick()
+            openMore()
+            openLayoutEditor()
             composeRule.runOnIdle { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
             composeRule.runOnIdle { assertFalse(player.playWhenReady) }
         } finally {
@@ -222,15 +201,9 @@ class PlayerEditorPlaybackTest {
         val player = composeRule.runOnIdle { TestPlayer() }
         try {
             showPlayer(player)
-            composeRule.onNodeWithContentDescription(
-                composeRule.activity.getString(R.string.more),
-            ).performClick()
-            composeRule.onNodeWithContentDescription(
-                composeRule.activity.getString(R.string.customize_layout),
-            ).performClick()
+            openMore()
+            openLayoutEditor()
             val context = composeRule.activity
-            composeRule.onNodeWithContentDescription("Test layout").performClick()
-            composeRule.onNodeWithText(context.getString(R.string.customize_layout)).performClick()
             val slot = context.getString(
                 R.string.bottom_controls_slot,
                 context.getString(R.string.bottom_controls_title_actions),
@@ -270,8 +243,6 @@ class PlayerEditorPlaybackTest {
                 context.getString(R.string.discard_control_layout),
             ).performClick()
             confirmation.assertDoesNotExist()
-            composeRule.runOnIdle { assertFalse(player.playWhenReady) }
-            composeRule.onNodeWithText(context.getString(R.string.exit)).performClick()
             composeRule.runOnIdle { assertTrue(player.playWhenReady) }
         } finally {
             composeRule.runOnIdle { player.release() }
@@ -279,71 +250,143 @@ class PlayerEditorPlaybackTest {
     }
 
     @Test
-    fun savesAnEmptyLayoutBeforeCarouselClosesAndSelectsItOnApply() {
+    fun applyingEditsUpdatesTheActiveCustomLayoutInPlace() {
         val player = composeRule.runOnIdle { TestPlayer() }
         var preferences by mutableStateOf(testPreferences)
         try {
             showPlayer(
-                player = player,
+                player,
                 preferences = { preferences },
             ) { action ->
-                when (action) {
-                    is PlayerAction.SavePlayerLayout ->
-                        preferences =
-                            preferences.savePlayerLayout(action.layout)
-
-                    is PlayerAction.ApplyPlayerLayout ->
-                        preferences =
-                            preferences.selectPlayerLayout(action.layout.id)
-
-                    else -> Unit
+                if (action is PlayerAction.SavePlayerLayout) {
+                    preferences = preferences.savePlayerLayout(action.layout)
                 }
             }
-            val context = composeRule.activity
-            fun openCarousel() {
-                composeRule.onNodeWithContentDescription(
-                    context.getString(R.string.more),
-                ).performClick()
-                composeRule.onNodeWithContentDescription(
-                    context.getString(R.string.customize_layout),
-                ).performClick()
-                composeRule.onNodeWithContentDescription("Test layout").performTouchInput {
-                    swipeLeft()
-                }
-            }
-            openCarousel()
-            composeRule.onNodeWithContentDescription(context.getString(R.string.new_player_layout))
-                .performClick()
-            composeRule.onNodeWithText(context.getString(R.string.player_layout_blank))
-                .assertIsDisplayed()
-            composeRule.onNode(hasSetTextAction()).performTextInput("My layout")
-            composeRule.onNodeWithText(context.getString(R.string.customize_layout)).performClick()
+            openMore()
+            openLayoutEditor()
             composeRule.onNodeWithContentDescription(
-                context.getString(R.string.apply),
+                composeRule.activity.getString(R.string.add_shortcut_slot),
             ).performClick()
+            composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.apply),
+            ).performClick()
+
             composeRule.runOnIdle {
-                assertFalse(player.playWhenReady)
+                val activeLayout = preferences.activePlayerLayout
                 assertEquals(
                     "test",
-                    preferences.activePlayerLayout.id,
+                    activeLayout.id,
                 )
-                val saved = preferences.savedPlayerLayouts.single { it.name == "My layout" }
-                assertTrue(saved.controls.portraitBottomControls.title.isEmpty())
-            }
-            composeRule.onNodeWithText(context.getString(R.string.exit)).performClick()
-            openCarousel()
-            composeRule.onNodeWithContentDescription("My layout").assertExists()
-            composeRule.onNodeWithText(context.getString(R.string.apply)).performClick()
-            composeRule.runOnIdle {
                 assertEquals(
-                    "My layout",
-                    preferences.activePlayerLayout.name,
+                    1,
+                    preferences.savedPlayerLayouts.size,
+                )
+                assertEquals(
+                    6,
+                    activeLayout.controls.portraitBottomControls.shortcutSlotCount,
                 )
                 assertTrue(player.playWhenReady)
             }
         } finally {
             composeRule.runOnIdle { player.release() }
         }
+    }
+
+    @Test
+    fun editingAPresetKeepsTheDraftUntilItsNamedCopyIsSavedAndApplied() {
+        val player = composeRule.runOnIdle { TestPlayer() }
+        val startingPreferences = PlayerPreferences(controllerAutoHideTimeout = 0)
+        var preferences by mutableStateOf(startingPreferences)
+        val restoration = StateRestorationTester(composeRule)
+        try {
+            restoration.setContent {
+                NextPlayerTheme {
+                    CompositionLocalProvider(LocalInspectionMode provides true) {
+                        MediaPlayerContent(
+                            player = player,
+                            state = PlayerUiState(playerPreferences = preferences),
+                            onAction = { action ->
+                                if (action is PlayerAction.ApplyPlayerLayout) {
+                                    preferences = preferences.applyPlayerLayout(action.layout)
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+
+            openMore()
+            openLayoutEditor()
+            val context = composeRule.activity
+            composeRule.onNodeWithContentDescription(context.getString(R.string.add_shortcut_slot))
+                .performClick()
+            val apply = composeRule.onNodeWithContentDescription(context.getString(R.string.apply))
+            val suggestedName = context.getString(
+                R.string.player_layout_copy_name,
+                1,
+                context.getString(R.string.player_layout_youtube),
+            )
+            apply.performClick()
+            composeRule.onNodeWithText(suggestedName).assertIsDisplayed()
+            composeRule.onNodeWithText(context.getString(R.string.cancel)).performClick()
+            apply.assertIsEnabled()
+            composeRule.runOnIdle {
+                assertEquals(
+                    startingPreferences,
+                    preferences,
+                )
+                assertFalse(player.playWhenReady)
+            }
+
+            apply.performClick()
+            composeRule.onNode(hasSetTextAction()).performTextReplacement("My layout")
+            restoration.emulateSavedInstanceStateRestore()
+            composeRule.onNodeWithText("My layout").assertIsDisplayed()
+            composeRule.onNodeWithText(context.getString(R.string.save)).performClick()
+
+            composeRule.runOnIdle {
+                val copied = preferences.savedPlayerLayouts.single()
+                val original = startingPreferences.activePlayerLayout
+                assertEquals(
+                    copied.id,
+                    preferences.activePlayerLayout.id,
+                )
+                assertEquals(
+                    "My layout",
+                    copied.name,
+                )
+                assertEquals(
+                    PlayerLayoutPresets.YouTube,
+                    copied.basePresetId,
+                )
+                assertEquals(
+                    6,
+                    copied.controls.portraitBottomControls.shortcutSlotCount,
+                )
+                assertEquals(
+                    original.controls.landscapeBottomControls,
+                    copied.controls.landscapeBottomControls,
+                )
+                assertEquals(
+                    original,
+                    preferences.playerLayouts.single { it.id == original.id },
+                )
+                assertTrue(player.playWhenReady)
+            }
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    private fun openMore() {
+        composeRule.onNodeWithContentDescription(composeRule.activity.getString(R.string.more))
+            .performClick()
+    }
+
+    private fun openLayoutEditor() {
+        composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.customize_layout),
+        ).performClick()
     }
 
     private val testPreferences = PlayerPreferences(

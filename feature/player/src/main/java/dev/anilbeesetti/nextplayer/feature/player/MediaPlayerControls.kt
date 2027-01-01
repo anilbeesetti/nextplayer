@@ -5,11 +5,6 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.BoundsTransform
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
@@ -39,7 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -53,9 +47,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
-import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
-import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.bottomControls
 import dev.anilbeesetti.nextplayer.core.model.layoutOptions
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -101,7 +93,6 @@ import kotlinx.coroutines.launch
 
 /** Controls and overlays shared by live playback and the previewable content. */
 @OptIn(UnstableApi::class)
-@kotlin.OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 internal fun MediaPlayerControls(
     player: Player,
@@ -195,11 +186,8 @@ internal fun MediaPlayerControls(
     }
     val isTv = remember { context.isTelevision }
     val orientation = currentBottomControlsOrientation()
-    val isLandscape = orientation == BottomControlsOrientation.LANDSCAPE
     val moreVisibility = remember(isInPictureInPicture) { MutableTransitionState(false) }
-    var sharedLayoutId by remember { mutableStateOf(playerPreferences.activePlayerLayout.id) }
     val editControls = {
-        sharedLayoutId = playerPreferences.activePlayerLayout.id
         onOverlayViewChange(OverlayView.LAYOUT_STUDIO)
         controlsVisibilityState.showControls(duration = Duration.INFINITE)
     }
@@ -361,148 +349,125 @@ internal fun MediaPlayerControls(
             if (isInPictureInPicture) return@BoxWithConstraints
 
             val previewAspectRatio = if (maxHeight > 0.dp) maxWidth / maxHeight else 1f
-            SharedTransitionLayout(Modifier.fillMaxSize()) {
-                AnimatedContent(
-                    targetState = layoutStudioVisible,
-                    modifier = Modifier.fillMaxSize(),
-                    transitionSpec = {
-                        fadeIn(
+            AnimatedContent(
+                targetState = layoutStudioVisible,
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = {
+                    fadeIn(
+                        tween(
+                            240,
+                            easing = PlayerLayoutEasing,
+                        ),
+                    ) togetherWith
+                        fadeOut(
                             tween(
-                                240,
+                                220,
                                 easing = PlayerLayoutEasing,
                             ),
-                        ) togetherWith
-                            fadeOut(
-                                tween(
-                                    220,
-                                    easing = PlayerLayoutEasing,
-                                ),
-                            )
-                    },
-                    label = "Player layout navigation",
-                ) { showLayoutStudio ->
-                    if (!showLayoutStudio) {
-                        if (controlsVisibilityState.controlsVisible &&
-                            controlsVisibilityState.controlsLocked
-                        ) {
-                            PlayerLockedControls(
-                                onUnlockControls = controlsVisibilityState::unlockControls,
-                                unlockButtonModifier = Modifier.thenIf(condition = isTv) {
-                                    focusRequester(focusRequester = unlockFocusRequester)
-                                        .onFocusChanged { isUnlockFocused = it.hasFocus }
-                                },
-                            )
-                        } else {
-                            val prompt = state.resumePrompt.takeUnless {
-                                controlsVisibilityState.controlsLocked || overlayView != null
-                            }
-                            PlayerControls(
-                                modifier = Modifier.fillMaxSize()
-                                    .then(
-                                        playerLayoutSharedBounds(
-                                            sharedLayoutId,
-                                            this,
-                                        ),
-                                    )
-                                    .thenIf(layoutStudioOpen) {
-                                        clearAndSetSemantics { hideFromAccessibility() }
-                                    },
-                                player = player,
-                                title = state.renamedVideoTitles[videoUri] ?: mediaTitle,
-                                dynamicRangeLabelRes = dynamicRangeLabelRes,
-                                playerPreferences = playerPreferences,
-                                videoDecoderMode = videoDecoderMode,
-                                inlineActionCount = inlineActionCount,
-                                controlsVisibilityState = controlsVisibilityState,
-                                seekGestureState = seekGestureState,
-                                videoZoomAndContentScaleState = videoZoomAndContentScaleState,
-                                progressState = progressState,
-                                chaptersState = chaptersState,
-                                showPlayPause = !showBufferingIndicator,
-                                onShowOverlay = ::showOverlay,
-                                onBackClick = { onAction(PlayerAction.NavigateUp) },
-                                outputIcon = if (showOutput) {
-                                    if (presentation.connection == PlaybackConnection.CAST) {
-                                        Icons.Rounded.CastConnected
-                                    } else {
-                                        Icons.Rounded.Cast
-                                    }
-                                } else {
-                                    null
-                                },
-                                onToggleTimeDisplay = { atEnd ->
-                                    onAction(PlayerAction.ToggleTimeDisplay(atEnd = atEnd))
-                                },
-                                bottomControlActions = bottomControlActions,
-                                controlButton = controlButton,
-                                resumePrompt = prompt?.let { activePrompt ->
-                                    {
-                                        ResumePlaybackPrompt(
-                                            expiresAtMs = activePrompt.expiresAtMs,
-                                            onStartOver = {
-                                                onAction(
-                                                    PlayerAction.ResolveResumePrompt(
-                                                        activePrompt.id,
-                                                        startOver = true,
-                                                    ),
-                                                )
-                                            },
-                                            onDismiss = {
-                                                onAction(
-                                                    PlayerAction.ResolveResumePrompt(
-                                                        activePrompt.id,
-                                                        startOver = false,
-                                                    ),
-                                                )
-                                            },
-                                        )
-                                    }
-                                },
-                                middleControlsModifier = Modifier.thenIf(condition = isTv) {
-                                    focusRequester(focusRequester = middleControlsFocusRequester)
-                                        .onFocusChanged { isMiddleControlsFocused = it.hasFocus }
-                                },
-                            )
-                        }
+                        )
+                },
+                label = "Player layout navigation",
+            ) { showLayoutStudio ->
+                if (!showLayoutStudio) {
+                    if (controlsVisibilityState.controlsVisible &&
+                        controlsVisibilityState.controlsLocked
+                    ) {
+                        PlayerLockedControls(
+                            onUnlockControls = controlsVisibilityState::unlockControls,
+                            unlockButtonModifier = Modifier.thenIf(condition = isTv) {
+                                focusRequester(focusRequester = unlockFocusRequester)
+                                    .onFocusChanged { isUnlockFocused = it.hasFocus }
+                            },
+                        )
                     } else {
-                        layoutStudioState.SaveableStateProvider(OverlayView.LAYOUT_STUDIO.name) {
-                            PlayerLayoutStudio(
-                                orientation = orientation,
-                                previewAspectRatio = previewAspectRatio,
-                                previewWindowWidth = maxWidth,
-                                previewTitle = state.renamedVideoTitles[videoUri] ?: mediaTitle,
-                                previewDecoderMode = videoDecoderMode,
-                                previewSharedBounds = { shape ->
-                                    playerLayoutSharedBounds(
-                                        sharedLayoutId,
-                                        this,
-                                        shape,
-                                    )
-                                },
-                                sharedTransitionRunning = isTransitionActive,
-                                activeScreen = layoutStudioVisible,
-                                preferences = playerPreferences,
-                                progressState = progressState,
-                                chaptersState = chaptersState,
-                                isPipSupported = isPipSupported,
-                                isTv = isTv,
-                                onSave = { onAction(PlayerAction.SavePlayerLayout(it)) },
-                                onDelete = { id ->
-                                    if (id ==
-                                        sharedLayoutId
-                                    ) {
-                                        sharedLayoutId = PlayerLayoutPresets.YouTube
-                                    }
-                                    onAction(PlayerAction.DeletePlayerLayout(id))
-                                },
-                                onApply = { layout ->
-                                    onAction(PlayerAction.ApplyPlayerLayout(layout))
-                                    dismissControlsEditor()
-                                },
-                                onDismiss = ::dismissControlsEditor,
-                                overridePlaybackOrientation = true,
-                            )
+                        val prompt = state.resumePrompt.takeUnless {
+                            controlsVisibilityState.controlsLocked || overlayView != null
                         }
+                        PlayerControls(
+                            modifier = Modifier.fillMaxSize()
+                                .thenIf(layoutStudioOpen) {
+                                    clearAndSetSemantics { hideFromAccessibility() }
+                                },
+                            player = player,
+                            title = state.renamedVideoTitles[videoUri] ?: mediaTitle,
+                            dynamicRangeLabelRes = dynamicRangeLabelRes,
+                            playerPreferences = playerPreferences,
+                            videoDecoderMode = videoDecoderMode,
+                            inlineActionCount = inlineActionCount,
+                            controlsVisibilityState = controlsVisibilityState,
+                            seekGestureState = seekGestureState,
+                            videoZoomAndContentScaleState = videoZoomAndContentScaleState,
+                            progressState = progressState,
+                            chaptersState = chaptersState,
+                            showPlayPause = !showBufferingIndicator,
+                            onShowOverlay = ::showOverlay,
+                            onBackClick = { onAction(PlayerAction.NavigateUp) },
+                            outputIcon = if (showOutput) {
+                                if (presentation.connection == PlaybackConnection.CAST) {
+                                    Icons.Rounded.CastConnected
+                                } else {
+                                    Icons.Rounded.Cast
+                                }
+                            } else {
+                                null
+                            },
+                            onToggleTimeDisplay = { atEnd ->
+                                onAction(PlayerAction.ToggleTimeDisplay(atEnd = atEnd))
+                            },
+                            bottomControlActions = bottomControlActions,
+                            controlButton = controlButton,
+                            resumePrompt = prompt?.let { activePrompt ->
+                                {
+                                    ResumePlaybackPrompt(
+                                        expiresAtMs = activePrompt.expiresAtMs,
+                                        onStartOver = {
+                                            onAction(
+                                                PlayerAction.ResolveResumePrompt(
+                                                    activePrompt.id,
+                                                    startOver = true,
+                                                ),
+                                            )
+                                        },
+                                        onDismiss = {
+                                            onAction(
+                                                PlayerAction.ResolveResumePrompt(
+                                                    activePrompt.id,
+                                                    startOver = false,
+                                                ),
+                                            )
+                                        },
+                                    )
+                                }
+                            },
+                            middleControlsModifier = Modifier.thenIf(condition = isTv) {
+                                focusRequester(focusRequester = middleControlsFocusRequester)
+                                    .onFocusChanged { isMiddleControlsFocused = it.hasFocus }
+                            },
+                        )
+                    }
+                } else {
+                    layoutStudioState.SaveableStateProvider(OverlayView.LAYOUT_STUDIO.name) {
+                        PlayerLayoutStudio(
+                            orientation = orientation,
+                            previewAspectRatio = previewAspectRatio,
+                            previewWindowWidth = maxWidth,
+                            previewTitle = state.renamedVideoTitles[videoUri] ?: mediaTitle,
+                            previewDecoderMode = videoDecoderMode,
+                            activeScreen = layoutStudioVisible,
+                            preferences = playerPreferences,
+                            progressState = progressState,
+                            chaptersState = chaptersState,
+                            isPipSupported = isPipSupported,
+                            isTv = isTv,
+                            onSave = { onAction(PlayerAction.SavePlayerLayout(it)) },
+                            onDelete = { onAction(PlayerAction.DeletePlayerLayout(it)) },
+                            onApply = { layout ->
+                                onAction(PlayerAction.ApplyPlayerLayout(layout))
+                                dismissControlsEditor()
+                            },
+                            onDismiss = ::dismissControlsEditor,
+                            editActiveLayout = true,
+                        )
                     }
                 }
             }
@@ -592,33 +557,3 @@ private val PlayerLayoutEasing = CubicBezierEasing(
     0.36f,
     1f,
 )
-
-@kotlin.OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-private fun SharedTransitionScope.playerLayoutSharedBounds(
-    layoutId: String,
-    visibilityScope: AnimatedVisibilityScope,
-    clipShape: Shape? = null,
-): Modifier {
-    val contentState = rememberSharedContentState(layoutId)
-    val boundsAnimation = BoundsTransform { _, _ ->
-        tween(
-            380,
-            easing = PlayerLayoutEasing,
-        )
-    }
-    return if (clipShape == null) {
-        Modifier.sharedBounds(
-            contentState,
-            visibilityScope,
-            boundsTransform = boundsAnimation,
-        )
-    } else {
-        Modifier.sharedBounds(
-            contentState,
-            visibilityScope,
-            boundsTransform = boundsAnimation,
-            clipInOverlayDuringTransition = OverlayClip(clipShape),
-        )
-    }
-}

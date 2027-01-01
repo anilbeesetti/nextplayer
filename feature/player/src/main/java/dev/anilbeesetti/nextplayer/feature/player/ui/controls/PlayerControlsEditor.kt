@@ -758,7 +758,6 @@ internal fun PlayerControlsEditor(
             },
             onApply = {
                 onEdit(history.batch)
-                onDismiss()
             },
         )
         if (dragState.isDragging) {

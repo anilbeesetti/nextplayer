@@ -69,9 +69,35 @@ internal class PlayerLayoutSession(preferences: PlayerPreferences) {
         editing = null
     }
 
-    fun save(edit: BottomControlsEdit): SavedPlayerLayout? {
+    fun nextCopyName(format: (Int) -> String): String = generateSequence(1) { it + 1 }
+        .map(format)
+        .first { name ->
+            layouts.none {
+                it.name.equals(
+                    name,
+                    ignoreCase = true,
+                )
+            }
+        }
+
+    fun editedLayout(edit: BottomControlsEdit, copyName: String? = null): SavedPlayerLayout? {
         val original = editing ?: return null
-        val layout = original.copy(controls = edit.applyTo(original.controls))
+        val controls = edit.applyTo(original.controls)
+        return if (PlayerLayoutPresets.find(original.id) != null) {
+            val name = copyName?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+            original.copy(
+                id = UUID.randomUUID().toString(),
+                name = name,
+                controls = controls,
+                basePresetId = original.id,
+            )
+        } else {
+            original.copy(controls = controls)
+        }
+    }
+
+    fun save(edit: BottomControlsEdit): SavedPlayerLayout? {
+        val layout = editedLayout(edit) ?: return null
         store(layout)
         requestedPageId = layout.id
         closeEditor()

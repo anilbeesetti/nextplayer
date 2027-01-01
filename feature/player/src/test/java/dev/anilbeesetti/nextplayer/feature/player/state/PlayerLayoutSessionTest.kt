@@ -15,6 +15,33 @@ import org.junit.Test
 
 class PlayerLayoutSessionTest {
     @Test
+    fun copyNameUsesTheFirstAvailableNumber() {
+        val session = PlayerLayoutSession(
+            PlayerPreferences(
+                savedPlayerLayouts = listOf(
+                    SavedPlayerLayout(
+                        "one",
+                        "copy 1 of YouTube style",
+                        PlayerLayoutControls(),
+                    ),
+                    SavedPlayerLayout(
+                        "three",
+                        "Copy 3 of YouTube style",
+                        PlayerLayoutControls(),
+                    ),
+                ),
+            ),
+        )
+
+        assertEquals(
+            "Copy 2 of YouTube style",
+            session.nextCopyName {
+                "Copy $it of YouTube style"
+            },
+        )
+    }
+
+    @Test
     fun deletingAnActiveSavedLayoutClosesItsEditorAndSelectsTheDefaultPage() {
         val layout = SavedPlayerLayout(
             "custom",

@@ -53,8 +53,6 @@ fun CustomizeControlsScreen(
                 previewWindowWidth = maxWidth,
                 previewTitle = stringResource(R.string.media_name),
                 previewDecoderMode = null,
-                previewSharedBounds = { Modifier },
-                sharedTransitionRunning = false,
                 activeScreen = true,
                 preferences = preferences,
                 progressState = progress,

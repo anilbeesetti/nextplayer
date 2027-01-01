@@ -51,6 +51,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,13 +63,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -81,6 +82,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
@@ -113,10 +115,15 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 
 private val PreviewNavigationBarHeight = 24.dp
 private val PreviewBorderWidth = 4.dp
 private val OffCenterPreviewBorderWidth = 2.dp
+private val CopyEditSaver = Saver<BottomControlsEdit?, String>(
+    save = { it?.let { Json.encodeToString(it) } },
+    restore = { Json.decodeFromString<BottomControlsEdit>(it) },
+)
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -126,8 +133,6 @@ internal fun PlayerLayoutStudio(
     previewWindowWidth: Dp,
     previewTitle: String,
     previewDecoderMode: DecoderMode?,
-    previewSharedBounds: @Composable (Shape) -> Modifier,
-    sharedTransitionRunning: Boolean,
     activeScreen: Boolean,
     preferences: PlayerPreferences,
     progressState: ProgressStateWithTickInterval,
@@ -138,10 +143,22 @@ internal fun PlayerLayoutStudio(
     onApply: (SavedPlayerLayout) -> Unit,
     onDelete: (String) -> Unit,
     onDismiss: () -> Unit,
-    overridePlaybackOrientation: Boolean = false,
+    editActiveLayout: Boolean = false,
 ) {
     val session = rememberSaveable(saver = PlayerLayoutSession.saver(preferences)) {
-        PlayerLayoutSession(preferences)
+        PlayerLayoutSession(preferences).apply {
+            if (editActiveLayout) {
+                edit(
+                    effectiveLayout(
+                        preferences.activePlayerLayout,
+                        preferences,
+                    ),
+                )
+            }
+        }
+    }
+    var copyEdit by rememberSaveable(stateSaver = CopyEditSaver) {
+        mutableStateOf<BottomControlsEdit?>(null)
     }
     val pages = session.pages
     val pager = rememberPagerState(
@@ -170,7 +187,7 @@ internal fun PlayerLayoutStudio(
     if (activeScreen) {
         LayoutStudioOrientationEffect(
             editorOrientation,
-            overridePlaybackOrientation,
+            overridePlaybackOrientation = editActiveLayout,
         )
     }
     val deleteTarget = pages.firstOrNull { it.id == deleteLayoutId && session.canDelete(it.id) }
@@ -203,7 +220,10 @@ internal fun PlayerLayoutStudio(
                 Button(
                     colors = destructiveButtonColors(),
                     onClick = {
-                        if (session.delete(deleteTarget.id)) onDelete(deleteTarget.id)
+                        if (session.delete(deleteTarget.id)) {
+                            onDelete(deleteTarget.id)
+                            if (editActiveLayout) onDismiss()
+                        }
                         deleteLayoutId = null
                     },
                 ) {
@@ -213,6 +233,31 @@ internal fun PlayerLayoutStudio(
         )
     }
     if (editing != null && editorOrientation != null) {
+        val copyOnApply = editActiveLayout && PlayerLayoutPresets.find(editing.id) != null
+        copyEdit?.let { edit ->
+            val resources = LocalContext.current.resources
+            val originalName = editing.displayName()
+            val suggestedName = remember(originalName) {
+                session.nextCopyName { index ->
+                    resources.getString(
+                        R.string.player_layout_copy_name,
+                        index,
+                        originalName,
+                    )
+                }
+            }
+            SaveLayoutCopyDialog(
+                suggestedName = suggestedName,
+                onDismissRequest = { copyEdit = null },
+                onSave = { name ->
+                    session.editedLayout(
+                        edit,
+                        copyName = name,
+                    )?.let(onApply)
+                    copyEdit = null
+                },
+            )
+        }
         PlayerControlsEditor(
             layout = editing.controls.bottomControls(editorOrientation),
             orientation = editorOrientation,
@@ -230,8 +275,17 @@ internal fun PlayerLayoutStudio(
                 ControlButtonsPosition.LEFT -> Alignment.Start
                 ControlButtonsPosition.RIGHT -> Alignment.End
             },
-            onEdit = { edit -> session.save(edit)?.let(onSave) },
-            onDismiss = session::closeEditor,
+            onEdit = { edit ->
+                if (copyOnApply) {
+                    copyEdit = edit
+                } else if (editActiveLayout) {
+                    session.editedLayout(edit)?.let(onSave)
+                    onDismiss()
+                } else {
+                    session.save(edit)?.let(onSave)
+                }
+            },
+            onDismiss = if (editActiveLayout) onDismiss else session::closeEditor,
             onDelete = if (session.canDelete(editing.id)) {
                 { deleteLayoutId = editing.id }
             } else {
@@ -240,6 +294,7 @@ internal fun PlayerLayoutStudio(
         )
         return
     }
+    if (editActiveLayout) return
 
     LaunchedEffect(
         editing,
@@ -324,7 +379,7 @@ internal fun PlayerLayoutStudio(
 
     val current = pages.getOrNull(pager.currentPage)
     val isCurrentLayoutInUse = current?.id == session.activeId
-    val actionsEnabled = activeScreen && !pager.isScrollInProgress && !sharedTransitionRunning
+    val actionsEnabled = activeScreen && !pager.isScrollInProgress
     val landscape = orientation == BottomControlsOrientation.LANDSCAPE
     val colors = MaterialTheme.colorScheme
     val layoutTitle: @Composable (Modifier) -> Unit = { titleModifier ->
@@ -424,7 +479,7 @@ internal fun PlayerLayoutStudio(
                 )
                 HorizontalPager(
                     state = pager,
-                    userScrollEnabled = activeScreen && !sharedTransitionRunning,
+                    userScrollEnabled = activeScreen,
                     contentPadding = PaddingValues(horizontal = (maxWidth - cardWidth) / 2),
                     pageSpacing = 12.dp,
                     modifier = Modifier.fillMaxWidth(),
@@ -452,15 +507,9 @@ internal fun PlayerLayoutStudio(
                         pageOffset,
                     )
                     val isActive = layout?.id == session.activeId
-                    val sharedBounds = if (isActive && index == pager.settledPage) {
-                        previewSharedBounds(cardShape)
-                    } else {
-                        Modifier
-                    }
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .then(sharedBounds)
                             .graphicsLayer {
                                 scaleX = 1f - 0.14f * pageOffset
                                 scaleY = scaleX
@@ -479,7 +528,7 @@ internal fun PlayerLayoutStudio(
                                 width = PreviewBorderWidth -
                                     (PreviewBorderWidth - OffCenterPreviewBorderWidth) * pageOffset,
                             )
-                            .clickable(enabled = activeScreen && !sharedTransitionRunning) {
+                            .clickable(enabled = activeScreen) {
                                 scope.launch {
                                     if (!isCurrent || pager.currentPageOffsetFraction != 0f) {
                                         pager.animateScrollToPage(index)
@@ -593,6 +642,47 @@ private fun LayoutActionsDialog(
                         isLastItem = true,
                     )
                 }
+            }
+        },
+    )
+}
+
+@Composable
+private fun SaveLayoutCopyDialog(
+    suggestedName: String,
+    onDismissRequest: () -> Unit,
+    onSave: (String) -> Unit,
+) {
+    var name by rememberSaveable { mutableStateOf(suggestedName) }
+    val shapes = ButtonDefaults.shapes()
+    NextDialog(
+        title = stringResource(R.string.new_player_layout),
+        onDismissRequest = onDismissRequest,
+        content = {
+            NextOutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text(stringResource(R.string.player_layout_name)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+            )
+        },
+        dismissButton = {
+            FilledTonalButton(
+                onClick = onDismissRequest,
+                shapes = shapes,
+            ) {
+                Text(stringResource(R.string.cancel))
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSave(name) },
+                enabled = name.isNotBlank(),
+                shapes = shapes,
+            ) {
+                Text(stringResource(R.string.save))
             }
         },
     )
