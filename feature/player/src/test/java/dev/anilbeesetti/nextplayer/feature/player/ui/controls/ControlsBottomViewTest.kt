@@ -263,6 +263,7 @@ class ControlsBottomViewTest {
                     onLockControlsClick = {},
                     onPictureInPictureClick = {},
                     onPlaybackSpeedClick = {},
+                    onMediaSettingsClick = {},
                     onPlayInBackgroundClick = {},
                     onSeek = player::seekTo,
                     onSeekEnd = {},
