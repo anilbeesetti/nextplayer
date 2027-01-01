@@ -24,9 +24,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.paddingFromBaseline
 import androidx.compose.foundation.layout.size
@@ -205,6 +207,8 @@ internal fun PlaylistDetailScreenContent(
     var showDiscardRemovalsDialog by rememberSaveable(playlist?.id) { mutableStateOf(false) }
     val isEditing = isReordering || isRemoving
     val useCompactHeader = state.isSearching || isEditing
+    // Give the IME its edit back immediately while the ViewModel filters the rows.
+    var searchInput by rememberSaveable(state.isSearching) { mutableStateOf(state.searchQuery) }
     val listState = rememberLazyListState()
     val scrollToTopOnSort = key(playlist?.id) {
         rememberScrollToTopOnSort(
@@ -398,9 +402,10 @@ internal fun PlaylistDetailScreenContent(
     val searchField: @Composable () -> Unit = {
         LaunchedEffect(Unit) { searchFocusRequester.requestFocus() }
         NextOutlinedTextField(
-            value = state.searchQuery,
+            value = searchInput,
             enabled = !isSelecting,
             onValueChange = {
+                searchInput = it
                 onAction(
                     PlaylistDetailUiAction.OnSearchQueryChange(query = it),
                 )
@@ -553,7 +558,14 @@ internal fun PlaylistDetailScreenContent(
                     .weight(1f)
                     .fillMaxWidth()
                     .clip(NextListBackgroundShape)
-                    .background(MaterialTheme.colorScheme.background),
+                    .background(MaterialTheme.colorScheme.background)
+                    .then(
+                        if (state.isSearching) {
+                            Modifier.consumeWindowInsets(scaffoldPadding).imePadding()
+                        } else {
+                            Modifier
+                        },
+                    ),
                 transitionSpec = {
                     val enter = fadeIn(
                         animationSpec = tween(

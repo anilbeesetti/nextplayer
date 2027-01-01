@@ -13,8 +13,10 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -24,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
@@ -682,6 +685,12 @@ class PlaylistDetailScreenTest {
         composeRule.onNodeWithText("One").assertIsDisplayed()
         composeRule.onNodeWithText("Search playlist").assertIsDisplayed()
         composeRule.onAllNodesWithContentDescription("Play").assertCountEquals(0)
+
+        // The test leaves the results unchanged to simulate a filter that is still running.
+        val searchInput = composeRule.onNode(hasSetTextAction())
+        searchInput.performTextInput("O")
+        searchInput.performTextInput("ne")
+        searchInput.assertTextEquals("One")
 
         composeRule.onNodeWithContentDescription("Close search").performClick()
         composeRule.onNodeWithText("Movies").assertIsDisplayed()
