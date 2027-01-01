@@ -387,6 +387,7 @@ internal fun ExpandedPlaybackControls(
                         closed = closed,
                         half = (closed + stages.queuePanelTop) / 2,
                         full = stages.queuePanelTop,
+                        halfStage = false,
                     )
                 }
                 val artworkAt: (Float) -> Rect = { progress ->

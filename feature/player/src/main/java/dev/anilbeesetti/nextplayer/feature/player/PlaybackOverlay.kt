@@ -530,13 +530,6 @@ internal fun PlaybackOverlayContent(
         // Collapsing flies the artwork straight from where the queue left it; the queue resets
         // only once the player has closed.
         LaunchedEffect(isCollapsed) { if (isCollapsed) queueSheet.snapTo(QueueStage.PLAYER) }
-        // Landscape opens the queue in one stage; turning the phone starts from the player.
-        LaunchedEffect(landscape) {
-            if (queueSheet.halfStage != !landscape) {
-                queueSheet.halfStage = !landscape
-                queueSheet.snapTo(QueueStage.PLAYER)
-            }
-        }
         val dragState = rememberDraggableState { delta ->
             if (backGestureActive) return@rememberDraggableState
             val toQueue = queueGesture ?: (

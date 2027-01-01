@@ -26,19 +26,12 @@ internal fun rememberPlaybackQueueSheet(): PlaybackQueueSheet {
     val scope = rememberCoroutineScope()
     return rememberSaveable(
         saver = listSaver(
-            save = {
-                listOf(
-                    it.stage.name,
-                    it.halfStage,
-                )
-            },
+            save = { listOf(it.stage.name) },
             restore = {
                 PlaybackQueueSheet(
                     scope,
-                    QueueStage.valueOf(it[0] as String),
-                ).apply {
-                    halfStage = it[1] as Boolean
-                }
+                    QueueStage.valueOf(it[0]),
+                )
             },
         ),
     ) { PlaybackQueueSheet(scope) }
@@ -66,7 +59,7 @@ internal class PlaybackQueueSheet(
     var settleSpec: SpringSpec<Float> = spring()
 
     /** Landscape has no half stage: the queue opens fully or not at all. */
-    var halfStage = true
+    private var halfStage = true
 
     /** Speed in pixels per second above which a release moves on to the next stage. */
     var flingThreshold = 1_000f
@@ -91,12 +84,21 @@ internal class PlaybackQueueSheet(
 
     val atRest: Boolean get() = !top.isRunning && top.value == anchor(stage)
 
-    fun setAnchors(closed: Float, half: Float, full: Float) {
-        if (closed == this.closed && half == this.half && full == this.full) return
+    fun setAnchors(closed: Float, half: Float, full: Float, halfStage: Boolean = true) {
+        val stageAvailabilityChanged = halfStage != this.halfStage
+        if (!stageAvailabilityChanged && closed == this.closed &&
+            half == this.half && full == this.full
+        ) {
+            return
+        }
         this.closed = closed
         this.half = half
         this.full = full
-        if (!top.isRunning) launch { top.snapTo(anchor(stage)) }
+        this.halfStage = halfStage
+        if (stageAvailabilityChanged || !top.isRunning) {
+            // Preserve open queues and promote the portrait-only half stage in landscape.
+            snapTo(if (stage == QueueStage.HALF && !halfStage) QueueStage.QUEUE else stage)
+        }
     }
 
     /** Moves the panel with the finger and returns the distance it actually moved. */

@@ -377,6 +377,57 @@ class PlaybackQueueSheetTest {
     }
 
     @Test
+    fun rotationKeepsNextUpOpenAndPromotesTheHalfStageInLandscape() {
+        lateinit var sheet: PlaybackQueueSheet
+        composeRule.setContent { sheet = rememberPlaybackQueueSheet() }
+        composeRule.runOnIdle {
+            for (portraitStage in QueueStage.entries) {
+                sheet.setAnchors(
+                    closed = 700f,
+                    half = 420f,
+                    full = 76f,
+                )
+                sheet.snapTo(portraitStage)
+                sheet.setAnchors(
+                    closed = 400f,
+                    half = 235f,
+                    full = 70f,
+                    halfStage = false,
+                )
+                val expected = if (portraitStage == QueueStage.PLAYER) {
+                    QueueStage.PLAYER
+                } else {
+                    QueueStage.QUEUE
+                }
+                assertEquals(
+                    expected,
+                    sheet.stage,
+                )
+                assertEquals(
+                    if (expected == QueueStage.QUEUE) 70f else 400f,
+                    sheet.panelTop,
+                    0f,
+                )
+
+                sheet.setAnchors(
+                    closed = 700f,
+                    half = 420f,
+                    full = 76f,
+                )
+                assertEquals(
+                    expected,
+                    sheet.stage,
+                )
+                assertEquals(
+                    if (expected == QueueStage.QUEUE) 76f else 700f,
+                    sheet.panelTop,
+                    0f,
+                )
+            }
+        }
+    }
+
+    @Test
     fun upwardFlingAtFullExpansionLeavesTheQueueAtItsAnchor() {
         lateinit var sheet: PlaybackQueueSheet
         composeRule.setContent { sheet = rememberPlaybackQueueSheet() }
