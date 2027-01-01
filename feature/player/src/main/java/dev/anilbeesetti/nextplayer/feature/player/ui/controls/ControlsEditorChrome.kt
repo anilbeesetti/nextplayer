@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,7 +15,9 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
@@ -76,33 +79,33 @@ internal fun ControlsEditorChrome(
     val playbackHeight = if (isPortrait) longSide else shortSide
     val aspectRatio = playbackWidth / playbackHeight
     val previewTag = if (isPortrait) "portrait-controls-preview" else "landscape-controls-preview"
-    Column(
-        modifier = Modifier.fillMaxSize().safeDrawingPadding()
-            .padding(vertical = if (isPortrait) 8.dp else 4.dp),
-        verticalArrangement = Arrangement.spacedBy(if (isPortrait) 12.dp else 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Row(
-            modifier = revealControls.fillMaxWidth().padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+
+    @Composable
+    fun CancelButton(modifier: Modifier = Modifier) {
+        FilledTonalButton(
+            modifier = modifier.then(cancelModifier),
+            onClick = onCancel,
+            enabled = actionsEnabled,
         ) {
-            FilledTonalButton(
-                modifier = cancelModifier,
-                onClick = onCancel,
-                enabled = actionsEnabled,
-            ) {
-                Text(stringResource(R.string.cancel))
-            }
-            Button(
-                onClick = onApply,
-                enabled = actionsEnabled && canApply,
-            ) {
-                Text(stringResource(R.string.apply))
-            }
+            Text(stringResource(R.string.cancel))
         }
+    }
+
+    @Composable
+    fun ApplyButton(modifier: Modifier = Modifier) {
+        Button(
+            modifier = modifier,
+            onClick = onApply,
+            enabled = actionsEnabled && canApply,
+        ) {
+            Text(stringResource(R.string.apply))
+        }
+    }
+
+    @Composable
+    fun Preview(modifier: Modifier) {
         BoxWithConstraints(
-            modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 8.dp),
+            modifier = modifier,
             contentAlignment = Alignment.Center,
         ) {
             val previewWidth = minOf(
@@ -136,33 +139,86 @@ internal fun ControlsEditorChrome(
                 }
             }
         }
+    }
+
+    @Composable
+    fun HistoryActions(modifier: Modifier, inlineLabels: Boolean) {
+        ControlsEditorAction(
+            icon = NextIcons.Settings,
+            label = stringResource(R.string.settings),
+            enabled = actionsEnabled,
+            modifier = modifier,
+            inlineLabel = inlineLabels,
+            onClick = onSettings,
+        )
+        ControlsEditorAction(
+            icon = Icons.AutoMirrored.Rounded.Undo,
+            label = stringResource(R.string.undo),
+            enabled = actionsEnabled && canUndo,
+            modifier = modifier,
+            inlineLabel = inlineLabels,
+            onClick = onUndo,
+        )
+        ControlsEditorAction(
+            icon = Icons.AutoMirrored.Rounded.Redo,
+            label = stringResource(R.string.redo),
+            enabled = actionsEnabled && canRedo,
+            modifier = modifier,
+            inlineLabel = inlineLabels,
+            onClick = onRedo,
+        )
+    }
+
+    if (windowWidth > windowHeight) {
         Row(
-            revealControls
-                .then(if (isPortrait) Modifier else Modifier.widthIn(max = 420.dp))
-                .fillMaxWidth()
-                .padding(horizontal = 32.dp),
+            modifier = Modifier.fillMaxSize().safeDrawingPadding()
+                .padding(
+                    horizontal = 16.dp,
+                    vertical = 8.dp,
+                ),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            ControlsEditorAction(
-                icon = NextIcons.Settings,
-                label = stringResource(R.string.settings),
-                enabled = actionsEnabled,
-                modifier = Modifier.weight(1f),
-                onClick = onSettings,
-            )
-            ControlsEditorAction(
-                icon = Icons.AutoMirrored.Rounded.Undo,
-                label = stringResource(R.string.undo),
-                enabled = actionsEnabled && canUndo,
-                modifier = Modifier.weight(1f),
-                onClick = onUndo,
-            )
-            ControlsEditorAction(
-                icon = Icons.AutoMirrored.Rounded.Redo,
-                label = stringResource(R.string.redo),
-                enabled = actionsEnabled && canRedo,
-                modifier = Modifier.weight(1f),
-                onClick = onRedo,
-            )
+            Preview(Modifier.weight(1f).fillMaxSize())
+            Column(
+                modifier = revealControls.width(148.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                CancelButton(Modifier.fillMaxWidth())
+                ApplyButton(Modifier.fillMaxWidth())
+                HistoryActions(
+                    Modifier.fillMaxWidth(),
+                    inlineLabels = true,
+                )
+            }
+        }
+    } else {
+        Column(
+            modifier = Modifier.fillMaxSize().safeDrawingPadding()
+                .padding(vertical = if (isPortrait) 8.dp else 4.dp),
+            verticalArrangement = Arrangement.spacedBy(if (isPortrait) 12.dp else 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(
+                modifier = revealControls.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CancelButton()
+                ApplyButton()
+            }
+            Preview(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 8.dp))
+            Row(
+                revealControls
+                    .then(if (isPortrait) Modifier else Modifier.widthIn(max = 420.dp))
+                    .fillMaxWidth()
+                    .padding(horizontal = 32.dp),
+            ) {
+                HistoryActions(
+                    Modifier.weight(1f),
+                    inlineLabels = false,
+                )
+            }
         }
     }
 }
@@ -173,8 +229,33 @@ private fun ControlsEditorAction(
     label: String,
     enabled: Boolean,
     modifier: Modifier,
+    inlineLabel: Boolean,
     onClick: () -> Unit,
 ) {
+    if (inlineLabel) {
+        FilledTonalButton(
+            modifier = modifier,
+            onClick = onClick,
+            enabled = enabled,
+            contentPadding = PaddingValues(
+                horizontal = 12.dp,
+                vertical = 8.dp,
+            ),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = label,
+                modifier = Modifier.padding(start = 8.dp).clearAndSetSemantics {},
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        return
+    }
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,

@@ -1214,23 +1214,34 @@ class LandscapeControlsEditorTest {
             preview.width,
             2f,
         )
-        assertEquals(
-            window.center.x,
-            preview.center.x,
-            1f,
-        )
-        assertTrue(cancel.fetchSemanticsNode().boundsInRoot.bottom < preview.top)
-        assertTrue(apply.fetchSemanticsNode().boundsInRoot.bottom < preview.top)
-        listOf(
+        assertTrue(preview.width > window.width * 0.65f)
+        val historyActions = listOf(
             R.string.settings,
             R.string.undo,
             R.string.redo,
-        ).forEach { action ->
-            val bounds = composeRule.onNodeWithContentDescription(
+        ).map { action ->
+            composeRule.onNodeWithContentDescription(
                 composeRule.activity.getString(action),
             )
-                .fetchSemanticsNode().boundsInRoot
-            assertTrue(bounds.top > preview.bottom)
+        }
+        val actions = (
+            listOf(
+                cancel,
+                apply,
+            ) + historyActions
+            ).map {
+            it.fetchSemanticsNode().boundsInRoot
+        }
+        actions.forEach { bounds ->
+            assertTrue(bounds.left > preview.right)
+            assertEquals(
+                actions.first().center.x,
+                bounds.center.x,
+                1f,
+            )
+        }
+        actions.zipWithNext().forEach { (above, below) ->
+            assertTrue(above.bottom <= below.top)
         }
 
         val group = composeRule.onNodeWithContentDescription(

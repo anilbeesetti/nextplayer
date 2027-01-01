@@ -144,7 +144,7 @@ class RotateButtonTest {
             }
             composeRule.runOnIdle {
                 assertEquals(
-                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE,
+                    ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,
                     composeRule.activity.requestedOrientation,
                 )
                 editor.value = null

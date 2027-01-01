@@ -1,5 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui
 
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
@@ -10,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
@@ -47,6 +50,7 @@ import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
 import dev.anilbeesetti.nextplayer.core.model.applyPlayerLayout
+import dev.anilbeesetti.nextplayer.core.model.resolvePlayerLayout
 import dev.anilbeesetti.nextplayer.core.model.savePlayerLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
@@ -67,6 +71,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -219,6 +224,137 @@ class PlayerEditorPlaybackTest {
         )
         composeRule.runOnIdle { activity.onBackPressedDispatcher.onBackPressed() }
         mxCard.assertIsDisplayed()
+    }
+
+    @Test
+    fun landscapeGridEditsInPortraitWithActionsAboveAndBelowThePreview() {
+        composeRule.setContent {
+            NextPlayerTheme {
+                CustomizeControlsScreen(
+                    preferences = PlayerPreferences(),
+                    onSave = {},
+                    onDelete = {},
+                    onNavigateUp = {},
+                    layoutOrientation = BottomControlsOrientation.LANDSCAPE,
+                    gridScaffold = { content ->
+                        content(
+                            Modifier.fillMaxSize(),
+                            PaddingValues(),
+                        )
+                    },
+                )
+            }
+        }
+        val activity = composeRule.activity
+        val mxCard = composeRule.onNodeWithContentDescription(
+            activity.getString(R.string.player_layout_mx),
+        )
+        mxCard.performClick()
+        val preview = composeRule.onNodeWithTag("landscape-controls-preview")
+            .fetchSemanticsNode().boundsInRoot
+        val window = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
+        val cancel = composeRule.onNodeWithText(activity.getString(R.string.cancel))
+        val settings = composeRule.onNodeWithContentDescription(
+            activity.getString(R.string.settings),
+        )
+        assertEquals(
+            Configuration.ORIENTATION_PORTRAIT,
+            activity.resources.configuration.orientation,
+        )
+        assertEquals(
+            preview.height * (window.height / window.width),
+            preview.width,
+            2f,
+        )
+        assertTrue(cancel.fetchSemanticsNode().boundsInRoot.bottom < preview.top)
+        assertTrue(settings.fetchSemanticsNode().boundsInRoot.top > preview.bottom)
+        cancel.performClick()
+        mxCard.assertIsDisplayed()
+    }
+
+    @Test
+    fun rotatingDuringPlaybackLayoutEditingStillAppliesTheLandscapeDraft() {
+        val player = composeRule.runOnIdle { TestPlayer() }
+        val activity = composeRule.activity
+        val landscape = BottomControlsOrientation.LANDSCAPE
+        val portrait = BottomControlsOrientation.PORTRAIT
+        val initial = PlayerPreferences(
+            activePlayerLayoutIds = mapOf(landscape to PlayerLayoutPresets.Mx),
+            controllerAutoHideTimeout = 0,
+        )
+        var preferences by mutableStateOf(initial)
+        var deviceOrientation by mutableStateOf(Configuration.ORIENTATION_LANDSCAPE)
+        val restoration = StateRestorationTester(composeRule)
+        composeRule.runOnIdle {
+            val packageManager = shadowOf(activity.packageManager)
+            packageManager.setSystemFeature(
+                PackageManager.FEATURE_SCREEN_PORTRAIT,
+                true,
+            )
+            packageManager.setSystemFeature(
+                PackageManager.FEATURE_SCREEN_LANDSCAPE,
+                true,
+            )
+        }
+        try {
+            restoration.setContent {
+                NextPlayerTheme {
+                    val configuration = Configuration(LocalConfiguration.current).apply {
+                        orientation = deviceOrientation
+                    }
+                    CompositionLocalProvider(
+                        LocalConfiguration provides configuration,
+                        LocalInspectionMode provides true,
+                    ) {
+                        MediaPlayerContent(
+                            player = player,
+                            state = PlayerUiState(playerPreferences = preferences),
+                            onAction = { action ->
+                                if (action is PlayerAction.ApplyPlayerLayout) {
+                                    preferences = preferences.applyPlayerLayout(
+                                        action.layout,
+                                        action.orientation,
+                                    )
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+            openMore()
+            openLayoutEditor()
+            val addShortcut = composeRule.onNodeWithContentDescription(
+                activity.getString(R.string.add_shortcut_slot),
+            )
+            addShortcut.performClick()
+            composeRule.runOnIdle { deviceOrientation = Configuration.ORIENTATION_PORTRAIT }
+            restoration.emulateSavedInstanceStateRestore()
+            composeRule.onNodeWithTag("landscape-controls-preview").assertIsDisplayed()
+            composeRule.onNodeWithText(activity.getString(R.string.apply)).performClick()
+            composeRule.onNodeWithText(activity.getString(R.string.save)).performClick()
+            composeRule.runOnIdle {
+                val copy = preferences.resolvePlayerLayout(landscape)
+                val original = initial.resolvePlayerLayout(landscape)
+                assertEquals(
+                    original.id,
+                    copy.basePresetId,
+                )
+                assertEquals(
+                    original.controls.landscapeBottomControls.shortcutSlotCount + 1,
+                    copy.controls.landscapeBottomControls.shortcutSlotCount,
+                )
+                assertEquals(
+                    original.controls.portraitBottomControls,
+                    copy.controls.portraitBottomControls,
+                )
+                assertEquals(
+                    initial.resolvePlayerLayout(portrait),
+                    preferences.resolvePlayerLayout(portrait),
+                )
+            }
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
     }
 
     private fun assertSharedPreviewOpens(card: SemanticsNodeInteraction, previewTag: String) {

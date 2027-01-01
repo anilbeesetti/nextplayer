@@ -218,7 +218,7 @@ internal fun PlayerLayoutStudio(
     } else {
         null
     }
-    // Lock after the opening animation when the window is already oriented correctly.
+    // Keep the portrait lock through the grid transition.
     val lockedOrientation = when {
         gridTransition == null -> editorOrientation
         gridTransition.currentState != null -> layoutOrientation ?: orientation

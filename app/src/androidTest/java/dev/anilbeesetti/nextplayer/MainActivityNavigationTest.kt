@@ -7,6 +7,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -61,7 +63,7 @@ class MainActivityNavigationTest {
     }
 
     @Test
-    fun landscapeLayoutGridRestoresAfterOpeningTheEditorFromPortrait() {
+    fun landscapeLayoutEditorCanRotateWithAnUnsavedDraft() {
         val activity = composeRule.activity
         val landscapeLayout = activity.getString(R.string.landscape_player_layout)
         val presets = listOf(
@@ -71,17 +73,27 @@ class MainActivityNavigationTest {
         val repository = GlobalContext.get().get<PreferencesRepository>()
         val preferences = repository.playerPreferences.value
         val cancel = composeRule.onNodeWithText(text = activity.getString(R.string.cancel))
+        val undo = composeRule.onNodeWithContentDescription(
+            label = activity.getString(R.string.undo),
+        )
+        val addShortcut = composeRule.onNodeWithContentDescription(
+            label = activity.getString(R.string.add_shortcut_slot),
+        )
         val grid = composeRule.onNode(
             SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex),
         )
 
-        composeRule.activityRule.scenario.onActivity {
-            it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        fun rotate(request: Int, orientation: Int) {
+            composeRule.activityRule.scenario.onActivity { it.requestedOrientation = request }
+            composeRule.waitUntil(timeoutMillis = 10_000) {
+                composeRule.activity.resources.configuration.orientation == orientation &&
+                    composeRule.activity.requestedOrientation == request
+            }
         }
-        composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.activity.resources.configuration.orientation ==
-                Configuration.ORIENTATION_PORTRAIT
-        }
+        rotate(
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
+            Configuration.ORIENTATION_PORTRAIT,
+        )
         composeRule.onNodeWithContentDescription(label = activity.getString(R.string.settings))
             .performClick()
         composeRule.onNodeWithText(text = activity.getString(R.string.player_name))
@@ -92,18 +104,26 @@ class MainActivityNavigationTest {
 
         composeRule.onNodeWithContentDescription(label = presets.first())
             .performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.activity.resources.configuration.orientation ==
-                Configuration.ORIENTATION_LANDSCAPE &&
-                composeRule.activity.requestedOrientation ==
-                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        }
-        cancel.assertIsDisplayed().performClick()
+        cancel.assertIsDisplayed()
+        assertEquals(
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
+            composeRule.activity.requestedOrientation,
+        )
+        addShortcut.performClick()
+        undo.assertIsEnabled()
 
-        composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.activity.resources.configuration.orientation ==
-                Configuration.ORIENTATION_PORTRAIT
-        }
+        rotate(
+            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
+            Configuration.ORIENTATION_LANDSCAPE,
+        )
+        undo.assertIsDisplayed().assertIsEnabled()
+        rotate(
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
+            Configuration.ORIENTATION_PORTRAIT,
+        )
+        undo.assertIsDisplayed().assertIsEnabled().performClick()
+        undo.assertIsNotEnabled()
+        cancel.performClick()
         grid.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
         assertEquals(
             preferences.savedPlayerLayouts,

@@ -105,7 +105,7 @@ internal fun MediaPlayerControls(
     state: PlayerUiState,
     onAction: (PlayerAction) -> Unit,
     orientation: BottomControlsOrientation,
-    layoutOrientation: BottomControlsOrientation?,
+    editorLayoutOrientation: BottomControlsOrientation?,
     activeLayout: SavedPlayerLayout,
     controlsVisibilityState: ControlsVisibilityState,
     tapGestureState: TapGestureState,
@@ -466,7 +466,7 @@ internal fun MediaPlayerControls(
                                 onAction(
                                     PlayerAction.SavePlayerLayout(
                                         it,
-                                        layoutOrientation,
+                                        editorLayoutOrientation,
                                     ),
                                 )
                             },
@@ -474,14 +474,14 @@ internal fun MediaPlayerControls(
                                 onAction(
                                     PlayerAction.ApplyPlayerLayout(
                                         layout,
-                                        layoutOrientation,
+                                        editorLayoutOrientation,
                                     ),
                                 )
                                 dismissControlsEditor()
                             },
                             onDismiss = ::dismissControlsEditor,
                             editActiveLayout = true,
-                            layoutOrientation = layoutOrientation,
+                            layoutOrientation = editorLayoutOrientation,
                         )
                     }
                 }

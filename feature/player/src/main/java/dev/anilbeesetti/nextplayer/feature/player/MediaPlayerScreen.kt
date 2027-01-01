@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.common.extensions.supportsScreenRotation
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlayerControlBackground
 import dev.anilbeesetti.nextplayer.core.model.layoutOptions
 import dev.anilbeesetti.nextplayer.core.model.resolvePlayerLayout
@@ -126,6 +127,9 @@ internal fun MediaPlayerContent(
     var overlayView by rememberSaveable { mutableStateOf<OverlayView?>(null) }
     var chaptersMediaId by rememberSaveable { mutableStateOf<String?>(null) }
     var editorResumeMediaId by rememberSaveable { mutableStateOf<String?>(null) }
+    var editorLayoutOrientation by rememberSaveable {
+        mutableStateOf<BottomControlsOrientation?>(null)
+    }
     val layoutStudioState = rememberSaveableStateHolder()
     val playerActivity = LocalActivity.current as? PlayerActivity
     SideEffect {
@@ -237,6 +241,7 @@ internal fun MediaPlayerContent(
             overlayView = null
             chaptersMediaId = null
             editorResumeMediaId = null
+            editorLayoutOrientation = null
             controlsVisibilityState.hideControls()
         }
     }
@@ -309,6 +314,7 @@ internal fun MediaPlayerContent(
                 chaptersMediaId = mediaId.takeIf { overlay == OverlayView.CHAPTERS }
                 when {
                     isInLayoutStudio && !wasInLayoutStudio -> {
+                        editorLayoutOrientation = layoutOrientation
                         editorResumeMediaId = mediaId.takeIf { player.playWhenReady }
                         player.pause()
                     }
@@ -318,6 +324,7 @@ internal fun MediaPlayerContent(
                         val shouldResume =
                             editorResumeMediaId != null && editorResumeMediaId == mediaId
                         editorResumeMediaId = null
+                        editorLayoutOrientation = null
                         if (shouldResume) player.play()
                     }
                 }
@@ -325,7 +332,7 @@ internal fun MediaPlayerContent(
             state = state,
             onAction = onAction,
             orientation = orientation,
-            layoutOrientation = layoutOrientation,
+            editorLayoutOrientation = editorLayoutOrientation ?: layoutOrientation,
             activeLayout = activeLayout,
             controlsVisibilityState = controlsVisibilityState,
             tapGestureState = tapGestureState,

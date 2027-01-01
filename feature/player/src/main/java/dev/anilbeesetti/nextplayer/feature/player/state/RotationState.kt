@@ -98,9 +98,7 @@ internal fun LayoutStudioOrientationEffect(
     val requestedOrientation = when (editorOrientation) {
         BottomControlsOrientation.PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
 
-        BottomControlsOrientation.LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-
-        null -> {
+        BottomControlsOrientation.LANDSCAPE, null -> {
             if (!overridePlaybackOrientation) return
             ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
