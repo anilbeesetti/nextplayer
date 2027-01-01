@@ -383,36 +383,35 @@ internal fun QueuePanel(
     ) {
         Box {
             Column(Modifier.fillMaxSize()) {
-                Column(
+                Row(
                     Modifier.fillMaxWidth().draggable(
                         drag,
                         Orientation.Vertical,
                         enabled = !reordering.value,
                         onDragStopped = { sheet.settle(it) },
-                    ).padding(bottom = 8.dp),
+                    ).padding(
+                        start = 24.dp,
+                        end = 24.dp,
+                        bottom = 8.dp,
+                    ),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally))
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            stringResource(R.string.queue_next_up),
-                            Modifier.weight(1f),
-                            style = MaterialTheme.typography.headlineSmallEmphasized.copy(
-                                fontWeight = FontWeight.Bold,
-                            ),
-                        )
-                        Text(
-                            pluralStringResource(
-                                R.plurals.queue_videos_count,
-                                queue.mediaItemCount,
-                                queue.mediaItemCount,
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    Text(
+                        stringResource(R.string.queue_next_up),
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.headlineSmallEmphasized.copy(
+                            fontWeight = FontWeight.Bold,
+                        ),
+                    )
+                    Text(
+                        pluralStringResource(
+                            R.plurals.queue_videos_count,
+                            queue.mediaItemCount,
+                            queue.mediaItemCount,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 PlaybackQueueContent(
                     player,
