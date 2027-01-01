@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.core.model
 
 import kotlinx.serialization.Serializable
 
+@Serializable
 enum class BottomControlsOrientation {
     PORTRAIT,
     LANDSCAPE,

@@ -50,6 +50,7 @@ data class PlayerPreferences(
     val useMaterialYouControls: Boolean = false,
     @EncodeDefault
     val activePlayerLayoutId: String = PlayerLayoutPresets.YouTube,
+    val activePlayerLayoutIds: Map<BottomControlsOrientation, String> = emptyMap(),
     val savedPlayerLayouts: List<SavedPlayerLayout> = emptyList(),
     val builtInLayoutOptions: Map<String, PlayerLayoutOptions> = emptyMap(),
     val seekbarLayout: SeekbarLayout? = null,

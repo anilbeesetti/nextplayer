@@ -5,6 +5,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.settings.screens.player.PlayerPreferencesScreen
 import dev.anilbeesetti.nextplayer.settings.screens.player.PlayerPreferencesViewModel
 import kotlinx.serialization.Serializable
@@ -20,7 +21,7 @@ fun NavBackStack<NavKey>.navigateToPlayerPreferences() {
 
 fun EntryProviderScope<NavKey>.playerPreferencesEntry(
     onNavigateUp: () -> Unit,
-    onCustomizeControls: () -> Unit,
+    onCustomizeControls: (BottomControlsOrientation?) -> Unit,
 ) {
     entry<PlayerPreferencesRoute> {
         PlayerPreferencesScreen(

@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.settings.backup
 
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
 import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
@@ -128,7 +129,8 @@ internal class SettingsBackupCodec(private val subtitleEncodings: Set<String>) {
         val updated = merge(
             current,
             JsonObject(
-                migrated - "activePlayerLayoutId" - "savedPlayerLayouts" - "builtInLayoutOptions",
+                migrated - "activePlayerLayoutId" - "activePlayerLayoutIds" -
+                    "savedPlayerLayouts" - "builtInLayoutOptions",
             ),
         )
         val layouts = (migrated["savedPlayerLayouts"] as? JsonArray)?.mapNotNull { entry ->
@@ -162,11 +164,22 @@ internal class SettingsBackupCodec(private val subtitleEncodings: Set<String>) {
         val requestedId = (migrated["activePlayerLayoutId"] as? JsonPrimitive)?.takeIf {
             it.isString
         }?.content
-        return if (withLayouts.playerLayouts.any { it.id == requestedId }) {
-            withLayouts.copy(activePlayerLayoutId = checkNotNull(requestedId))
-        } else {
-            withLayouts
+        val validIds = withLayouts.playerLayouts.mapTo(mutableSetOf()) { it.id }
+        val importedDefault = requestedId?.takeIf { it in validIds }
+        val importedIds = (migrated["activePlayerLayoutIds"] as? JsonObject)?.let { ids ->
+            BottomControlsOrientation.entries.mapNotNull { orientation ->
+                ids.string(orientation.name)?.takeIf { it in validIds }?.let { orientation to it }
+            }.toMap()
         }
+        val orientationIds = when {
+            importedIds != null -> importedIds
+            importedDefault != null && "activePlayerLayoutIds" !in migrated -> emptyMap()
+            else -> withLayouts.activePlayerLayoutIds.filterValues { it in validIds }
+        }
+        return withLayouts.copy(
+            activePlayerLayoutId = importedDefault ?: withLayouts.activePlayerLayoutId,
+            activePlayerLayoutIds = orientationIds,
+        )
     }
 
     private fun mergeConnections(

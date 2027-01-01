@@ -31,8 +31,11 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import dev.anilbeesetti.nextplayer.core.common.extensions.supportsScreenRotation
 import dev.anilbeesetti.nextplayer.core.model.layoutOptions
+import dev.anilbeesetti.nextplayer.core.model.resolvePlayerLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.currentBottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.model.playbackDynamicRangeLabel
 import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
@@ -96,9 +99,17 @@ internal fun MediaPlayerContent(
     sessionExtras: Bundle = Bundle.EMPTY,
 ) {
     val playerPreferences = state.playerPreferences
-    val layoutOptions = playerPreferences.layoutOptions(
-        playerPreferences.activePlayerLayout.controls,
-    )
+    val context = LocalContext.current
+    val orientation = currentBottomControlsOrientation()
+    val supportsRotation = remember(context) { context.supportsScreenRotation }
+    val layoutOrientation = orientation.takeIf { supportsRotation }
+    val activeLayout = remember(
+        playerPreferences,
+        layoutOrientation,
+    ) {
+        playerPreferences.resolvePlayerLayout(layoutOrientation)
+    }
+    val layoutOptions = playerPreferences.layoutOptions(activeLayout.controls)
     val isPreview = LocalInspectionMode.current
     // Layout previews have neither a PlayerActivity nor a live video/audio session.
     val volumeState = if (!isPreview) {
@@ -127,7 +138,6 @@ internal fun MediaPlayerContent(
         }
         return
     }
-    val context = LocalContext.current
     val displayHdrTypes = rememberDisplayHdrTypes()
     val videoDynamicRange = state.decoderServiceState.videoDynamicRange
         .takeIf { api?.videoVisible != false }
@@ -312,6 +322,9 @@ internal fun MediaPlayerContent(
             },
             state = state,
             onAction = onAction,
+            orientation = orientation,
+            layoutOrientation = layoutOrientation,
+            activeLayout = activeLayout,
             controlsVisibilityState = controlsVisibilityState,
             tapGestureState = tapGestureState,
             seekGestureState = seekGestureState,

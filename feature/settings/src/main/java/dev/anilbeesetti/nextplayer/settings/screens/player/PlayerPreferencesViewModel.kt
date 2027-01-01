@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.lifecycle.viewModelScope
 import dev.anilbeesetti.nextplayer.core.common.extensions.round
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.Resume
@@ -46,8 +47,16 @@ class PlayerPreferencesViewModel(
         }
     }
 
-    fun saveControlLayout(layout: SavedPlayerLayout) {
-        updateControlLayouts { it.savePlayerLayout(layout) }
+    fun saveControlLayout(
+        layout: SavedPlayerLayout,
+        orientation: BottomControlsOrientation? = null,
+    ) {
+        updateControlLayouts {
+            it.savePlayerLayout(
+                layout,
+                orientation,
+            )
+        }
     }
 
     fun deleteControlLayout(id: String) {
@@ -62,10 +71,18 @@ class PlayerPreferencesViewModel(
         }
     }
 
-    fun applyControlLayout(layout: SavedPlayerLayout) {
+    fun applyControlLayout(
+        layout: SavedPlayerLayout,
+        orientation: BottomControlsOrientation? = null,
+    ) {
         viewModelScope.launch {
             layoutSaveJob?.join()
-            preferencesRepository.updatePlayerPreferences { it.applyPlayerLayout(layout) }
+            preferencesRepository.updatePlayerPreferences {
+                it.applyPlayerLayout(
+                    layout,
+                    orientation,
+                )
+            }
             output.navigateUp()
         }
     }

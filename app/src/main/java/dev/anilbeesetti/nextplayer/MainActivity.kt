@@ -216,7 +216,7 @@ class MainActivity : AppCompatActivity() {
                     val preferences = (state as? MainActivityUiState.Success)?.preferences
                     val navState = rememberTopLevelNavState()
                     val useDarkSystemBars = shouldUseDarkTheme ||
-                        navState.currentStack.lastOrNull() == CustomizeControlsRoute
+                        navState.currentStack.lastOrNull() is CustomizeControlsRoute
 
                     LaunchedEffect(useDarkSystemBars) {
                         darkSystemBars = useDarkSystemBars

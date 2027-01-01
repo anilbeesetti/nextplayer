@@ -9,6 +9,93 @@ import org.junit.Test
 
 class PlayerPreferencesTest {
     @Test
+    fun orientationSelectionPreservesTheOtherOrientationAndLegacyDefaults() {
+        val original = Json.decodeFromString<PlayerPreferences>(
+            """{"activePlayerLayoutId":"mx","seekbarLayout":"TIME_ABOVE"}""",
+        )
+        val portraitLayout = SavedPlayerLayout(
+            id = "portrait",
+            name = "Portrait",
+            controls = PlayerLayoutControls(seekbarLayout = SeekbarLayout.TIME_ON_SIDES),
+        )
+        val selected = original.applyPlayerLayout(
+            portraitLayout,
+            BottomControlsOrientation.PORTRAIT,
+        )
+        val restored = Json.decodeFromString<PlayerPreferences>(Json.encodeToString(selected))
+
+        assertEquals(
+            portraitLayout,
+            restored.resolvePlayerLayout(BottomControlsOrientation.PORTRAIT),
+        )
+        assertEquals(
+            original.resolvePlayerLayout(BottomControlsOrientation.LANDSCAPE),
+            restored.resolvePlayerLayout(BottomControlsOrientation.LANDSCAPE),
+        )
+        assertEquals(
+            original.resolvePlayerLayout(null),
+            restored.resolvePlayerLayout(null),
+        )
+    }
+
+    @Test
+    fun savingAnExplicitLayoutKeepsTheLegacySeekbarForTheOtherOrientation() {
+        val layout = SavedPlayerLayout(
+            id = "custom",
+            name = "Custom",
+            controls = PlayerLayoutControls(seekbarLayout = SeekbarLayout.TIME_ON_SIDES),
+        )
+        val preferences = PlayerPreferences(
+            activePlayerLayoutId = layout.id,
+            activePlayerLayoutIds = mapOf(BottomControlsOrientation.PORTRAIT to layout.id),
+            savedPlayerLayouts = listOf(layout),
+            seekbarLayout = SeekbarLayout.TIME_ABOVE,
+        )
+
+        val updated = layout.copy(controls = layout.controls.copy(seekbarStyle = SeekbarStyle.WAVY))
+        val saved = preferences.savePlayerLayout(
+            updated,
+            BottomControlsOrientation.PORTRAIT,
+        )
+
+        assertEquals(
+            updated,
+            saved.resolvePlayerLayout(BottomControlsOrientation.PORTRAIT),
+        )
+        assertEquals(
+            SeekbarLayout.TIME_ABOVE,
+            saved.resolvePlayerLayout(BottomControlsOrientation.LANDSCAPE).controls.seekbarLayout,
+        )
+    }
+
+    @Test
+    fun deletingAnOrientationLayoutRepairsItsSelectionWithoutChangingTheOtherOne() {
+        val layout = SavedPlayerLayout(
+            id = "custom",
+            name = "Custom",
+            controls = PlayerLayoutControls(),
+        )
+        val preferences = PlayerPreferences(
+            activePlayerLayoutId = PlayerLayoutPresets.Mx,
+            savedPlayerLayouts = listOf(layout),
+            activePlayerLayoutIds = mapOf(
+                BottomControlsOrientation.PORTRAIT to layout.id,
+                BottomControlsOrientation.LANDSCAPE to PlayerLayoutPresets.Mx,
+            ),
+        )
+        val deleted = preferences.deletePlayerLayout(layout.id)
+
+        assertEquals(
+            PlayerLayoutPresets.YouTube,
+            deleted.resolvePlayerLayout(BottomControlsOrientation.PORTRAIT).id,
+        )
+        assertEquals(
+            PlayerLayoutPresets.Mx,
+            deleted.resolvePlayerLayout(BottomControlsOrientation.LANDSCAPE).id,
+        )
+    }
+
+    @Test
     fun `seekbar layout defaults by controls layout until an override is saved`() {
         val centered = Json.decodeFromString<PlayerPreferences>("{}")
         assertEquals(

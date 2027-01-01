@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dev.anilbeesetti.nextplayer.core.data.repository.MediaRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.domain.GetSortedPlaylistUseCase
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.LoopMode
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
@@ -117,12 +118,20 @@ class PlayerViewModel(
             is PlayerAction.ToggleTimeDisplay -> toggleTimeDisplay(atEnd = action.atEnd)
 
             is PlayerAction.SavePlayerLayout -> viewModelScope.launch {
-                preferencesRepository.updatePlayerPreferences { it.savePlayerLayout(action.layout) }
+                preferencesRepository.updatePlayerPreferences {
+                    it.savePlayerLayout(
+                        action.layout,
+                        action.orientation,
+                    )
+                }
             }
 
             is PlayerAction.ApplyPlayerLayout -> viewModelScope.launch {
                 preferencesRepository.updatePlayerPreferences {
-                    it.applyPlayerLayout(action.layout)
+                    it.applyPlayerLayout(
+                        action.layout,
+                        action.orientation,
+                    )
                 }
             }
 
@@ -242,8 +251,14 @@ sealed interface PlayerAction {
     data class UpdatePlayerBrightness(val value: Float) : PlayerAction
     data class UpdateSubtitleOffset(val y: Float) : PlayerAction
     data class SetLoopMode(val loopMode: LoopMode) : PlayerAction
-    data class SavePlayerLayout(val layout: SavedPlayerLayout) : PlayerAction
-    data class ApplyPlayerLayout(val layout: SavedPlayerLayout) : PlayerAction
+    data class SavePlayerLayout(
+        val layout: SavedPlayerLayout,
+        val orientation: BottomControlsOrientation? = null,
+    ) : PlayerAction
+    data class ApplyPlayerLayout(
+        val layout: SavedPlayerLayout,
+        val orientation: BottomControlsOrientation? = null,
+    ) : PlayerAction
     data class ToggleTimeDisplay(val atEnd: Boolean = false) : PlayerAction
     data class UpdateVideoContentScale(val contentScale: VideoContentScale) : PlayerAction
     data class OnSubtitleOptionEvent(val event: SubtitleOptionsEvent) : PlayerAction

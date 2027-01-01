@@ -5,6 +5,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.BindPlaybackOverlayHidden
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
@@ -41,7 +42,8 @@ import dev.anilbeesetti.nextplayer.settings.navigation.thumbnailPreferencesEntry
 import kotlinx.serialization.Serializable
 
 @Serializable
-internal data object CustomizeControlsRoute : NavKey
+internal data class CustomizeControlsRoute(val orientation: BottomControlsOrientation? = null) :
+    NavKey
 
 fun EntryProviderScope<NavKey>.settingsNavGraph(
     backStack: NavBackStack<NavKey>,
@@ -82,12 +84,12 @@ fun EntryProviderScope<NavKey>.settingsNavGraph(
     )
     playerPreferencesEntry(
         onNavigateUp = { backStack.removeLastIfNotRoot() },
-        onCustomizeControls = { backStack.add(CustomizeControlsRoute) },
+        onCustomizeControls = { backStack.add(CustomizeControlsRoute(it)) },
     )
-    entry<CustomizeControlsRoute> {
+    entry<CustomizeControlsRoute> { route ->
         BindPlaybackOverlayHidden(hidden = true)
         val navigateUp: () -> Unit = {
-            if (backStack.lastOrNull() == CustomizeControlsRoute) {
+            if (backStack.lastOrNull() == route) {
                 backStack.removeLastIfNotRoot()
             }
         }
@@ -100,10 +102,21 @@ fun EntryProviderScope<NavKey>.settingsNavGraph(
         ) {
             CustomizeControlsScreen(
                 preferences = state.preferences,
-                onSave = viewModel::saveControlLayout,
-                onApply = viewModel::applyControlLayout,
+                onSave = { layout ->
+                    viewModel.saveControlLayout(
+                        layout,
+                        route.orientation,
+                    )
+                },
+                onApply = { layout ->
+                    viewModel.applyControlLayout(
+                        layout,
+                        route.orientation,
+                    )
+                },
                 onDelete = viewModel::deleteControlLayout,
                 onNavigateUp = viewModel::exitControlLayouts,
+                layoutOrientation = route.orientation,
             )
         }
     }

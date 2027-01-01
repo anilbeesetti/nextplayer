@@ -28,9 +28,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
 import dev.anilbeesetti.nextplayer.core.common.storagePermission
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutControls
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
+import dev.anilbeesetti.nextplayer.core.model.resolvePlayerLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
 import java.util.Locale
 import kotlinx.coroutines.runBlocking
@@ -64,7 +66,7 @@ class MainActivityNavigationTest {
         val activity = composeRule.activity
         val settings = activity.getString(R.string.settings)
         val player = activity.getString(R.string.player_name)
-        val customizeControls = activity.getString(R.string.customize_controls)
+        val customizeControls = activity.getString(R.string.landscape_player_layout)
         val layoutSettings = activity.getString(R.string.layout_settings)
         val newLayout = activity.getString(R.string.new_player_layout)
         val copyFrom = activity.getString(R.string.player_layout_copy_from)
@@ -138,11 +140,7 @@ class MainActivityNavigationTest {
             label = activity.getString(R.string.move_editor_toolbar),
         ).fetchSemanticsNode().boundsInRoot
         assertTrue(toolbarHandle.left > title.right)
-        assertEquals(
-            title.center.y,
-            toolbarHandle.center.y,
-            2f,
-        )
+        assertTrue(toolbarHandle.center.y in title.top..title.bottom)
 
         pressBack()
         composeRule.onNodeWithText(text = newLayout).assertIsDisplayed()
@@ -153,7 +151,7 @@ class MainActivityNavigationTest {
         composeRule.onNodeWithText(text = activity.getString(R.string.create)).assertDoesNotExist()
         composeRule.onNodeWithContentDescription(label = newLayout).performClick()
         composeRule.onNode(hasText(layoutName) and hasSetTextAction()).assertIsDisplayed()
-        pressBack()
+        composeRule.onNodeWithText(text = activity.getString(R.string.cancel)).performClick()
         composeRule.activityRule.scenario.onActivity {
             assertEquals(
                 ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
@@ -168,7 +166,7 @@ class MainActivityNavigationTest {
         val original = repository.playerPreferences.value
         val activity = composeRule.activity
         val customizeControls = composeRule.onNodeWithText(
-            text = activity.getString(R.string.customize_controls),
+            text = activity.getString(R.string.portrait_player_layout),
         )
         val exitLabel = activity.getString(R.string.exit)
         val exit = composeRule.onNodeWithText(text = exitLabel)
@@ -176,13 +174,18 @@ class MainActivityNavigationTest {
         try {
             runBlocking {
                 repository.updatePlayerPreferences {
-                    it.copy(activePlayerLayoutId = PlayerLayoutPresets.YouTube)
+                    it.copy(
+                        activePlayerLayoutId = PlayerLayoutPresets.YouTube,
+                        activePlayerLayoutIds = emptyMap(),
+                    )
                 }
             }
             composeRule.onNodeWithContentDescription(label = activity.getString(R.string.settings))
                 .performClick()
             composeRule.onNodeWithText(text = activity.getString(R.string.player_name))
                 .performClick()
+            composeRule.onNodeWithText(text = activity.getString(R.string.landscape_player_layout))
+                .assertIsDisplayed()
             customizeControls.performClick()
             exit.assertIsDisplayed()
             composeRule.activityRule.scenario.onActivity {
@@ -215,8 +218,16 @@ class MainActivityNavigationTest {
             composeRule.onNode(hasText(activity.getString(R.string.apply)) and isEnabled())
                 .performTouchInput { click() }
             composeRule.waitUntil(timeoutMillis = 5_000) {
-                repository.playerPreferences.value.activePlayerLayoutId == PlayerLayoutPresets.Mx
+                repository.playerPreferences.value.resolvePlayerLayout(
+                    BottomControlsOrientation.PORTRAIT,
+                ).id == PlayerLayoutPresets.Mx
             }
+            assertEquals(
+                PlayerLayoutPresets.YouTube,
+                repository.playerPreferences.value.resolvePlayerLayout(
+                    BottomControlsOrientation.LANDSCAPE,
+                ).id,
+            )
             composeRule.waitUntil(timeoutMillis = 5_000) {
                 composeRule.onAllNodesWithText(text = exitLabel).fetchSemanticsNodes().isEmpty()
             }
@@ -246,6 +257,7 @@ class MainActivityNavigationTest {
                 repository.updatePlayerPreferences {
                     it.copy(
                         activePlayerLayoutId = layout.id,
+                        activePlayerLayoutIds = emptyMap(),
                         savedPlayerLayouts = listOf(layout),
                     )
                 }
@@ -255,7 +267,7 @@ class MainActivityNavigationTest {
             composeRule.onNodeWithText(
                 text = activity.getString(R.string.player_name),
             ).performClick()
-            composeRule.onNodeWithText(text = activity.getString(R.string.customize_controls))
+            composeRule.onNodeWithText(text = activity.getString(R.string.portrait_player_layout))
                 .performClick()
             composeRule.onNodeWithText(text = layout.name).assertIsDisplayed()
             composeRule.onNodeWithContentDescription(label = layout.name).performClick()

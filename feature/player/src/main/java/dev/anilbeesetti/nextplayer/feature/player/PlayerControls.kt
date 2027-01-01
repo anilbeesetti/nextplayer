@@ -1,6 +1,5 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
-import android.content.res.Configuration
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -19,7 +18,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.Player
@@ -27,11 +25,13 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
 import androidx.media3.ui.compose.state.observeState
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.AboveSeekbarControlSize
+import dev.anilbeesetti.nextplayer.core.ui.components.currentBottomControlsOrientation
 import dev.anilbeesetti.nextplayer.feature.player.extensions.nameRes
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
@@ -77,7 +77,8 @@ internal fun PlayerControls(
     dynamicRangeLabelRes: Int? = null,
     resumePrompt: @Composable (() -> Unit)? = null,
     outputIcon: ImageVector? = null,
-    seekbarStyle: SeekbarStyle? = playerPreferences.activePlayerLayout.controls.seekbarStyle,
+    orientation: BottomControlsOrientation = currentBottomControlsOrientation(),
+    seekbarStyle: SeekbarStyle? = null,
 ) {
     val wavingSeekbar = if (seekbarStyle == SeekbarStyle.WAVY && player != null) {
         produceState(
@@ -117,8 +118,7 @@ internal fun PlayerControls(
     ) {
         val timeline = bottomControlActions.timelineActions(
             width = bottomControlsAvailableWidth(maxWidth),
-            isPortrait =
-                LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT,
+            isPortrait = orientation == BottomControlsOrientation.PORTRAIT,
             fontScale = LocalDensity.current.fontScale,
         )
         val utilities = timeline.below
@@ -182,7 +182,7 @@ internal fun PlayerControls(
                     )
                 },
                 showRemainingTime = playerPreferences.showRemainingTime,
-                seekbarLayout = playerPreferences.effectiveSeekbarLayout,
+                seekbarLayout = bottomControlActions.seekbarLayout,
                 seekbarStyle = seekbarStyle,
                 wavingSeekbar = wavingSeekbar,
                 aboveSeekbarActions = if (timeline.above.isNotEmpty()) {

@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.settings.backup
 
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
 import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
@@ -9,6 +10,7 @@ import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import dev.anilbeesetti.nextplayer.core.model.VideoTitleEllipsis
 import dev.anilbeesetti.nextplayer.core.model.VideoTitleLineLimit
+import dev.anilbeesetti.nextplayer.core.model.resolvePlayerLayout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonObject
@@ -35,11 +37,27 @@ class SettingsBackupCodecTest {
     private val player = PlayerPreferences(
         autoplay = false,
         defaultPlaybackSpeed = 1.5f,
+        activePlayerLayoutIds = mapOf(
+            BottomControlsOrientation.LANDSCAPE to PlayerLayoutPresets.Mx,
+        ),
         builtInLayoutOptions = mapOf(
             PlayerLayoutPresets.YouTube to PlayerLayoutOptions(useMaterialYouControls = true),
             PlayerLayoutPresets.Mx to PlayerLayoutOptions(showSystemBarsWithControls = false),
         ),
     )
+
+    @Test
+    fun importingAnOlderLayoutSelectionReplacesOrientationOverrides() {
+        val restored = decode(
+            """{"playerPreferences":{"activePlayerLayoutId":"youtube"}}""",
+        ).playerPreferences
+
+        assertTrue(restored.activePlayerLayoutIds.isEmpty())
+        assertEquals(
+            PlayerLayoutPresets.YouTube,
+            restored.resolvePlayerLayout(BottomControlsOrientation.LANDSCAPE).id,
+        )
+    }
 
     @Test
     fun migratedCustomLayoutsRoundTripThroughSettingsBackups() {

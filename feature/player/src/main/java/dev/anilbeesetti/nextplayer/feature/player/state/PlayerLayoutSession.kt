@@ -6,18 +6,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
 import dev.anilbeesetti.nextplayer.core.model.defaultLayoutOptions
+import dev.anilbeesetti.nextplayer.core.model.resolvePlayerLayout
 import java.util.UUID
 import kotlinx.serialization.json.Json
 
-internal class PlayerLayoutSession(preferences: PlayerPreferences) {
+internal class PlayerLayoutSession(
+    preferences: PlayerPreferences,
+    private val layoutOrientation: BottomControlsOrientation? = null,
+) {
     private val originals = preferences.playerLayouts
     private val defaultOptions = preferences.defaultLayoutOptions
-    var activeId by mutableStateOf(preferences.activePlayerLayout.id)
+    var activeId by mutableStateOf(preferences.resolvePlayerLayout(layoutOrientation).id)
         private set
     private val layouts = mutableStateListOf<SavedPlayerLayout>().apply { addAll(originals) }
     val pages: List<SavedPlayerLayout> get() = layouts.toList()
@@ -26,10 +31,16 @@ internal class PlayerLayoutSession(preferences: PlayerPreferences) {
     private var requestedPageId: String? = null
 
     companion object {
-        fun saver(preferences: PlayerPreferences): Saver<PlayerLayoutSession, String> = Saver(
+        fun saver(
+            preferences: PlayerPreferences,
+            layoutOrientation: BottomControlsOrientation? = null,
+        ): Saver<PlayerLayoutSession, String> = Saver(
             save = { session -> session.editing?.let { Json.encodeToString(it) } },
             restore = { saved ->
-                PlayerLayoutSession(preferences).apply { edit(Json.decodeFromString(saved)) }
+                PlayerLayoutSession(
+                    preferences,
+                    layoutOrientation,
+                ).apply { edit(Json.decodeFromString(saved)) }
             },
         )
     }
@@ -37,14 +48,12 @@ internal class PlayerLayoutSession(preferences: PlayerPreferences) {
     fun effectiveLayout(
         layout: SavedPlayerLayout,
         preferences: PlayerPreferences,
-    ): SavedPlayerLayout = if (layout.id == preferences.activePlayerLayout.id &&
-        layout == originals.firstOrNull { it.id == layout.id }
-    ) {
-        layout.copy(
-            controls = layout.controls.copy(seekbarLayout = preferences.effectiveSeekbarLayout),
-        )
-    } else {
-        layout
+    ): SavedPlayerLayout {
+        if (layout.id != activeId || layout != originals.firstOrNull { it.id == layout.id }) {
+            return layout
+        }
+        val activeLayout = preferences.resolvePlayerLayout(layoutOrientation)
+        return activeLayout.takeIf { it.id == layout.id } ?: layout
     }
 
     fun edit(layout: SavedPlayerLayout) {

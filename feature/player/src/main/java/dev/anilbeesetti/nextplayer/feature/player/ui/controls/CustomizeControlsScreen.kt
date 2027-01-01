@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.common.extensions.isPipFeatureSupported
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -29,6 +30,7 @@ fun CustomizeControlsScreen(
     onApply: (SavedPlayerLayout) -> Unit,
     onDelete: (String) -> Unit,
     onNavigateUp: () -> Unit,
+    layoutOrientation: BottomControlsOrientation? = null,
 ) {
     val context = LocalContext.current
     val player = rememberPreviewPlayer()
@@ -47,10 +49,13 @@ fun CustomizeControlsScreen(
         LocalAvoidControlsDisplayCutout provides preferences.avoidControlsDisplayCutout,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
+            val previewRotated = layoutOrientation != null && layoutOrientation != orientation
+            val previewWidth = if (previewRotated) maxHeight else maxWidth
+            val previewHeight = if (previewRotated) maxWidth else maxHeight
             PlayerLayoutStudio(
                 orientation = orientation,
-                previewAspectRatio = if (maxHeight > 0.dp) maxWidth / maxHeight else 1f,
-                previewWindowWidth = maxWidth,
+                previewAspectRatio = if (previewHeight > 0.dp) previewWidth / previewHeight else 1f,
+                previewWindowWidth = previewWidth,
                 previewTitle = stringResource(R.string.media_name),
                 previewDecoderMode = null,
                 activeScreen = true,
@@ -63,6 +68,7 @@ fun CustomizeControlsScreen(
                 onApply = onApply,
                 onDelete = onDelete,
                 onDismiss = onNavigateUp,
+                layoutOrientation = layoutOrientation,
             )
         }
     }

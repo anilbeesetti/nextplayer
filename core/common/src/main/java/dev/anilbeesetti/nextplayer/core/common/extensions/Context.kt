@@ -44,6 +44,11 @@ val Context.isTelevision: Boolean
         isTv
     }
 
+val Context.supportsScreenRotation: Boolean
+    get() = !isTelevision &&
+        packageManager.hasSystemFeature(PackageManager.FEATURE_SCREEN_PORTRAIT) &&
+        packageManager.hasSystemFeature(PackageManager.FEATURE_SCREEN_LANDSCAPE)
+
 /**
  * get path from uri
  * @param uri uri of the file

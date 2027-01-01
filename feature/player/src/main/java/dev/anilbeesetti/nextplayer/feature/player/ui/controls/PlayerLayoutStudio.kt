@@ -91,6 +91,7 @@ import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.model.bottomControls
 import dev.anilbeesetti.nextplayer.core.model.layoutOptions
+import dev.anilbeesetti.nextplayer.core.model.resolvePlayerLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
@@ -145,16 +146,20 @@ internal fun PlayerLayoutStudio(
     onDismiss: () -> Unit,
     onDelete: ((String) -> Unit)? = null,
     editActiveLayout: Boolean = false,
+    layoutOrientation: BottomControlsOrientation? = null,
 ) {
-    val session = rememberSaveable(saver = PlayerLayoutSession.saver(preferences)) {
-        PlayerLayoutSession(preferences).apply {
+    val session = rememberSaveable(
+        saver = PlayerLayoutSession.saver(
+            preferences,
+            layoutOrientation,
+        ),
+    ) {
+        PlayerLayoutSession(
+            preferences,
+            layoutOrientation,
+        ).apply {
             if (editActiveLayout) {
-                edit(
-                    effectiveLayout(
-                        preferences.activePlayerLayout,
-                        preferences,
-                    ),
-                )
+                edit(preferences.resolvePlayerLayout(layoutOrientation))
             }
         }
     }
@@ -181,7 +186,7 @@ internal fun PlayerLayoutStudio(
     val editorOrientation = if (editing !=
         null
     ) {
-        rememberSaveable(editing.id) { orientation }
+        rememberSaveable(editing.id) { layoutOrientation ?: orientation }
     } else {
         null
     }
@@ -198,7 +203,10 @@ internal fun PlayerLayoutStudio(
             onDismissRequest = { deleteLayoutId = null },
             content = {
                 Text(
-                    if (deleteTarget.id == session.activeId) {
+                    if (deleteTarget.id == session.activeId ||
+                        deleteTarget.id == preferences.activePlayerLayoutId ||
+                        deleteTarget.id in preferences.activePlayerLayoutIds.values
+                    ) {
                         stringResource(
                             R.string.delete_active_player_layout_confirmation,
                             deleteTarget.name,
@@ -571,7 +579,7 @@ internal fun PlayerLayoutStudio(
                                             preferences,
                                         ),
                                         preferences = preferences,
-                                        orientation = orientation,
+                                        orientation = layoutOrientation ?: orientation,
                                         previewWidth = previewWindowWidth,
                                         title = if (isActive) {
                                             previewTitle
@@ -914,9 +922,8 @@ private fun PlayerLayoutCardPreview(
                         PlayerControls(
                             player = player,
                             title = title,
-                            playerPreferences = preferences.copy(
-                                seekbarLayout = layout.controls.seekbarLayout,
-                            ),
+                            playerPreferences = preferences,
+                            orientation = orientation,
                             seekbarStyle = layout.controls.seekbarStyle,
                             videoDecoderMode = videoDecoderMode,
                             inlineActionCount = inlineTopActionCount(previewWidth),

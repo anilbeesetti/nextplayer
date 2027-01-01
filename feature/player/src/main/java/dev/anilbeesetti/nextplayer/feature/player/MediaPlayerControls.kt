@@ -47,11 +47,12 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
+import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
 import dev.anilbeesetti.nextplayer.core.model.bottomControls
 import dev.anilbeesetti.nextplayer.core.model.layoutOptions
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.currentBottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.ui.components.requestFocusUntilLanded
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
@@ -103,6 +104,9 @@ internal fun MediaPlayerControls(
     onOverlayViewChange: (OverlayView?) -> Unit,
     state: PlayerUiState,
     onAction: (PlayerAction) -> Unit,
+    orientation: BottomControlsOrientation,
+    layoutOrientation: BottomControlsOrientation?,
+    activeLayout: SavedPlayerLayout,
     controlsVisibilityState: ControlsVisibilityState,
     tapGestureState: TapGestureState,
     seekGestureState: SeekGestureState,
@@ -118,9 +122,7 @@ internal fun MediaPlayerControls(
     sessionExtras: Bundle = Bundle.EMPTY,
 ) {
     val playerPreferences = state.playerPreferences
-    val layoutOptions = playerPreferences.layoutOptions(
-        playerPreferences.activePlayerLayout.controls,
-    )
+    val layoutOptions = playerPreferences.layoutOptions(activeLayout.controls)
     val mediaPresentationState = rememberMediaPresentationState(player = player)
     val controller = player as? MediaController
     val progressState = rememberVisiblePlaybackProgress(
@@ -185,17 +187,16 @@ internal fun MediaPlayerControls(
         }
     }
     val isTv = remember { context.isTelevision }
-    val orientation = currentBottomControlsOrientation()
     val moreVisibility = remember(isInPictureInPicture) { MutableTransitionState(false) }
     val editControls = {
         onOverlayViewChange(OverlayView.LAYOUT_STUDIO)
         controlsVisibilityState.showControls(duration = Duration.INFINITE)
     }
     val bottomLayout = remember(
-        playerPreferences,
+        activeLayout,
         orientation,
     ) {
-        playerPreferences.activePlayerLayout.controls.bottomControls(orientation)
+        activeLayout.controls.bottomControls(orientation)
     }
     val layoutStudioOpen = overlayView == OverlayView.LAYOUT_STUDIO
     val waitingForMoreToClose = layoutStudioOpen &&
@@ -207,14 +208,14 @@ internal fun MediaPlayerControls(
         isPipSupported,
         hasChapters,
         isTv,
-        playerPreferences.effectiveSeekbarLayout,
+        activeLayout.controls.seekbarLayout,
     ) {
         PlayerBottomControlActions(
             layout = bottomLayout,
             isPipSupported = isPipSupported,
             hasChapters = hasChapters,
             isTv = isTv,
-            seekbarLayout = playerPreferences.effectiveSeekbarLayout,
+            seekbarLayout = activeLayout.controls.seekbarLayout,
         )
     }
     val controlButton = playerControlButtons(
@@ -392,6 +393,8 @@ internal fun MediaPlayerControls(
                             title = state.renamedVideoTitles[videoUri] ?: mediaTitle,
                             dynamicRangeLabelRes = dynamicRangeLabelRes,
                             playerPreferences = playerPreferences,
+                            orientation = orientation,
+                            seekbarStyle = activeLayout.controls.seekbarStyle,
                             videoDecoderMode = videoDecoderMode,
                             inlineActionCount = inlineActionCount,
                             controlsVisibilityState = controlsVisibilityState,
@@ -459,13 +462,26 @@ internal fun MediaPlayerControls(
                             chaptersState = chaptersState,
                             isPipSupported = isPipSupported,
                             isTv = isTv,
-                            onSave = { onAction(PlayerAction.SavePlayerLayout(it)) },
+                            onSave = {
+                                onAction(
+                                    PlayerAction.SavePlayerLayout(
+                                        it,
+                                        layoutOrientation,
+                                    ),
+                                )
+                            },
                             onApply = { layout ->
-                                onAction(PlayerAction.ApplyPlayerLayout(layout))
+                                onAction(
+                                    PlayerAction.ApplyPlayerLayout(
+                                        layout,
+                                        layoutOrientation,
+                                    ),
+                                )
                                 dismissControlsEditor()
                             },
                             onDismiss = ::dismissControlsEditor,
                             editActiveLayout = true,
+                            layoutOrientation = layoutOrientation,
                         )
                     }
                 }

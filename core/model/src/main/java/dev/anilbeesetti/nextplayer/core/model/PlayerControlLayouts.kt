@@ -101,21 +101,46 @@ object PlayerLayoutPresets {
     fun find(id: String?): SavedPlayerLayout? = builtIns.firstOrNull { it.id == id }
 }
 
-fun PlayerPreferences.selectPlayerLayout(id: String): PlayerPreferences {
-    if (id == activePlayerLayout.id || playerLayouts.none { it.id == id }) return this
+fun PlayerPreferences.resolvePlayerLayout(
+    orientation: BottomControlsOrientation?,
+): SavedPlayerLayout {
+    val scopedId = orientation?.let(activePlayerLayoutIds::get)
+    val layouts = playerLayouts
+    if (scopedId != null) {
+        layouts.firstOrNull { it.id == scopedId }?.let { return it }
+    }
+    val fallback = layouts.firstOrNull { it.id == activePlayerLayoutId } ?: layouts.first()
+    val legacySeekbarLayout = seekbarLayout ?: return fallback
+    return fallback.copy(controls = fallback.controls.copy(seekbarLayout = legacySeekbarLayout))
+}
+
+fun PlayerPreferences.selectPlayerLayout(
+    id: String,
+    orientation: BottomControlsOrientation? = null,
+): PlayerPreferences {
+    if (id == resolvePlayerLayout(orientation).id || playerLayouts.none { it.id == id }) return this
+    if (orientation != null) {
+        return copy(activePlayerLayoutIds = activePlayerLayoutIds + (orientation to id))
+    }
     return copy(
         activePlayerLayoutId = id,
         seekbarLayout = null,
     )
 }
 
-fun PlayerPreferences.applyPlayerLayout(layout: SavedPlayerLayout): PlayerPreferences {
+fun PlayerPreferences.applyPlayerLayout(
+    layout: SavedPlayerLayout,
+    orientation: BottomControlsOrientation? = null,
+): PlayerPreferences {
     val preferences = if (playerLayouts.none { it.id == layout.id }) {
         savePlayerLayout(layout)
     } else {
         this
     }
-    return preferences.selectPlayerLayout(layout.id)
+    return preferences.selectPlayerLayout(
+        layout.id,
+        orientation,
+    )
 }
 
 fun PlayerPreferences.deletePlayerLayout(id: String): PlayerPreferences {
@@ -128,11 +153,17 @@ fun PlayerPreferences.deletePlayerLayout(id: String): PlayerPreferences {
         } else {
             activePlayerLayoutId
         },
+        activePlayerLayoutIds = activePlayerLayoutIds.mapValues { (_, selected) ->
+            if (selected == id) PlayerLayoutPresets.YouTube else selected
+        },
         seekbarLayout = seekbarLayout.takeUnless { deletingActiveLayout },
     )
 }
 
-fun PlayerPreferences.savePlayerLayout(layout: SavedPlayerLayout): PlayerPreferences {
+fun PlayerPreferences.savePlayerLayout(
+    layout: SavedPlayerLayout,
+    orientation: BottomControlsOrientation? = null,
+): PlayerPreferences {
     if (PlayerLayoutPresets.find(layout.id) != null) {
         val options = layout.controls.options ?: return this
         return copy(builtInLayoutOptions = builtInLayoutOptions + (layout.id to options))
@@ -147,8 +178,10 @@ fun PlayerPreferences.savePlayerLayout(layout: SavedPlayerLayout): PlayerPrefere
     } else {
         savedPlayerLayouts + updated
     }
+    val editsLegacyLayout = activePlayerLayout.id == updated.id &&
+        activePlayerLayoutIds[orientation] == null
     return copy(
         savedPlayerLayouts = layouts,
-        seekbarLayout = seekbarLayout.takeUnless { activePlayerLayout.id == updated.id },
+        seekbarLayout = seekbarLayout.takeUnless { editsLegacyLayout },
     )
 }

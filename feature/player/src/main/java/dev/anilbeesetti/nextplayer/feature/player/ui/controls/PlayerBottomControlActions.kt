@@ -71,7 +71,7 @@ internal class PlayerBottomControlActions(
     isPipSupported: Boolean,
     hasChapters: Boolean,
     isTv: Boolean,
-    seekbarLayout: SeekbarLayout = SeekbarLayout.TIME_ON_SIDES,
+    val seekbarLayout: SeekbarLayout = SeekbarLayout.TIME_ON_SIDES,
 ) {
     val timeAboveSeekbar = seekbarLayout == SeekbarLayout.TIME_ABOVE
     private val available = PlayerMoreActionOrder.filter {

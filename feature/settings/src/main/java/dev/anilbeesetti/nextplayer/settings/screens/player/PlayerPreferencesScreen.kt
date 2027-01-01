@@ -12,13 +12,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.common.extensions.isPipFeatureSupported
+import dev.anilbeesetti.nextplayer.core.common.extensions.supportsScreenRotation
 import dev.anilbeesetti.nextplayer.core.common.extensions.toString
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.Resume
@@ -46,14 +49,16 @@ import dev.anilbeesetti.nextplayer.settings.screens.player.PlayerPreferencesUiEv
 @Composable
 fun PlayerPreferencesScreen(
     viewModel: PlayerPreferencesViewModel,
-    onCustomizeControls: () -> Unit,
+    onCustomizeControls: (BottomControlsOrientation?) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
     PlayerPreferencesScreenContent(
         state = state,
         onAction = viewModel::onAction,
         onCustomizeControls = onCustomizeControls,
+        supportsRotation = remember(context) { context.supportsScreenRotation },
     )
 }
 
@@ -65,7 +70,8 @@ fun PlayerPreferencesScreen(
 private fun PlayerPreferencesScreenContent(
     state: PlayerPreferencesUiState,
     onAction: (PlayerPreferencesUiEvent) -> Unit,
-    onCustomizeControls: () -> Unit,
+    onCustomizeControls: (BottomControlsOrientation?) -> Unit,
+    supportsRotation: Boolean = true,
 ) {
     val listFocusRequester = rememberTvListFocusRequester()
     Scaffold(
@@ -101,13 +107,25 @@ private fun PlayerPreferencesScreenContent(
             Column(
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
-                ClickablePreferenceItem(
-                    title = stringResource(R.string.customize_controls),
-                    description = stringResource(R.string.customize_controls_description),
-                    icon = NextIcons.PlayerLayout,
-                    onClick = onCustomizeControls,
-                    isFirstItem = true,
-                )
+                val layoutOrientations = if (supportsRotation) {
+                    BottomControlsOrientation.entries
+                } else {
+                    listOf(null)
+                }
+                layoutOrientations.forEachIndexed { index, orientation ->
+                    val title = when (orientation) {
+                        BottomControlsOrientation.PORTRAIT -> R.string.portrait_player_layout
+                        BottomControlsOrientation.LANDSCAPE -> R.string.landscape_player_layout
+                        null -> R.string.customize_controls
+                    }
+                    ClickablePreferenceItem(
+                        title = stringResource(title),
+                        description = stringResource(R.string.customize_controls_description),
+                        icon = NextIcons.PlayerLayout,
+                        onClick = { onCustomizeControls(orientation) },
+                        isFirstItem = index == 0,
+                    )
+                }
                 PreferenceSlider(
                     title = stringResource(R.string.controller_timeout),
                     description = stringResource(R.string.controller_timeout_description),
