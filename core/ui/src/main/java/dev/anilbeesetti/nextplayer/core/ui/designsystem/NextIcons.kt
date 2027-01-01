@@ -107,6 +107,7 @@ import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Update
+import androidx.compose.material.icons.rounded.ViewQuilt
 
 object NextIcons {
     val Add = Icons.Rounded.Add
@@ -163,6 +164,7 @@ object NextIcons {
     val Pinch = Icons.Rounded.Pinch
     val Play = Icons.Rounded.PlayArrow
     val Player = Icons.Rounded.PlayCircle
+    val PlayerLayout = Icons.Rounded.ViewQuilt
     val Playlist = Icons.AutoMirrored.Rounded.PlaylistPlay
     val PlaylistOutline = Icons.AutoMirrored.Outlined.PlaylistPlay
     val PlaylistAdd = Icons.AutoMirrored.Rounded.PlaylistAdd

@@ -104,7 +104,7 @@ private fun PlayerPreferencesScreenContent(
                 ClickablePreferenceItem(
                     title = stringResource(R.string.customize_controls),
                     description = stringResource(R.string.customize_controls_description),
-                    icon = NextIcons.CustomizeLayout,
+                    icon = NextIcons.PlayerLayout,
                     onClick = onCustomizeControls,
                     isFirstItem = true,
                 )
