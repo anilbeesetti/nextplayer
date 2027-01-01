@@ -156,10 +156,9 @@ internal fun QueueArtworkBanner(
             // Blend both edges into the player background while the artwork spans the screen.
             Spacer(
                 Modifier.fillMaxSize().drawWithCache {
-                    val edgeColor = fade.copy(alpha = .85f)
                     val topFade = Brush.verticalGradient(
                         colors = listOf(
-                            edgeColor,
+                            fade.copy(alpha = .85f),
                             fade.copy(alpha = 0f),
                         ),
                         endY = minOf(
@@ -169,7 +168,8 @@ internal fun QueueArtworkBanner(
                     )
                     val bottomFade = Brush.verticalGradient(
                         .35f to Color.Transparent,
-                        1f to edgeColor,
+                        .9f to fade.copy(alpha = .75f),
+                        1f to fade,
                     )
                     onDrawBehind {
                         val value = progress()
