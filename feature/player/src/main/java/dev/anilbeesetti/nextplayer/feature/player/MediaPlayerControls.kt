@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,6 +108,7 @@ internal fun MediaPlayerControls(
     isPlaybackRequestPending: Boolean,
     mediaTitle: String,
     overlayView: OverlayView?,
+    layoutStudioState: SaveableStateHolder,
     onOverlayViewChange: (OverlayView?) -> Unit,
     state: PlayerUiState,
     onAction: (PlayerAction) -> Unit,
@@ -463,42 +465,44 @@ internal fun MediaPlayerControls(
                             )
                         }
                     } else {
-                        PlayerLayoutStudio(
-                            orientation = orientation,
-                            previewAspectRatio = previewAspectRatio,
-                            previewWindowWidth = maxWidth,
-                            previewTitle = state.renamedVideoTitles[videoUri] ?: mediaTitle,
-                            previewDecoderMode = videoDecoderMode,
-                            previewSharedBounds = { shape ->
-                                playerLayoutSharedBounds(
-                                    sharedLayoutId,
-                                    this,
-                                    shape,
-                                )
-                            },
-                            sharedTransitionRunning = isTransitionActive,
-                            activeScreen = layoutStudioVisible,
-                            preferences = playerPreferences,
-                            progressState = progressState,
-                            chaptersState = chaptersState,
-                            isPipSupported = isPipSupported,
-                            isTv = isTv,
-                            onSave = { onAction(PlayerAction.SavePlayerLayout(it)) },
-                            onDelete = { id ->
-                                if (id ==
-                                    sharedLayoutId
-                                ) {
-                                    sharedLayoutId = PlayerLayoutPresets.YouTube
-                                }
-                                onAction(PlayerAction.DeletePlayerLayout(id))
-                            },
-                            onApply = { layout ->
-                                onAction(PlayerAction.ApplyPlayerLayout(layout))
-                                dismissControlsEditor()
-                            },
-                            onDismiss = ::dismissControlsEditor,
-                            overridePlaybackOrientation = true,
-                        )
+                        layoutStudioState.SaveableStateProvider(OverlayView.LAYOUT_STUDIO.name) {
+                            PlayerLayoutStudio(
+                                orientation = orientation,
+                                previewAspectRatio = previewAspectRatio,
+                                previewWindowWidth = maxWidth,
+                                previewTitle = state.renamedVideoTitles[videoUri] ?: mediaTitle,
+                                previewDecoderMode = videoDecoderMode,
+                                previewSharedBounds = { shape ->
+                                    playerLayoutSharedBounds(
+                                        sharedLayoutId,
+                                        this,
+                                        shape,
+                                    )
+                                },
+                                sharedTransitionRunning = isTransitionActive,
+                                activeScreen = layoutStudioVisible,
+                                preferences = playerPreferences,
+                                progressState = progressState,
+                                chaptersState = chaptersState,
+                                isPipSupported = isPipSupported,
+                                isTv = isTv,
+                                onSave = { onAction(PlayerAction.SavePlayerLayout(it)) },
+                                onDelete = { id ->
+                                    if (id ==
+                                        sharedLayoutId
+                                    ) {
+                                        sharedLayoutId = PlayerLayoutPresets.YouTube
+                                    }
+                                    onAction(PlayerAction.DeletePlayerLayout(id))
+                                },
+                                onApply = { layout ->
+                                    onAction(PlayerAction.ApplyPlayerLayout(layout))
+                                    dismissControlsEditor()
+                                },
+                                onDismiss = ::dismissControlsEditor,
+                                overridePlaybackOrientation = true,
+                            )
+                        }
                     }
                 }
             }

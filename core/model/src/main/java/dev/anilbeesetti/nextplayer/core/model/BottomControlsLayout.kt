@@ -20,6 +20,7 @@ enum class BottomControlsArea(val slotCount: Int) {
     ABOVE_SEEKBAR(4),
 }
 
+@Serializable
 data class BottomControlSlot(val area: BottomControlsArea, val index: Int)
 
 private val LockSlot = BottomControlSlot(
@@ -280,9 +281,11 @@ fun PlayerLayoutControls.updateBottomControls(
         copy(landscapeBottomControls = transform(bottomControls(orientation)))
 }
 
+@Serializable
 sealed interface BottomControlsEdit {
     fun applyTo(preferences: PlayerLayoutControls): PlayerLayoutControls
 
+    @Serializable
     data class Assign(
         val orientation: BottomControlsOrientation,
         val slot: BottomControlSlot,
@@ -330,6 +333,7 @@ sealed interface BottomControlsEdit {
             }
     }
 
+    @Serializable
     data class MovePlaybackControls(
         val orientation: BottomControlsOrientation,
         val position: PlaybackControlsPosition,
@@ -344,6 +348,7 @@ sealed interface BottomControlsEdit {
             )
     }
 
+    @Serializable
     data class Batch(
         val edits: List<Assign>,
         val reset: Reset? = null,
@@ -378,6 +383,7 @@ sealed interface BottomControlsEdit {
         }
     }
 
+    @Serializable
     data class ResizeShortcuts(val orientation: BottomControlsOrientation, val slotCount: Int) :
         BottomControlsEdit {
         fun applyTo(layout: BottomControlsLayout): BottomControlsLayout = layout.copy(
@@ -394,6 +400,7 @@ sealed interface BottomControlsEdit {
             )
     }
 
+    @Serializable
     data class ResizeCenteredBottom(
         val orientation: BottomControlsOrientation,
         val slotCount: Int,
@@ -412,6 +419,7 @@ sealed interface BottomControlsEdit {
             )
     }
 
+    @Serializable
     data class Reset(
         val orientation: BottomControlsOrientation,
         val layout: BottomControlsLayout = BottomControlsLayout.Default,

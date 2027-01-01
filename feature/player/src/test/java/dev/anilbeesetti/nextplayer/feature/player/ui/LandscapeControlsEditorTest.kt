@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +32,7 @@ import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -50,6 +52,8 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutControls
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
+import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
+import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -61,6 +65,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomPlayPauseSiz
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomTransportSpacing
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsBottomView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.CustomizeControlsScreen
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalAvoidControlsDisplayCutout
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalIncludeSystemBarInsets
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalPlayerControlsInsetsOverride
@@ -80,6 +85,58 @@ import org.robolectric.annotation.Config
 class LandscapeControlsEditorTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun controlsEditorRestoresItsDraftAndHistoryAfterRemovalAndSavedStateRestore() {
+        val layout = SavedPlayerLayout(
+            "test-layout",
+            "Test layout",
+            PlayerLayoutControls(),
+        )
+        val preferences = PlayerPreferences(
+            savedPlayerLayouts = listOf(layout),
+            activePlayerLayoutId = layout.id,
+        )
+        var showStudio by mutableStateOf(true)
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent {
+            NextPlayerTheme {
+                val stateHolder = rememberSaveableStateHolder()
+                if (showStudio) {
+                    stateHolder.SaveableStateProvider("studio") {
+                        CustomizeControlsScreen(
+                            preferences = preferences,
+                            onSave = { error("The draft has not been applied") },
+                            onApply = {},
+                            onDelete = {},
+                            onNavigateUp = {},
+                        )
+                    }
+                }
+            }
+        }
+        fun action(id: Int) =
+            composeRule.onNodeWithContentDescription(composeRule.activity.getString(id))
+        fun row(id: Int) = composeRule.onNodeWithText(composeRule.activity.getString(id))
+        composeRule.onNodeWithContentDescription(layout.name).performClick()
+        row(R.string.customize_layout).performClick()
+        action(R.string.layout_settings).performClick()
+        row(R.string.material_you_controls).performClick()
+        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
+            .performSemanticsAction(SemanticsActions.Dismiss)
+        action(R.string.undo).performClick()
+
+        composeRule.runOnIdle { showStudio = false }
+        composeRule.waitForIdle()
+        restoration.emulateSavedInstanceStateRestore()
+        composeRule.runOnIdle { showStudio = true }
+
+        action(R.string.layout_settings).assertIsDisplayed()
+        action(R.string.redo).assertIsEnabled().performClick()
+        action(R.string.undo).assertIsEnabled()
+        action(R.string.redo).assertIsNotEnabled()
+        action(R.string.apply).assertIsEnabled()
+    }
 
     @Test
     fun layoutSettingsAreUndoableAndSaveOnlyOnApply() {

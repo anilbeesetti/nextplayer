@@ -44,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.AbsoluteAlignment
@@ -154,14 +155,7 @@ internal fun PlayerControlsEditor(
     ) {
         layout.withPictureInPictureFallback(isPipSupported)
     }
-    val history = remember(
-        startingLayout,
-        orientation,
-        isPipSupported,
-        seekbarLayout,
-        options,
-        seekbarStyle,
-    ) {
+    val createHistory = {
         BottomControlsEditHistory(
             startingLayout,
             orientation,
@@ -171,6 +165,16 @@ internal fun PlayerControlsEditor(
             seekbarStyle,
         )
     }
+    val history = rememberSaveable(
+        startingLayout,
+        orientation,
+        isPipSupported,
+        seekbarLayout,
+        options,
+        seekbarStyle,
+        saver = BottomControlsEditHistory.saver(createHistory),
+        init = createHistory,
+    )
     val draftLayout = history.layout
     var toolbarPosition by remember { mutableStateOf<Offset?>(null) }
     var toolbarAnchors by remember { mutableStateOf(EditorToolbarAnchors()) }

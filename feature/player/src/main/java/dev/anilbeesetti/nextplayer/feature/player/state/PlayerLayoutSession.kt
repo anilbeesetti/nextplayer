@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.feature.player.state
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
@@ -11,6 +12,7 @@ import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
 import dev.anilbeesetti.nextplayer.core.model.defaultLayoutOptions
 import java.util.UUID
+import kotlinx.serialization.json.Json
 
 internal class PlayerLayoutSession(preferences: PlayerPreferences) {
     private val originals = preferences.playerLayouts
@@ -22,6 +24,15 @@ internal class PlayerLayoutSession(preferences: PlayerPreferences) {
     var editing by mutableStateOf<SavedPlayerLayout?>(null)
         private set
     private var requestedPageId: String? = null
+
+    companion object {
+        fun saver(preferences: PlayerPreferences): Saver<PlayerLayoutSession, String> = Saver(
+            save = { session -> session.editing?.let { Json.encodeToString(it) } },
+            restore = { saved ->
+                PlayerLayoutSession(preferences).apply { edit(Json.decodeFromString(saved)) }
+            },
+        )
+    }
 
     fun effectiveLayout(
         layout: SavedPlayerLayout,

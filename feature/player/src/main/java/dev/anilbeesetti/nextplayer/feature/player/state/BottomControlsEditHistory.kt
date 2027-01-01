@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.feature.player.state
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
@@ -11,6 +12,7 @@ import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
+import kotlinx.serialization.json.Json
 
 internal class BottomControlsEditHistory(
     private val startingLayout: BottomControlsLayout,
@@ -32,6 +34,7 @@ internal class BottomControlsEditHistory(
             startingBatch,
         ),
     )
+    private val changes = mutableListOf<BottomControlsEdit>()
     private var cursor by mutableStateOf(0)
     private val current get() = drafts[cursor]
 
@@ -54,6 +57,7 @@ internal class BottomControlsEditHistory(
         record(
             edit.applyTo(layout),
             batch.copy(edits = batch.edits + edit),
+            edit,
         )
     }
 
@@ -65,6 +69,7 @@ internal class BottomControlsEditHistory(
         record(
             move.applyTo(layout),
             batch.copy(movePlaybackControls = move),
+            move,
         )
     }
 
@@ -76,6 +81,7 @@ internal class BottomControlsEditHistory(
         record(
             resize.applyTo(layout),
             batch.copy(resizeShortcuts = resize),
+            resize,
         )
     }
 
@@ -87,6 +93,7 @@ internal class BottomControlsEditHistory(
         record(
             resize.applyTo(layout),
             batch.copy(resizeCenteredBottom = resize),
+            resize,
         )
     }
 
@@ -94,6 +101,10 @@ internal class BottomControlsEditHistory(
         record(
             this.layout,
             batch.copy(seekbarLayout = layout.takeUnless { it == startingSeekbarLayout }),
+            BottomControlsEdit.Batch(
+                edits = emptyList(),
+                seekbarLayout = layout,
+            ),
         )
     }
 
@@ -101,6 +112,10 @@ internal class BottomControlsEditHistory(
         record(
             layout,
             batch.copy(seekbarStyle = style.takeUnless { it == startingSeekbarStyle }),
+            BottomControlsEdit.Batch(
+                edits = emptyList(),
+                seekbarStyle = style,
+            ),
         )
     }
 
@@ -108,6 +123,10 @@ internal class BottomControlsEditHistory(
         record(
             layout,
             batch.copy(options = options.takeUnless { it == startingOptions }),
+            BottomControlsEdit.Batch(
+                edits = emptyList(),
+                options = options,
+            ),
         )
     }
 
@@ -119,7 +138,11 @@ internal class BottomControlsEditHistory(
         if (canRedo) cursor++
     }
 
-    private fun record(layout: BottomControlsLayout, batch: BottomControlsEdit.Batch) {
+    private fun record(
+        layout: BottomControlsLayout,
+        batch: BottomControlsEdit.Batch,
+        change: BottomControlsEdit,
+    ) {
         if (layout == current.layout && batch.seekbarLayout == current.batch.seekbarLayout &&
             batch.seekbarStyle == current.batch.seekbarStyle &&
             batch.options == current.batch.options
@@ -130,6 +153,11 @@ internal class BottomControlsEditHistory(
             cursor + 1,
             drafts.size,
         ).clear()
+        changes.subList(
+            cursor,
+            changes.size,
+        ).clear()
+        changes.add(change)
         drafts.add(
             Draft(
                 layout,
@@ -137,5 +165,47 @@ internal class BottomControlsEditHistory(
             ),
         )
         cursor++
+    }
+
+    private fun replay(change: BottomControlsEdit) {
+        when (change) {
+            is BottomControlsEdit.Assign -> assign(change)
+
+            is BottomControlsEdit.MovePlaybackControls -> move(change.position)
+
+            is BottomControlsEdit.ResizeShortcuts -> resizeShortcuts(change.slotCount)
+
+            is BottomControlsEdit.ResizeCenteredBottom -> resizeCenteredBottom(change.slotCount)
+
+            is BottomControlsEdit.Batch -> {
+                change.seekbarLayout?.let(::setSeekbarLayout)
+                change.seekbarStyle?.let(::setSeekbarStyle)
+                change.options?.let(::setOptions)
+            }
+
+            is BottomControlsEdit.Reset -> Unit
+        }
+    }
+
+    companion object {
+        fun saver(create: () -> BottomControlsEditHistory) =
+            listSaver<BottomControlsEditHistory, Any>(
+                save = { history ->
+                    listOf(
+                        history.cursor,
+                        Json.encodeToString(history.changes),
+                    )
+                },
+                restore = { (cursor, changes) ->
+                    create().apply {
+                        Json.decodeFromString<List<BottomControlsEdit>>(changes as String)
+                            .forEach(::replay)
+                        this.cursor = (cursor as Int).coerceIn(
+                            0,
+                            drafts.lastIndex,
+                        )
+                    }
+                },
+            )
     }
 }

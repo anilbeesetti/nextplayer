@@ -3,17 +3,20 @@ package dev.anilbeesetti.nextplayer.feature.player
 import android.os.Bundle
 import android.view.Display.HdrCapabilities
 import android.widget.Toast
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -110,6 +113,11 @@ internal fun MediaPlayerContent(
     var overlayView by rememberSaveable { mutableStateOf<OverlayView?>(null) }
     var chaptersMediaId by rememberSaveable { mutableStateOf<String?>(null) }
     var editorResumeMediaId by rememberSaveable { mutableStateOf<String?>(null) }
+    val layoutStudioState = rememberSaveableStateHolder()
+    val playerActivity = LocalActivity.current as? PlayerActivity
+    SideEffect {
+        playerActivity?.isLayoutStudioOpen = overlayView == OverlayView.LAYOUT_STUDIO
+    }
     if (player == null) {
         Box(
             modifier = Modifier.fillMaxSize().background(Color.Black),
@@ -213,6 +221,7 @@ internal fun MediaPlayerContent(
 
     LaunchedEffect(pictureInPictureState?.isInPictureInPictureMode) {
         if (pictureInPictureState?.isInPictureInPictureMode == true) {
+            layoutStudioState.removeState(OverlayView.LAYOUT_STUDIO.name)
             overlayView = null
             chaptersMediaId = null
             editorResumeMediaId = null
@@ -279,6 +288,7 @@ internal fun MediaPlayerContent(
             isPlaybackRequestPending = isPlaybackRequestPending,
             mediaTitle = metadataState.title.orEmpty(),
             overlayView = overlayView,
+            layoutStudioState = layoutStudioState,
             onOverlayViewChange = { overlay ->
                 val wasInLayoutStudio = overlayView == OverlayView.LAYOUT_STUDIO
                 val isInLayoutStudio = overlay == OverlayView.LAYOUT_STUDIO
@@ -292,6 +302,7 @@ internal fun MediaPlayerContent(
                     }
 
                     wasInLayoutStudio && !isInLayoutStudio -> {
+                        layoutStudioState.removeState(OverlayView.LAYOUT_STUDIO.name)
                         val shouldResume =
                             editorResumeMediaId != null && editorResumeMediaId == mediaId
                         editorResumeMediaId = null

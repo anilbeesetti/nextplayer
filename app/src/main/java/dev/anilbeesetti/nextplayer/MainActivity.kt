@@ -134,10 +134,12 @@ class MainActivity : AppCompatActivity() {
     private var darkSystemBars = false
     private var playbackExpansionRequest by mutableStateOf(0L)
     private val colorOsPredictiveBack = ColorOsPredictiveBack(this)
+    private var skipLayoutStudioResume = false
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.action == ACTION_EXPAND_PLAYBACK) PlayerActivity.prepareForExpandedControls()
+        skipLayoutStudioResume = intent.action == ACTION_EXPAND_PLAYBACK
+        if (skipLayoutStudioResume) PlayerActivity.prepareForExpandedControls()
         if (intent.action != ACTION_EXPAND_PLAYBACK) setIntent(intent)
         pendingPlaylistId = PlaylistShortcut.playlistId(intent = intent)
         if (intent.action ==
@@ -146,6 +148,14 @@ class MainActivity : AppCompatActivity() {
             playbackExpansionRequest =
                 android.os.SystemClock.elapsedRealtimeNanos()
         }
+    }
+
+    override fun onPostResume() {
+        super.onPostResume()
+        if (!skipLayoutStudioResume && intent.action == Intent.ACTION_MAIN) {
+            PlayerActivity.resumeLayoutStudio()
+        }
+        skipLayoutStudioResume = false
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

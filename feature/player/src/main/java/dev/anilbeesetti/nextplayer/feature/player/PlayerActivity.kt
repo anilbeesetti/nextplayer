@@ -1,11 +1,13 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.WindowManager
@@ -204,6 +206,8 @@ class PlayerActivity : AppCompatActivity() {
 
     private val subtitleFileSuspendLauncher =
         registerForSuspendActivityResult(contract = OpenDocumentAtInitialUri())
+
+    internal var isLayoutStudioOpen = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val request = PlayerApi(intent)
@@ -1007,6 +1011,27 @@ class PlayerActivity : AppCompatActivity() {
         private val activePlayers = java.util.Collections.newSetFromMap(
             java.util.WeakHashMap<PlayerActivity, Boolean>(),
         )
+
+        fun resumeLayoutStudio() {
+            val player = activePlayers.firstOrNull {
+                it.isLayoutStudioOpen && !it.isFinishing && !it.isInPictureInPictureMode
+            } ?: return
+            val manager = player.getSystemService(ActivityManager::class.java) ?: return
+            val task = manager.appTasks.firstOrNull { task ->
+                val info = task.taskInfo ?: return@firstOrNull false
+
+                @Suppress("DEPRECATION")
+                val id = if (Build.VERSION.SDK_INT >=
+                    Build.VERSION_CODES.Q
+                ) {
+                    info.taskId
+                } else {
+                    info.id
+                }
+                id == player.taskId
+            } ?: return
+            task.moveToFront()
+        }
 
         fun finishPinnedPlayback() {
             activePlayers.firstOrNull { it.isInPictureInPictureMode && !it.isFinishing }

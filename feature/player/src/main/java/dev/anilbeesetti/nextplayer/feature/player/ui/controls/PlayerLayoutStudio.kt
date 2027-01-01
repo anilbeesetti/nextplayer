@@ -140,7 +140,9 @@ internal fun PlayerLayoutStudio(
     onDismiss: () -> Unit,
     overridePlaybackOrientation: Boolean = false,
 ) {
-    val session = remember { PlayerLayoutSession(preferences) }
+    val session = rememberSaveable(saver = PlayerLayoutSession.saver(preferences)) {
+        PlayerLayoutSession(preferences)
+    }
     val pages = session.pages
     val pager = rememberPagerState(
         initialPage = pages.indexOfFirst { it.id == session.activeId }.coerceAtLeast(0),
@@ -158,7 +160,13 @@ internal fun PlayerLayoutStudio(
     }
     val actionShapes = ButtonDefaults.shapes()
     val editing = session.editing
-    val editorOrientation = if (editing != null) remember { orientation } else null
+    val editorOrientation = if (editing !=
+        null
+    ) {
+        rememberSaveable(editing.id) { orientation }
+    } else {
+        null
+    }
     if (activeScreen) {
         LayoutStudioOrientationEffect(
             editorOrientation,
