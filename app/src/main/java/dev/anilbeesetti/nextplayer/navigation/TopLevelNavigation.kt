@@ -18,6 +18,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,6 +75,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -489,6 +491,8 @@ fun NavigationView(
     hazeState: HazeState? = null,
 ) {
     val containerColor = MaterialTheme.colorScheme.surfaceContainer
+    val borderColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.10f)
+        .compositeOver(containerColor)
     val selectedIndex = destinations.indexOfFirst(isSelected)
     var dragPosition by remember(destinations) { mutableStateOf<Float?>(null) }
     val pillPosition by animateFloatAsState(
@@ -532,6 +536,11 @@ fun NavigationView(
                         color = containerColor,
                     )
                 },
+            )
+            .border(
+                width = 1.dp,
+                color = borderColor,
+                shape = CircleShape,
             )
             .padding(4.dp)
             .selectableGroup()
