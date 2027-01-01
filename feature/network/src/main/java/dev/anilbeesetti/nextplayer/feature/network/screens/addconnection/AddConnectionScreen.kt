@@ -56,7 +56,10 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.playbackScreenInsets
+import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
+import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusDown
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
+import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 
 /**
@@ -118,6 +121,7 @@ internal fun AddConnectionScreenContent(
     var existingPrivateKeyRemoved by rememberSaveable { mutableStateOf(value = false) }
 
     val focusManager = LocalFocusManager.current
+    val formFocusRequester = rememberTvListFocusRequester()
 
     // Prefill when editing an existing connection (fires once it loads).
     LaunchedEffect(key1 = existing) {
@@ -227,7 +231,7 @@ internal fun AddConnectionScreenContent(
                         onClick = {
                             onAction(AddConnectionAction.Cancel)
                         },
-                        modifier = Modifier.tvFocusRing(),
+                        modifier = Modifier.tvFocusDown(target = formFocusRequester),
                     ) {
                         Icon(
                             imageVector = NextIcons.Close,
@@ -245,6 +249,7 @@ internal fun AddConnectionScreenContent(
                 .consumeWindowInsets(padding)
                 .imePadding()
                 .verticalScroll(state = rememberScrollState())
+                .tvListFocus(focusRequester = formFocusRequester)
                 .padding(paddingValues = padding)
                 .padding(
                     horizontal = 20.dp,

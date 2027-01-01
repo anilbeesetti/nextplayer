@@ -207,16 +207,16 @@ class NextOutlinedTextFieldTest {
     private fun waitForKeyboard(shown: Boolean) {
         composeRule.waitUntil(timeoutMillis = 5_000) { keyboardIsShown() == shown }
     }
+}
 
-    private fun keyboardIsShown(): Boolean {
-        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val output = ParcelFileDescriptor.AutoCloseInputStream(
-            automation.executeShellCommand("dumpsys input_method"),
-        )
-            .bufferedReader().use { it.readText() }
-        check(value = "mInputShown=" in output) {
-            "Keyboard visibility missing from input_method dump"
-        }
-        return "mInputShown=true" in output
+internal fun keyboardIsShown(): Boolean {
+    val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+    val output = ParcelFileDescriptor.AutoCloseInputStream(
+        automation.executeShellCommand("dumpsys input_method"),
+    )
+        .bufferedReader().use { it.readText() }
+    check(value = "mInputShown=" in output) {
+        "Keyboard visibility missing from input_method dump"
     }
+    return "mInputShown=true" in output
 }
