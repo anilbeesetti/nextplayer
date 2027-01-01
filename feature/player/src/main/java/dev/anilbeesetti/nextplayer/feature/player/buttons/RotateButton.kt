@@ -23,7 +23,7 @@ fun RotateButton(modifier: Modifier = Modifier, useBottomRowStyle: Boolean = fal
         Icon(
             painter = painterResource(R.drawable.ic_screen_rotate_white),
             contentDescription = stringResource(R.string.screen_rotation),
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(if (useBottomRowStyle) 24.dp else 22.dp),
         )
     }
 }
