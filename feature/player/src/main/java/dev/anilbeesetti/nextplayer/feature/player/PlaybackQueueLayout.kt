@@ -158,7 +158,7 @@ internal fun QueueArtworkBanner(
                 Modifier.fillMaxSize().drawWithCache {
                     val topFade = Brush.verticalGradient(
                         colors = listOf(
-                            fade,
+                            fade.copy(alpha = .85f),
                             fade.copy(alpha = 0f),
                         ),
                         endY = minOf(
