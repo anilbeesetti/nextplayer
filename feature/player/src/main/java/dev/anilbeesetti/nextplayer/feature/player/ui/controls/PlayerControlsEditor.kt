@@ -857,7 +857,6 @@ private fun EditableSeekbar(
             expanded = menuOpen,
             onDismissRequest = onDismissMenu,
             visibleAnchorGap = 4.dp,
-            shape = MaterialTheme.shapes.medium,
         ) {
             SeekbarStyle.entries.forEach { option ->
                 NextOverflowMenuItem(
@@ -896,7 +895,6 @@ private fun EditableTimeButton(
             expanded = menuOpen,
             onDismissRequest = onDismissMenu,
             visibleAnchorGap = 4.dp,
-            shape = MaterialTheme.shapes.medium,
         ) {
             NextOverflowMenuItem(
                 label = stringResource(
@@ -942,7 +940,6 @@ private fun EditablePlaybackControls(
             expanded = menuOpen,
             onDismissRequest = onDismissMenu,
             visibleAnchorGap = 4.dp,
-            shape = MaterialTheme.shapes.medium,
         ) {
             PlaybackControlsPosition.entries.forEach { destination ->
                 if (destination != position) {
