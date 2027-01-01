@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -275,12 +276,8 @@ class MainActivityNavigationTest {
         val cancel = activity.getString(R.string.cancel)
         val settings = activity.getString(R.string.settings)
         val youTubeStyle = activity.getString(R.string.player_layout_youtube)
-        val layoutOptions = composeRule.onNodeWithContentDescription(
-            label = activity.getString(
-                R.string.player_layout_options,
-                layout.name,
-            ),
-        )
+        val layoutCard = composeRule.onNodeWithContentDescription(label = layout.name)
+        val youTubeCard = composeRule.onNodeWithContentDescription(label = youTubeStyle)
         try {
             runBlocking {
                 repository.updatePlayerPreferences {
@@ -298,34 +295,29 @@ class MainActivityNavigationTest {
             ).performClick()
             composeRule.onNodeWithText(text = activity.getString(R.string.portrait_player_layout))
                 .performClick()
-            composeRule.onNodeWithText(text = layout.name).assertIsDisplayed()
-            layoutOptions.performClick()
+            layoutCard.assertIsDisplayed()
+            layoutCard.performTouchInput { longClick() }
             composeRule.onNodeWithText(text = activity.getString(R.string.customize_layout))
                 .assertIsDisplayed()
             composeRule.onNodeWithText(text = settings).performClick()
             composeRule.onNodeWithText(text = deleteLayout).assertDoesNotExist()
             pressBack()
 
-            layoutOptions.performClick()
+            layoutCard.performSemanticsAction(SemanticsActions.OnLongClick)
             composeRule.onNodeWithText(text = deleteLayout).performClick()
             composeRule.onNodeWithText(text = cancel).performClick()
-            composeRule.onNodeWithText(text = layout.name).assertIsDisplayed()
+            layoutCard.assertIsDisplayed()
 
-            layoutOptions.performClick()
+            layoutCard.performSemanticsAction(SemanticsActions.OnLongClick)
             composeRule.onNodeWithText(text = deleteLayout).performClick()
             composeRule.onNodeWithText(text = delete).performClick()
             composeRule.waitUntil(timeoutMillis = 5_000) {
                 repository.playerPreferences.value.activePlayerLayout.id ==
                     PlayerLayoutPresets.YouTube
             }
-            composeRule.onNodeWithText(text = layout.name).assertDoesNotExist()
-            composeRule.onNodeWithText(text = youTubeStyle).assertIsDisplayed()
-            composeRule.onNodeWithContentDescription(
-                label = activity.getString(
-                    R.string.player_layout_options,
-                    youTubeStyle,
-                ),
-            ).performClick()
+            layoutCard.assertDoesNotExist()
+            youTubeCard.assertIsDisplayed()
+            youTubeCard.performSemanticsAction(SemanticsActions.OnLongClick)
             composeRule.onNodeWithText(text = deleteLayout).assertDoesNotExist()
         } finally {
             runBlocking { repository.updatePlayerPreferences { original } }

@@ -3,7 +3,9 @@ package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,7 +45,6 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -76,9 +77,9 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -521,7 +522,42 @@ internal fun PlayerLayoutStudio(
                     PreviewBorderWidth -
                         (PreviewBorderWidth - OffCenterPreviewBorderWidth) * pageOffset
                 }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                val clickAction = if (compactPicker) {
+                    val optionsLabel = layout?.let {
+                        stringResource(
+                            R.string.player_layout_options,
+                            label,
+                        )
+                    }
+                    Modifier.combinedClickable(
+                        enabled = activeScreen,
+                        role = if (layout == null) Role.Button else Role.RadioButton,
+                        onClick = { if (layout == null) openNewLayout() else onApply(layout) },
+                        onLongClickLabel = optionsLabel,
+                        onLongClick = layout?.let { { actionsLayoutId = it.id } },
+                    )
+                } else {
+                    Modifier.clickable(enabled = activeScreen) {
+                        scope.launch {
+                            if (!isCurrent || pager.currentPageOffsetFraction != 0f) {
+                                pager.animateScrollToPage(index)
+                            }
+                            if (layout == null) {
+                                openNewLayout()
+                            } else {
+                                actionsLayoutId = layout.id
+                            }
+                        }
+                    }
+                }
+                val cardAction = clickAction.semantics {
+                    contentDescription = label
+                    if (compactPicker && layout != null) selected = isActive
+                }
+                Column(
+                    modifier = if (compactPicker) cardAction else Modifier,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     Surface(
                         modifier = Modifier
                             .width(cardWidth)
@@ -542,30 +578,7 @@ internal fun PlayerLayoutStudio(
                                 radius = radius,
                                 width = borderWidth,
                             )
-                            .clickable(enabled = activeScreen) {
-                                if (compactPicker) {
-                                    if (layout == null) {
-                                        openNewLayout()
-                                    } else {
-                                        onApply(layout)
-                                    }
-                                } else {
-                                    scope.launch {
-                                        if (!isCurrent || pager.currentPageOffsetFraction != 0f) {
-                                            pager.animateScrollToPage(index)
-                                        }
-                                        if (layout == null) {
-                                            openNewLayout()
-                                        } else {
-                                            actionsLayoutId = layout.id
-                                        }
-                                    }
-                                }
-                            }
-                            .semantics {
-                                contentDescription = label
-                                if (compactPicker && layout != null) selected = isActive
-                            },
+                            .then(if (compactPicker) Modifier else cardAction),
                         shape = cardShape,
                         color = Color.Transparent,
                         contentColor = colors.onSurface,
@@ -636,7 +649,7 @@ internal fun PlayerLayoutStudio(
                             width = cardWidth,
                             height = captionHeight,
                             isActive = isActive,
-                            onOptions = layout?.let { { actionsLayoutId = it.id } },
+                            showSelection = layout != null,
                         )
                     }
                 }
@@ -744,17 +757,21 @@ private fun LayoutPreviewCaption(
     width: Dp,
     height: Dp,
     isActive: Boolean,
-    onOptions: (() -> Unit)?,
+    showSelection: Boolean,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier.width(width).height(height).padding(start = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.width(width).height(height).padding(horizontal = 4.dp)
+            .clearAndSetSemantics {},
+        horizontalArrangement = Arrangement.spacedBy(
+            8.dp,
+            Alignment.CenterHorizontally,
+        ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (isActive) {
             Box(
-                modifier = Modifier.size(18.dp).background(
+                modifier = Modifier.size(20.dp).background(
                     colors.primary,
                     CircleShape,
                 ),
@@ -764,30 +781,29 @@ private fun LayoutPreviewCaption(
                     imageVector = NextIcons.Check,
                     contentDescription = null,
                     tint = colors.onPrimary,
-                    modifier = Modifier.size(12.dp),
+                    modifier = Modifier.size(14.dp),
                 )
             }
+        } else if (showSelection) {
+            Box(
+                Modifier.size(20.dp).border(
+                    2.dp,
+                    colors.outline,
+                    CircleShape,
+                ),
+            )
         }
         Text(
             text = label,
-            modifier = Modifier.weight(1f).semantics { hideFromAccessibility() },
+            modifier = Modifier.weight(
+                1f,
+                fill = false,
+            ),
             color = if (isActive) colors.primary else colors.onSurface,
             style = MaterialTheme.typography.labelLarge,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        if (onOptions != null) {
-            IconButton(onClick = onOptions) {
-                Icon(
-                    imageVector = NextIcons.MoreVert,
-                    contentDescription = stringResource(
-                        R.string.player_layout_options,
-                        label,
-                    ),
-                    tint = colors.onSurfaceVariant,
-                )
-            }
-        }
     }
 }
 
