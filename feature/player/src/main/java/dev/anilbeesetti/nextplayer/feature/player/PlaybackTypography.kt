@@ -7,6 +7,8 @@ import androidx.compose.ui.text.lerp
 import androidx.compose.ui.unit.sp
 import dev.anilbeesetti.nextplayer.core.ui.theme.withExactExpressiveFontWeight
 
+internal const val ExpandedPlaybackSubtitleAlpha = 0.85f
+
 internal val Typography.compactPlaybackTitle
     get() = titleSmall.copy(
         fontSize = 15.sp,

@@ -163,6 +163,7 @@ internal fun ExpandedPlaybackControls(
         if (interactive) collapseFocus.requestFocus()
     }
     val pane = stringResource(R.string.now_playing)
+    val playerTextColor = MaterialTheme.colorScheme.onPrimaryContainer
     val showDevice = connection == PlaybackConnection.CONNECTING || snapshot.isRemote
     val windowWidth = LocalWindowInfo.current.containerDpSize.width
     val compactActions = windowWidth < 400.dp
@@ -199,14 +200,16 @@ internal fun ExpandedPlaybackControls(
                 Column(Modifier.weight(1f).testTag("playback_title").then(metadataModifier)) {
                     PlaybackTitle(
                         title = title,
-                        style = MaterialTheme.typography.expandedPlaybackTitle,
+                        style = MaterialTheme.typography.expandedPlaybackTitle.copy(
+                            color = playerTextColor,
+                        ),
                         scrolling = scrollTitle,
                         modifier = Modifier.testTag("playback_media_title"),
                     )
                     Text(
                         secondary,
                         style = MaterialTheme.typography.expandedPlaybackSubtitle,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        color = playerTextColor.copy(alpha = ExpandedPlaybackSubtitleAlpha),
                         maxLines = if (landscape) 1 else 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -657,6 +660,7 @@ internal fun ExpandedPlaybackControls(
                                     style = MaterialTheme.typography.labelLarge.copy(
                                         fontWeight = FontWeight.SemiBold,
                                     ),
+                                    color = playerTextColor,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )

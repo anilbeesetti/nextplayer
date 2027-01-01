@@ -49,8 +49,9 @@ internal fun PlaybackSeekControl(
     val enabled = controlsEnabled && duration > 0 &&
         snapshot.commands.contains(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
     val label = stringResource(R.string.player_controls_progress)
+    val timeTextColor = MaterialTheme.colorScheme.onPrimaryContainer
     val color = if (enabled) {
-        MaterialTheme.colorScheme.onPrimaryContainer
+        timeTextColor
     } else {
         MaterialTheme.colorScheme.onSurface.copy(
             alpha = .38f,
@@ -65,7 +66,7 @@ internal fun PlaybackSeekControl(
             style = style,
             value = value,
             activeColor = color,
-            inactiveColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .2f),
+            inactiveColor = timeTextColor.copy(alpha = .2f),
             enabled = enabled,
             waving = snapshot.playWhenReady && snapshot.playbackState == Player.STATE_READY,
             seeking = dragged != null,
@@ -97,10 +98,12 @@ internal fun PlaybackSeekControl(
                 Utils.formatDurationMillis(displayedPosition),
                 modifier = Modifier.testTag("playback_position"),
                 style = MaterialTheme.typography.labelMedium,
+                color = timeTextColor,
             )
             Text(
                 if (duration > 0) Utils.formatDurationMillis(duration) else "—",
                 style = MaterialTheme.typography.labelMedium,
+                color = timeTextColor,
             )
         }
     }

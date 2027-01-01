@@ -1107,7 +1107,9 @@ private fun PlaybackMorphingMetadata(
                 typography.expandedPlaybackSubtitle,
                 value,
             ).copy(textMotion = TextMotion.Animated),
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(
+                alpha = 1f - (1f - ExpandedPlaybackSubtitleAlpha) * value,
+            ),
         )
     }
 }
