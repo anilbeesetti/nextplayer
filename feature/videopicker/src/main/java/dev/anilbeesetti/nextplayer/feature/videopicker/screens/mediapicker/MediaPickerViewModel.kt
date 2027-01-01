@@ -140,6 +140,8 @@ class MediaPickerViewModel(
                 action.permanently,
             )
 
+            is MediaPickerAction.ManageMediaHintShown -> markManageMediaHintShown()
+
             is MediaPickerAction.ShareSelectedItems -> shareSelectedItems(action.selectionItems)
 
             is MediaPickerAction.ShowMediaInfo -> showMediaInfo(action.video)
@@ -183,6 +185,14 @@ class MediaPickerViewModel(
             )
 
             is MediaPickerAction.DismissAddToPlaylist -> dismissAddToPlaylist()
+        }
+    }
+
+    private fun markManageMediaHintShown() {
+        viewModelScope.launch {
+            preferencesRepository.updateApplicationPreferences {
+                it.copy(manageMediaHintShown = true)
+            }
         }
     }
 
@@ -651,6 +661,7 @@ sealed interface MediaPickerAction {
     data class UpdateMenu(val preferences: ApplicationPreferences) : MediaPickerAction
     data object OnPermissionAccepted : MediaPickerAction
     data class PlaySelectedItems(val selectionItems: Set<SelectionItem>) : MediaPickerAction
+    data object ManageMediaHintShown : MediaPickerAction
     data class DeleteSelectedItems(
         val selectionItems: Set<SelectionItem>,
         val permanently: Boolean = false,

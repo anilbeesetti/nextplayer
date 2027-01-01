@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.settings.screens.medialibrary
 
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.anilbeesetti.nextplayer.core.media.services.MediaOperationsService
 import dev.anilbeesetti.nextplayer.core.model.ThumbnailGenerationStrategy
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.ClickablePreferenceItem
@@ -39,6 +41,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.restorableFocusItem
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusDown
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.settings.composables.ManageMediaPreference
 import kotlin.math.roundToInt
 
 @Composable
@@ -116,6 +119,33 @@ private fun MediaLibraryPreferencesScreenContent(
                     isFirstItem = true,
                     isLastItem = false,
                 )
+                if (MediaOperationsService.supportsTrash()) {
+                    PreferenceSwitch(
+                        modifier = Modifier.restorableFocusItem(
+                            state = focusState,
+                            key = "delete_permanently_by_default",
+                        ),
+                        title = stringResource(id = R.string.delete_permanently_by_default),
+                        description = stringResource(
+                            id = R.string.delete_permanently_by_default_description,
+                        ),
+                        icon = NextIcons.Delete,
+                        isChecked = preferences.deletePermanentlyByDefault,
+                        onClick = {
+                            onAction(
+                                MediaLibraryPreferencesUiEvent.ToggleDeletePermanentlyByDefault,
+                            )
+                        },
+                    )
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    ManageMediaPreference(
+                        modifier = Modifier.restorableFocusItem(
+                            state = focusState,
+                            key = "manage_media",
+                        ),
+                    )
+                }
                 PreferenceSlider(
                     modifier = Modifier.restorableFocusItem(
                         state = focusState,

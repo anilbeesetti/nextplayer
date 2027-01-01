@@ -1,5 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.videopicker.screens.mediapicker
 
+import android.os.Build
+import android.provider.MediaStore
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -69,6 +71,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
+import dev.anilbeesetti.nextplayer.core.common.extensions.openManageMediaSettings
 import dev.anilbeesetti.nextplayer.core.domain.MediaHolder
 import dev.anilbeesetti.nextplayer.core.media.services.MediaOperationsService
 import dev.anilbeesetti.nextplayer.core.media.services.TransferMode
@@ -89,6 +92,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
+import dev.anilbeesetti.nextplayer.feature.videopicker.composables.ManageMediaHintDialog
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.SelectionAction
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.PinDotsIndicator
 import dev.anilbeesetti.nextplayer.feature.videopicker.composables.vault.PinKeypad
@@ -269,22 +273,39 @@ internal fun MediaSelectionScaffold(
         if (!selectionManager.isInSelectionMode) showDeleteVideosConfirmation = false
     }
 
+    val context = LocalContext.current
     if (showDeleteVideosConfirmation && selectionManager.selectionItems.isNotEmpty()) {
-        DeleteConfirmationDialog(
-            selectionItems = selectionManager.selectionItems,
-            trashSupported = MediaOperationsService.supportsTrash(),
-            onConfirm = { permanently ->
-                onAction(
-                    MediaPickerAction.DeleteSelectedItems(
-                        selectionManager.selectionItems,
-                        permanently = permanently,
-                    ),
-                )
-                selectionManager.exitSelectionMode()
-                showDeleteVideosConfirmation = false
-            },
-            onCancel = { showDeleteVideosConfirmation = false },
-        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            !state.preferences.manageMediaHintShown &&
+            !context.isTelevision &&
+            !MediaStore.canManageMedia(context)
+        ) {
+            ManageMediaHintDialog(
+                onOpenSettings = {
+                    onAction(MediaPickerAction.ManageMediaHintShown)
+                    context.openManageMediaSettings()
+                },
+                onDontAskAgain = { onAction(MediaPickerAction.ManageMediaHintShown) },
+                onCancel = { showDeleteVideosConfirmation = false },
+            )
+        } else {
+            DeleteConfirmationDialog(
+                selectionItems = selectionManager.selectionItems,
+                trashSupported = MediaOperationsService.supportsTrash(),
+                permanentlyByDefault = state.preferences.deletePermanentlyByDefault,
+                onConfirm = { permanently ->
+                    onAction(
+                        MediaPickerAction.DeleteSelectedItems(
+                            selectionManager.selectionItems,
+                            permanently = permanently,
+                        ),
+                    )
+                    selectionManager.exitSelectionMode()
+                    showDeleteVideosConfirmation = false
+                },
+                onCancel = { showDeleteVideosConfirmation = false },
+            )
+        }
     }
 
     HideFlowDialogs(
@@ -427,16 +448,17 @@ private fun ProgressSection(label: String, fraction: Float?) {
 }
 
 @Composable
-private fun DeleteConfirmationDialog(
+internal fun DeleteConfirmationDialog(
     modifier: Modifier = Modifier,
     selectionItems: Set<SelectionItem>,
     trashSupported: Boolean,
+    permanentlyByDefault: Boolean,
     onConfirm: (Boolean) -> Unit,
     onCancel: () -> Unit,
 ) {
     val selectedVideos = selectionItems.filterIsInstance<SelectionItem.Video>()
     val selectedFolders = selectionItems.filterIsInstance<SelectionItem.Folder>()
-    var permanently by rememberSaveable { mutableStateOf(value = false) }
+    var permanently by rememberSaveable { mutableStateOf(value = permanentlyByDefault) }
 
     NextDialog(
         onDismissRequest = onCancel,
