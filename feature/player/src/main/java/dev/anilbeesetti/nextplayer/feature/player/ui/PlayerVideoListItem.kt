@@ -11,9 +11,12 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,40 +55,51 @@ internal fun PlayerVideoListItem(
     interactionSource: MutableInteractionSource? = null,
     shape: Shape = MaterialTheme.shapes.small,
     colors: ListItemColors? = null,
+    useCurrentItemPressStyle: Boolean = false,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    NextSegmentedListItem(
-        modifier = modifier,
-        selected = selected,
-        isFirstItem = isFirstItem,
-        isLastItem = isLastItem,
-        onClick = onClick,
-        leadingContent = leadingContent,
-        trailingContent = trailingContent,
-        contentPadding = contentPadding,
-        interactionSource = interactionSource,
-        colors = colors ?: ListItemDefaults.segmentedColors(
-            selectedContainerColor = colorScheme.primaryContainer,
-            selectedContentColor = colorScheme.onPrimaryContainer,
-        ),
-        shapes = ListItemDefaults.shapes(shape = shape),
-        content = {
-            Text(
-                text = title,
-                maxLines = 2,
-                style = mediaListTitleStyle.copy(lineBreak = LineBreak.Heading),
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-        supportingContent = timestamp?.let {
-            {
+    val ripple = if (useCurrentItemPressStyle) {
+        RippleConfiguration(color = colorScheme.onSurface)
+    } else {
+        LocalRippleConfiguration.current
+    }
+    CompositionLocalProvider(LocalRippleConfiguration provides ripple) {
+        NextSegmentedListItem(
+            modifier = modifier,
+            selected = selected,
+            isFirstItem = isFirstItem,
+            isLastItem = isLastItem,
+            onClick = onClick,
+            leadingContent = leadingContent,
+            trailingContent = trailingContent,
+            contentPadding = contentPadding,
+            interactionSource = interactionSource,
+            colors = colors ?: ListItemDefaults.segmentedColors(
+                selectedContainerColor = colorScheme.primaryContainer,
+                selectedContentColor = colorScheme.onPrimaryContainer,
+            ),
+            shapes = ListItemDefaults.shapes(
+                shape = shape,
+                pressedShape = shape.takeIf { useCurrentItemPressStyle },
+            ),
+            content = {
                 Text(
-                    text = it,
-                    style = mediaListDescriptionStyle,
+                    text = title,
+                    maxLines = 2,
+                    style = mediaListTitleStyle.copy(lineBreak = LineBreak.Heading),
+                    overflow = TextOverflow.Ellipsis,
                 )
-            }
-        },
-    )
+            },
+            supportingContent = timestamp?.let {
+                {
+                    Text(
+                        text = it,
+                        style = mediaListDescriptionStyle,
+                    )
+                }
+            },
+        )
+    }
 }
 
 @Composable

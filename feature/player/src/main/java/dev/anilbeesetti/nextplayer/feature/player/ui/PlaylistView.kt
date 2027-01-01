@@ -272,6 +272,7 @@ internal fun PlaybackQueueContent(
                                 ),
                                 colors = rowColors,
                                 isCurrentItem = isCurrentItem,
+                                useCurrentItemPressStyle = !groupRows && isCurrentItem,
                                 canReorder = canEdit && playlistState.mediaItemCount > 1,
                                 onReorderDragChanged = onReorderDragChanged,
                                 showRemoveButton =
@@ -378,6 +379,7 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
     shape: Shape,
     colors: ListItemColors,
     isCurrentItem: Boolean,
+    useCurrentItemPressStyle: Boolean,
     canReorder: Boolean,
     onReorderDragChanged: ((Boolean) -> Unit)?,
     showRemoveButton: Boolean,
@@ -421,6 +423,7 @@ private fun ReorderableCollectionItemScope.PlaylistItemView(
                 .fillMaxWidth()
                 .then(if (dragFromHandle) Modifier else dragModifier),
             selected = isCurrentItem,
+            useCurrentItemPressStyle = useCurrentItemPressStyle,
             contentPadding = PaddingValues(
                 top = 8.dp,
                 end = 8.dp,
