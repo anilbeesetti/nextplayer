@@ -170,13 +170,19 @@ private fun MoreOptionsButtons(
     val minColumnWidth = 72.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
     val columnGap = 8.dp
     BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-        val columns = ((maxWidth + columnGap) / (minColumnWidth + columnGap))
-            .toInt()
-            .coerceAtLeast(1)
-            .coerceAtMost(4)
-            .coerceAtMost(
-                trackOptions.size + 4 + (if (showOutputAction) 1 else 0),
-            )
+        val columns = remember(
+            minColumnWidth,
+            trackOptions.size,
+            showOutputAction,
+        ) {
+            ((maxWidth + columnGap) / (minColumnWidth + columnGap))
+                .toInt()
+                .coerceAtLeast(1)
+                .coerceAtMost(4)
+                .coerceAtMost(
+                    trackOptions.size + 4 + (if (showOutputAction) 1 else 0),
+                )
+        }
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
             modifier = modifier.fillMaxWidth(),
