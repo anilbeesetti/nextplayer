@@ -60,73 +60,99 @@ fun BoxScope.SubtitleSelectorView(
     onEvent: (SubtitleOptionsEvent) -> Unit = {},
     onDismiss: () -> Unit,
 ) {
-    val subtitleTracksState = rememberTracksState(
-        player = player,
-        C.TRACK_TYPE_TEXT,
-    )
-    val subtitleOptionsState = rememberSubtitleOptionsState(
-        player = player,
-        onEvent = onEvent,
-    )
-
     OverlayView(
         modifier = modifier,
         show = show,
         title = stringResource(R.string.select_subtitle_track),
     ) {
-        Column(
-            modifier = Modifier
-                .verticalScroll(state = rememberScrollState())
-                .padding(bottom = 24.dp)
-                .padding(horizontal = 24.dp)
-                .selectableGroup(),
-        ) {
-            subtitleTracksState.tracks.forEachIndexed { index, track ->
-                RadioButtonRow(
-                    selected = track.isSelected,
-                    text = track.mediaTrackGroup.getName(
-                        C.TRACK_TYPE_TEXT,
-                        index = index,
-                    ),
-                    onClick = {
-                        subtitleTracksState.switchTrack(index = index)
-                        onDismiss()
-                    },
-                )
-            }
+        SubtitleTrackSelectorContent(
+            player = player,
+            onSelectSubtitleClick = onSelectSubtitleClick,
+            onEvent = onEvent,
+            onDismiss = onDismiss,
+        )
+    }
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+internal fun SubtitleTrackSelectorContent(
+    player: Player,
+    onSelectSubtitleClick: () -> Unit,
+    onEvent: (SubtitleOptionsEvent) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val subtitleTracksState = rememberTracksState(
+        player = player,
+        C.TRACK_TYPE_TEXT,
+    )
+
+    val subtitleOptionsState = rememberSubtitleOptionsState(
+        player = player,
+        onEvent = onEvent,
+    )
+
+    Column(
+        modifier = Modifier
+            .verticalScroll(state = rememberScrollState())
+            .padding(bottom = 24.dp)
+            .padding(horizontal = 24.dp)
+            .selectableGroup(),
+    ) {
+        subtitleTracksState.tracks.forEachIndexed { index, track ->
             RadioButtonRow(
-                selected = subtitleTracksState.tracks.none { it.isSelected },
-                text = stringResource(R.string.disable),
+                selected = track.isSelected,
+                text = track.mediaTrackGroup.getName(
+                    C.TRACK_TYPE_TEXT,
+                    index = index,
+                ),
                 onClick = {
-                    subtitleTracksState.switchTrack(index = -1)
+                    subtitleTracksState.switchTrack(index = index)
                     onDismiss()
                 },
-            )
-            Spacer(modifier = Modifier.size(16.dp))
-            FilledTonalButton(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = {
-                    onSelectSubtitleClick()
-                    onDismiss()
-                },
-            ) { Text(text = stringResource(R.string.open_subtitle)) }
-            Spacer(modifier = Modifier.size(16.dp))
-            DelayInput(
-                value = subtitleOptionsState.delayMilliseconds,
-                enabled = subtitleOptionsState.isTimingReady,
-                onValueChange = { subtitleOptionsState.setDelay(delayMillis = it) },
-                onStep = subtitleOptionsState::stepDelay,
-                onStepFinished = subtitleOptionsState::finishDelayAdjustment,
-            )
-            Spacer(modifier = Modifier.size(16.dp))
-            SpeedInput(
-                value = subtitleOptionsState.speedMultiplier,
-                enabled = subtitleOptionsState.isTimingReady,
-                onValueChange = { subtitleOptionsState.setSpeed(speed = it) },
-                onStep = subtitleOptionsState::stepSpeed,
-                onStepFinished = subtitleOptionsState::finishSpeedAdjustment,
             )
         }
+
+        RadioButtonRow(
+            selected = subtitleTracksState.tracks.none { it.isSelected },
+            text = stringResource(R.string.disable),
+            onClick = {
+                subtitleTracksState.switchTrack(index = -1)
+                onDismiss()
+            },
+        )
+
+        Spacer(modifier = Modifier.size(16.dp))
+
+        FilledTonalButton(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {
+                onSelectSubtitleClick()
+                onDismiss()
+            },
+        ) {
+            Text(text = stringResource(R.string.open_subtitle))
+        }
+
+        Spacer(modifier = Modifier.size(16.dp))
+
+        DelayInput(
+            value = subtitleOptionsState.delayMilliseconds,
+            enabled = subtitleOptionsState.isTimingReady,
+            onValueChange = { subtitleOptionsState.setDelay(delayMillis = it) },
+            onStep = subtitleOptionsState::stepDelay,
+            onStepFinished = subtitleOptionsState::finishDelayAdjustment,
+        )
+
+        Spacer(modifier = Modifier.size(16.dp))
+
+        SpeedInput(
+            value = subtitleOptionsState.speedMultiplier,
+            enabled = subtitleOptionsState.isTimingReady,
+            onValueChange = { subtitleOptionsState.setSpeed(speed = it) },
+            onStep = subtitleOptionsState::stepSpeed,
+            onStepFinished = subtitleOptionsState::finishSpeedAdjustment,
+        )
     }
 }
 
