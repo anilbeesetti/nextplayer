@@ -81,8 +81,10 @@ fun MediaView(
         selectionManager,
     ) {
         MediaDragSelection(
-            items = mediaHolder.folders.map { it.toSelectedFolder() } +
-                mediaHolder.videos.map { it.toSelectedVideo() },
+            items = {
+                mediaHolder.folders.map { it.toSelectedFolder() } +
+                    mediaHolder.videos.map { it.toSelectedVideo() }
+            },
             selection = selectionManager,
         )
     }

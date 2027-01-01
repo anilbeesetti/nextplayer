@@ -120,7 +120,7 @@ internal fun TrashScreenContent(
         selectionManager,
     ) {
         MediaDragSelection(
-            videos.map { it.toSelectedVideo() },
+            { videos.map { it.toSelectedVideo() } },
             selectionManager,
         )
     }

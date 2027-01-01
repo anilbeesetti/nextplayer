@@ -22,11 +22,15 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 open class DragSelection<T : Any, K : Any>(
-    private val items: List<T>,
+    items: () -> List<T>,
     private val keyOf: (T) -> K,
     private val selected: () -> Set<T>,
     private val onSelectionChange: (Set<T>) -> Unit,
 ) {
+    private val orderedItems by lazy(
+        LazyThreadSafetyMode.NONE,
+        items,
+    )
     private val cells = mutableMapOf<K, LayoutCoordinates>()
     private var grid: LayoutCoordinates? = null
     private var pointerDown = false
@@ -102,7 +106,7 @@ open class DragSelection<T : Any, K : Any>(
                             }
                             pointer.consume()
                             val activeRange = range ?: MediaSelectionRange(
-                                items = items,
+                                items = orderedItems,
                                 anchor = start,
                                 initialSelection = selected(),
                                 keyOf = keyOf,

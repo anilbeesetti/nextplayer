@@ -127,7 +127,7 @@ internal fun LikedScreenContent(
         selectionManager,
     ) {
         MediaDragSelection(
-            sortedVideos.map(Video::toSelectedVideo),
+            { sortedVideos.map(Video::toSelectedVideo) },
             selectionManager,
         )
     }

@@ -326,7 +326,7 @@ private fun VaultGalleryContent(state: VaultUiState, onAction: (VaultAction) -> 
         selectionManager,
     ) {
         MediaDragSelection(
-            state.hiddenVideos.map { it.toSelectedVideo() },
+            { state.hiddenVideos.map { it.toSelectedVideo() } },
             selectionManager,
         )
     }

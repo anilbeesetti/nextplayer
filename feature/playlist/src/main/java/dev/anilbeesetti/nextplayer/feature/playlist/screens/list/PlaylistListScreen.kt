@@ -131,7 +131,7 @@ internal fun PlaylistListScreenContent(
     val latestAction by rememberUpdatedState(onAction)
     val dragSelection = remember(playlists) {
         DragSelection(
-            items = playlists.map(PlaylistSummary::id),
+            items = { playlists.map(PlaylistSummary::id) },
             keyOf = { it },
             selected = { latestSelection() },
             onSelectionChange = { latestAction(PlaylistUiAction.SetDragSelection(it)) },

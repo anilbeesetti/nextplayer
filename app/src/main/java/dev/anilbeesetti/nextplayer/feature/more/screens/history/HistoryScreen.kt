@@ -98,7 +98,7 @@ internal fun HistoryScreenContent(
         selectionManager,
     ) {
         MediaDragSelection(
-            videos.map { it.toSelectedVideo() },
+            { videos.map { it.toSelectedVideo() } },
             selectionManager,
         )
     }

@@ -804,7 +804,7 @@ private fun PlaylistDetailContent(
     val currentAction by rememberUpdatedState(onAction)
     val dragSelection = remember(rows) {
         DragSelection(
-            items = rows.map(PlaylistItem::id),
+            items = { rows.map(PlaylistItem::id) },
             keyOf = { it },
             selected = { currentSelection() },
             onSelectionChange = { currentAction(PlaylistDetailUiAction.SetDragSelection(it)) },
