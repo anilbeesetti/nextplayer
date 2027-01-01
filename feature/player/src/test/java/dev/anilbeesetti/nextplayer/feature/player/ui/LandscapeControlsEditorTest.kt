@@ -37,6 +37,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -932,7 +933,7 @@ class LandscapeControlsEditorTest {
 
     @Test
     @Config(qualifiers = "w360dp-h740dp-port")
-    fun portraitEditorKeepsActionsAboveAndBelowThePreview() {
+    fun portraitEditorFitsPhoneShapedPreviewBetweenActions() {
         composeRule.setContent {
             NextPlayerTheme {
                 val player = rememberPreviewPlayer()
@@ -972,21 +973,33 @@ class LandscapeControlsEditorTest {
         val addShortcut = composeRule.onNodeWithContentDescription(
             activity.getString(R.string.add_shortcut_slot),
         )
+        val root = composeRule.onRoot()
+        val window = root.fetchSemanticsNode().boundsInRoot
+        val preview = composeRule.onNodeWithTag("portrait-controls-preview")
+            .fetchSemanticsNode().boundsInRoot
+        assertEquals(
+            preview.height * (window.width / window.height),
+            preview.width,
+            1f,
+        )
+        assertEquals(
+            window.center.x,
+            preview.center.x,
+            1f,
+        )
+        assertTrue(cancel.fetchSemanticsNode().boundsInRoot.bottom < preview.top)
+        assertTrue(settings.fetchSemanticsNode().boundsInRoot.top > preview.bottom)
         composeRule.onNodeWithContentDescription(activity.getString(R.string.move_editor_toolbar))
             .assertDoesNotExist()
-        assertTrue(
-            cancel.getUnclippedBoundsInRoot().bottom < previewTitle.getUnclippedBoundsInRoot().top,
-        )
-        assertTrue(
-            apply.getUnclippedBoundsInRoot().bottom < previewTitle.getUnclippedBoundsInRoot().top,
-        )
-        val bottomControls = addBottomSlot.getUnclippedBoundsInRoot()
+        val previewTitleBounds = previewTitle.fetchSemanticsNode().boundsInRoot
+        assertTrue(apply.fetchSemanticsNode().boundsInRoot.bottom < previewTitleBounds.top)
+        val bottomControls = addBottomSlot.fetchSemanticsNode().boundsInRoot
         listOf(
             settings,
             undo,
             redo,
         ).forEach { action ->
-            assertTrue(action.getUnclippedBoundsInRoot().top > bottomControls.bottom)
+            assertTrue(action.fetchSemanticsNode().boundsInRoot.top > bottomControls.bottom)
         }
 
         apply.assertIsNotEnabled()
@@ -998,6 +1011,29 @@ class LandscapeControlsEditorTest {
         apply.assertIsNotEnabled()
         redo.performClick()
         apply.assertIsEnabled()
+
+        val group = composeRule.onNodeWithContentDescription(
+            activity.getString(R.string.playback_controls_group),
+        )
+        val start = group.fetchSemanticsNode().boundsInRoot.center
+        root.performTouchInput {
+            down(start)
+            advanceEventTime(650)
+            moveTo(
+                start + Offset(
+                    0f,
+                    2f,
+                ),
+            )
+        }
+        val bottomTarget = composeRule.onNodeWithText(
+            activity.getString(R.string.playback_drop_bottom),
+        ).fetchSemanticsNode().boundsInRoot.center
+        root.performTouchInput {
+            moveTo(bottomTarget)
+            up()
+        }
+        assertTrue(group.fetchSemanticsNode().boundsInRoot.center.y > start.y)
     }
 
     @Test

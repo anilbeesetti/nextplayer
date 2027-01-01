@@ -400,6 +400,7 @@ internal fun PlayerControlsEditor(
     val reveal = remember { Animatable(0f) }
     val focusRequester = remember { FocusRequester() }
     val inputModeManager = LocalInputModeManager.current
+    val editorDensity = LocalDensity.current
     val editorTitle = stringResource(
         if (isPortrait) R.string.edit_portrait_controls else R.string.edit_landscape_controls,
     )
@@ -478,41 +479,45 @@ internal fun PlayerControlsEditor(
             )
             .filter(orientation::canEdit)
 
-        pickerSlot?.let { slot ->
-            Dialog(
-                onDismissRequest = { pickerSlot = null },
-                properties = NextDialogDefaults.dialogProperties,
-            ) {
-                Surface(
-                    modifier = Modifier.padding(horizontal = NextDialogDefaults.dialogMargin)
-                        .widthIn(max = 600.dp)
-                        .fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    shape = MaterialTheme.shapes.extraLarge,
+        val slot = pickerSlot
+        if (slot != null) {
+            CompositionLocalProvider(LocalDensity provides editorDensity) {
+                Dialog(
+                    onDismissRequest = { pickerSlot = null },
+                    properties = NextDialogDefaults.dialogProperties,
                 ) {
-                    Column(
-                        modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    Surface(
+                        modifier = Modifier.padding(horizontal = NextDialogDefaults.dialogMargin)
+                            .widthIn(max = 600.dp)
+                            .fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = MaterialTheme.shapes.extraLarge,
                     ) {
-                        Text(
-                            text = stringResource(R.string.bottom_controls_choose_action),
-                            modifier = Modifier.fillMaxWidth(),
-                            style = MaterialTheme.typography.titleLarge,
-                        )
-                        ControlPalette(
-                            layout = draftLayout,
-                            orientation = orientation,
-                            editableSlots = editableSlots,
-                            isPipSupported = isPipSupported,
-                            chaptersAreFixed = draftActions.timeAboveSeekbar,
-                            onPick = {
-                                assign(
-                                    slot,
-                                    it,
-                                    automaticShortcuts[slot],
-                                )
-                            },
-                        )
+                        Column(
+                            modifier = Modifier.verticalScroll(rememberScrollState())
+                                .padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.bottom_controls_choose_action),
+                                modifier = Modifier.fillMaxWidth(),
+                                style = MaterialTheme.typography.titleLarge,
+                            )
+                            ControlPalette(
+                                layout = draftLayout,
+                                orientation = orientation,
+                                editableSlots = editableSlots,
+                                isPipSupported = isPipSupported,
+                                chaptersAreFixed = draftActions.timeAboveSeekbar,
+                                onPick = {
+                                    assign(
+                                        slot,
+                                        it,
+                                        automaticShortcuts[slot],
+                                    )
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -796,7 +801,7 @@ internal fun PlayerControlsEditor(
         LocalAvoidControlsDisplayCutout provides history.options.avoidControlsDisplayCutout,
         LocalIncludeSystemBarInsets provides history.options.showSystemBarsWithControls,
     ) {
-        Box(
+        BoxWithConstraints(
             modifier = Modifier.fillMaxSize()
                 .semantics { paneTitle = editorTitle }
                 .drawBehind {
@@ -816,6 +821,8 @@ internal fun PlayerControlsEditor(
             )
             if (isPortrait) {
                 PortraitControlsEditorChrome(
+                    windowWidth = maxWidth,
+                    windowHeight = maxHeight,
                     revealControls = revealControls,
                     cancelModifier = Modifier.focusRequester(focusRequester),
                     actionsEnabled = !dragState.isDragging,

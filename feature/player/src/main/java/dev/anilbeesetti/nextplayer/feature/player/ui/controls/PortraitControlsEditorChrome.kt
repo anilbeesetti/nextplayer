@@ -3,13 +3,16 @@ package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Redo
@@ -21,21 +24,28 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 
 @Composable
 internal fun PortraitControlsEditorChrome(
+    windowWidth: Dp,
+    windowHeight: Dp,
     revealControls: Modifier,
     cancelModifier: Modifier,
     actionsEnabled: Boolean,
@@ -81,15 +91,48 @@ internal fun PortraitControlsEditorChrome(
                 Text(stringResource(R.string.apply))
             }
         }
-        Box(Modifier.fillMaxWidth().weight(1f)) {
-            Box(
-                revealControls.matchParentSize().padding(horizontal = 8.dp).border(
-                    1.dp,
-                    Color.White.copy(alpha = 0.2f),
-                    RoundedCornerShape(24.dp),
-                ),
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            val portraitWidth = minOf(
+                windowWidth,
+                windowHeight,
             )
-            preview(Modifier.fillMaxSize().clipToBounds())
+            val portraitHeight = maxOf(
+                windowWidth,
+                windowHeight,
+            )
+            val aspectRatio = portraitWidth / portraitHeight
+            val previewWidth = minOf(
+                maxWidth,
+                maxHeight * aspectRatio,
+            )
+            if (previewWidth > 0.dp) {
+                val density = LocalDensity.current
+                val frameShape = RoundedCornerShape(24.dp)
+                Box(
+                    Modifier.width(previewWidth).aspectRatio(aspectRatio).clip(frameShape)
+                        .testTag("portrait-controls-preview"),
+                ) {
+                    // Keep the playback layout's dp width and measure touch targets in preview pixels.
+                    CompositionLocalProvider(
+                        LocalDensity provides Density(
+                            density = density.density * (previewWidth / portraitWidth),
+                            fontScale = density.fontScale,
+                        ),
+                    ) {
+                        preview(Modifier.fillMaxSize())
+                    }
+                    Box(
+                        revealControls.matchParentSize().border(
+                            1.dp,
+                            Color.White.copy(alpha = 0.2f),
+                            frameShape,
+                        ),
+                    )
+                }
+            }
         }
         Row(revealControls.fillMaxWidth().padding(horizontal = 32.dp)) {
             PortraitEditorAction(
