@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalDensity
@@ -71,6 +72,8 @@ fun BoxScope.MoreOptionsView(
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
     dolbyVisionConversion: Boolean? = null,
     onDolbyVisionConversionChange: (Boolean) -> Unit = {},
+    showOutputAction: Boolean = false,
+    outputIcon: ImageVector? = null,
 ) {
     val buttonsFocusRequester = remember { FocusRequester() }
     val infoFocusRequester = remember { FocusRequester() }
@@ -138,6 +141,8 @@ fun BoxScope.MoreOptionsView(
                         onHdrEnabledChange = onHdrEnabledChange,
                         dolbyVisionConversion = dolbyVisionConversion,
                         onDolbyVisionConversionChange = onDolbyVisionConversionChange,
+                        showOutputAction = showOutputAction,
+                        outputIcon = outputIcon,
                     )
                 }
             }
@@ -158,6 +163,8 @@ private fun MoreOptionsButtons(
     onHdrEnabledChange: ((Boolean) -> Unit)?,
     dolbyVisionConversion: Boolean?,
     onDolbyVisionConversionChange: (Boolean) -> Unit,
+    showOutputAction: Boolean,
+    outputIcon: ImageVector?,
 ) {
     val trackOptions = PlayerTopAction.entries.drop(inlineActionCount)
     val minColumnWidth = 72.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
@@ -167,7 +174,9 @@ private fun MoreOptionsButtons(
             .toInt()
             .coerceAtLeast(1)
             .coerceAtMost(4)
-            .coerceAtMost(trackOptions.size + 3)
+            .coerceAtMost(
+                trackOptions.size + 4 + (if (showOutputAction) 1 else 0),
+            )
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
             modifier = modifier.fillMaxWidth(),
@@ -198,6 +207,27 @@ private fun MoreOptionsButtons(
                     painter = rememberVectorPainter(NextIcons.Edit),
                     onClick = onRename,
                 )
+            }
+            item(key = R.string.select_decoders) {
+                MoreOptionButton(
+                    label = stringResource(R.string.select_decoders),
+                    painter = rememberVectorPainter(NextIcons.Decoder),
+                    onClick = {
+                        onOptionClick(OverlayView.DECODER_SELECTOR)
+                    },
+                )
+            }
+
+            if (showOutputAction && outputIcon != null) {
+                item(key = R.string.playback_output) {
+                    MoreOptionButton(
+                        label = stringResource(R.string.playback_output),
+                        painter = rememberVectorPainter(outputIcon),
+                        onClick = {
+                            onOptionClick(OverlayView.OUTPUT)
+                        },
+                    )
+                }
             }
             item(key = R.string.info) {
                 MoreOptionButton(
