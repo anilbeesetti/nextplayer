@@ -194,10 +194,18 @@ class PlaybackQueueSheetTest {
                 viewport.bottom,
             )
 
-            val clear = composeRule.activity.getString(R.string.queue_clear)
-            composeRule.onNodeWithContentDescription(
+            val toolbarActions = composeRule.onNodeWithContentDescription(
                 composeRule.activity.getString(R.string.queue_actions),
-            ).performClick()
+            )
+            toolbarActions.assertDoesNotExist()
+            composeRule.runOnIdle { sheet.animateTo(QueueStage.QUEUE) }
+            toolbarActions.assertExists()
+            composeRule.runOnIdle { sheet.stepBack() }
+            toolbarActions.assertDoesNotExist()
+
+            composeRule.runOnIdle { sheet.animateTo(QueueStage.QUEUE) }
+            val clear = composeRule.activity.getString(R.string.queue_clear)
+            toolbarActions.performClick()
             composeRule.onNodeWithText(clear).performClick()
             composeRule.onNode(hasText(clear) and hasClickAction()).performClick()
             composeRule.runOnIdle {

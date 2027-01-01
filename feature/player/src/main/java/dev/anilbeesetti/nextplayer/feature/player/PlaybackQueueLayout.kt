@@ -1,5 +1,10 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -24,6 +29,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -334,6 +341,11 @@ internal fun QueuePanel(
     modifier: Modifier = Modifier,
     canChangeSpeed: Boolean = player.isCommandAvailable(Player.COMMAND_SET_SPEED_AND_PITCH),
 ) {
+    val toolbarVisible by remember(sheet) {
+        derivedStateOf { sheet.stage == QueueStage.QUEUE && sheet.atRest }
+    }
+    val toolbarBottomPadding = bottomInset + QueueToolbarBottomMargin
+    val toolbarBottomPaddingPx = with(LocalDensity.current) { toolbarBottomPadding.roundToPx() }
     val bottomInsetPx = with(LocalDensity.current) { bottomInset.roundToPx() }
     val queue = rememberPlaylistState(player)
     val listState = rememberLazyListState()
@@ -406,33 +418,52 @@ internal fun QueuePanel(
                 PlaybackQueueContent(
                     player,
                     Modifier.weight(1f).nestedScroll(connection),
-                    bottomInset = bottomInset + QueueToolbarHeight + QueueToolbarBottomMargin,
+                    bottomInset = if (toolbarVisible) {
+                        toolbarBottomPadding + QueueToolbarHeight
+                    } else {
+                        bottomInset
+                    },
                     groupRows = false,
                     onReorderDragChanged = { reordering.value = it },
                     lazyListState = listState,
                 )
             }
-            PlaybackQueueToolbar(
-                player = player,
-                hasCurrentItem = queue.currentQueueIndex in 0 until queue.mediaItemCount,
-                canClearQueue = queue.canEditQueue && queue.mediaItemCount > 1,
-                hasQueue = queue.mediaItemCount > 0,
-                canChangeSpeed = canChangeSpeed,
-                onLocateCurrent = {
-                    val index = queue.currentQueueIndex
-                    if (index in 0 until queue.mediaItemCount) {
-                        scope.launch { listState.animateScrollToItem(index) }
-                    }
-                },
-                onClearQueue = queue::clearExceptCurrentItem,
-                queueVideoUris = queue::queueVideoUris,
+            AnimatedVisibility(
+                visible = toolbarVisible,
                 modifier = Modifier.align(Alignment.BottomCenter)
                     .padding(
                         start = 8.dp,
                         end = 8.dp,
-                        bottom = bottomInset + QueueToolbarBottomMargin,
+                        bottom = toolbarBottomPadding,
                     ),
-            )
+                enter = slideInVertically(
+                    animationSpec = tween(
+                        160,
+                        easing = FastOutSlowInEasing,
+                    ),
+                    initialOffsetY = { it + toolbarBottomPaddingPx },
+                ),
+                exit = slideOutVertically(
+                    animationSpec = tween(120),
+                    targetOffsetY = { it + toolbarBottomPaddingPx },
+                ),
+            ) {
+                PlaybackQueueToolbar(
+                    player = player,
+                    hasCurrentItem = queue.currentQueueIndex in 0 until queue.mediaItemCount,
+                    canClearQueue = queue.canEditQueue && queue.mediaItemCount > 1,
+                    hasQueue = queue.mediaItemCount > 0,
+                    canChangeSpeed = canChangeSpeed,
+                    onLocateCurrent = {
+                        val index = queue.currentQueueIndex
+                        if (index in 0 until queue.mediaItemCount) {
+                            scope.launch { listState.animateScrollToItem(index) }
+                        }
+                    },
+                    onClearQueue = queue::clearExceptCurrentItem,
+                    queueVideoUris = queue::queueVideoUris,
+                )
+            }
         }
     }
 }
