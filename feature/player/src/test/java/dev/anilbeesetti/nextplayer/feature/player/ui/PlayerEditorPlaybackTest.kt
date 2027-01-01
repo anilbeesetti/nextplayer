@@ -96,16 +96,15 @@ class PlayerEditorPlaybackTest {
     }
 
     @Test
-    fun portraitPickerRestoresFocusedLayoutSettingsWithoutApplyingIt() {
+    fun portraitPickerRestoresFocusedLayoutWithoutApplyingIt() {
         val restorationTester = StateRestorationTester(composeRule)
-        val preferences = PlayerPreferences(useMaterialYouControls = false)
-        var savedLayout: SavedPlayerLayout? = null
+        val preferences = PlayerPreferences()
         var applied = false
         restorationTester.setContent {
             NextPlayerTheme {
                 CustomizeControlsScreen(
                     preferences = preferences,
-                    onSave = { savedLayout = it },
+                    onSave = {},
                     onApply = { applied = true },
                     onDelete = {},
                     onNavigateUp = {},
@@ -119,20 +118,17 @@ class PlayerEditorPlaybackTest {
             .performScrollToIndex(mxIndex)
 
         restorationTester.emulateSavedInstanceStateRestore()
-        composeRule.onNodeWithContentDescription(
+        val mxCard = composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(R.string.player_layout_mx),
-        ).performClick()
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.material_you_controls))
-            .performClick()
+        )
+        assertEquals(
+            composeRule.onRoot().fetchSemanticsNode().boundsInRoot.center.x,
+            mxCard.fetchSemanticsNode().boundsInRoot.center.x,
+            2f,
+        )
+        mxCard.performClick()
 
-        composeRule.runOnIdle {
-            assertEquals(
-                PlayerLayoutPresets.Mx,
-                savedLayout?.id,
-            )
-            assertTrue(savedLayout?.controls?.options?.useMaterialYouControls == true)
-            assertFalse(applied)
-        }
+        composeRule.runOnIdle { assertFalse(applied) }
     }
 
     @Test

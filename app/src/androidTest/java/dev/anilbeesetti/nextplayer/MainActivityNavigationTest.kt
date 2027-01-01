@@ -20,7 +20,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
@@ -174,7 +173,7 @@ class MainActivityNavigationTest {
     }
 
     @Test
-    fun portraitLayoutCarouselEditsTheCenteredLayoutWithoutActivatingIt() {
+    fun portraitLayoutCarouselBrowsesWithoutSettingsOrActivation() {
         val repository = GlobalContext.get().get<PreferencesRepository>()
         val original = repository.playerPreferences.value
         val activity = composeRule.activity
@@ -188,8 +187,6 @@ class MainActivityNavigationTest {
                     it.copy(
                         activePlayerLayoutId = PlayerLayoutPresets.YouTube,
                         activePlayerLayoutIds = emptyMap(),
-                        builtInLayoutOptions = emptyMap(),
-                        useMaterialYouControls = false,
                     )
                 }
             }
@@ -219,11 +216,8 @@ class MainActivityNavigationTest {
                     Configuration.ORIENTATION_LANDSCAPE
             }
             composeRule.onNodeWithText(text = activity.getString(R.string.material_you_controls))
-                .performScrollTo().performClick()
-            composeRule.waitUntil(timeoutMillis = 5_000) {
-                repository.playerPreferences.value.builtInLayoutOptions[PlayerLayoutPresets.Mx]
-                    ?.useMaterialYouControls == true
-            }
+                .assertDoesNotExist()
+            mxCard.assertIsDisplayed()
             composeRule.onNodeWithContentDescription(
                 label = activity.getString(R.string.navigate_up),
             ).performTouchInput { click() }
@@ -235,7 +229,6 @@ class MainActivityNavigationTest {
                 PlayerLayoutPresets.YouTube,
                 preferences.resolvePlayerLayout(BottomControlsOrientation.PORTRAIT).id,
             )
-            assertTrue(PlayerLayoutPresets.YouTube !in preferences.builtInLayoutOptions)
         } finally {
             runBlocking { repository.updatePlayerPreferences { original } }
         }

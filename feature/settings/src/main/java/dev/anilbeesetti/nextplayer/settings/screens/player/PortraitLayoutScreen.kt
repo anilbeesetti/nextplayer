@@ -3,8 +3,6 @@ package dev.anilbeesetti.nextplayer.settings.screens.player
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -60,7 +58,6 @@ fun PortraitLayoutScreen(viewModel: PlayerPreferencesViewModel) {
                     Modifier.fillMaxSize()
                         .padding(padding)
                         .consumeWindowInsets(padding)
-                        .verticalScroll(rememberScrollState())
                         .padding(
                             top = 16.dp,
                             bottom = PreferenceScreenBottomPadding,

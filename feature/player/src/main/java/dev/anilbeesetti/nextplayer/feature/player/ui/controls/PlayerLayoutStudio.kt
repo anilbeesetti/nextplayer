@@ -52,7 +52,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -91,7 +90,6 @@ import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
-import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
@@ -100,7 +98,6 @@ import dev.anilbeesetti.nextplayer.core.model.bottomControls
 import dev.anilbeesetti.nextplayer.core.model.layoutOptions
 import dev.anilbeesetti.nextplayer.core.model.resolvePlayerLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetAction
@@ -192,12 +189,6 @@ internal fun PlayerLayoutStudio(
     fun openNewLayout(source: SavedPlayerLayout? = null) {
         initialCopySourceId = source?.id
         nameRequest = true
-    }
-    fun saveLayoutOptions(layout: SavedPlayerLayout, options: PlayerLayoutOptions) {
-        session.saveOptions(
-            layout,
-            options,
-        )?.let(onSave)
     }
     val actionShapes = ButtonDefaults.shapes()
     val editing = session.editing
@@ -384,10 +375,10 @@ internal fun PlayerLayoutStudio(
         LayoutSettingsSheet(
             options = preferences.layoutOptions(settingsLayout.controls),
             onOptionsChange = { options ->
-                saveLayoutOptions(
+                session.saveOptions(
                     settingsLayout,
                     options,
-                )
+                )?.let(onSave)
             },
             onDismiss = { settingsLayoutId = null },
         )
@@ -677,35 +668,7 @@ internal fun PlayerLayoutStudio(
         }
     }
     if (pickerScaffold != null) {
-        pickerScaffold { modifier ->
-            Column(modifier) {
-                carousel(Modifier.fillMaxWidth())
-                val focused = pages.getOrNull(pager.settledPage)
-                if (focused != null) {
-                    val layout = session.effectiveLayout(
-                        focused,
-                        preferences,
-                    )
-                    key(layout.id) {
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                            ListSectionTitle(text = stringResource(R.string.layout_settings))
-                            LayoutSettingsRows(
-                                options = preferences.layoutOptions(layout.controls),
-                                enabled = !pager.isScrollInProgress,
-                                onOptionsChange = { options ->
-                                    if (!pager.isScrollInProgress) {
-                                        saveLayoutOptions(
-                                            layout,
-                                            options,
-                                        )
-                                    }
-                                },
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        pickerScaffold(carousel)
         return
     }
 

@@ -814,59 +814,44 @@ internal fun LayoutSettingsSheet(
             topPadding = 0.dp,
             bottomPadding = 16.dp,
         )
-        LayoutSettingsRows(
-            options = options,
-            onOptionsChange = onOptionsChange,
-        )
-    }
-}
-
-@Composable
-internal fun LayoutSettingsRows(
-    options: PlayerLayoutOptions,
-    onOptionsChange: (PlayerLayoutOptions) -> Unit,
-    enabled: Boolean = true,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        PreferenceSwitch(
-            title = stringResource(R.string.material_you_controls),
-            icon = NextIcons.Appearance,
-            enabled = enabled,
-            isChecked = options.useMaterialYouControls,
-            onClick = {
-                onOptionsChange(
-                    options.copy(useMaterialYouControls = !options.useMaterialYouControls),
-                )
-            },
-            isFirstItem = true,
-        )
-        PreferenceSwitch(
-            title = stringResource(R.string.avoid_controls_display_cutout),
-            icon = NextIcons.Rotation,
-            enabled = enabled,
-            isChecked = options.avoidControlsDisplayCutout,
-            onClick = {
-                onOptionsChange(
-                    options.copy(
-                        avoidControlsDisplayCutout = !options.avoidControlsDisplayCutout,
-                    ),
-                )
-            },
-        )
-        PreferenceSwitch(
-            title = stringResource(R.string.show_system_bars_with_controls),
-            icon = NextIcons.NavigationBar,
-            enabled = enabled,
-            isChecked = options.showSystemBarsWithControls,
-            onClick = {
-                onOptionsChange(
-                    options.copy(
-                        showSystemBarsWithControls = !options.showSystemBarsWithControls,
-                    ),
-                )
-            },
-            isLastItem = true,
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            PreferenceSwitch(
+                title = stringResource(R.string.material_you_controls),
+                icon = NextIcons.Appearance,
+                isChecked = options.useMaterialYouControls,
+                onClick = {
+                    onOptionsChange(
+                        options.copy(useMaterialYouControls = !options.useMaterialYouControls),
+                    )
+                },
+                isFirstItem = true,
+            )
+            PreferenceSwitch(
+                title = stringResource(R.string.avoid_controls_display_cutout),
+                icon = NextIcons.Rotation,
+                isChecked = options.avoidControlsDisplayCutout,
+                onClick = {
+                    onOptionsChange(
+                        options.copy(
+                            avoidControlsDisplayCutout = !options.avoidControlsDisplayCutout,
+                        ),
+                    )
+                },
+            )
+            PreferenceSwitch(
+                title = stringResource(R.string.show_system_bars_with_controls),
+                icon = NextIcons.NavigationBar,
+                isChecked = options.showSystemBarsWithControls,
+                onClick = {
+                    onOptionsChange(
+                        options.copy(
+                            showSystemBarsWithControls = !options.showSystemBarsWithControls,
+                        ),
+                    )
+                },
+                isLastItem = true,
+            )
+        }
     }
 }
 
