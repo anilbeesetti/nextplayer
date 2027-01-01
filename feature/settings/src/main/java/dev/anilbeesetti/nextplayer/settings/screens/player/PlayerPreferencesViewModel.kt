@@ -85,8 +85,10 @@ class PlayerPreferencesViewModel(
         exitControlLayouts()
     }
 
-    fun applyPortraitControlLayout(layout: SavedPlayerLayout) {
-        val orientation = BottomControlsOrientation.PORTRAIT
+    fun applyControlLayoutFromGrid(
+        layout: SavedPlayerLayout,
+        orientation: BottomControlsOrientation,
+    ) {
         updateControlLayouts { preferences ->
             val updated = if (PlayerLayoutPresets.find(layout.id) == null &&
                 layout !in preferences.playerLayouts

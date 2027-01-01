@@ -8,10 +8,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
@@ -63,113 +61,70 @@ class MainActivityNavigationTest {
     }
 
     @Test
-    fun layoutCarouselRotatesAndTheEditorLocksOnlyWhileOpen() {
+    fun landscapeLayoutGridRestoresAfterOpeningTheEditorFromPortrait() {
         val activity = composeRule.activity
-        val settings = activity.getString(R.string.settings)
-        val player = activity.getString(R.string.player_name)
-        val customizeControls = activity.getString(R.string.landscape_player_layout)
-        val layoutSettings = activity.getString(R.string.layout_settings)
-        val newLayout = activity.getString(R.string.new_player_layout)
-        val copyFrom = activity.getString(R.string.player_layout_copy_from)
-        val youTubeStyle = activity.getString(R.string.player_layout_youtube)
-        val customizeLayout = activity.getString(R.string.customize_layout)
-        val layoutName = activity.getString(R.string.player_layout_name)
-        composeRule.onNodeWithContentDescription(label = settings).performClick()
-        composeRule.onNodeWithText(text = player).performClick()
-        composeRule.onNodeWithText(text = customizeControls).performClick()
-        composeRule.onNodeWithContentDescription(label = layoutSettings).assertDoesNotExist()
+        val landscapeLayout = activity.getString(R.string.landscape_player_layout)
+        val presets = listOf(
+            activity.getString(R.string.player_layout_youtube),
+            activity.getString(R.string.player_layout_mx),
+        )
         val repository = GlobalContext.get().get<PreferencesRepository>()
-        val layouts = repository.playerPreferences.value.playerLayouts
-        val carousel = composeRule.onNode(
+        val preferences = repository.playerPreferences.value
+        val toolbar = composeRule.onNodeWithContentDescription(
+            label = activity.getString(R.string.move_editor_toolbar),
+        )
+        val grid = composeRule.onNode(
             SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex),
         )
-        val initialScrollAxis = if (activity.resources.configuration.orientation ==
-            Configuration.ORIENTATION_PORTRAIT
-        ) {
-            SemanticsProperties.VerticalScrollAxisRange
-        } else {
-            SemanticsProperties.HorizontalScrollAxisRange
-        }
-        carousel.assert(SemanticsMatcher.keyIsDefined(initialScrollAxis))
-        val layoutCount = layouts.size
-        carousel.performScrollToIndex(layouts.indexOfFirst { it.id == PlayerLayoutPresets.YouTube })
-        val youTubeCard = composeRule.onNodeWithContentDescription(label = youTubeStyle)
-        youTubeCard.performClick()
-        composeRule.onNodeWithText(text = settings).performClick()
-        composeRule.onNodeWithText(
-            text = activity.getString(R.string.player_control_backgrounds),
-        ).assertIsDisplayed()
-        composeRule.onNodeWithText(text = activity.getString(R.string.done)).assertDoesNotExist()
-        pressBack()
-
-        youTubeCard.performClick()
-        composeRule.onNodeWithText(text = settings).assertIsDisplayed()
-        composeRule.onNodeWithText(text = customizeLayout).assertDoesNotExist()
-        composeRule.onNodeWithText(
-            text = activity.getString(R.string.copy_player_layout_action),
-        ).performClick()
-        composeRule.onNodeWithText(text = copyFrom).assertIsDisplayed()
-        composeRule.onNode(hasText(youTubeStyle) and hasAnyAncestor(isDialog()))
-            .assertIsDisplayed()
-        composeRule.onNodeWithText(text = activity.getString(R.string.cancel)).performClick()
-
-        carousel.performScrollToIndex(layoutCount)
-        composeRule.onNodeWithText(text = activity.getString(R.string.create)).assertDoesNotExist()
-        composeRule.onNodeWithContentDescription(label = layoutSettings).assertDoesNotExist()
-        composeRule.onNodeWithContentDescription(label = newLayout).performClick()
-        composeRule.onNodeWithText(text = activity.getString(R.string.player_layout_blank))
-            .assertIsDisplayed()
-        composeRule.onNode(hasText(layoutName) and hasSetTextAction())
-            .performTextReplacement("Rotation test copy")
-        composeRule.onNodeWithText(text = copyFrom).performClick()
-        composeRule.onNodeWithText(text = youTubeStyle).performClick()
 
         composeRule.activityRule.scenario.onActivity {
-            assertEquals(
-                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,
-                it.requestedOrientation,
-            )
-            it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         }
         composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.activity.resources.configuration.orientation ==
-                Configuration.ORIENTATION_LANDSCAPE
+                Configuration.ORIENTATION_PORTRAIT
         }
-        composeRule.onNodeWithText(text = "Rotation test copy").assertIsDisplayed()
-        composeRule.onNodeWithText(text = youTubeStyle).assertIsDisplayed()
-        composeRule.onNodeWithText(text = customizeLayout)
+        composeRule.onNodeWithContentDescription(label = activity.getString(R.string.settings))
+            .performClick()
+        composeRule.onNodeWithText(text = activity.getString(R.string.player_name))
+            .performClick()
+        composeRule.onNodeWithText(text = landscapeLayout).performClick()
+        grid.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+        toolbar.assertDoesNotExist()
+
+        composeRule.onNodeWithContentDescription(label = presets.first())
             .performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.activity.requestedOrientation ==
+            composeRule.activity.resources.configuration.orientation ==
+                Configuration.ORIENTATION_LANDSCAPE &&
+                composeRule.activity.requestedOrientation ==
                 ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         }
-        val title = composeRule.onNodeWithText(text = activity.getString(R.string.media_name))
-            .fetchSemanticsNode().boundsInRoot
-        val toolbarHandle = composeRule.onNodeWithContentDescription(
-            label = activity.getString(R.string.move_editor_toolbar),
-        ).fetchSemanticsNode().boundsInRoot
-        assertTrue(toolbarHandle.left > title.right)
-        assertTrue(toolbarHandle.center.y in title.top..title.bottom)
-
+        toolbar.assertIsDisplayed()
         pressBack()
-        carousel.assert(
-            SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange),
-        )
-        composeRule.onNodeWithText(text = newLayout).assertIsDisplayed()
-        assertEquals(
-            layoutCount,
-            repository.playerPreferences.value.playerLayouts.size,
-        )
-        composeRule.onNodeWithText(text = activity.getString(R.string.create)).assertDoesNotExist()
-        composeRule.onNodeWithContentDescription(label = newLayout).performClick()
-        composeRule.onNode(hasText(layoutName) and hasSetTextAction()).assertIsDisplayed()
-        composeRule.onNodeWithText(text = activity.getString(R.string.cancel)).performClick()
-        composeRule.activityRule.scenario.onActivity {
-            assertEquals(
-                ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
-                it.requestedOrientation,
-            )
+
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.activity.resources.configuration.orientation ==
+                Configuration.ORIENTATION_PORTRAIT
         }
+        grid.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+        assertEquals(
+            preferences.savedPlayerLayouts,
+            repository.playerPreferences.value.savedPlayerLayouts,
+        )
+        assertEquals(
+            preferences.activePlayerLayoutIds,
+            repository.playerPreferences.value.activePlayerLayoutIds,
+        )
+
+        grid.performScrollToIndex(preferences.playerLayouts.size)
+        composeRule.onNodeWithContentDescription(
+            label = activity.getString(R.string.new_player_layout),
+        ).performClick()
+        composeRule.onNodeWithText(
+            text = activity.getString(R.string.player_layout_copy_from),
+        ).performClick()
+        presets.forEach { preset -> composeRule.onNodeWithText(text = preset).assertIsDisplayed() }
     }
 
     @Test

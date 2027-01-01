@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -164,10 +165,6 @@ class PlayerEditorPlaybackTest {
             activity.getString(R.string.player_layout_mx),
         )
         val cancel = composeRule.onNodeWithText(activity.getString(R.string.cancel))
-        val preview = composeRule.onNodeWithTag(
-            "portrait-controls-preview",
-            useUnmergedTree = true,
-        )
         val grid = composeRule.onNode(
             SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex),
         )
@@ -179,10 +176,60 @@ class PlayerEditorPlaybackTest {
             64.dp,
             mxCard.getUnclippedBoundsInRoot().top,
         )
-        val cardWidth = mxCard.fetchSemanticsNode().boundsInRoot.width
+        assertSharedPreviewOpens(
+            mxCard,
+            previewTag = "portrait-controls-preview",
+        )
+        cancel.assertIsDisplayed()
+
+        restorationTester.emulateSavedInstanceStateRestore()
+        cancel.assertIsDisplayed().performClick()
+        mxCard.assertIsDisplayed()
+        composeRule.runOnIdle { assertFalse(applied) }
+    }
+
+    @Test
+    @Config(qualifiers = "w915dp-h411dp-land")
+    fun landscapeGridExpandsThePresetPreviewAndReturnsOnBack() {
+        composeRule.setContent {
+            NextPlayerTheme {
+                CustomizeControlsScreen(
+                    preferences = PlayerPreferences(),
+                    onSave = {},
+                    onApply = { error("Backing out should not apply the preset") },
+                    onDelete = {},
+                    onNavigateUp = {},
+                    layoutOrientation = BottomControlsOrientation.LANDSCAPE,
+                    gridScaffold = { content ->
+                        content(
+                            Modifier.fillMaxSize(),
+                            PaddingValues(),
+                        )
+                    },
+                )
+            }
+        }
+        val activity = composeRule.activity
+        val mxCard = composeRule.onNodeWithContentDescription(
+            activity.getString(R.string.player_layout_mx),
+        )
+        assertSharedPreviewOpens(
+            mxCard,
+            previewTag = "landscape-controls-preview",
+        )
+        composeRule.runOnIdle { activity.onBackPressedDispatcher.onBackPressed() }
+        mxCard.assertIsDisplayed()
+    }
+
+    private fun assertSharedPreviewOpens(card: SemanticsNodeInteraction, previewTag: String) {
+        val preview = composeRule.onNodeWithTag(
+            previewTag,
+            useUnmergedTree = true,
+        )
+        val cardWidth = card.fetchSemanticsNode().boundsInRoot.width
         composeRule.mainClock.autoAdvance = false
         try {
-            mxCard.performSemanticsAction(SemanticsActions.OnClick)
+            card.performSemanticsAction(SemanticsActions.OnClick)
             repeat(9) {
                 composeRule.mainClock.advanceTimeByFrame()
                 composeRule.waitForIdle()
@@ -197,12 +244,6 @@ class PlayerEditorPlaybackTest {
         } finally {
             composeRule.mainClock.autoAdvance = true
         }
-        cancel.assertIsDisplayed()
-
-        restorationTester.emulateSavedInstanceStateRestore()
-        cancel.assertIsDisplayed().performClick()
-        mxCard.assertIsDisplayed()
-        composeRule.runOnIdle { assertFalse(applied) }
     }
 
     @Test

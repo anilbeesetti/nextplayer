@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,6 +69,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -708,11 +710,16 @@ internal fun PlayerControlsEditor(
     } else {
         null
     }
+    val frameBackground = if (previewFrameModifier == Modifier) {
+        Modifier
+    } else {
+        Modifier.background(Color.Black)
+    }
     val canvas: @Composable (Modifier) -> Unit = { modifier ->
         PlayerControlsPreview(
             showSystemBars = history.options.showSystemBarsWithControls,
             statusBarHeight = statusBarHeight,
-            modifier = modifier,
+            modifier = modifier.then(frameBackground),
             additionalInsets = previewCutout,
         ) {
             BoxWithConstraints(
@@ -762,7 +769,11 @@ internal fun PlayerControlsEditor(
                     preview = canvas,
                 )
             } else {
-                canvas(Modifier.fillMaxSize().systemBarsPadding())
+                canvas(
+                    Modifier.fillMaxSize().systemBarsPadding()
+                        .then(previewFrameModifier)
+                        .testTag("landscape-controls-preview"),
+                )
             }
         }
     }

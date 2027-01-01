@@ -71,57 +71,77 @@ class PlayerPreferencesViewModelTest {
         }
 
     @Test
-    fun applyingPortraitLayoutsPersistsEditsAndKeepsThePickerOpen() =
-        runTest(context = dispatcher) {
-            val portrait = BottomControlsOrientation.PORTRAIT
-            val landscape = BottomControlsOrientation.LANDSCAPE
-            val mx = checkNotNull(PlayerLayoutPresets.find(PlayerLayoutPresets.Mx))
-            val copy = mx.copy(
-                id = "mx-copy",
-                name = "Copy 1 of MX style",
-                basePresetId = mx.id,
-            )
-            val viewModel = PlayerPreferencesViewModel(
-                preferencesRepository = repository,
-                output = PlayerPreferencesViewModel.Output(
-                    navigateUp = {
-                        error("Applying portrait controls should keep the picker open")
-                    },
-                ),
-            )
+    fun applyingPortraitLayoutsPersistsEditsAndKeepsThePickerOpen() = checkGridApply(
+        orientation = BottomControlsOrientation.PORTRAIT,
+        otherOrientation = BottomControlsOrientation.LANDSCAPE,
+    )
 
-            viewModel.applyPortraitControlLayout(mx)
-            advanceUntilIdle()
-            assertEquals(
-                mx.id,
-                repository.playerPreferences.value.resolvePlayerLayout(portrait).id,
-            )
-            assertTrue(repository.playerPreferences.value.savedPlayerLayouts.isEmpty())
+    @Test
+    fun applyingLandscapeLayoutsPersistsEditsAndKeepsThePickerOpen() = checkGridApply(
+        orientation = BottomControlsOrientation.LANDSCAPE,
+        otherOrientation = BottomControlsOrientation.PORTRAIT,
+    )
 
-            val edited = copy.copy(
-                controls = copy.controls.copy(
-                    options = PlayerLayoutOptions(showSystemBarsWithControls = false),
-                ),
-            )
-            viewModel.applyPortraitControlLayout(copy)
-            viewModel.applyPortraitControlLayout(edited)
-            advanceUntilIdle()
+    private fun checkGridApply(
+        orientation: BottomControlsOrientation,
+        otherOrientation: BottomControlsOrientation,
+    ) = runTest(context = dispatcher) {
+        val mx = checkNotNull(PlayerLayoutPresets.find(PlayerLayoutPresets.Mx))
+        val copy = mx.copy(
+            id = "mx-copy",
+            name = "Copy 1 of MX style",
+            basePresetId = mx.id,
+        )
+        val viewModel = PlayerPreferencesViewModel(
+            preferencesRepository = repository,
+            output = PlayerPreferencesViewModel.Output(
+                navigateUp = {
+                    error("Applying controls from the grid should keep it open")
+                },
+            ),
+        )
 
-            val preferences = repository.playerPreferences.value
-            assertEquals(
-                listOf(edited),
-                preferences.savedPlayerLayouts,
-            )
-            assertEquals(
-                edited,
-                preferences.resolvePlayerLayout(portrait),
-            )
-            assertEquals(
-                PlayerLayoutPresets.YouTube,
-                preferences.resolvePlayerLayout(landscape).id,
-            )
-            assertTrue(preferences.builtInLayoutOptions.isEmpty())
-        }
+        viewModel.applyControlLayoutFromGrid(
+            mx,
+            orientation,
+        )
+        advanceUntilIdle()
+        assertEquals(
+            mx.id,
+            repository.playerPreferences.value.resolvePlayerLayout(orientation).id,
+        )
+        assertTrue(repository.playerPreferences.value.savedPlayerLayouts.isEmpty())
+
+        val edited = copy.copy(
+            controls = copy.controls.copy(
+                options = PlayerLayoutOptions(showSystemBarsWithControls = false),
+            ),
+        )
+        viewModel.applyControlLayoutFromGrid(
+            copy,
+            orientation,
+        )
+        viewModel.applyControlLayoutFromGrid(
+            edited,
+            orientation,
+        )
+        advanceUntilIdle()
+
+        val preferences = repository.playerPreferences.value
+        assertEquals(
+            listOf(edited),
+            preferences.savedPlayerLayouts,
+        )
+        assertEquals(
+            edited,
+            preferences.resolvePlayerLayout(orientation),
+        )
+        assertEquals(
+            PlayerLayoutPresets.YouTube,
+            preferences.resolvePlayerLayout(otherOrientation).id,
+        )
+        assertTrue(preferences.builtInLayoutOptions.isEmpty())
+    }
 
     @Test
     fun exitingControlLayoutsWaitsForPendingSaves() = runTest(context = dispatcher) {

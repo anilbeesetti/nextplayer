@@ -39,7 +39,7 @@ import dev.anilbeesetti.nextplayer.settings.navigation.rememberPlayerPreferences
 import dev.anilbeesetti.nextplayer.settings.navigation.settingsEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.subtitlePreferencesEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.thumbnailPreferencesEntry
-import dev.anilbeesetti.nextplayer.settings.screens.player.PortraitLayoutScreen
+import dev.anilbeesetti.nextplayer.settings.screens.player.PlayerLayoutPreferencesScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -100,8 +100,12 @@ fun EntryProviderScope<NavKey>.settingsNavGraph(
             dynamicColor = dynamicColor,
             typographyStyle = typographyStyle,
         ) {
-            if (route.orientation == BottomControlsOrientation.PORTRAIT) {
-                PortraitLayoutScreen(viewModel)
+            val orientation = route.orientation
+            if (orientation != null) {
+                PlayerLayoutPreferencesScreen(
+                    viewModel,
+                    orientation,
+                )
             } else {
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 CustomizeControlsScreen(

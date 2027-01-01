@@ -23,9 +23,15 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.CustomizeControlsS
 import dev.anilbeesetti.nextplayer.settings.PreferenceScreenBottomPadding
 
 @Composable
-fun PortraitLayoutScreen(viewModel: PlayerPreferencesViewModel) {
+fun PlayerLayoutPreferencesScreen(
+    viewModel: PlayerPreferencesViewModel,
+    orientation: BottomControlsOrientation,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val orientation = BottomControlsOrientation.PORTRAIT
+    val title = when (orientation) {
+        BottomControlsOrientation.PORTRAIT -> R.string.portrait_player_layout
+        BottomControlsOrientation.LANDSCAPE -> R.string.landscape_player_layout
+    }
     CustomizeControlsScreen(
         preferences = state.preferences,
         onSave = { layout ->
@@ -34,7 +40,12 @@ fun PortraitLayoutScreen(viewModel: PlayerPreferencesViewModel) {
                 orientation,
             )
         },
-        onApply = viewModel::applyPortraitControlLayout,
+        onApply = { layout ->
+            viewModel.applyControlLayoutFromGrid(
+                layout,
+                orientation,
+            )
+        },
         onDelete = viewModel::deleteControlLayout,
         onNavigateUp = viewModel::exitControlLayouts,
         layoutOrientation = orientation,
@@ -44,7 +55,7 @@ fun PortraitLayoutScreen(viewModel: PlayerPreferencesViewModel) {
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 topBar = {
                     NextTopAppBar(
-                        title = stringResource(R.string.portrait_player_layout),
+                        title = stringResource(title),
                         navigationIcon = {
                             FilledTonalIconButton(onClick = viewModel::exitControlLayouts) {
                                 Icon(

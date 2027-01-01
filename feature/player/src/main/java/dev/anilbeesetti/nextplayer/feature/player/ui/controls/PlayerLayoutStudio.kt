@@ -208,7 +208,7 @@ internal fun PlayerLayoutStudio(
     val gridTransition = if (gridState != null) {
         updateTransition(
             targetState = editing,
-            label = "Portrait layout navigation",
+            label = "Player layout navigation",
         )
     } else {
         null
@@ -807,7 +807,7 @@ private fun PlayerLayoutGrid(
     val colors = MaterialTheme.colorScheme
     val maxCardWidth = GridPreviewMaxHeight * previewAspectRatio + PreviewBorderWidth * 2
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(136.dp),
+        columns = GridCells.Adaptive(if (previewAspectRatio > 1f) 248.dp else 136.dp),
         state = state,
         modifier = modifier,
         contentPadding = contentPadding + PaddingValues(horizontal = 16.dp),
