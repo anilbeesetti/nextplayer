@@ -312,7 +312,8 @@ internal fun MediaPlayerControls(
                 onSubtitleOptionEvent = {
                     onAction(PlayerAction.OnSubtitleOptionEvent(event = it))
                 },
-                onVideoContentScaleChanged = videoZoomAndContentScaleState::onVideoContentScaleChanged,
+                onVideoContentScaleChanged =
+                    videoZoomAndContentScaleState::onVideoContentScaleChanged,
                 showOutputAction = controller != null && !isTv,
                 outputIcon = if (presentation.connection == PlaybackConnection.CAST) {
                     Icons.Rounded.CastConnected
