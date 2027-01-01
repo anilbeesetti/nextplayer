@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -153,19 +155,22 @@ internal fun QueueArtworkBanner(
             RectangleShape,
         )
         if (scrims) {
+            val statusBars = WindowInsets.statusBars
             // Blend both edges into the player background while the artwork spans the screen.
             Spacer(
                 Modifier.fillMaxSize().drawWithCache {
-                    val topFade = Brush.verticalGradient(
-                        colors = listOf(
-                            fade.copy(alpha = .85f),
-                            fade.copy(alpha = 0f),
-                        ),
-                        endY = minOf(
-                            120.dp.toPx(),
-                            size.height / 2,
-                        ),
-                    )
+                    val statusBarHeight = statusBars.getTop(this).toFloat()
+                    val topFade = if (statusBarHeight > 0f) {
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                fade.copy(alpha = .85f),
+                                fade.copy(alpha = 0f),
+                            ),
+                            endY = statusBarHeight,
+                        )
+                    } else {
+                        null
+                    }
                     val bottomFade = Brush.verticalGradient(
                         .35f to Color.Transparent,
                         .9f to fade.copy(alpha = .75f),
@@ -185,10 +190,12 @@ internal fun QueueArtworkBanner(
                             )
                             )
                         if (strength > 0f) {
-                            drawRect(
-                                topFade,
-                                alpha = strength,
-                            )
+                            if (topFade != null) {
+                                drawRect(
+                                    topFade,
+                                    alpha = strength,
+                                )
+                            }
                             drawRect(
                                 bottomFade,
                                 alpha = strength,
