@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.retain.LocalRetainedValuesStoreProvider
+import androidx.compose.runtime.retain.ManagedRetainedValuesStore
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
@@ -36,10 +38,12 @@ import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.player.extensions.setIsScrubbingModeEnabled
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
 import dev.anilbeesetti.nextplayer.feature.player.service.PlayerService
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -55,6 +59,72 @@ import org.robolectric.annotation.Config
 class MediaControllerTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun retainedOverlayReusesTheControllerWhenRecomposedAndReleasesOnRetirement() {
+        val player = composeRule.runOnIdle {
+            ExoPlayer.Builder(composeRule.activity).build().apply {
+                setMediaItem(MediaItem.fromUri("file:///retained-controller.mp4"))
+            }
+        }
+        val session = composeRule.runOnIdle { scrubbingSession(player) }
+        val service = composeRule.runOnIdle { bindSessionService(session) }
+        val store = ManagedRetainedValuesStore()
+        val owner = mutableStateOf(TestLifecycleOwner())
+        val visible = mutableStateOf(true)
+        val available = MutableStateFlow(true)
+        var controller: MediaController? = null
+        try {
+            composeRule.setContent {
+                if (visible.value) {
+                    LocalRetainedValuesStoreProvider(store) {
+                        CompositionLocalProvider(LocalLifecycleOwner provides owner.value) {
+                            val current = retainPlaybackOverlaySession(available)
+                            SideEffect { controller = current?.controller }
+                        }
+                    }
+                } else {
+                    SideEffect { controller = null }
+                }
+            }
+            composeRule.runOnIdle { owner.value.registry.currentState = Lifecycle.State.STARTED }
+            composeRule.waitForIdle()
+            composeRule.waitUntil(timeoutMillis = 5_000) { controller != null }
+            val first = composeRule.runOnIdle { requireNotNull(controller) }
+
+            composeRule.runOnIdle {
+                store.enableRetainingExitedValues()
+                owner.value.registry.currentState = Lifecycle.State.DESTROYED
+                visible.value = false
+            }
+            composeRule.runOnIdle {
+                assertNull(controller)
+                assertTrue(first.isConnected)
+                owner.value = TestLifecycleOwner().apply {
+                    registry.currentState = Lifecycle.State.STARTED
+                }
+                visible.value = true
+            }
+            composeRule.runOnIdle {
+                assertSame(
+                    first,
+                    controller,
+                )
+                store.disableRetainingExitedValues()
+                visible.value = false
+            }
+            composeRule.runOnIdle {
+                assertFalse(first.isConnected)
+            }
+        } finally {
+            composeRule.runOnIdle {
+                store.dispose()
+                service.destroy()
+                session.release()
+                player.release()
+            }
+        }
+    }
 
     @Test
     fun controllerReconnectsOnStartAndReleasesOnStopOrCompositionDisposal() {

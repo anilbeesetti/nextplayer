@@ -1,7 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
 import android.content.Intent
-import android.os.Bundle
 import android.os.SystemClock
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -109,8 +108,8 @@ import dev.anilbeesetti.nextplayer.feature.player.service.playbackCommand
 import dev.anilbeesetti.nextplayer.feature.player.service.setAudioOutput
 import dev.anilbeesetti.nextplayer.feature.player.service.stopPlayerSession
 import dev.anilbeesetti.nextplayer.feature.player.state.PlaybackSnapshot
-import dev.anilbeesetti.nextplayer.feature.player.state.rememberMediaController
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlaybackSnapshot
+import dev.anilbeesetti.nextplayer.feature.player.state.retainPlaybackOverlaySession
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlaybackDismissUndoBar
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlaybackSwipeToDismiss
 import kotlin.math.abs
@@ -143,19 +142,10 @@ fun PlaybackOverlay(
     var lastIntentExpansion by rememberSaveable { mutableStateOf(0L) }
     // Queue position is UI state and survives the controller reconnecting on foreground.
     val queueSheet = rememberPlaybackQueueSheet()
-    var extras by remember { mutableStateOf(Bundle.EMPTY) }
-    val available by PlayerService.playbackOverlayAvailable.collectAsStateWithLifecycle()
-    val controller = if (available) {
-        rememberMediaController(
-            ownsVideoSurface = false,
-            keepConnectedInBackground = true,
-            canConnect = { PlayerService.playbackOverlayAvailable.value },
-            onExtrasChanged = { extras = it },
-        )
-    } else {
-        null
-    }
-    LaunchedEffect(controller) { extras = controller?.sessionExtras ?: Bundle.EMPTY }
+    val availability = PlayerService.playbackOverlayAvailable
+    val available by availability.collectAsStateWithLifecycle()
+    val session = if (available) retainPlaybackOverlaySession(availability) else null
+    val controller = session?.controller
     val intentExpansionPending = expansionRequest > lastIntentExpansion
     if (controller == null) {
         LaunchedEffect(available) {
@@ -173,6 +163,7 @@ fun PlaybackOverlay(
             lastSnapshot = currentSnapshot
         }
     }
+    val extras = session.extras
     val presentation = PlaybackPresentation.from(extras)
     val showExpanded = expanded || intentExpansionPending
     val snapshot = currentSnapshot.retainedFor(
