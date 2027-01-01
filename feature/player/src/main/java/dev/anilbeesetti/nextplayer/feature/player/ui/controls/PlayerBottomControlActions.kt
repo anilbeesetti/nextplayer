@@ -24,6 +24,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlPainter
 import dev.anilbeesetti.nextplayer.core.ui.components.labelRes
 import dev.anilbeesetti.nextplayer.feature.player.buttons.DecoderButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.LoopButton
+import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayPauseButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.RotateButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.ShuffleButton
@@ -47,6 +48,7 @@ private val PlayerMoreActionOrder = listOf(
     BottomControlAction.REPEAT,
     BottomControlAction.SHUFFLE,
     BottomControlAction.LOCK,
+    BottomControlAction.PLAY_PAUSE,
 )
 
 internal fun <T> orderPlayerMoreActions(
@@ -57,13 +59,14 @@ internal fun <T> orderPlayerMoreActions(
 internal data class ShortcutEditorSlot(
     val slot: BottomControlSlot,
     val action: BottomControlAction?,
-    val isAutomatic: Boolean = false,
+    val automaticSource: BottomControlSlot? = null,
 )
 
 internal data class PlayerTimelineActions(
     val above: List<BottomControlAction>,
     val below: BottomUtilityPlacement<BottomControlAction>,
     val movedFromAbove: List<BottomControlSlot>,
+    val overflowSlots: List<BottomControlSlot>,
 )
 
 internal class PlayerBottomControlActions(
@@ -83,18 +86,21 @@ internal class PlayerBottomControlActions(
         }
     }
 
-    private val assigned = mutableSetOf<BottomControlAction>()
     private val resolvedLayout = layout.withPictureInPictureFallback(isPipSupported)
+    private val lockSlot = resolvedLayout.slotOf(BottomControlAction.LOCK)
     private val storedByArea = BottomControlsArea.entries.associateWith(resolvedLayout::slots)
     val playbackControlsPosition = resolvedLayout.playbackControlsPosition
     private val byArea = storedByArea.mapValues { (area, slots) ->
-        slots.map { action ->
+        slots.mapIndexed { index, action ->
+            val isLockSlot = lockSlot?.area == area && lockSlot.index == index
             action?.takeIf {
                 (area != BottomControlsArea.ABOVE_SEEKBAR || timeAboveSeekbar) &&
-                    it in available && assigned.add(it)
+                    it in available &&
+                    (it != BottomControlAction.LOCK || isLockSlot)
             }
         }
     }
+    private val assigned = byArea.values.flatten().filterNotNull().toSet()
 
     val titleSlots = byArea.getValue(BottomControlsArea.TITLE)
     val beforePlaybackSlots = byArea.getValue(BottomControlsArea.BEFORE_PLAYBACK)
@@ -116,7 +122,6 @@ internal class PlayerBottomControlActions(
         val adaptiveSlots = aboveSlots.filter {
             resolvedLayout.isAdaptiveAboveSeekbarSlot(it.index)
         }
-        fun actionIn(slot: BottomControlSlot) = byArea.getValue(slot.area)[slot.index]
         val aboveCount = aboveSlots.count { actionIn(it) != null || it in adaptiveSlots }
         val aboveActionsWidth = (AboveSeekbarControlSize + 4.dp) * aboveCount + 4.dp
         val moved = if (isPortrait && timeAboveSeekbar &&
@@ -127,13 +132,22 @@ internal class PlayerBottomControlActions(
         } else {
             emptyList()
         }
+        val utilitySlots = placeBottomUtilities(
+            width = width,
+            playbackPosition = playbackControlsPosition,
+            before = occupiedSlots(BottomControlsArea.BEFORE_PLAYBACK) + moved.filter(::isOccupied),
+            after = occupiedSlots(BottomControlsArea.AFTER_PLAYBACK),
+            bottomCenter = occupiedSlots(BottomControlsArea.BOTTOM_CENTER),
+        )
         return PlayerTimelineActions(
             above = aboveSlots.filterNot { it in moved }.mapNotNull(::actionIn),
-            below = utilityPlacement(
-                width = width,
-                movedFromAbove = moved.mapNotNull(::actionIn),
+            below = BottomUtilityPlacement(
+                before = utilitySlots.before.mapNotNull(::actionIn),
+                after = utilitySlots.after.mapNotNull(::actionIn),
+                overflow = utilitySlots.overflow.mapNotNull(::actionIn),
             ),
             movedFromAbove = moved,
+            overflowSlots = utilitySlots.overflow,
         )
     }
 
@@ -166,21 +180,16 @@ internal class PlayerBottomControlActions(
             )
         }
 
-    fun utilityPlacement(
-        width: Dp,
-        movedFromAbove: List<BottomControlAction> = emptyList(),
-    ): BottomUtilityPlacement<BottomControlAction> = placeBottomUtilities(
-        width = width,
-        playbackPosition = playbackControlsPosition,
-        before = beforePlayback + movedFromAbove,
-        after = afterPlayback,
-        bottomCenter = byArea.getValue(BottomControlsArea.BOTTOM_CENTER).filterNotNull(),
-    )
+    private fun actionIn(slot: BottomControlSlot) = byArea.getValue(slot.area)[slot.index]
+
+    private fun isOccupied(slot: BottomControlSlot) = actionIn(slot) != null
+
+    private fun occupiedSlots(area: BottomControlsArea) = slotsIn(area).filter(::isOccupied)
 
     fun shortcutActions(overflow: List<BottomControlAction>): List<BottomControlAction> =
         overflow + shortcuts
 
-    fun shortcutEditorSlots(overflow: List<BottomControlAction>): List<ShortcutEditorSlot> {
+    fun shortcutEditorSlots(overflow: List<BottomControlSlot>): List<ShortcutEditorSlot> {
         val area = BottomControlsArea.SHORTCUTS
         val stored = resolvedLayout.shortcuts
         val resolved = byArea.getValue(area)
@@ -194,13 +203,13 @@ internal class PlayerBottomControlActions(
         )
         var blanks = slotCount - filledCount
         var nextAutomaticIndex = stored.size + blanks
-        fun automatic(action: BottomControlAction) = ShortcutEditorSlot(
+        fun automatic(source: BottomControlSlot) = ShortcutEditorSlot(
             slot = BottomControlSlot(
                 area,
                 nextAutomaticIndex++,
             ),
-            action = action,
-            isAutomatic = true,
+            action = actionIn(source),
+            automaticSource = source,
         )
 
         return buildList {
@@ -252,7 +261,9 @@ internal class PlayerBottomControlActions(
 
     fun moreActions(slotCount: Int): List<BottomControlAction> {
         val titleOverflow = titleSlots.drop(slotCount)
-        return available.filter { it in titleOverflow || it !in assigned }
+        return available.filter {
+            it in titleOverflow || (it != BottomControlAction.PLAY_PAUSE && it !in assigned)
+        }
     }
 }
 
@@ -268,6 +279,12 @@ internal fun playerControlButtons(
     onDismissOverlay: () -> Unit = {},
 ): @Composable (BottomControlAction, Modifier) -> Unit = { action, modifier ->
     when (action) {
+        BottomControlAction.PLAY_PAUSE -> PlayPauseButton(
+            modifier = modifier,
+            player = player,
+            size = BottomUtilityButtonWidth,
+        )
+
         BottomControlAction.DECODER -> DecoderButton(
             modifier = modifier,
             mode = videoDecoderMode,

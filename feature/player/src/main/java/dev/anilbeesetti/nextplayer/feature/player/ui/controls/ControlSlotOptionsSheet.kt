@@ -1,7 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -25,10 +23,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
@@ -37,6 +35,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlPainter
 import dev.anilbeesetti.nextplayer.core.ui.components.labelRes
+import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.components.tvListFocus
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.state.PlayerSystemBarsEffect
@@ -119,8 +118,9 @@ private fun ControlOptionButton(
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.large
     Column(
-        modifier = modifier.clip(MaterialTheme.shapes.large).selectable(
+        modifier = modifier.tvFocusRing(shape = shape).clip(shape).selectable(
             selected = selected,
             role = Role.RadioButton,
             onClick = onClick,
@@ -129,15 +129,9 @@ private fun ControlOptionButton(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(
-            modifier = Modifier.size(68.dp)
-                .border(
-                    width = 2.dp,
-                    color = if (selected) colors.primary else Color.Transparent,
-                    shape = CircleShape,
-                )
-                .padding(4.dp)
+            modifier = Modifier.size(60.dp)
                 .background(
-                    color = colors.surfaceContainerHighest,
+                    color = if (selected) colors.primary else colors.surfaceContainerHighest,
                     shape = CircleShape,
                 ),
             contentAlignment = Alignment.Center,
@@ -150,12 +144,14 @@ private fun ControlOptionButton(
                 },
                 contentDescription = null,
                 modifier = Modifier.size(26.dp),
-                tint = colors.onSurface,
+                tint = if (selected) colors.onPrimary else colors.onSurface,
             )
         }
         Text(
             text = stringResource(action?.labelRes ?: R.string.none),
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) colors.primary else colors.onSurface,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             textAlign = TextAlign.Center,
         )
     }

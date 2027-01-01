@@ -241,8 +241,11 @@ class PlayerBottomControlActionsTest {
     }
 
     @Test
-    fun removingAnOverflowShortcutClearsItsSourceAndDoesNotBringItBack() {
-        val layout = BottomControlsLayout.Default
+    fun removingAnOverflowShortcutClearsOnlyItsOwnCopy() {
+        val stock = BottomControlsLayout.Default
+        val layout = stock.copy(
+            title = listOf(BottomControlAction.ZOOM) + stock.title.drop(1),
+        )
         fun actions(current: BottomControlsLayout) = PlayerBottomControlActions(
             current,
             isPipSupported = true,
@@ -250,10 +253,13 @@ class PlayerBottomControlActionsTest {
             isTv = false,
         )
         val before = actions(layout)
-        val overflow = before.utilityPlacement(344.dp).overflow
-        val slots = before.shortcutEditorSlots(overflow)
+        val timeline = before.timelineActions(
+            width = 344.dp,
+            isPortrait = true,
+        )
+        val slots = before.shortcutEditorSlots(timeline.overflowSlots)
         assertEquals(
-            before.shortcutActions(overflow),
+            before.shortcutActions(timeline.below.overflow),
             slots.mapNotNull { it.action },
         )
         val zoom = slots.single { it.action == BottomControlAction.ZOOM }
@@ -262,21 +268,28 @@ class PlayerBottomControlActionsTest {
             slot = zoom.slot,
             action = null,
             automaticShortcut = zoom.action,
+            automaticShortcutSource = zoom.automaticSource,
+            allowDuplicates = true,
         )
         val removed = edit.applyTo(layout)
         assertEquals(
+            BottomControlAction.ZOOM,
+            removed.title.first(),
+        )
+        assertEquals(
             null,
-            removed.slotOf(BottomControlAction.ZOOM),
+            removed.afterPlayback.first(),
         )
         val after = actions(removed)
         assertFalse(
-            BottomControlAction.ZOOM in
-                after.shortcutActions(after.utilityPlacement(344.dp).overflow),
+            BottomControlAction.ZOOM in after.shortcutActions(
+                after.timelineActions(
+                    width = 344.dp,
+                    isPortrait = true,
+                ).below.overflow,
+            ),
         )
-        assertEquals(
-            listOf(BottomControlAction.ZOOM),
-            after.moreActions(4),
-        )
+        assertFalse(BottomControlAction.ZOOM in after.moreActions(4))
     }
 
     @Test
@@ -296,7 +309,10 @@ class PlayerBottomControlActionsTest {
             hasChapters = true,
             isTv = false,
         )
-        val wide = end.utilityPlacement(480.dp)
+        val wide = end.timelineActions(
+            width = 480.dp,
+            isPortrait = false,
+        ).below
         assertEquals(
             allUtilities,
             wide.before,
@@ -310,7 +326,10 @@ class PlayerBottomControlActionsTest {
             wide.overflow,
         )
 
-        val narrow = end.utilityPlacement(320.dp)
+        val narrow = end.timelineActions(
+            width = 320.dp,
+            isPortrait = false,
+        ).below
         assertEquals(
             allUtilities.take(2),
             narrow.before,
@@ -329,7 +348,10 @@ class PlayerBottomControlActionsTest {
         )
         assertEquals(
             allUtilities,
-            start.utilityPlacement(480.dp).after,
+            start.timelineActions(
+                width = 480.dp,
+                isPortrait = false,
+            ).below.after,
         )
 
         val centerLayout = layout.copy(playbackControlsPosition = PlaybackControlsPosition.CENTER)
@@ -343,7 +365,10 @@ class PlayerBottomControlActionsTest {
             480.dp,
             268.dp,
         )) {
-            val centered = center.utilityPlacement(width)
+            val centered = center.timelineActions(
+                width = width,
+                isPortrait = false,
+            ).below
             assertEquals(
                 allUtilities + BottomControlAction.AUDIO,
                 centered.before,

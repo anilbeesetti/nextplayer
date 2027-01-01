@@ -954,7 +954,10 @@ class ControlsBottomViewTest {
                 listOf(
                     MediaItemData.Builder(
                         "chapters",
-                    ).setDurationUs(durationMs * 1_000).setTracks(tracks).build(),
+                    ).setDurationUs(durationMs * 1_000)
+                        .setIsSeekable(true)
+                        .setTracks(tracks)
+                        .build(),
                 ),
             )
             .setContentPositionMs(0)

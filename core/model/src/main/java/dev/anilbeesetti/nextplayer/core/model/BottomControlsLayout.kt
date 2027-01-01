@@ -32,6 +32,9 @@ private val LockSlot = BottomControlSlot(
 private fun BottomControlSlot.isValid(): Boolean =
     index >= 0 && (area == BottomControlsArea.SHORTCUTS || index < area.slotCount)
 
+private fun BottomControlsLayout.actionAt(slot: BottomControlSlot) =
+    slots(slot.area).getOrNull(slot.index)
+
 fun BottomControlsOrientation.canEdit(slot: BottomControlSlot): Boolean =
     slot.isValid() && slot != LockSlot
 
@@ -53,6 +56,7 @@ enum class BottomControlAction {
     PIP,
     ZOOM,
     QUEUE,
+    PLAY_PAUSE,
 }
 
 @Serializable
@@ -161,25 +165,28 @@ data class BottomControlsLayout(
     fun assign(
         slot: BottomControlSlot,
         action: BottomControlAction?,
+        source: BottomControlSlot? = action?.let(::slotOf),
         canSwap: (BottomControlSlot) -> Boolean = { true },
     ): BottomControlsLayout {
         if (!slot.isValid()) return this
+        if (source != null && (!source.isValid() || actionAt(source) != action)) {
+            return this
+        }
         val slotsByArea = BottomControlsArea.entries.associateWith { slots(it).toMutableList() }
         val target = slotsByArea.getValue(slot.area)
         val previous = target.getOrNull(slot.index)
         if (previous == action) return this
         while (target.size <= slot.index) target.add(null)
 
-        val existing = action?.let(::slotOf)
-        if (existing != null) {
-            slotsByArea.getValue(existing.area)[existing.index] =
-                previous.takeIf { canSwap(existing) }
+        if (source != null) {
+            slotsByArea.getValue(source.area)[source.index] =
+                previous.takeIf { canSwap(source) }
         }
         target[slot.index] = action
         // Replacing or moving a control must preserve the source and destination slot placement.
         val editedAdaptiveSlots = listOfNotNull(
             slot,
-            existing,
+            source,
         ).filter {
             it.area == BottomControlsArea.ABOVE_SEEKBAR && isAdaptiveAboveSeekbarSlot(it.index)
         }.map { it.index }
@@ -232,27 +239,32 @@ fun BottomControlsLayout.withPictureInPictureFallback(
 ): BottomControlsLayout {
     if (isPipSupported) return this
 
-    val pipSlot = slotOf(BottomControlAction.PIP)
-    val backgroundSlot = slotOf(BottomControlAction.BACKGROUND_PLAY)
-    if (pipSlot == DefaultPipSlot && backgroundSlot == DefaultBackgroundSlot) {
+    if (actionAt(DefaultPipSlot) == BottomControlAction.PIP &&
+        actionAt(DefaultBackgroundSlot) == BottomControlAction.BACKGROUND_PLAY
+    ) {
         val fallback = assign(
             DefaultPipSlot,
             BottomControlAction.BACKGROUND_PLAY,
+            source = DefaultBackgroundSlot,
             canSwap = { false },
         )
-        return if (slotOf(BottomControlAction.SPEED) == DefaultSpeedSlot) {
+        return if (actionAt(DefaultSpeedSlot) == BottomControlAction.SPEED) {
             fallback.assign(
                 DefaultBackgroundSlot,
                 BottomControlAction.SPEED,
+                source = DefaultSpeedSlot,
             )
         } else {
             fallback
         }
     }
-    if (pipSlot == DefaultBackgroundSlot && backgroundSlot == LegacyBackgroundSlot) {
+    if (actionAt(DefaultBackgroundSlot) == BottomControlAction.PIP &&
+        actionAt(LegacyBackgroundSlot) == BottomControlAction.BACKGROUND_PLAY
+    ) {
         return assign(
             DefaultBackgroundSlot,
             BottomControlAction.BACKGROUND_PLAY,
+            source = LegacyBackgroundSlot,
             canSwap = {
                 false
             },
@@ -292,9 +304,14 @@ sealed interface BottomControlsEdit {
         val slot: BottomControlSlot,
         val action: BottomControlAction?,
         val automaticShortcut: BottomControlAction? = null,
+        val allowDuplicates: Boolean = false,
+        val sourceSlot: BottomControlSlot? = null,
+        val automaticShortcutSource: BottomControlSlot? = null,
     ) : BottomControlsEdit {
         private val isAllowed: Boolean
             get() = orientation.canEdit(slot) && action != BottomControlAction.LOCK &&
+                (sourceSlot == null || orientation.canEdit(sourceSlot)) &&
+                (automaticShortcutSource == null || orientation.canEdit(automaticShortcutSource)) &&
                 (
                     automaticShortcut == null ||
                         (
@@ -305,13 +322,22 @@ sealed interface BottomControlsEdit {
 
         fun applyTo(layout: BottomControlsLayout): BottomControlsLayout {
             if (!isAllowed) return layout
+            if (sourceSlot != null && layout.actionAt(sourceSlot) != action) {
+                return layout
+            }
+            if (automaticShortcutSource != null &&
+                layout.actionAt(automaticShortcutSource) != automaticShortcut
+            ) {
+                return layout
+            }
             if (automaticShortcut != null && automaticShortcut == action) return layout
             val prepared = if (automaticShortcut != null &&
-                layout.slots(slot.area).getOrNull(slot.index) == null
+                layout.actionAt(slot) == null
             ) {
                 layout.assign(
                     slot,
                     automaticShortcut,
+                    source = automaticShortcutSource ?: layout.slotOf(automaticShortcut),
                 )
             } else {
                 layout
@@ -319,7 +345,9 @@ sealed interface BottomControlsEdit {
             return prepared.assign(
                 slot,
                 action,
-                orientation::canEdit,
+                // Drafts from earlier versions used the first matching control as the source.
+                source = sourceSlot ?: action?.let(prepared::slotOf).takeUnless { allowDuplicates },
+                canSwap = orientation::canEdit,
             )
         }
 

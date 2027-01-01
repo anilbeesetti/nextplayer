@@ -106,12 +106,13 @@ fun BottomControlSlotButton(
     orientation: BottomControlsOrientation,
     isSelected: Boolean,
     onClick: () -> Unit,
-    onDrop: (BottomControlAction) -> Unit,
+    onDrop: (BottomControlSlot, BottomControlAction) -> Unit,
     size: Dp = 48.dp,
     inset: Dp = 4.dp,
     highlighted: Boolean = false,
     dropHaptics: Boolean = false,
     displayIndex: Int = slot.index,
+    sourceSlot: BottomControlSlot = slot,
 ) {
     val description = stringResource(
         R.string.bottom_controls_slot,
@@ -123,6 +124,7 @@ fun BottomControlSlotButton(
         rememberControlDragAction(
             it,
             orientation,
+            sourceSlot,
         )
     }
     BottomControlSlotSurface(
@@ -226,7 +228,7 @@ fun BottomControlSlotSurface(
 @Composable
 fun Modifier.bottomControlDropTarget(
     orientation: BottomControlsOrientation,
-    onDrop: ((BottomControlAction) -> Unit)?,
+    onDrop: ((BottomControlSlot, BottomControlAction) -> Unit)?,
     dropHaptics: Boolean = false,
 ): Modifier {
     val latestOnDrop by rememberUpdatedState(onDrop)
@@ -250,7 +252,10 @@ fun Modifier.bottomControlDropTarget(
                 val drag = event.toAndroidDragEvent().localState as? DraggedControl ?: return false
                 if (drag.orientation != orientation) return false
                 val drop = latestOnDrop ?: return false
-                drop(drag.action)
+                drop(
+                    drag.slot,
+                    drag.action,
+                )
                 return true
             }
         }
@@ -266,6 +271,7 @@ fun Modifier.bottomControlDropTarget(
 private data class DraggedControl(
     val action: BottomControlAction,
     val orientation: BottomControlsOrientation,
+    val slot: BottomControlSlot,
 )
 
 @Composable
@@ -314,10 +320,12 @@ private fun BottomControlGlyph(
 private fun rememberControlDragAction(
     action: BottomControlAction,
     orientation: BottomControlsOrientation,
+    slot: BottomControlSlot,
 ): () -> Unit = rememberLocalDragAction(
     DraggedControl(
         action,
         orientation,
+        slot,
     ),
 )
 
@@ -390,6 +398,7 @@ val BottomControlAction.labelRes: Int
         BottomControlAction.PIP -> R.string.player_pip
         BottomControlAction.ZOOM -> R.string.video_zoom
         BottomControlAction.QUEUE -> R.string.now_playing
+        BottomControlAction.PLAY_PAUSE -> R.string.play_pause
     }
 
 @Composable
@@ -407,6 +416,7 @@ fun bottomControlPainter(action: BottomControlAction): Painter = when (action) {
     BottomControlAction.PIP -> painterResource(R.drawable.ic_pip)
     BottomControlAction.ZOOM -> painterResource(R.drawable.ic_fit_screen)
     BottomControlAction.QUEUE -> painterResource(R.drawable.ic_playlist)
+    BottomControlAction.PLAY_PAUSE -> painterResource(R.drawable.ic_play)
 }
 
 @get:StringRes

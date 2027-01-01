@@ -557,8 +557,11 @@ private fun <T> BottomUtilityRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalPlayerButtonGroup provides PlayerButtonGroup.UTILITIES) {
-            for (utility in utilities) {
-                key(utility) { slotContent(utility) }
+            for ((index, utility) in utilities.withIndex()) {
+                key(
+                    index,
+                    utility,
+                ) { slotContent(utility) }
             }
             trailingContent?.invoke()
         }

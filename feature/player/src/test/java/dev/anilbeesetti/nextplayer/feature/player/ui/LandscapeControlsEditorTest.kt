@@ -634,7 +634,7 @@ class LandscapeControlsEditorTest {
                 preferences.portraitBottomControls.afterPlayback[1],
             )
             assertEquals(
-                BottomControlAction.PIP,
+                BottomControlAction.CHAPTERS,
                 preferences.portraitBottomControls.shortcuts[0],
             )
             assertEquals(
@@ -1241,14 +1241,12 @@ class LandscapeControlsEditorTest {
 
         utilitySlot.performClick()
         chapters.performScrollTo().performClick()
-        titleSlot(R.string.background_play).assertIsDisplayed()
+        assignedSlot.assertIsDisplayed()
         val chaptersInUtilitySlot = secondBottomLeftSlot(R.string.chapters)
         chaptersInUtilitySlot.assertIsDisplayed()
 
-        titleSlot(R.string.background_play).performClick()
+        chaptersInUtilitySlot.performClick()
         none.performClick()
-        titleSlot(R.string.bottom_controls_empty_slot).performClick()
-        chapters.performScrollTo().performClick()
         assignedSlot.assertIsDisplayed()
         emptyUtilitySlot.assertIsDisplayed()
         composeRule.runOnIdle {

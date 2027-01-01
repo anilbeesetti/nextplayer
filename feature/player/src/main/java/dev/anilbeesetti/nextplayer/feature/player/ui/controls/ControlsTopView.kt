@@ -196,8 +196,11 @@ fun ControlsTopView(
                 if (titleSlotContent != null) {
                     titleSlotContent()
                 } else {
-                    for (action in bottomTitleActions) {
-                        key(action) {
+                    for ((index, action) in bottomTitleActions.withIndex()) {
+                        key(
+                            index,
+                            action,
+                        ) {
                             when (action) {
                                 BottomControlAction.DECODER -> decoderButton()
 
@@ -263,8 +266,11 @@ internal fun PlayerShortcutRow(
         modifier,
     ) {
         CompositionLocalProvider(LocalPlayerButtonGroup provides PlayerButtonGroup.SHORTCUTS) {
-            for (action in actions) {
-                key(action) { actionButton(action) }
+            for ((index, action) in actions.withIndex()) {
+                key(
+                    index,
+                    action,
+                ) { actionButton(action) }
             }
         }
     }

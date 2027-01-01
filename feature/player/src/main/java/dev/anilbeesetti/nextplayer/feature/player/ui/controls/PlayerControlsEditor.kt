@@ -251,13 +251,20 @@ internal fun PlayerControlsEditor(
         )
     }
 
-    fun assign(selection: ControlSlotSelection, action: BottomControlAction?) {
+    fun assign(
+        selection: ControlSlotSelection,
+        action: BottomControlAction?,
+        source: BottomControlSlot? = null,
+    ) {
         history.assign(
             BottomControlsEdit.Assign(
                 orientation = orientation,
                 slot = selection.slot,
                 action = action,
-                automaticShortcut = selection.automaticShortcut,
+                automaticShortcut = selection.action.takeIf { selection.automaticSource != null },
+                allowDuplicates = true,
+                sourceSlot = source,
+                automaticShortcutSource = selection.automaticSource,
             ),
         )
     }
@@ -282,8 +289,8 @@ internal fun PlayerControlsEditor(
     fun slotButton(
         slot: BottomControlSlot,
         assignedAction: BottomControlAction?,
-        automatic: Boolean,
         displayIndex: Int,
+        automaticSource: BottomControlSlot? = null,
         size: Dp = BottomUtilityButtonWidth,
     ) {
         val action = assignedAction.takeUnless {
@@ -292,7 +299,7 @@ internal fun PlayerControlsEditor(
         val selection = ControlSlotSelection(
             slot = slot,
             action = action,
-            automaticShortcut = action.takeIf { automatic },
+            automaticSource = automaticSource,
         )
         BottomControlSlotButton(
             slot = slot,
@@ -303,11 +310,12 @@ internal fun PlayerControlsEditor(
                 clearSelection()
                 slotSelection = selection
             },
-            onDrop = {
+            onDrop = { source, droppedAction ->
                 clearSelection()
                 assign(
                     selection,
-                    it,
+                    droppedAction,
+                    source,
                 )
             },
             size = size,
@@ -315,6 +323,7 @@ internal fun PlayerControlsEditor(
             highlighted = true,
             dropHaptics = true,
             displayIndex = displayIndex,
+            sourceSlot = automaticSource ?: slot,
         )
     }
 
@@ -417,7 +426,7 @@ internal fun PlayerControlsEditor(
             emptyList()
         }
         val shortcuts = draftActions.shortcutEditorSlots(
-            timeline.below.overflow,
+            timeline.overflowSlots,
         )
 
         Column(Modifier.fillMaxSize()) {
@@ -447,7 +456,6 @@ internal fun PlayerControlsEditor(
                         slotButton(
                             slot,
                             draftLayout.slots(slot.area)[slot.index],
-                            false,
                             slot.index,
                         )
                     }
@@ -477,8 +485,8 @@ internal fun PlayerControlsEditor(
                             slotButton(
                                 shortcut.slot,
                                 shortcut.action,
-                                shortcut.isAutomatic,
                                 index,
+                                automaticSource = shortcut.automaticSource,
                             )
                         }
                     }
@@ -535,7 +543,6 @@ internal fun PlayerControlsEditor(
                         slotButton(
                             slot,
                             draftLayout.slots(slot.area)[slot.index],
-                            false,
                             slot.index,
                             size = AboveSeekbarControlSize,
                         )
@@ -575,7 +582,6 @@ internal fun PlayerControlsEditor(
                                 slotButton(
                                     slot,
                                     draftLayout.slots(slot.area)[slot.index],
-                                    false,
                                     slot.index,
                                 )
                             } else {
@@ -1000,5 +1006,5 @@ private fun PlaybackGroupIcons() {
 private data class ControlSlotSelection(
     val slot: BottomControlSlot,
     val action: BottomControlAction?,
-    val automaticShortcut: BottomControlAction?,
+    val automaticSource: BottomControlSlot?,
 )

@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasAnyAncestor
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -31,6 +33,8 @@ import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutControls
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
@@ -64,6 +68,35 @@ import org.robolectric.annotation.Config
 class PlayerEditorPlaybackTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    fun repeatedPlayPauseShortcutsBothControlPlayback() {
+        val player = composeRule.runOnIdle { TestPlayer().apply { pause() } }
+        try {
+            val layout = BottomControlsLayout.Default.copy(
+                shortcuts = List(2) { BottomControlAction.PLAY_PAUSE },
+            )
+            val controls = PlayerLayoutControls(portraitBottomControls = layout)
+            val savedLayout = testPreferences.savedPlayerLayouts.single().copy(controls = controls)
+            showPlayer(
+                player = player,
+                preferences = { testPreferences.savePlayerLayout(savedLayout) },
+            )
+
+            val buttons = composeRule.onAllNodesWithContentDescription(
+                composeRule.activity.getString(R.string.play_pause),
+            ).assertCountEquals(3)
+            repeat(2) { index ->
+                buttons[index].assertIsDisplayed().assertIsEnabled().performClick()
+                composeRule.runOnIdle {
+                    assertTrue(player.playWhenReady)
+                    player.pause()
+                }
+            }
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
 
     @Test
     fun previewPlayerEnablesPlaybackControls() {

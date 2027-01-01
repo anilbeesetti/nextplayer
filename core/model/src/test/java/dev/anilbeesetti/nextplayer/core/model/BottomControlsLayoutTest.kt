@@ -254,6 +254,72 @@ class BottomControlsLayoutTest {
     }
 
     @Test
+    fun duplicatePlaybackButtonsSurviveSaveAndOnlyTheDraggedCopyMoves() {
+        val orientation = BottomControlsOrientation.PORTRAIT
+        val target = BottomControlSlot(
+            BottomControlsArea.TITLE,
+            0,
+        )
+        val shortcuts = BottomControlsArea.SHORTCUTS
+        val secondCopy = BottomControlSlot(
+            shortcuts,
+            1,
+        )
+        val action = BottomControlAction.PLAY_PAUSE
+        val start = PlayerLayoutControls()
+        val assignments = (0..1).map { index ->
+            BottomControlsEdit.Assign(
+                orientation = orientation,
+                slot = BottomControlSlot(
+                    shortcuts,
+                    index,
+                ),
+                action = action,
+                allowDuplicates = true,
+            )
+        }
+        val assigned = BottomControlsEdit.Batch(edits = assignments).applyTo(start)
+        val restored = Json.decodeFromString<PlayerLayoutControls>(Json.encodeToString(assigned))
+        assertEquals(
+            listOf(
+                action,
+                action,
+            ),
+            restored.portraitBottomControls.shortcuts.take(2),
+        )
+
+        val move = BottomControlsEdit.Assign(
+            orientation = orientation,
+            slot = target,
+            action = action,
+            allowDuplicates = true,
+            sourceSlot = secondCopy,
+        )
+        val moved = move.applyTo(restored)
+        assertEquals(
+            action,
+            moved.portraitBottomControls.title.first(),
+        )
+        assertEquals(
+            listOf(
+                action,
+                BottomControlAction.DECODER,
+            ),
+            moved.portraitBottomControls.shortcuts.take(2),
+        )
+
+        val removed = move.copy(
+            action = null,
+            sourceSlot = null,
+        ).applyTo(moved)
+        assertNull(removed.portraitBottomControls.title.first())
+        assertEquals(
+            action,
+            removed.portraitBottomControls.shortcuts.first(),
+        )
+    }
+
+    @Test
     fun orientationEditsSerializeIndependentlyAndResetOnlyTheSelectedOrientation() {
         val slot = BottomControlSlot(
             BottomControlsArea.AFTER_PLAYBACK,
@@ -472,6 +538,28 @@ class BottomControlsLayoutTest {
         assertEquals(
             original.portraitBottomControls,
             saved.portraitBottomControls,
+        )
+    }
+
+    @Test
+    fun pictureInPictureFallbackPreservesExtraCopiesOfRelocatedControls() {
+        val extraControls = listOf(
+            BottomControlAction.BACKGROUND_PLAY,
+            BottomControlAction.SPEED,
+        )
+        val original = BottomControlsLayout.Default.copy(title = extraControls)
+        val fallback = original.withPictureInPictureFallback(isPipSupported = false)
+        assertEquals(
+            extraControls,
+            fallback.title.filterNotNull(),
+        )
+        assertEquals(
+            BottomControlAction.SPEED,
+            fallback.beforePlayback[1],
+        )
+        assertEquals(
+            BottomControlAction.BACKGROUND_PLAY,
+            fallback.afterPlayback[1],
         )
     }
 
