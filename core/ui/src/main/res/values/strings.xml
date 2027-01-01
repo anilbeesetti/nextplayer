@@ -177,6 +177,7 @@
     <string name="decoder_desc">Hardware and software decoder options</string>
     <string name="video_software_decoders">Software video decoders</string>
     <string name="video_software_decoders_desc">Use application software video decoders (experimental)</string>
+    <string name="decoders">Decoders</string>
     <string name="decoder_priority">Decoder priority</string>
     <string name="prefer_device_decoders">Prefer device decoders</string>
     <string name="prefer_app_decoders">Prefer app decoders</string>
@@ -638,6 +639,7 @@
     <string name="hlg" translatable="false">HLG</string>
     <string name="sdr">SDR</string>
     <string name="hdr_playback">HDR playback</string>
+    <string name="output">Output</string>
     <string name="play_on">Play on</string>
     <string name="play_on_phone">Play on phone</string>
     <string name="cast_to_device">Cast to device</string>
