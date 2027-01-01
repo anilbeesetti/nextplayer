@@ -37,7 +37,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -988,16 +987,20 @@ internal fun PlaybackOverlayContent(
         }
         if (!isCollapsed) {
             // Keep the system icons on the player background when the Next Up artwork passes behind.
-            Spacer(
-                Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars)
-                    .clipToPlaybackSheet(expandedClipBounds)
-                    .background(
-                        Brush.verticalGradient(
-                            .8f to sheetColor.copy(alpha = .75f),
-                            1f to sheetColor.copy(alpha = 0f),
+            val statusBarHeight = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
+            if (statusBarHeight > 0.dp) {
+                Spacer(
+                    Modifier.fillMaxWidth().height(statusBarHeight + 12.dp)
+                        .clipToPlaybackSheet(expandedClipBounds)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to sheetColor.copy(alpha = .75f),
+                                .55f to sheetColor.copy(alpha = .65f),
+                                1f to sheetColor.copy(alpha = 0f),
+                            ),
                         ),
-                    ),
-            )
+                )
+            }
         }
     }
 
