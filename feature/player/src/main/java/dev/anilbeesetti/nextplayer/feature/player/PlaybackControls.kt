@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -94,16 +95,21 @@ internal fun PlaybackSeekControl(
         ) {
             val displayedPosition = dragged?.let { (it * duration.coerceAtLeast(0)).toLong() }
                 ?: position
+            val timeTextStyle = MaterialTheme.typography.bodySmall.copy(
+                fontWeight = FontWeight.SemiBold,
+            )
             Text(
                 Utils.formatDurationMillis(displayedPosition),
                 modifier = Modifier.testTag("playback_position"),
-                style = MaterialTheme.typography.labelMedium,
+                style = timeTextStyle,
                 color = timeTextColor,
+                maxLines = 1,
             )
             Text(
                 if (duration > 0) Utils.formatDurationMillis(duration) else "—",
-                style = MaterialTheme.typography.labelMedium,
+                style = timeTextStyle,
                 color = timeTextColor,
+                maxLines = 1,
             )
         }
     }
