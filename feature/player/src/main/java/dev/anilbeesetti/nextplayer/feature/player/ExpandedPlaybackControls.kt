@@ -405,14 +405,13 @@ internal fun ExpandedPlaybackControls(
                     BoxWithConstraints(
                         Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp),
                     ) {
-                        val startGutter = 24.dp
+                        val startInset = 24.dp
                         val artworkWidth = minOf(
-                            maxWidth - startGutter,
+                            maxWidth - startInset,
                             maxHeight * artworkAspectRatio,
                         ).coerceAtLeast(0.dp) * ExpandedArtworkScale
                         val artworkHeight = artworkWidth / artworkAspectRatio
-                        val endInset = (maxWidth - startGutter - artworkWidth) / 2
-                        val startInset = startGutter + endInset
+                        val endInset = (maxWidth - startInset - artworkWidth).coerceAtLeast(0.dp)
                         PlaybackArtworkCarousel(
                             player,
                             snapshot,
@@ -425,7 +424,7 @@ internal fun ExpandedPlaybackControls(
                                 start = startInset,
                                 end = endInset,
                             ),
-                            pageSpacing = startInset * 2,
+                            pageSpacing = startInset + endInset,
                             Modifier.onGloballyPositioned { coordinates ->
                                 container?.takeIf { it.isAttached }?.let {
                                     artworkBounds = it.localBoundingBoxOf(
