@@ -1,22 +1,29 @@
 package dev.anilbeesetti.nextplayer.feature.network.screens.addconnection
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
 import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,6 +52,41 @@ class AddConnectionScreenTest {
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.test_and_save))
             .performScrollTo()
             .assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-land")
+    fun `form scrolls the save button above the mini player`() {
+        val playbackInset = 112.dp
+        composeRule.setContent {
+            NextPlayerTheme {
+                CompositionLocalProvider(LocalNavigationBottomPadding provides playbackInset) {
+                    AddConnectionScreenContent(
+                        state = AddConnectionUiState(),
+                        onAction = {},
+                    )
+                }
+            }
+        }
+
+        val form = composeRule.onNode(hasScrollAction())
+        form.performSemanticsAction(SemanticsActions.ScrollBy) { scroll ->
+            scroll(
+                0f,
+                10_000f,
+            )
+        }
+        val save = composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.test_and_save),
+        )
+            .assertIsDisplayed()
+        val gap = form.fetchSemanticsNode().boundsInRoot.bottom -
+            save.fetchSemanticsNode().boundsInRoot.bottom
+        val insetPixels = with(composeRule.density) { playbackInset.roundToPx() }
+        assertTrue(
+            "Expected at least ${insetPixels}px below Save, got ${gap}px",
+            gap >= insetPixels,
+        )
     }
 
     @Test

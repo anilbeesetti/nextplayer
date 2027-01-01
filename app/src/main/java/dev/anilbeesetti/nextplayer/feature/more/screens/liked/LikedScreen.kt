@@ -48,6 +48,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextListBackgroundShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextListViewportShape
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.SortSheet
+import dev.anilbeesetti.nextplayer.core.ui.components.playbackScreenInsets
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberScrollToTopOnSort
 import dev.anilbeesetti.nextplayer.core.ui.components.rememberTvListFocusRequester
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusDown
@@ -143,6 +144,7 @@ internal fun LikedScreenContent(
     }
 
     MediaSelectionScaffold(
+        contentWindowInsets = playbackScreenInsets(),
         state = pickerState,
         mediaHolder = mediaHolder,
         selectionManager = selectionManager,
