@@ -409,7 +409,7 @@ internal fun ExpandedPlaybackControls(
                         val artworkWidth = minOf(
                             maxWidth - startGutter,
                             maxHeight * artworkAspectRatio,
-                        )
+                        ).coerceAtLeast(0.dp) * ExpandedArtworkScale
                         val artworkHeight = artworkWidth / artworkAspectRatio
                         val endInset = (maxWidth - startGutter - artworkWidth) / 2
                         val startInset = startGutter + endInset
@@ -686,17 +686,21 @@ internal fun ExpandedPlaybackControls(
                                 fill = false,
                             ).fillMaxWidth().padding(vertical = 8.dp),
                         ) {
-                            val artworkWidth = minOf(
+                            val fullArtworkWidth = minOf(
                                 maxWidth - 48.dp,
                                 maxHeight * artworkAspectRatio,
                             ).coerceAtLeast(0.dp)
+                            val artworkWidth = fullArtworkWidth * ExpandedArtworkScale
                             val artworkHeight = artworkWidth / artworkAspectRatio
+                            val fullArtworkHeight = fullArtworkWidth / artworkAspectRatio
                             val side = (maxWidth - artworkWidth) / 2
                             PlaybackArtworkCarousel(
                                 player,
                                 snapshot,
                                 controlsEnabled && interactive && !queueShown,
-                                Modifier.fillMaxWidth().height(artworkHeight)
+                                // Match the paused cover size without moving the metadata.
+                                Modifier.fillMaxWidth().height(fullArtworkHeight)
+                                    .padding(vertical = (fullArtworkHeight - artworkHeight) / 2)
                                     .graphicsLayer { alpha = if (queueShown) 0f else 1f },
                                 artworkWidth,
                                 PaddingValues(horizontal = side),
@@ -1015,6 +1019,8 @@ private fun PlaybackHeaderActions(
         }
     }
 }
+
+private const val ExpandedArtworkScale = 0.95f
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
