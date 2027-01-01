@@ -704,9 +704,9 @@ internal fun PlaybackOverlayContent(
                 }
             },
         )
+        val sheetColor = MaterialTheme.colorScheme.primaryContainer
         // The collapsed card already supplies the surface and shadow at this endpoint.
         if (!isCollapsed) {
-            val sheetColor = MaterialTheme.colorScheme.primaryContainer
             Box(
                 Modifier
                     .layout { measurable, constraints ->
@@ -987,15 +987,14 @@ internal fun PlaybackOverlayContent(
             )
         }
         if (!isCollapsed) {
-            // Keep the system icons on a theme surface even when the Next Up artwork passes behind.
-            val scrimColor = MaterialTheme.colorScheme.surface
+            // Keep the system icons on the player background when the Next Up artwork passes behind.
             Spacer(
                 Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars)
                     .clipToPlaybackSheet(expandedClipBounds)
                     .background(
                         Brush.verticalGradient(
-                            .8f to scrimColor,
-                            1f to scrimColor.copy(alpha = 0f),
+                            .8f to sheetColor,
+                            1f to sheetColor.copy(alpha = 0f),
                         ),
                     ),
             )
