@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -17,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -57,6 +59,7 @@ import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSheet
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
@@ -84,6 +87,80 @@ import org.robolectric.annotation.Config
 class LandscapeControlsEditorTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test
+    @Config(qualifiers = "w600dp-h390dp-land")
+    fun editorSettingsSheetKeepsItsPositionWhenSystemBarsHide() {
+        lateinit var sheetView: View
+        composeRule.setContent {
+            NextPlayerTheme {
+                QuickSettingsSheet(
+                    onDismiss = {},
+                    reserveSystemBarSpace = true,
+                ) {
+                    val view = LocalView.current
+                    SideEffect { sheetView = view }
+                    Text("Layout setting")
+                }
+            }
+        }
+
+        val statusBars = WindowInsetsCompat.Type.statusBars()
+        val navigationBars = WindowInsetsCompat.Type.navigationBars()
+        val statusBarInsets = Insets.of(
+            0,
+            48,
+            0,
+            0,
+        )
+        val navigationBarInsets = Insets.of(
+            32,
+            0,
+            0,
+            36,
+        )
+        fun dispatchBars(visible: Boolean) {
+            val insets = WindowInsetsCompat.Builder()
+                .setInsetsIgnoringVisibility(
+                    statusBars,
+                    statusBarInsets,
+                )
+                .setInsetsIgnoringVisibility(
+                    navigationBars,
+                    navigationBarInsets,
+                )
+                .setInsets(
+                    statusBars,
+                    if (visible) statusBarInsets else Insets.NONE,
+                )
+                .setInsets(
+                    navigationBars,
+                    if (visible) navigationBarInsets else Insets.NONE,
+                )
+                .setVisible(
+                    statusBars or navigationBars,
+                    visible,
+                )
+                .build()
+            composeRule.runOnIdle {
+                val content = sheetView.rootView.findViewById<View>(android.R.id.content)
+                ViewCompat.dispatchApplyWindowInsets(
+                    content,
+                    insets,
+                )
+            }
+        }
+
+        val setting = composeRule.onNodeWithText("Layout setting")
+        setting.assertIsDisplayed()
+        dispatchBars(visible = true)
+        val visibleBounds = setting.getUnclippedBoundsInRoot()
+        dispatchBars(visible = false)
+        assertEquals(
+            visibleBounds,
+            setting.getUnclippedBoundsInRoot(),
+        )
+    }
 
     @Test
     fun controlsEditorRestoresItsDraftAndHistoryAfterRemovalAndSavedStateRestore() {

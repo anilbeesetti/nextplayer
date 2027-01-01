@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -43,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
@@ -116,14 +118,18 @@ fun QuickSettingsSheet(
     onDismiss: () -> Unit,
     containerColor: Color = BottomSheetDefaults.ContainerColor,
     horizontalPadding: Dp = 24.dp,
-    reserveStatusBarSpace: Boolean = false,
+    reserveSystemBarSpace: Boolean = false,
     content: @Composable (closeSheet: () -> Unit) -> Unit,
 ) {
     val dismissal = rememberSettingsSheetDismissal()
     NextModalBottomSheet(
         onDismissRequest = onDismiss,
-        modifier = if (reserveStatusBarSpace) {
-            Modifier.windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
+        modifier = if (reserveSystemBarSpace) {
+            Modifier.composed {
+                Modifier.windowInsetsPadding(
+                    WindowInsets.statusBarsIgnoringVisibility.only(WindowInsetsSides.Top),
+                )
+            }
         } else {
             Modifier.statusBarsPadding()
         },
@@ -131,8 +137,8 @@ fun QuickSettingsSheet(
         sheetGesturesEnabled = !dismissal.isClosing,
         containerColor = containerColor,
         contentWindowInsets = {
-            WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
-                .union(bottomSheetHorizontalInsets())
+            val insets = quickSettingsInsets(reserveSystemBarSpace)
+            insets.only(WindowInsetsSides.Top).union(bottomSheetHorizontalInsets(insets))
         },
     ) {
         Column(
@@ -143,10 +149,22 @@ fun QuickSettingsSheet(
                 .padding(bottom = 16.dp),
         ) {
             content { dismissal.close(onDismiss) }
-            Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.safeDrawing))
+            Spacer(
+                modifier = Modifier.windowInsetsBottomHeight(
+                    quickSettingsInsets(reserveSystemBarSpace),
+                ),
+            )
         }
     }
 }
+
+@Composable
+private fun quickSettingsInsets(reserveSystemBarSpace: Boolean): WindowInsets =
+    if (reserveSystemBarSpace) {
+        WindowInsets.safeDrawing.union(WindowInsets.systemBarsIgnoringVisibility)
+    } else {
+        WindowInsets.safeDrawing
+    }
 
 @Composable
 fun QuickSettingsSortSection(

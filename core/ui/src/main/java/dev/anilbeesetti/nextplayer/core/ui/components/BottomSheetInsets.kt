@@ -13,12 +13,12 @@ import androidx.compose.ui.platform.LocalWindowInfo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun bottomSheetHorizontalInsets(): WindowInsets {
+fun bottomSheetHorizontalInsets(insets: WindowInsets = WindowInsets.safeDrawing): WindowInsets {
     val windowWidth = LocalWindowInfo.current.containerSize.width
     val sheetMaxWidth = with(LocalDensity.current) { BottomSheetDefaults.SheetMaxWidth.roundToPx() }
     // A centered, width-capped sheet already clears the area outside its surface.
     val gutter = (windowWidth - sheetMaxWidth).coerceAtLeast(0) / 2
-    return WindowInsets.safeDrawing
+    return insets
         .only(WindowInsetsSides.Horizontal)
         .exclude(
             WindowInsets(

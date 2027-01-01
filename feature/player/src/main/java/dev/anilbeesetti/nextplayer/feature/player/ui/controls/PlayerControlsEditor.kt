@@ -804,7 +804,7 @@ internal fun LayoutSettingsSheet(
     QuickSettingsSheet(
         onDismiss = onDismiss,
         horizontalPadding = 16.dp,
-        reserveStatusBarSpace = followSystemBarSetting,
+        reserveSystemBarSpace = followSystemBarSetting,
     ) {
         if (followSystemBarSetting) {
             PlayerSystemBarsEffect(showBars = options.showSystemBarsWithControls)
