@@ -11,13 +11,11 @@ import dev.anilbeesetti.nextplayer.core.domain.SearchResults
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.Folder
 import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.InjectedParam
@@ -74,23 +72,22 @@ class SearchViewModel(
         }
     }
 
-    @OptIn(
-        FlowPreview::class,
-        ExperimentalCoroutinesApi::class,
-    )
+    @OptIn(FlowPreview::class)
     private fun collectSearchResults() {
         viewModelScope.launch {
-            searchQuery
-                .debounce(timeoutMillis = SEARCH_DEBOUNCE_MS)
-                .flatMapLatest { query -> searchMediaUseCase(query) }
-                .collect { results ->
-                    stateInternal.update {
+            val queries = searchQuery.debounce { if (it.isBlank()) 0L else SEARCH_DEBOUNCE_MS }
+            searchMediaUseCase(queries).collect { (query, results) ->
+                stateInternal.update {
+                    if (it.query == query) {
                         it.copy(
                             searchResults = results,
                             isSearching = false,
                         )
+                    } else {
+                        it
                     }
                 }
+            }
         }
     }
 
@@ -109,10 +106,15 @@ class SearchViewModel(
 
     private fun onQueryChange(query: String) {
         stateInternal.update {
-            it.copy(
-                query = query,
-                isSearching = query.isNotBlank(),
-            )
+            if (it.query == query) {
+                it
+            } else {
+                it.copy(
+                    query = query,
+                    isSearching = query.isNotBlank(),
+                    searchResults = if (query.isBlank()) SearchResults() else it.searchResults,
+                )
+            }
         }
         searchQuery.value = query
     }
@@ -123,13 +125,7 @@ class SearchViewModel(
     }
 
     private fun onHistoryItemClick(query: String) {
-        stateInternal.update {
-            it.copy(
-                query = query,
-                isSearching = true,
-            )
-        }
-        searchQuery.value = query
+        onQueryChange(query = query)
         onSearch(query = query)
     }
 

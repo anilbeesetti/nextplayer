@@ -431,12 +431,14 @@ class SearchScreenTest {
     fun changingQueryClearsSelectionForAnOverlappingResult() {
         val video = video(1)
         var query by mutableStateOf("Movie")
+        var isSearching by mutableStateOf(false)
         composeRule.setContent {
             NextPlayerTheme {
                 SearchScreenContent(
                     state = SearchUiState(
                         query = query,
                         searchResults = SearchResults(videos = listOf(video)),
+                        isSearching = isSearching,
                     ),
                     onAction = {},
                 )
@@ -447,8 +449,13 @@ class SearchScreenTest {
         result.performTouchInput { longClick() }
         result.assertIsSelected()
 
-        composeRule.runOnIdle { query = "ovie 1" }
+        composeRule.runOnIdle {
+            query = "ovie 1"
+            isSearching = true
+        }
+        result.assertIsDisplayed()
         result.assertIsNotSelected()
+        composeRule.runOnIdle { isSearching = false }
         result.performTouchInput { longClick() }
         result.assertIsSelected()
     }

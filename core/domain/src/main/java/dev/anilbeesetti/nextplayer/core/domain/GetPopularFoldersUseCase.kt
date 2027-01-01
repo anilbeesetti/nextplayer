@@ -28,16 +28,20 @@ class GetPopularFoldersUseCase(
         flow = getSortedFoldersUseCase(),
         flow2 = getSortedVideosUseCase(),
     ) { folders, videos ->
+        val playHistory = videos.groupBy { it.parentPath }.mapValues { (_, folderVideos) ->
+            FolderPlayHistory(
+                playedCount = folderVideos.count { it.lastPlayedAt != null },
+                latestPlayTime = folderVideos.maxOf { it.lastPlayedAt?.time ?: 0L },
+            )
+        }
         folders.sortedWith(
             compareByDescending<Folder> { folder ->
-                videos.count { it.parentPath == folder.path && it.lastPlayedAt != null }
+                playHistory[folder.path]?.playedCount ?: 0
             }.thenByDescending { folder ->
-                videos.filter { it.parentPath == folder.path }.maxOfOrNull {
-                    it.lastPlayedAt?.time
-                        ?: 0L
-                }
-                    ?: 0L
+                playHistory[folder.path]?.latestPlayTime ?: 0L
             }.thenByDescending { folder -> folder.videosCount },
         ).take(n = limit)
     }.flowOn(context = defaultDispatcher)
+
+    private data class FolderPlayHistory(val playedCount: Int, val latestPlayTime: Long)
 }

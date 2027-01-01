@@ -140,7 +140,7 @@ private data class MediaPickerContentSource(
     val recentCandidates: List<Video>,
 )
 
-private suspend fun <T> List<T>.sortedCancellable(comparator: Comparator<T>): List<T> {
+internal suspend fun <T> List<T>.sortedCancellable(comparator: Comparator<T>): List<T> {
     val context = currentCoroutineContext()
     var comparisons = 0
     return sortedWith { first, second ->

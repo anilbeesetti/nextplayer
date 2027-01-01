@@ -1,9 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.videopicker.screens.search
 
 import android.net.Uri
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +29,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -120,16 +116,21 @@ internal fun SearchScreenContent(
     val keyboardController = LocalSoftwareKeyboardController.current
     var isSearchFocused by remember { mutableStateOf(value = false) }
 
-    val selectionManager = key(state.query) { rememberSelectionManager() }
+    val selectionManager = rememberSelectionManager()
     val focusState = rememberRestorableFocusState()
     val isTv = LocalContext.current.isTelevision
-    val mediaHolder = MediaHolder(
-        videos = state.searchResults.videos,
-        folders = state.searchResults.folders,
-    )
+    val mediaHolder = remember(state.searchResults) {
+        MediaHolder(
+            videos = state.searchResults.videos,
+            folders = state.searchResults.folders,
+        )
+    }
 
     LaunchedEffect(Unit) {
         if (!selectionManager.isInSelectionMode) focusRequester.requestFocus()
+    }
+    LaunchedEffect(state.query) {
+        selectionManager.clearSelection()
     }
     LaunchedEffect(selectionManager.isInSelectionMode) {
         if (selectionManager.isInSelectionMode) keyboardController?.hide()
@@ -434,23 +435,13 @@ private fun SearchResultsContent(
     onFolderClick: (String) -> Unit,
     onVideoClick: (Uri) -> Unit,
 ) {
-    AnimatedVisibility(
-        visible = isSearching,
-        enter = fadeIn(),
-        exit = fadeOut(),
-    ) {
-        Box(
-            modifier = Modifier.fillMaxSize().padding(top = 100.dp),
-            contentAlignment = Alignment.TopCenter,
-        ) { CircularProgressIndicator() }
-    }
-
-    AnimatedVisibility(
-        visible = !isSearching,
-        enter = fadeIn(),
-        exit = fadeOut(),
-    ) {
-        if (mediaHolder.folders.isEmpty() && mediaHolder.videos.isEmpty()) {
+    if (mediaHolder.folders.isEmpty() && mediaHolder.videos.isEmpty()) {
+        if (isSearching) {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(top = 100.dp),
+                contentAlignment = Alignment.TopCenter,
+            ) { CircularProgressIndicator() }
+        } else {
             NextEmptyState(
                 icon = NextIcons.Search,
                 title = stringResource(R.string.no_results_found),
@@ -458,21 +449,21 @@ private fun SearchResultsContent(
                 modifier = Modifier.fillMaxSize()
                     .padding(bottom = contentPadding.calculateBottomPadding()),
             )
-        } else {
-            MediaView(
-                recentlyPlayedVideo = null,
-                recentlyPlayedFolder = null,
-                mediaHolder = mediaHolder,
-                selectionManager = selectionManager,
-                preferences = preferences,
-                focusState = focusState,
-                autoFocus = autoFocus,
-                onFolderClick = onFolderClick,
-                onVideoClick = onVideoClick,
-                showHeaders = true,
-                contentPadding = contentPadding + PaddingValues(bottom = 8.dp),
-            )
         }
+    } else {
+        MediaView(
+            recentlyPlayedVideo = null,
+            recentlyPlayedFolder = null,
+            mediaHolder = mediaHolder,
+            selectionManager = selectionManager,
+            preferences = preferences,
+            focusState = focusState,
+            autoFocus = autoFocus,
+            onFolderClick = onFolderClick,
+            onVideoClick = onVideoClick,
+            showHeaders = true,
+            contentPadding = contentPadding + PaddingValues(bottom = 8.dp),
+        )
     }
 }
 
