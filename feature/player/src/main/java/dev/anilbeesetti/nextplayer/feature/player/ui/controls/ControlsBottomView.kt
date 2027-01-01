@@ -243,7 +243,7 @@ fun ControlsBottomView(
                         containerColor = PlayerButtonBlackAlpha,
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_settings_spider_white),
+                            painter = painterResource(R.drawable.ic_settings_slider_white),
                             contentDescription = stringResource(R.string.settings),
                         )
                     }
