@@ -17,6 +17,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.anilbeesetti.nextplayer.core.common.extensions.isPipFeatureSupported
 import dev.anilbeesetti.nextplayer.core.model.Font
+import dev.anilbeesetti.nextplayer.core.model.PlayerControlBackground
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.feature.player.PlayerContentFrame
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberCuesState
@@ -77,7 +78,7 @@ class PictureInPictureFrameTest {
                     textSize = 16,
                     textBold = false,
                     applyEmbeddedStyles = false,
-                    useMaterialYouControls = false,
+                    controlBackground = PlayerControlBackground.TRANSLUCENT_BLACK,
                     controlsVisible = false,
                 ),
                 cuesState = rememberCuesState(player = null),

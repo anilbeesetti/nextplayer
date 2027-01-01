@@ -33,9 +33,10 @@ import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import dev.anilbeesetti.nextplayer.core.model.PlayerControlBackground
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
-import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
+import dev.anilbeesetti.nextplayer.feature.player.LocalPlayerControlBackground
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberMediaPresentationState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -194,7 +195,10 @@ class ControlsMiddleViewTest {
         try {
             composeRule.setContent {
                 NextPlayerTheme {
-                    CompositionLocalProvider(LocalUseMaterialYouControls provides true) {
+                    CompositionLocalProvider(
+                        LocalPlayerControlBackground provides
+                            PlayerControlBackground.MATERIAL_YOU,
+                    ) {
                         ControlsMiddleView(player = player)
                     }
                 }
@@ -330,7 +334,10 @@ class ControlsMiddleViewTest {
         composeRule.setContent {
             NextPlayerTheme {
                 Column {
-                    CompositionLocalProvider(LocalUseMaterialYouControls provides useMaterialYou) {
+                    CompositionLocalProvider(
+                        LocalPlayerControlBackground provides
+                            PlayerControlBackground.fromLegacy(useMaterialYou),
+                    ) {
                         ControlsMiddleView(
                             modifier = Modifier.focusRequester(
                                 focusRequester = groupFocusRequester,

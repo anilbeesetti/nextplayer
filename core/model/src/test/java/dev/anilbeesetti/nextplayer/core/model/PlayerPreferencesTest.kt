@@ -204,9 +204,34 @@ class PlayerPreferencesTest {
     }
 
     @Test
+    fun controlBackgroundDecodesLegacyLayoutOptionsAndHonorsExplicitChoices() {
+        assertEquals(
+            PlayerControlBackground.MATERIAL_YOU,
+            Json.decodeFromString<PlayerLayoutOptions>(
+                """{"useMaterialYouControls":true}""",
+            ).controlBackground,
+        )
+        assertEquals(
+            PlayerControlBackground.TRANSLUCENT_BLACK,
+            Json.decodeFromString<PlayerLayoutOptions>("{}").controlBackground,
+        )
+        val layout = Json.decodeFromString<PlayerLayoutOptions>(
+            """{"useMaterialYouControls":true,"controlBackground":"TRANSPARENT"}""",
+        )
+        assertEquals(
+            PlayerControlBackground.TRANSPARENT,
+            layout.controlBackground,
+        )
+        assertEquals(
+            layout,
+            Json.decodeFromString<PlayerLayoutOptions>(Json.encodeToString(layout)),
+        )
+    }
+
+    @Test
     fun `saved layouts use independent control options after serialization`() {
         val options = PlayerLayoutOptions(
-            useMaterialYouControls = true,
+            controlBackground = PlayerControlBackground.MATERIAL_YOU,
             avoidControlsDisplayCutout = false,
             showSystemBarsWithControls = false,
         )
@@ -230,7 +255,7 @@ class PlayerPreferencesTest {
         )
         val selectedLegacy = restored.selectPlayerLayout(legacy.id)
         assertEquals(
-            PlayerLayoutOptions(useMaterialYouControls = true),
+            PlayerLayoutOptions(controlBackground = PlayerControlBackground.MATERIAL_YOU),
             selectedLegacy.layoutOptions(selectedLegacy.activePlayerLayout.controls),
         )
     }
@@ -297,7 +322,7 @@ class PlayerPreferencesTest {
             PlayerLayoutControls(),
         )
         val other = layout.copy(id = "other")
-        val options = PlayerLayoutOptions(useMaterialYouControls = true)
+        val options = PlayerLayoutOptions(controlBackground = PlayerControlBackground.MATERIAL_YOU)
         val preferences = PlayerPreferences(
             activePlayerLayoutId = layout.id,
             savedPlayerLayouts = listOf(

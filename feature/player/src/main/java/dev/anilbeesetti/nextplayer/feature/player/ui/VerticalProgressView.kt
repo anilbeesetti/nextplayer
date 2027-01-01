@@ -25,8 +25,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.anilbeesetti.nextplayer.core.model.PlayerControlBackground
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.buttons.containerColor
 
 private const val NORMAL_MAX_PERCENTAGE = 100
 
@@ -40,7 +42,7 @@ private const val NORMAL_MAX_PERCENTAGE = 100
  */
 @Composable
 internal fun VerticalProgressView(
-    useMaterialYouControls: Boolean,
+    controlBackground: PlayerControlBackground,
     modifier: Modifier = Modifier,
     width: Dp = 32.dp,
     icon: Painter,
@@ -59,11 +61,11 @@ internal fun VerticalProgressView(
     val isBoostActive = maxValue > NORMAL_MAX_PERCENTAGE && value > NORMAL_MAX_PERCENTAGE
 
     val colors = MaterialTheme.colorScheme
-    val backgroundColor = if (useMaterialYouControls) {
-        colors.background
-    } else {
-        Color.Black.copy(alpha = 0.5f)
-    }
+    val useMaterialYouControls = controlBackground.isMaterial
+    val backgroundColor = controlBackground.containerColor(
+        translucent = Color.Black.copy(alpha = 0.5f),
+        material = colors.background,
+    )
     val contentColor = if (useMaterialYouControls) colors.onBackground else Color.White
     val trackColor = if (useMaterialYouControls) {
         colors.surfaceVariant
@@ -134,7 +136,7 @@ internal fun VerticalProgressView(
 private fun SimpleVerticalProgressPreview() {
     NextPlayerTheme {
         VerticalProgressView(
-            useMaterialYouControls = false,
+            controlBackground = PlayerControlBackground.TRANSLUCENT_BLACK,
             value = 50,
             icon = painterResource(R.drawable.ic_volume),
         )
@@ -146,7 +148,7 @@ private fun SimpleVerticalProgressPreview() {
 private fun VerticalProgressBoostPreview() {
     NextPlayerTheme {
         VerticalProgressView(
-            useMaterialYouControls = true,
+            controlBackground = PlayerControlBackground.MATERIAL_YOU,
             value = 150,
             maxValue = 200,
             icon = painterResource(R.drawable.ic_volume),

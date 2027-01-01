@@ -17,9 +17,10 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performTouchInput
 import androidx.media3.extractor.metadata.Chapter
+import dev.anilbeesetti.nextplayer.core.model.PlayerControlBackground
 import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
-import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
+import dev.anilbeesetti.nextplayer.feature.player.LocalPlayerControlBackground
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -41,7 +42,10 @@ class PlayerSeekbarTest {
         var style by mutableStateOf<SeekbarStyle?>(null)
         composeRule.setContent {
             NextPlayerTheme {
-                CompositionLocalProvider(LocalUseMaterialYouControls provides materialControls) {
+                CompositionLocalProvider(
+                    LocalPlayerControlBackground provides
+                        PlayerControlBackground.fromLegacy(materialControls),
+                ) {
                     PlayerSeekbar(
                         position = position,
                         duration = duration,
@@ -118,7 +122,8 @@ class PlayerSeekbarTest {
             NextPlayerTheme {
                 CompositionLocalProvider(
                     LocalHapticFeedback provides haptics,
-                    LocalUseMaterialYouControls provides materialControls,
+                    LocalPlayerControlBackground provides
+                        PlayerControlBackground.fromLegacy(materialControls),
                 ) {
                     PlayerSeekbar(
                         position = position,

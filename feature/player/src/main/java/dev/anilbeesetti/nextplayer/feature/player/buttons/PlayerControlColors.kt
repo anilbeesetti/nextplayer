@@ -5,6 +5,8 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.graphics.Color
+import dev.anilbeesetti.nextplayer.core.model.PlayerControlBackground
 
 internal enum class PlayerButtonGroup {
     TITLE,
@@ -14,6 +16,35 @@ internal enum class PlayerButtonGroup {
 }
 
 internal val LocalPlayerButtonGroup = compositionLocalOf<PlayerButtonGroup?> { null }
+
+internal val PlayerButtonBlackAlpha = Color.Black.copy(alpha = 0.3f)
+
+internal fun PlayerControlBackground.containerColor(translucent: Color, material: Color): Color =
+    when (this) {
+        PlayerControlBackground.TRANSPARENT -> Color.Transparent
+        PlayerControlBackground.TRANSLUCENT_BLACK -> translucent
+        PlayerControlBackground.MATERIAL_YOU -> material
+    }
+
+@Composable
+internal fun PlayerControlBackground.classicButtonColors(
+    group: PlayerButtonGroup?,
+    active: Boolean = false,
+): IconButtonColors {
+    val scheme = MaterialTheme.colorScheme
+    val filled = this == PlayerControlBackground.TRANSLUCENT_BLACK &&
+        group != PlayerButtonGroup.TITLE
+    return IconButtonDefaults.iconButtonColors(
+        contentColor = if (active && !filled) scheme.primaryFixed else Color.White,
+        disabledContentColor = Color.White.copy(alpha = 0.38f),
+        containerColor = when {
+            !filled -> Color.Transparent
+            active -> scheme.primary.copy(alpha = 0.6f)
+            else -> PlayerButtonBlackAlpha
+        },
+        disabledContainerColor = if (filled) PlayerButtonBlackAlpha else Color.Transparent,
+    )
+}
 
 @Composable
 internal fun playbackTransportColors(playPause: Boolean): IconButtonColors {

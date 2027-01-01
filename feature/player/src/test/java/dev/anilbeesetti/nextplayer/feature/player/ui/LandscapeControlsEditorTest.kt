@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -60,6 +61,7 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlAction
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
+import dev.anilbeesetti.nextplayer.core.model.PlayerControlBackground
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutControls
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
@@ -69,7 +71,8 @@ import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSheet
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
-import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
+import dev.anilbeesetti.nextplayer.feature.player.LocalPlayerControlBackground
+import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonBlackAlpha
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVisiblePlaybackProgress
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.BottomPlayPauseSize
@@ -206,7 +209,8 @@ class LandscapeControlsEditorTest {
         composeRule.onNodeWithContentDescription(layout.name).performClick()
         row(R.string.customize_layout).performClick()
         action(R.string.layout_settings).performClick()
-        row(R.string.material_you_controls).performClick()
+        row(R.string.player_control_backgrounds).performClick()
+        row(R.string.player_control_background_material).performClick()
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
             .performSemanticsAction(SemanticsActions.Dismiss)
         action(R.string.undo).performClick()
@@ -284,11 +288,15 @@ class LandscapeControlsEditorTest {
         val previewNavigationBar = composeRule.onNodeWithTag("preview-navigation-bar")
         previewNavigationBar.assertIsDisplayed()
         assertEquals(
-            colorScheme.surfaceContainerHigh,
+            PlayerButtonBlackAlpha.compositeOver(colorScheme.surfaceContainerHigh),
             speed.previewFill(),
         )
         action(R.string.layout_settings).performClick()
-        row(R.string.material_you_controls).performClick()
+        row(R.string.player_control_backgrounds).performClick()
+        row(R.string.player_control_background_transparent).performClick()
+        row(R.string.player_control_backgrounds).assertIsDisplayed()
+        row(R.string.player_control_backgrounds).performClick()
+        row(R.string.player_control_background_material).performClick()
         row(R.string.avoid_controls_display_cutout).performClick()
         row(R.string.show_system_bars_with_controls).performClick()
         row(R.string.done).assertDoesNotExist()
@@ -305,14 +313,19 @@ class LandscapeControlsEditorTest {
             playback.previewFill(),
         )
         repeat(3) { action(R.string.undo).performClick() }
+        assertEquals(
+            Color.Black,
+            speed.previewFill(),
+        )
+        action(R.string.undo).performClick()
         previewNavigationBar.assertIsDisplayed()
         seekbar.assertHeightIsEqualTo(16.dp)
         assertEquals(
-            colorScheme.surfaceContainerHigh,
+            PlayerButtonBlackAlpha.compositeOver(colorScheme.surfaceContainerHigh),
             speed.previewFill(),
         )
         action(R.string.apply).assertIsNotEnabled()
-        repeat(3) { action(R.string.redo).performClick() }
+        repeat(4) { action(R.string.redo).performClick() }
         previewNavigationBar.assertDoesNotExist()
         assertEquals(
             original,
@@ -321,7 +334,7 @@ class LandscapeControlsEditorTest {
         action(R.string.apply).performClick()
         assertEquals(
             PlayerLayoutOptions(
-                useMaterialYouControls = true,
+                controlBackground = PlayerControlBackground.MATERIAL_YOU,
                 avoidControlsDisplayCutout = false,
                 showSystemBarsWithControls = false,
             ),
@@ -1629,7 +1642,10 @@ class LandscapeControlsEditorTest {
         var editing by mutableStateOf(false)
         composeRule.setContent {
             NextPlayerTheme {
-                CompositionLocalProvider(LocalUseMaterialYouControls provides true) {
+                CompositionLocalProvider(
+                    LocalPlayerControlBackground provides
+                        PlayerControlBackground.MATERIAL_YOU,
+                ) {
                     val player = rememberPreviewPlayer()
                     val progress = rememberVisiblePlaybackProgress(
                         player,
@@ -1647,7 +1663,7 @@ class LandscapeControlsEditorTest {
                             showRemainingTime = true,
                             showRemainingTimeAtEnd = false,
                             options = PlayerLayoutOptions(
-                                useMaterialYouControls = true,
+                                controlBackground = PlayerControlBackground.MATERIAL_YOU,
                                 showSystemBarsWithControls = false,
                             ),
                             onEdit = {},

@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.common.extensions.supportsScreenRotation
+import dev.anilbeesetti.nextplayer.core.model.PlayerControlBackground
 import dev.anilbeesetti.nextplayer.core.model.layoutOptions
 import dev.anilbeesetti.nextplayer.core.model.resolvePlayerLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -64,7 +65,8 @@ import dev.anilbeesetti.nextplayer.feature.player.utils.PlayerApi
 import kotlin.time.Duration.Companion.seconds
 
 val LocalControlsVisibilityState = compositionLocalOf<ControlsVisibilityState?> { null }
-val LocalUseMaterialYouControls = compositionLocalOf { false }
+internal val LocalPlayerControlBackground =
+    compositionLocalOf { PlayerControlBackground.TRANSLUCENT_BLACK }
 internal val LocalAvoidOverlayDisplayCutout = compositionLocalOf { false }
 
 @OptIn(UnstableApi::class)
@@ -272,7 +274,7 @@ internal fun MediaPlayerContent(
                     textSize = playerPreferences.subtitleTextSize,
                     textBold = playerPreferences.subtitleTextBold,
                     applyEmbeddedStyles = playerPreferences.applyEmbeddedStyles,
-                    useMaterialYouControls = layoutOptions.useMaterialYouControls,
+                    controlBackground = layoutOptions.controlBackground,
                     controlsVisible = controlsVisibilityState.controlsVisible &&
                         !controlsVisibilityState.controlsLocked,
                 ),
@@ -364,7 +366,7 @@ internal fun MediaPlayerContent(
                 volumePercentage = volumeState.volumePercentage,
                 maxVolumePercentage = volumeState.maxVolumePercentage,
                 brightnessPercentage = brightnessState.brightnessPercentage,
-                useMaterialYouControls = layoutOptions.useMaterialYouControls,
+                controlBackground = layoutOptions.controlBackground,
             )
         }
     }

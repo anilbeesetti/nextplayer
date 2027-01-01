@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player.state
 
+import dev.anilbeesetti.nextplayer.core.model.PlayerControlBackground
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutControls
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
@@ -114,7 +115,7 @@ class PlayerLayoutSessionTest {
         val preferences = PlayerPreferences()
         val session = PlayerLayoutSession(preferences)
         val mx = session.pages.single { it.id == PlayerLayoutPresets.Mx }
-        val options = PlayerLayoutOptions(useMaterialYouControls = true)
+        val options = PlayerLayoutOptions(controlBackground = PlayerControlBackground.MATERIAL_YOU)
         val updated = mx.copy(controls = mx.controls.copy(options = options))
 
         assertEquals(
@@ -136,7 +137,7 @@ class PlayerLayoutSessionTest {
         val session = PlayerLayoutSession(preferences)
         val layout = preferences.activePlayerLayout
 
-        val options = PlayerLayoutOptions(useMaterialYouControls = true)
+        val options = PlayerLayoutOptions(controlBackground = PlayerControlBackground.MATERIAL_YOU)
         val saved = session.saveOptions(
             layout,
             options,

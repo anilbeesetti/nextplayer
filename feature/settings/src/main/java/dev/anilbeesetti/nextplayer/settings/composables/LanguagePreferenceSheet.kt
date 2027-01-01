@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.core.os.ConfigurationCompat
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceOptionsSheet
 import dev.anilbeesetti.nextplayer.settings.utils.LocalesHelper
 import java.util.Locale
 

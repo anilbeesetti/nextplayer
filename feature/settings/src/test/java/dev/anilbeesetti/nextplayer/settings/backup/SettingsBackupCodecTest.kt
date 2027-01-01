@@ -4,6 +4,7 @@ import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
 import dev.anilbeesetti.nextplayer.core.model.NetworkProtocol
+import dev.anilbeesetti.nextplayer.core.model.PlayerControlBackground
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
@@ -41,7 +42,9 @@ class SettingsBackupCodecTest {
             BottomControlsOrientation.LANDSCAPE to PlayerLayoutPresets.Mx,
         ),
         builtInLayoutOptions = mapOf(
-            PlayerLayoutPresets.YouTube to PlayerLayoutOptions(useMaterialYouControls = true),
+            PlayerLayoutPresets.YouTube to PlayerLayoutOptions(
+                controlBackground = PlayerControlBackground.MATERIAL_YOU,
+            ),
             PlayerLayoutPresets.Mx to PlayerLayoutOptions(showSystemBarsWithControls = false),
         ),
     )

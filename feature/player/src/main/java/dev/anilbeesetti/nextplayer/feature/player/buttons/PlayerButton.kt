@@ -33,10 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
-import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
-
-val PlayerButtonBlackAlpha = Color.Black.copy(alpha = 0.3f)
-internal const val ActiveClassicPlayerButtonAlpha = 0.6f
+import dev.anilbeesetti.nextplayer.feature.player.LocalPlayerControlBackground
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -45,15 +42,14 @@ fun PlayerButton(
     enabled: Boolean = true,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
-    containerColor: Color = Color.Transparent,
     contentPadding: PaddingValues = PaddingValues(8.dp),
     active: Boolean = false,
     keepPillShape: Boolean = false,
     materialYouColors: IconButtonColors? = null,
-    useBottomRowStyle: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val useMaterialYou = LocalUseMaterialYouControls.current
+    val background = LocalPlayerControlBackground.current
+    val useMaterialYou = background.isMaterial
     val interactionSource = remember { MutableInteractionSource() }
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
@@ -68,25 +64,9 @@ fun PlayerButton(
                 ?: IconButtonDefaults.filledTonalIconButtonColors()
         }
     } else {
-        IconButtonDefaults.iconButtonColors(
-            contentColor = Color.White,
-            disabledContentColor = Color.White.copy(alpha = 0.38f),
-            containerColor = when {
-                group == PlayerButtonGroup.TITLE -> Color.Transparent
-
-                !useBottomRowStyle -> containerColor
-
-                active -> MaterialTheme.colorScheme.primary.copy(
-                    alpha = ActiveClassicPlayerButtonAlpha,
-                )
-
-                else -> PlayerButtonBlackAlpha
-            },
-            disabledContainerColor = if (useBottomRowStyle && group != PlayerButtonGroup.TITLE) {
-                PlayerButtonBlackAlpha
-            } else {
-                Color.Transparent
-            },
+        background.classicButtonColors(
+            group = group,
+            active = active,
         )
     }
 

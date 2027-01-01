@@ -17,8 +17,6 @@ fun RotateButton(modifier: Modifier = Modifier, useBottomRowStyle: Boolean = fal
         modifier = modifier,
         enabled = rotationState != null,
         onClick = { rotationState?.rotate() },
-        containerColor = PlayerButtonBlackAlpha,
-        useBottomRowStyle = useBottomRowStyle,
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_screen_rotation),

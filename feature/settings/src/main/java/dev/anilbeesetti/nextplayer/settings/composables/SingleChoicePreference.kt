@@ -7,6 +7,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceItem
+import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceOptionsSheet
 
 @Composable
 internal fun <T> SingleChoicePreference(

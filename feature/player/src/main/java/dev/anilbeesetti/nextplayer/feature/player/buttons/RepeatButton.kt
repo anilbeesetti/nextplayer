@@ -22,7 +22,6 @@ fun LoopButton(modifier: Modifier = Modifier, player: Player?) {
         modifier = modifier,
         enabled = state.isEnabled,
         active = state.repeatModeState != Player.REPEAT_MODE_OFF,
-        useBottomRowStyle = true,
         onClick = {
             state.onClick()
             controlsVisibilityState?.showControls()

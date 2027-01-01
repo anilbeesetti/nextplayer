@@ -50,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import dev.anilbeesetti.nextplayer.core.model.PlayerControlBackground
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
@@ -267,7 +268,7 @@ internal fun BoxScope.PlayerVerticalGestureIndicators(
     volumePercentage: Int,
     maxVolumePercentage: Int,
     brightnessPercentage: Int,
-    useMaterialYouControls: Boolean,
+    controlBackground: PlayerControlBackground,
 ) {
     val systemBarsPadding = WindowInsets.systemBars.asPaddingValues()
     Box(
@@ -289,7 +290,7 @@ internal fun BoxScope.PlayerVerticalGestureIndicators(
             exit = fadeOut(),
         ) {
             VerticalProgressView(
-                useMaterialYouControls = useMaterialYouControls,
+                controlBackground = controlBackground,
                 value = volumePercentage,
                 maxValue = maxVolumePercentage,
                 icon = painterResource(coreUiR.drawable.ic_volume),
@@ -303,7 +304,7 @@ internal fun BoxScope.PlayerVerticalGestureIndicators(
             exit = fadeOut(),
         ) {
             VerticalProgressView(
-                useMaterialYouControls = useMaterialYouControls,
+                controlBackground = controlBackground,
                 value = brightnessPercentage,
                 icon = painterResource(coreUiR.drawable.ic_brightness),
             )

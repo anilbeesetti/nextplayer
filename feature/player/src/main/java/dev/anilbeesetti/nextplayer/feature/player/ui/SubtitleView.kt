@@ -35,7 +35,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.SubtitleView
 import dev.anilbeesetti.nextplayer.core.model.Font
+import dev.anilbeesetti.nextplayer.core.model.PlayerControlBackground
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonBlackAlpha
+import dev.anilbeesetti.nextplayer.feature.player.buttons.containerColor
 import dev.anilbeesetti.nextplayer.feature.player.extensions.toTypeface
 import dev.anilbeesetti.nextplayer.feature.player.state.CuesState
 import dev.anilbeesetti.nextplayer.feature.player.state.SubtitlePositionState
@@ -70,11 +72,10 @@ fun SubtitleView(
         onDispose { positionState.textBounds = null }
     }
 
-    val buttonBackground = if (configuration.useMaterialYouControls) {
-        IconButtonDefaults.filledTonalIconButtonColors().containerColor
-    } else {
-        PlayerButtonBlackAlpha
-    }
+    val buttonBackground = configuration.controlBackground.containerColor(
+        translucent = PlayerButtonBlackAlpha,
+        material = IconButtonDefaults.filledTonalIconButtonColors().containerColor,
+    )
     // The time row is drawn over the controls scrim, which disappears when dragging starts.
     val highlightBackground = if (configuration.controlsVisible) {
         buttonBackground
@@ -256,6 +257,6 @@ data class SubtitleConfiguration(
     val textSize: Int,
     val textBold: Boolean,
     val applyEmbeddedStyles: Boolean,
-    val useMaterialYouControls: Boolean,
+    val controlBackground: PlayerControlBackground,
     val controlsVisible: Boolean,
 )

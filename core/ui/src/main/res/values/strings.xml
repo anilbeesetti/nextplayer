@@ -510,6 +510,10 @@
     <string name="thumbnail_setting_change_confirmation">Changing this setting will clear the thumbnail cache. Thumbnails will be generated again when media list is opened. Continue?</string>
     <string name="material_you_controls">Material You controls</string>
     <string name="material_you_controls_description">Use material you style controls</string>
+    <string name="player_control_backgrounds">Control backgrounds</string>
+    <string name="player_control_background_transparent">Transparent</string>
+    <string name="player_control_background_black">Translucent black</string>
+    <string name="player_control_background_material">Material You</string>
     <string name="player_controls_layout">Controls layout</string>
     <string name="player_controls_layout_description">Choose where the playback buttons appear</string>
     <string name="player_controls_layout_centered">Centered</string>

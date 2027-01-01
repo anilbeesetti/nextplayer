@@ -17,7 +17,6 @@ import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SavedPlayerLayout
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.currentBottomControlsOrientation
-import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVisiblePlaybackProgress
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
@@ -45,7 +44,6 @@ fun CustomizeControlsScreen(
     )
     val orientation = currentBottomControlsOrientation()
     CompositionLocalProvider(
-        LocalUseMaterialYouControls provides preferences.useMaterialYouControls,
         LocalIncludeSystemBarInsets provides true,
         LocalAvoidControlsDisplayCutout provides preferences.avoidControlsDisplayCutout,
     ) {

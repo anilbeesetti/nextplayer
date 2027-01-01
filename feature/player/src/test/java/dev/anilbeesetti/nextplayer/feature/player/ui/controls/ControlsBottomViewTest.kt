@@ -58,6 +58,7 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlSlot
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsArea
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsLayout
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
+import dev.anilbeesetti.nextplayer.core.model.PlayerControlBackground
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutPresets
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
@@ -67,7 +68,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlPainter
 import dev.anilbeesetti.nextplayer.core.ui.components.labelRes
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
-import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
+import dev.anilbeesetti.nextplayer.feature.player.LocalPlayerControlBackground
 import dev.anilbeesetti.nextplayer.feature.player.PlayerControls
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.RotateButton
@@ -330,7 +331,10 @@ class ControlsBottomViewTest {
         try {
             composeRule.setContent {
                 NextPlayerTheme {
-                    CompositionLocalProvider(LocalUseMaterialYouControls provides useMaterialYou) {
+                    CompositionLocalProvider(
+                        LocalPlayerControlBackground provides
+                            PlayerControlBackground.fromLegacy(useMaterialYou),
+                    ) {
                         val progress = rememberProgressStateWithTickInterval(player = player)
                         val controlsVisibility = rememberControlsVisibilityState(
                             player = player,
@@ -873,7 +877,8 @@ class ControlsBottomViewTest {
                     contentAlignment = Alignment.BottomStart,
                 ) {
                     CompositionLocalProvider(
-                        LocalUseMaterialYouControls provides useMaterialYou,
+                        LocalPlayerControlBackground provides
+                            PlayerControlBackground.fromLegacy(useMaterialYou),
                         LocalControlsVisibilityState provides controlsVisibilityState,
                     ) {
                         ControlsBottomView(

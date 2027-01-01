@@ -23,8 +23,9 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import dev.anilbeesetti.nextplayer.core.model.PlayerControlBackground
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
-import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
+import dev.anilbeesetti.nextplayer.feature.player.LocalPlayerControlBackground
 import dev.anilbeesetti.nextplayer.feature.player.extensions.setIsScrubbingModeEnabled
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -170,7 +171,8 @@ class PlayerSeekbarScrubbingTest {
             composeRule.setContent {
                 NextPlayerTheme {
                     CompositionLocalProvider(
-                        value = LocalUseMaterialYouControls provides material,
+                        value = LocalPlayerControlBackground provides
+                            PlayerControlBackground.fromLegacy(material),
                     ) {
                         Column {
                             if (visible) {

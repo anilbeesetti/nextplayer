@@ -36,7 +36,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -59,6 +58,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.pointerInput
@@ -89,6 +89,7 @@ import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.MaximumCenteredBottomSlots
 import dev.anilbeesetti.nextplayer.core.model.MaximumShortcutSlots
 import dev.anilbeesetti.nextplayer.core.model.PlaybackControlsPosition
+import dev.anilbeesetti.nextplayer.core.model.PlayerControlBackground
 import dev.anilbeesetti.nextplayer.core.model.PlayerLayoutOptions
 import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
@@ -101,6 +102,8 @@ import dev.anilbeesetti.nextplayer.core.ui.components.BottomControlSlotSurface
 import dev.anilbeesetti.nextplayer.core.ui.components.NextDialog
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenu
 import dev.anilbeesetti.nextplayer.core.ui.components.NextOverflowMenuItem
+import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceItem
+import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceOptionsSheet
 import dev.anilbeesetti.nextplayer.core.ui.components.PreferenceSwitch
 import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSheet
@@ -110,12 +113,13 @@ import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.labelRes
 import dev.anilbeesetti.nextplayer.core.ui.components.seekbarStyleLabel
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
-import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
+import dev.anilbeesetti.nextplayer.feature.player.LocalPlayerControlBackground
 import dev.anilbeesetti.nextplayer.feature.player.buttons.LocalPlayerButtonGroup
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayPauseIconInset
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSkipButtonSize
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSkipIconSize
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonGroup
+import dev.anilbeesetti.nextplayer.feature.player.buttons.classicButtonColors
 import dev.anilbeesetti.nextplayer.feature.player.buttons.materialColors
 import dev.anilbeesetti.nextplayer.feature.player.buttons.playbackTransportColors
 import dev.anilbeesetti.nextplayer.feature.player.state.BottomControlsEditHistory
@@ -312,11 +316,6 @@ internal fun PlayerControlsEditor(
             action = action,
             automaticSource = automaticSource,
         )
-        val previewColors = when {
-            action == null || !LocalUseMaterialYouControls.current -> null
-            action == BottomControlAction.PLAY_PAUSE -> playbackTransportColors(playPause = true)
-            else -> LocalPlayerButtonGroup.current?.materialColors()
-        }
         BottomControlSlotButton(
             slot = slot,
             action = action,
@@ -340,7 +339,10 @@ internal fun PlayerControlsEditor(
             dropHaptics = true,
             displayIndex = displayIndex,
             sourceSlot = automaticSource ?: slot,
-            previewColors = previewColors,
+            previewColors = controlPreviewColors(
+                group = LocalPlayerButtonGroup.current,
+                playPause = action == BottomControlAction.PLAY_PAUSE,
+            ),
         )
     }
 
@@ -538,11 +540,12 @@ internal fun PlayerControlsEditor(
                     EditableSeekbar(
                         menuOpen = seekbarMenuOpen,
                         style =
-                            history.seekbarStyle ?: if (history.options.useMaterialYouControls) {
-                                SeekbarStyle.THICK
-                            } else {
-                                SeekbarStyle.CLASSIC
-                            },
+                            history.seekbarStyle
+                                ?: if (history.options.controlBackground.isMaterial) {
+                                    SeekbarStyle.THICK
+                                } else {
+                                    SeekbarStyle.CLASSIC
+                                },
                         onOpenMenu = {
                             clearSelection()
                             seekbarMenuOpen = true
@@ -704,7 +707,7 @@ internal fun PlayerControlsEditor(
         }
     }
     CompositionLocalProvider(
-        LocalUseMaterialYouControls provides history.options.useMaterialYouControls,
+        LocalPlayerControlBackground provides history.options.controlBackground,
     ) {
         BoxWithConstraints(
             modifier = Modifier.fillMaxSize()
@@ -755,6 +758,8 @@ internal fun LayoutSettingsSheet(
     onDismiss: () -> Unit,
     inEditor: Boolean = false,
 ) {
+    var showBackgroundOptions by rememberSaveable { mutableStateOf(false) }
+    val backgroundTitle = stringResource(R.string.player_control_backgrounds)
     QuickSettingsSheet(
         onDismiss = onDismiss,
         horizontalPadding = 16.dp,
@@ -769,15 +774,12 @@ internal fun LayoutSettingsSheet(
             bottomPadding = 16.dp,
         )
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-            PreferenceSwitch(
-                title = stringResource(R.string.material_you_controls),
+            PreferenceItem(
+                title = backgroundTitle,
                 icon = NextIcons.Appearance,
-                isChecked = options.useMaterialYouControls,
-                onClick = {
-                    onOptionsChange(
-                        options.copy(useMaterialYouControls = !options.useMaterialYouControls),
-                    )
-                },
+                enabled = true,
+                valueLabel = stringResource(options.controlBackground.labelRes),
+                onClick = { showBackgroundOptions = true },
                 isFirstItem = true,
             )
             PreferenceSwitch(
@@ -807,7 +809,27 @@ internal fun LayoutSettingsSheet(
             )
         }
     }
+    if (showBackgroundOptions) {
+        PreferenceOptionsSheet(
+            title = backgroundTitle,
+            options = PlayerControlBackground.entries.map { stringResource(it.labelRes) to it },
+            selectedValue = options.controlBackground,
+            onDismiss = { showBackgroundOptions = false },
+            onSelect = {
+                if (it != options.controlBackground) {
+                    onOptionsChange(options.copy(controlBackground = it))
+                }
+            },
+        )
+    }
 }
+
+private val PlayerControlBackground.labelRes: Int
+    get() = when (this) {
+        PlayerControlBackground.TRANSPARENT -> R.string.player_control_background_transparent
+        PlayerControlBackground.TRANSLUCENT_BLACK -> R.string.player_control_background_black
+        PlayerControlBackground.MATERIAL_YOU -> R.string.player_control_background_material
+    }
 
 @Composable
 private fun AddControlSlotButton(
@@ -896,11 +918,7 @@ private fun EditableTimeButton(
     Box {
         BottomControlSlotSurface(
             isSelected = menuOpen,
-            previewColors = if (LocalUseMaterialYouControls.current) {
-                PlayerButtonGroup.TIMELINE.materialColors()
-            } else {
-                null
-            },
+            previewColors = controlPreviewColors(group = PlayerButtonGroup.TIMELINE),
             modifier = Modifier.clickable(
                 role = Role.Button,
                 onClick = onOpenMenu,
@@ -941,7 +959,7 @@ private fun EditablePlaybackControls(
     Box(Modifier.width(BottomTransportWidth)) {
         BottomControlSlotSurface(
             isSelected = menuOpen,
-            transparentAtRest = LocalUseMaterialYouControls.current,
+            transparentAtRest = true,
             modifier = Modifier.fillMaxWidth()
                 .height(BottomPlayPauseSize)
                 .then(modifier)
@@ -1007,8 +1025,31 @@ internal fun ControlsEditorMenu(
 }
 
 @Composable
+private fun controlPreviewColors(group: PlayerButtonGroup?, playPause: Boolean = false) =
+    with(LocalPlayerControlBackground.current) {
+        if (isMaterial) {
+            if (playPause || group == null) {
+                playbackTransportColors(playPause)
+            } else {
+                group.materialColors()
+            }
+        } else {
+            val colors = classicButtonColors(group)
+            // Show what the translucent fill does over a surface in the black editor canvas.
+            if (colors.containerColor == Color.Transparent) {
+                colors
+            } else {
+                colors.copy(
+                    containerColor = colors.containerColor.compositeOver(
+                        MaterialTheme.colorScheme.surfaceContainerHigh,
+                    ),
+                )
+            }
+        }
+    }
+
+@Composable
 private fun PlaybackGroupIcons() {
-    val useMaterialYou = LocalUseMaterialYouControls.current
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(
@@ -1034,16 +1075,15 @@ private fun PlaybackGroupIcons() {
                 PlaybackSkipIconSize,
             ),
         )) {
-            val colors = if (useMaterialYou) {
-                playbackTransportColors(playPause = icon == R.drawable.ic_play)
-            } else {
-                null
-            }
+            val colors = controlPreviewColors(
+                group = null,
+                playPause = icon == R.drawable.ic_play,
+            )
             Surface(
                 modifier = Modifier.size(width),
                 shape = CircleShape,
-                color = colors?.containerColor ?: Color.Transparent,
-                contentColor = colors?.contentColor ?: LocalContentColor.current,
+                color = colors.containerColor,
+                contentColor = colors.contentColor,
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(

@@ -37,8 +37,9 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
-import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
+import dev.anilbeesetti.nextplayer.feature.player.LocalPlayerControlBackground
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonBlackAlpha
+import dev.anilbeesetti.nextplayer.feature.player.buttons.containerColor
 import dev.anilbeesetti.nextplayer.feature.player.model.RESUME_PROMPT_DURATION_MS
 
 @Composable
@@ -67,11 +68,15 @@ internal fun ResumePlaybackPrompt(
             ),
         )
     }
-    val useMaterialYou = LocalUseMaterialYouControls.current
+    val background = LocalPlayerControlBackground.current
+    val useMaterialYou = background.isMaterial
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     val contentColor = if (useMaterialYou) colors.onSurface else Color.White
-    val pillColor = if (useMaterialYou) colors.surfaceContainerHigh else PlayerButtonBlackAlpha
+    val pillColor = background.containerColor(
+        translucent = PlayerButtonBlackAlpha,
+        material = colors.surfaceContainerHigh,
+    )
     val countdownColor = contentColor.copy(alpha = 0.16f)
     val pillShape = if (useMaterialYou) MaterialTheme.shapes.large else CircleShape
     Box(modifier = Modifier.widthIn(max = 500.dp)) {

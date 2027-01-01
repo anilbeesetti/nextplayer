@@ -255,7 +255,7 @@ internal fun MediaPlayerControls(
 
     CompositionLocalProvider(
         LocalControlsVisibilityState provides controlsVisibilityState,
-        LocalUseMaterialYouControls provides layoutOptions.useMaterialYouControls,
+        LocalPlayerControlBackground provides layoutOptions.controlBackground,
         LocalQueueArtworkAspectRatio provides
             artworkAspectRatio(playerPreferences.queueArtworkStyle),
         LocalIncludeSystemBarInsets provides layoutOptions.showSystemBarsWithControls,

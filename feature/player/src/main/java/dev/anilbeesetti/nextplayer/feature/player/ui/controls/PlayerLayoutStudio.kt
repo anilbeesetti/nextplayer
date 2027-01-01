@@ -98,7 +98,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
-import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
+import dev.anilbeesetti.nextplayer.feature.player.LocalPlayerControlBackground
 import dev.anilbeesetti.nextplayer.feature.player.PlayerControls
 import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
@@ -1027,7 +1027,7 @@ private fun PlayerLayoutCardPreview(
             content = {
                 CompositionLocalProvider(
                     LocalControlsVisibilityState provides visibility,
-                    LocalUseMaterialYouControls provides layoutOptions.useMaterialYouControls,
+                    LocalPlayerControlBackground provides layoutOptions.controlBackground,
                 ) {
                     PlayerControlsPreview(
                         showSystemBars = layoutOptions.showSystemBarsWithControls,

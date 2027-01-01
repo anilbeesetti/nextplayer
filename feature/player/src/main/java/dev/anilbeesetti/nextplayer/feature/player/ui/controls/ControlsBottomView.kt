@@ -69,7 +69,6 @@ import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.buttons.LocalPlayerButtonGroup
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSkipButtonSize
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
-import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonBlackAlpha
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonGroup
 import dev.anilbeesetti.nextplayer.feature.player.buttons.materialColors
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
@@ -181,7 +180,6 @@ internal fun ControlsBottomView(
                                     onClick = onChaptersClick,
                                     enabled = playbackControlsEnabled,
                                     materialYouColors = PlayerButtonGroup.TIMELINE.materialColors(),
-                                    containerColor = PlayerButtonBlackAlpha,
                                     keepPillShape = true,
                                     contentPadding = PaddingValues(
                                         vertical = 1.dp,
@@ -346,7 +344,6 @@ private fun PlayerTimeButton(
             controlsVisibilityState?.showControls()
         },
         materialYouColors = PlayerButtonGroup.TIMELINE.materialColors(),
-        containerColor = PlayerButtonBlackAlpha,
         keepPillShape = true,
         contentPadding = PlayerTimeButtonPadding,
     ) {
@@ -582,7 +579,6 @@ internal fun PlayerActionButton(
         enabled = enabled,
         onClick = onClick,
         onLongClick = onLongClick,
-        useBottomRowStyle = true,
     ) {
         Icon(
             painter = icon,

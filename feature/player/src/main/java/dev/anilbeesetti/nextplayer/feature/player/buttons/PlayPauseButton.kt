@@ -24,7 +24,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.rememberPlayPauseButtonState
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
-import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
+import dev.anilbeesetti.nextplayer.feature.player.LocalPlayerControlBackground
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.CenterControlVisibility
 
 internal val PlayPauseSize = 64.dp
@@ -38,7 +38,7 @@ fun PlayPauseButton(
     visible: Boolean = true,
     size: Dp = PlayPauseSize,
 ) {
-    val useMaterialYou = LocalUseMaterialYouControls.current
+    val useMaterialYou = LocalPlayerControlBackground.current.isMaterial
     Box(
         modifier = modifier.size(size),
         contentAlignment = Alignment.Center,

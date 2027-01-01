@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
-import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
+import dev.anilbeesetti.nextplayer.feature.player.LocalPlayerControlBackground
 
 internal val PlaybackSkipButtonSize = 48.dp
 internal val PlaybackSkipIconSize = 28.dp
@@ -21,7 +21,7 @@ internal fun PlaybackSkipButton(
     onClick: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    if (LocalUseMaterialYouControls.current) {
+    if (LocalPlayerControlBackground.current.isMaterial) {
         FilledIconButton(
             modifier = modifier
                 .size(PlaybackSkipButtonSize)

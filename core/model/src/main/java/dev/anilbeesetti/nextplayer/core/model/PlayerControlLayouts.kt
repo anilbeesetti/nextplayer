@@ -1,12 +1,30 @@
 package dev.anilbeesetti.nextplayer.core.model
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
+enum class PlayerControlBackground {
+    TRANSPARENT,
+    TRANSLUCENT_BLACK,
+    MATERIAL_YOU,
+    ;
+
+    val isMaterial: Boolean get() = this == MATERIAL_YOU
+
+    companion object {
+        fun fromLegacy(useMaterialYou: Boolean) =
+            if (useMaterialYou) MATERIAL_YOU else TRANSLUCENT_BLACK
+    }
+}
+
+@Serializable
 data class PlayerLayoutOptions(
-    val useMaterialYouControls: Boolean = false,
+    @SerialName("useMaterialYouControls") private val legacyUseMaterialYouControls: Boolean = false,
     val avoidControlsDisplayCutout: Boolean = true,
     val showSystemBarsWithControls: Boolean = true,
+    val controlBackground: PlayerControlBackground =
+        PlayerControlBackground.fromLegacy(legacyUseMaterialYouControls),
 )
 
 @Serializable
@@ -22,7 +40,7 @@ data class PlayerLayoutControls(
 
 val PlayerPreferences.defaultLayoutOptions: PlayerLayoutOptions
     get() = PlayerLayoutOptions(
-        useMaterialYouControls = useMaterialYouControls,
+        controlBackground = PlayerControlBackground.fromLegacy(useMaterialYouControls),
         avoidControlsDisplayCutout = avoidControlsDisplayCutout,
         showSystemBarsWithControls = showSystemBarsWithControls,
     )

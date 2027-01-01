@@ -49,7 +49,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.extractor.metadata.Chapter
 import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
-import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
+import dev.anilbeesetti.nextplayer.feature.player.LocalPlayerControlBackground
 import dev.anilbeesetti.nextplayer.feature.player.state.currentChapterIndex
 
 @OptIn(
@@ -90,7 +90,7 @@ internal fun PlayerSeekbar(
             currentOnSeekFinished()
         }
     }
-    val useMaterialYouControls = LocalUseMaterialYouControls.current
+    val useMaterialYouControls = LocalPlayerControlBackground.current.isMaterial
     DisposableEffect(
         style,
         useMaterialYouControls,

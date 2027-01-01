@@ -14,6 +14,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import dev.anilbeesetti.nextplayer.core.model.PlayerControlBackground
 import dev.anilbeesetti.nextplayer.core.ui.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -40,7 +41,9 @@ class VerticalProgressViewTest {
                 Box {
                     VerticalProgressView(
                         modifier = Modifier.height(200.dp),
-                        useMaterialYouControls = useMaterialYouControls.value,
+                        controlBackground = PlayerControlBackground.fromLegacy(
+                            useMaterialYouControls.value,
+                        ),
                         value = 100,
                         icon = painterResource(R.drawable.ic_volume),
                     )

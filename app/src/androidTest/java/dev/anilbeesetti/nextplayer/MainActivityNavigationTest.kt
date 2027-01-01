@@ -97,7 +97,7 @@ class MainActivityNavigationTest {
         youTubeCard.performClick()
         composeRule.onNodeWithText(text = settings).performClick()
         composeRule.onNodeWithText(
-            text = activity.getString(R.string.material_you_controls),
+            text = activity.getString(R.string.player_control_backgrounds),
         ).assertIsDisplayed()
         composeRule.onNodeWithText(text = activity.getString(R.string.done)).assertDoesNotExist()
         pressBack()
@@ -215,7 +215,9 @@ class MainActivityNavigationTest {
                 composeRule.activity.resources.configuration.orientation ==
                     Configuration.ORIENTATION_LANDSCAPE
             }
-            composeRule.onNodeWithText(text = activity.getString(R.string.material_you_controls))
+            composeRule.onNodeWithText(
+                text = activity.getString(R.string.player_control_backgrounds),
+            )
                 .assertDoesNotExist()
             mxCard.assertIsDisplayed()
             composeRule.onNodeWithContentDescription(

@@ -5,9 +5,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -25,8 +27,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
+import dev.anilbeesetti.nextplayer.core.model.PlayerControlBackground
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
+import dev.anilbeesetti.nextplayer.feature.player.LocalPlayerControlBackground
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -75,51 +78,64 @@ class PlayerButtonTest {
     }
 
     @Test
-    fun classicBottomRowUsesTranslucentBlackAndHighlightsActiveButtons() {
+    fun classicButtonsHighlightActiveStateInBothBackgroundStyles() {
         var active by mutableStateOf(false)
+        var background by mutableStateOf(PlayerControlBackground.TRANSLUCENT_BLACK)
+        var iconColor = Color.Unspecified
         composeRule.setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = Color.Cyan)) {
-                Row(Modifier.background(Color.White)) {
-                    PlayerButton(
-                        modifier = Modifier.size(40.dp).testTag("bottom button"),
-                        active = active,
-                        onClick = {},
-                        useBottomRowStyle = true,
-                    ) {}
+            MaterialTheme(
+                colorScheme = darkColorScheme(
+                    primary = Color.Cyan,
+                    primaryFixed = Color.Magenta,
+                ),
+            ) {
+                CompositionLocalProvider(LocalPlayerControlBackground provides background) {
+                    Row(Modifier.background(Color.White)) {
+                        PlayerButton(
+                            modifier = Modifier.size(40.dp).testTag("bottom button"),
+                            active = active,
+                            onClick = {},
+                        ) {
+                            val color = LocalContentColor.current
+                            SideEffect { iconColor = color }
+                        }
+                    }
                 }
             }
         }
 
-        fun buttonColor(): Color {
-            val pixels = composeRule.onNodeWithTag("bottom button").captureToImage().toPixelMap()
-            return pixels[pixels.width / 2, pixels.height / 2]
-        }
-
         assertEquals(
             Color(0xFFB2B2B2),
-            buttonColor(),
+            buttonFill("bottom button"),
         )
         composeRule.runOnIdle { active = true }
         assertEquals(
             Color(0xFF66FFFF),
-            buttonColor(),
+            buttonFill("bottom button"),
+        )
+        composeRule.runOnIdle { background = PlayerControlBackground.TRANSPARENT }
+        assertEquals(
+            Color.White,
+            buttonFill("bottom button"),
+        )
+        assertEquals(
+            Color.Magenta,
+            iconColor,
         )
     }
 
     @Test
-    fun classicTitleButtonsStayTransparentDespiteUsingTheBottomRowStyle() {
+    fun classicTitleButtonsStayTransparent() {
         composeRule.setContent {
             MaterialTheme {
                 CompositionLocalProvider(
-                    LocalUseMaterialYouControls provides false,
+                    LocalPlayerControlBackground provides PlayerControlBackground.TRANSLUCENT_BLACK,
                     LocalPlayerButtonGroup provides PlayerButtonGroup.TITLE,
                 ) {
                     Row(Modifier.background(Color.White)) {
                         PlayerButton(
                             modifier = Modifier.size(40.dp).testTag("title action"),
                             onClick = {},
-                            containerColor = PlayerButtonBlackAlpha,
-                            useBottomRowStyle = true,
                         ) {}
                     }
                 }
@@ -174,11 +190,13 @@ class PlayerButtonTest {
                     secondaryContainer = Color.Green,
                 ),
             ) {
-                CompositionLocalProvider(LocalUseMaterialYouControls provides materialYou) {
-                    Row {
+                CompositionLocalProvider(
+                    LocalPlayerControlBackground provides
+                        PlayerControlBackground.fromLegacy(materialYou),
+                ) {
+                    Row(Modifier.background(Color.White)) {
                         PlayerButton(
                             modifier = Modifier.size(48.dp).testTag("navigation"),
-                            containerColor = Color.DarkGray,
                             materialYouColors = IconButtonDefaults.filledTonalIconButtonColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                                 contentColor = MaterialTheme.colorScheme.onSurface,
@@ -204,7 +222,7 @@ class PlayerButtonTest {
         )
         composeRule.runOnIdle { materialYou = false }
         assertEquals(
-            Color.DarkGray,
+            Color(0xFFB2B2B2),
             buttonFill("navigation"),
         )
     }
@@ -224,7 +242,10 @@ class PlayerButtonTest {
         )
         composeRule.setContent {
             MaterialTheme(colorScheme = scheme) {
-                CompositionLocalProvider(LocalUseMaterialYouControls provides true) {
+                CompositionLocalProvider(
+                    LocalPlayerControlBackground provides
+                        PlayerControlBackground.MATERIAL_YOU,
+                ) {
                     Row {
                         PlayerButtonGroup.entries.forEach { group ->
                             CompositionLocalProvider(LocalPlayerButtonGroup provides group) {
@@ -280,7 +301,10 @@ class PlayerButtonTest {
     fun pillKeepsItsCornersWhilePressed() {
         composeRule.setContent {
             MaterialTheme {
-                CompositionLocalProvider(LocalUseMaterialYouControls provides true) {
+                CompositionLocalProvider(
+                    LocalPlayerControlBackground provides
+                        PlayerControlBackground.MATERIAL_YOU,
+                ) {
                     PlayerButton(
                         modifier = Modifier.size(
                             80.dp,
@@ -312,13 +336,17 @@ class PlayerButtonTest {
         var clicks = 0
         composeRule.setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Color.Cyan)) {
-                CompositionLocalProvider(LocalUseMaterialYouControls provides materialYou) {
-                    PlayerButton(
-                        modifier = Modifier.size(64.dp).testTag("button"),
-                        active = active,
-                        onClick = { clicks++ },
-                        containerColor = Color.DarkGray,
-                    ) {}
+                CompositionLocalProvider(
+                    LocalPlayerControlBackground provides
+                        PlayerControlBackground.fromLegacy(materialYou),
+                ) {
+                    Row(Modifier.background(Color.White)) {
+                        PlayerButton(
+                            modifier = Modifier.size(64.dp).testTag("button"),
+                            active = active,
+                            onClick = { clicks++ },
+                        ) {}
+                    }
                 }
             }
         }
@@ -333,7 +361,7 @@ class PlayerButtonTest {
         composeRule.runOnIdle { materialYou = false }
         val standard = button.captureToImage().toPixelMap()
         assertEquals(
-            Color.DarkGray,
+            Color(0xFF66FFFF),
             standard[standard.width / 2, standard.height / 2],
         )
         assertEquals(

@@ -56,12 +56,6 @@ internal fun PlayerLabelButton(
         enabled = enabled,
         onClick = onClick,
         onLongClick = onLongClick,
-        containerColor = if (active) {
-            MaterialTheme.colorScheme.primary.copy(alpha = ActiveClassicPlayerButtonAlpha)
-        } else {
-            PlayerButtonBlackAlpha
-        },
-        useBottomRowStyle = useBottomRowStyle,
         active = active,
         keepPillShape = keepPillShape,
         contentPadding = PaddingValues(2.dp),
