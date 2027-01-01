@@ -192,13 +192,19 @@ internal fun QueueArtworkTopScrim(topInset: Float, progress: () -> Float) {
                 )
             }
             .drawWithCache {
-                val topFade = Brush.verticalGradient(
-                    0f to fade.copy(alpha = .84f),
-                    .3f to fade.copy(alpha = .79f),
-                    .6f to fade.copy(alpha = .46f),
-                    .85f to fade.copy(alpha = .12f),
-                    1f to fade.copy(alpha = 0f),
-                )
+                // Sample one smooth curve across the full scrim, including the status bar edge.
+                val colors = List(17) { index ->
+                    val fraction = index / 16f
+                    val opacity = .84f * (
+                        1f - smoothStep(
+                            0f,
+                            1f,
+                            fraction,
+                        )
+                        )
+                    fade.copy(alpha = opacity)
+                }
+                val topFade = Brush.verticalGradient(colors)
                 onDrawBehind {
                     val strength = queueArtworkFadeStrength(progress())
                     if (strength > 0f) {
