@@ -564,17 +564,6 @@ class LandscapeControlsEditorTest {
         )
         val remove = composeRule.onNodeWithText(composeRule.activity.getString(R.string.remove))
         backgroundSlot.assertDoesNotExist()
-        composeRule.onNodeWithContentDescription(
-            composeRule.activity.getString(R.string.move_editor_toolbar),
-        ).performTouchInput {
-            swipe(
-                start = center,
-                end = center + Offset(
-                    0f,
-                    160f,
-                ),
-            )
-        }
         decoderSlot.performClick()
         remove.performClick()
         emptyTitleSlot.assertIsDisplayed()
@@ -591,8 +580,8 @@ class LandscapeControlsEditorTest {
             1,
             R.string.chapters,
         ).assertIsDisplayed()
-        composeRule.onNodeWithContentDescription(
-            composeRule.activity.getString(R.string.navigate_up),
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.cancel),
         ).performClick()
         composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.discard_control_layout),
@@ -605,17 +594,6 @@ class LandscapeControlsEditorTest {
             showEditor = true
         }
 
-        composeRule.onNodeWithContentDescription(
-            composeRule.activity.getString(R.string.move_editor_toolbar),
-        ).performTouchInput {
-            swipe(
-                start = center,
-                end = center + Offset(
-                    0f,
-                    160f,
-                ),
-            )
-        }
         decoderSlot.performClick()
         remove.performClick()
         pipSlot.performClick()
@@ -623,7 +601,7 @@ class LandscapeControlsEditorTest {
             composeRule.activity.getString(R.string.replace_control),
         ).performClick()
         chapters.performClick()
-        composeRule.onNodeWithContentDescription(
+        composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.apply),
         ).performClick()
         composeRule.runOnIdle {
@@ -954,7 +932,7 @@ class LandscapeControlsEditorTest {
 
     @Test
     @Config(qualifiers = "w360dp-h740dp-port")
-    fun portraitToolbarSitsBetweenShortcutsAndCenteredPlayback() {
+    fun portraitEditorKeepsActionsAboveAndBelowThePreview() {
         composeRule.setContent {
             NextPlayerTheme {
                 val player = rememberPreviewPlayer()
@@ -979,27 +957,47 @@ class LandscapeControlsEditorTest {
                 )
             }
         }
-        fun control(label: Int) = composeRule
-            .onNodeWithContentDescription(composeRule.activity.getString(label))
-            .getUnclippedBoundsInRoot()
-        val handle = control(R.string.move_editor_toolbar)
-        val apply = control(R.string.apply)
-        val shortcut = control(R.string.add_shortcut_slot)
-        val playback = control(R.string.playback_controls_group)
-        val screen = composeRule.onRoot().getUnclippedBoundsInRoot()
+        val activity = composeRule.activity
+        val cancel = composeRule.onNodeWithText(activity.getString(R.string.cancel))
+        val apply = composeRule.onNodeWithText(activity.getString(R.string.apply))
+        val settings = composeRule.onNodeWithContentDescription(
+            activity.getString(R.string.settings),
+        )
+        val undo = composeRule.onNodeWithContentDescription(activity.getString(R.string.undo))
+        val redo = composeRule.onNodeWithContentDescription(activity.getString(R.string.redo))
+        val previewTitle = composeRule.onNodeWithText(activity.getString(R.string.media_name))
+        val addBottomSlot = composeRule.onNodeWithContentDescription(
+            activity.getString(R.string.add_bottom_control_slot),
+        )
+        val addShortcut = composeRule.onNodeWithContentDescription(
+            activity.getString(R.string.add_shortcut_slot),
+        )
+        composeRule.onNodeWithContentDescription(activity.getString(R.string.move_editor_toolbar))
+            .assertDoesNotExist()
+        assertTrue(
+            cancel.getUnclippedBoundsInRoot().bottom < previewTitle.getUnclippedBoundsInRoot().top,
+        )
+        assertTrue(
+            apply.getUnclippedBoundsInRoot().bottom < previewTitle.getUnclippedBoundsInRoot().top,
+        )
+        val bottomControls = addBottomSlot.getUnclippedBoundsInRoot()
+        listOf(
+            settings,
+            undo,
+            redo,
+        ).forEach { action ->
+            assertTrue(action.getUnclippedBoundsInRoot().top > bottomControls.bottom)
+        }
 
-        // The handle sits 5 dp inside the pill.
-        assertEquals(
-            16f,
-            (handle.top - 5.dp - shortcut.bottom).value,
-            1f,
-        )
-        assertTrue(apply.bottom < playback.top)
-        assertEquals(
-            ((screen.left + screen.right) / 2).value,
-            ((handle.left + apply.right) / 2).value,
-            1f,
-        )
+        apply.assertIsNotEnabled()
+        undo.assertIsNotEnabled()
+        redo.assertIsNotEnabled()
+        addShortcut.performClick()
+        apply.assertIsEnabled()
+        undo.performClick()
+        apply.assertIsNotEnabled()
+        redo.performClick()
+        apply.assertIsEnabled()
     }
 
     @Test

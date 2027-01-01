@@ -123,7 +123,6 @@ internal data class EditorToolbarPosition(
 internal fun FloatingControlsEditorToolbar(
     modifier: Modifier,
     position: EditorToolbarPosition?,
-    isPortrait: Boolean,
     anchors: EditorToolbarAnchors,
     visible: Boolean,
     onPositionChange: (EditorToolbarPosition) -> Unit,
@@ -222,8 +221,6 @@ internal fun FloatingControlsEditorToolbar(
                 anchors = anchors,
                 centeredLeft = xTravel / 2 + if (isLtr) centerAdjustment else -centerAdjustment,
                 gap = ToolbarMargin.toPx(),
-                shortcutGap = (if (isPortrait) 16.dp else ToolbarMargin).toPx(),
-                isPortrait = isPortrait,
                 isLtr = isLtr,
             )
         }
@@ -407,15 +404,13 @@ private fun defaultToolbarOffset(
     anchors: EditorToolbarAnchors,
     centeredLeft: Float,
     gap: Float,
-    shortcutGap: Float,
-    isPortrait: Boolean,
     isLtr: Boolean,
 ): Offset {
     val maxLeft = (viewport.width - size.width).coerceAtLeast(0f)
     val maxTop = (viewport.height - size.height).coerceAtLeast(0f)
     val title = anchors.title
     val actions = anchors.titleActions
-    if (!isPortrait && title != null && actions != null) {
+    if (title != null && actions != null) {
         val left = if (isLtr) title.right + gap else title.left - gap - size.width
         val fitsBeforeActions = if (isLtr) {
             left + size.width + gap <= actions.left
@@ -440,7 +435,7 @@ private fun defaultToolbarOffset(
     val abovePlayback = playback?.let { it.top - viewport.top - size.height - gap } ?: maxTop
     val top = if (abovePlayback >= shortcutsBottom + gap || playback == null) {
         minOf(
-            shortcutsBottom + shortcutGap,
+            shortcutsBottom + gap,
             abovePlayback,
             bottomLimit,
         )

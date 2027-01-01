@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -186,6 +187,19 @@ internal fun PlayerControlsEditor(
         pickerSlot = null
         moveSource = null
     }
+    fun openLayoutSettings() {
+        clearSelection()
+        showLayoutSettings = true
+    }
+    fun undoEdit() {
+        clearSelection()
+        history.undo()
+    }
+    fun redoEdit() {
+        clearSelection()
+        history.redo()
+    }
+    val applyEdits = { onEdit(history.batch) }
     val hasChapters = chaptersState.chapters.isNotEmpty()
     val draftActions = remember(
         draftLayout,
@@ -360,7 +374,7 @@ internal fun PlayerControlsEditor(
                     .onGloballyPositioned {
                         val bounds = it.boundsInRoot()
                         dragState.groupBounds = bounds
-                        if (playbackPosition == PlaybackControlsPosition.CENTER) {
+                        if (!isPortrait && playbackPosition == PlaybackControlsPosition.CENTER) {
                             toolbarAnchors = toolbarAnchors.copy(centeredPlayback = bounds)
                         }
                     }
@@ -406,14 +420,6 @@ internal fun PlayerControlsEditor(
         )
     }
     val content: @Composable BoxWithConstraintsScope.() -> Unit = {
-        // Blank space in the editor must intercept taps while the playback controls fade out.
-        Box(
-            Modifier.matchParentSize().pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) awaitPointerEvent().changes.forEach { it.consume() }
-                }
-            },
-        )
         val padding = playerControlsInsets.asPaddingValues()
         val bottomWidth = maxWidth - padding.calculateStartPadding(direction) -
             padding.calculateEndPadding(direction) - BottomControlsHorizontalPadding * 2
@@ -514,18 +520,25 @@ internal fun PlayerControlsEditor(
 
         Column(Modifier.fillMaxSize()) {
             ControlsTopView(
-                modifier = revealControls.focusRequester(focusRequester),
+                modifier = if (isPortrait) {
+                    revealControls
+                } else {
+                    revealControls.focusRequester(focusRequester)
+                },
                 title = stringResource(R.string.media_name),
                 titleColor = Color.White.copy(alpha = 0.38f),
                 videoDecoderMode = null,
                 inlineActionCount = 0,
                 onBackClick = requestExit,
+                backEnabled = !isPortrait,
                 moreEnabled = false,
                 titleModifier = Modifier.onGloballyPositioned {
-                    toolbarAnchors = toolbarAnchors.copy(title = it.boundsInRoot())
+                    if (!isPortrait) toolbarAnchors = toolbarAnchors.copy(title = it.boundsInRoot())
                 },
                 titleActionsModifier = Modifier.onGloballyPositioned {
-                    toolbarAnchors = toolbarAnchors.copy(titleActions = it.boundsInRoot())
+                    if (!isPortrait) {
+                        toolbarAnchors = toolbarAnchors.copy(titleActions = it.boundsInRoot())
+                    }
                 },
                 titleSlotContent = {
                     topSlots.forEach { slot ->
@@ -542,7 +555,11 @@ internal fun PlayerControlsEditor(
             PlayerShortcutRowLayout(
                 shortcutAlignment,
                 revealControls.onGloballyPositioned {
-                    toolbarAnchors = toolbarAnchors.copy(shortcutsBottom = it.boundsInRoot().bottom)
+                    if (!isPortrait) {
+                        toolbarAnchors = toolbarAnchors.copy(
+                            shortcutsBottom = it.boundsInRoot().bottom,
+                        )
+                    }
                 },
             ) {
                 for ((index, shortcut) in shortcuts.withIndex()) {
@@ -605,7 +622,11 @@ internal fun PlayerControlsEditor(
 
             ControlsBottomView(
                 modifier = revealControls.fillMaxWidth().onGloballyPositioned {
-                    toolbarAnchors = toolbarAnchors.copy(bottomControlsTop = it.boundsInRoot().top)
+                    if (!isPortrait) {
+                        toolbarAnchors = toolbarAnchors.copy(
+                            bottomControlsTop = it.boundsInRoot().top,
+                        )
+                    }
                 },
                 progressState = progressState,
                 chaptersState = chaptersState,
@@ -730,36 +751,26 @@ internal fun PlayerControlsEditor(
                 playbackGroup(revealControls)
             }
         }
-        FloatingControlsEditorToolbar(
-            modifier = Modifier.matchParentSize().then(revealControls),
-            position = toolbarPosition,
-            isPortrait = isPortrait,
-            visible = !dragState.isDragging,
-            anchors = if (playbackPosition == PlaybackControlsPosition.CENTER) {
-                toolbarAnchors
-            } else {
-                toolbarAnchors.copy(centeredPlayback = null)
-            },
-            onPositionChange = { toolbarPosition = it },
-            canUndo = history.canUndo,
-            canRedo = history.canRedo,
-            canApply = hasUnsavedChanges || allowUnchangedApply,
-            onSettings = {
-                clearSelection()
-                showLayoutSettings = true
-            },
-            onUndo = {
-                clearSelection()
-                history.undo()
-            },
-            onRedo = {
-                clearSelection()
-                history.redo()
-            },
-            onApply = {
-                onEdit(history.batch)
-            },
-        )
+        if (!isPortrait) {
+            FloatingControlsEditorToolbar(
+                modifier = Modifier.matchParentSize().then(revealControls),
+                position = toolbarPosition,
+                visible = !dragState.isDragging,
+                anchors = if (playbackPosition == PlaybackControlsPosition.CENTER) {
+                    toolbarAnchors
+                } else {
+                    toolbarAnchors.copy(centeredPlayback = null)
+                },
+                onPositionChange = { toolbarPosition = it },
+                canUndo = history.canUndo,
+                canRedo = history.canRedo,
+                canApply = hasUnsavedChanges || allowUnchangedApply,
+                onSettings = ::openLayoutSettings,
+                onUndo = ::undoEdit,
+                onRedo = ::redoEdit,
+                onApply = applyEdits,
+            )
+        }
         if (dragState.isDragging) {
             Box(
                 Modifier.matchParentSize(),
@@ -774,14 +785,19 @@ internal fun PlayerControlsEditor(
             }
         }
     }
+    val canvas: @Composable (Modifier) -> Unit = { modifier ->
+        BoxWithConstraints(
+            modifier = modifier.onGloballyPositioned { dragState.editorBounds = it.boundsInRoot() },
+            content = content,
+        )
+    }
     CompositionLocalProvider(
         LocalUseMaterialYouControls provides history.options.useMaterialYouControls,
         LocalAvoidControlsDisplayCutout provides history.options.avoidControlsDisplayCutout,
         LocalIncludeSystemBarInsets provides history.options.showSystemBarsWithControls,
     ) {
-        BoxWithConstraints(
+        Box(
             modifier = Modifier.fillMaxSize()
-                .onGloballyPositioned { dragState.editorBounds = it.boundsInRoot() }
                 .semantics { paneTitle = editorTitle }
                 .drawBehind {
                     drawRect(
@@ -789,8 +805,40 @@ internal fun PlayerControlsEditor(
                         alpha = (reveal.value * 2f).coerceAtMost(1f),
                     )
                 },
-            content = content,
-        )
+        ) {
+            // The editor backdrop intercepts taps while the underlying playback controls fade out.
+            Box(
+                Modifier.matchParentSize().pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) awaitPointerEvent().changes.forEach { it.consume() }
+                    }
+                },
+            )
+            if (isPortrait) {
+                PortraitControlsEditorChrome(
+                    revealControls = revealControls,
+                    cancelModifier = Modifier.focusRequester(focusRequester),
+                    actionsEnabled = !dragState.isDragging,
+                    canApply = hasUnsavedChanges || allowUnchangedApply,
+                    canUndo = history.canUndo,
+                    canRedo = history.canRedo,
+                    onCancel = requestExit,
+                    onApply = applyEdits,
+                    onSettings = ::openLayoutSettings,
+                    onUndo = ::undoEdit,
+                    onRedo = ::redoEdit,
+                ) { modifier ->
+                    // The outer controls already reserve the real screen insets.
+                    CompositionLocalProvider(
+                        LocalPlayerControlsInsetsOverride provides WindowInsets(0),
+                    ) {
+                        canvas(modifier)
+                    }
+                }
+            } else {
+                canvas(Modifier.fillMaxSize())
+            }
+        }
     }
 }
 

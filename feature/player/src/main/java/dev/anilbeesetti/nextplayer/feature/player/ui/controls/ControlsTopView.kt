@@ -89,6 +89,7 @@ fun ControlsTopView(
     titleActionsModifier: Modifier = Modifier,
     outputIcon: ImageVector = Icons.Rounded.Cast,
     onOutputClick: (() -> Unit)? = null,
+    backEnabled: Boolean = true,
 ) {
     val firstControlFocusRequester = remember { FocusRequester() }
     val controlsPadding = playerControlsInsets.asPaddingValues()
@@ -106,19 +107,22 @@ fun ControlsTopView(
             .padding(horizontal = TopControlsHorizontalPadding)
             .padding(bottom = 16.dp)
             .fillMaxWidth()
-            .focusProperties { onEnter = { firstControlFocusRequester.requestFocus() } }
+            .focusProperties {
+                if (backEnabled) onEnter = { firstControlFocusRequester.requestFocus() }
+            }
             .focusGroup(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         PlayerButton(
-            modifier = if (moreEnabled) {
+            modifier = if (moreEnabled || !backEnabled) {
                 Modifier
             } else {
                 Modifier.focusRequester(
                     firstControlFocusRequester,
                 )
             },
+            enabled = backEnabled,
             onClick = onBackClick,
             materialYouColors = IconButtonDefaults.filledTonalIconButtonColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,

@@ -8,13 +8,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -24,8 +26,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipe
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
@@ -215,14 +215,14 @@ class PlayerEditorPlaybackTest {
         try {
             showPlayer(player)
 
-            val back = composeRule.onNodeWithContentDescription(
-                composeRule.activity.getString(R.string.navigate_up),
+            val cancel = composeRule.onNodeWithText(
+                composeRule.activity.getString(R.string.cancel),
             )
             composeRule.runOnIdle { assertTrue(player.playWhenReady) }
             openMore()
             openLayoutEditor()
             composeRule.runOnIdle { assertFalse(player.playWhenReady) }
-            back.performClick()
+            cancel.performClick()
             composeRule.runOnIdle {
                 assertTrue(player.playWhenReady)
                 player.pause()
@@ -251,17 +251,6 @@ class PlayerEditorPlaybackTest {
                 1,
                 context.getString(R.string.select_decoders),
             )
-            composeRule.onNodeWithContentDescription(
-                context.getString(R.string.move_editor_toolbar),
-            ).performTouchInput {
-                swipe(
-                    start = center,
-                    end = center + Offset(
-                        0f,
-                        160f,
-                    ),
-                )
-            }
             composeRule.onNodeWithContentDescription(slot).performClick()
             composeRule.onNodeWithText(context.getString(R.string.remove)).performClick()
             val confirmation = composeRule.onNodeWithText(
@@ -275,7 +264,7 @@ class PlayerEditorPlaybackTest {
                 context.getString(R.string.keep_editing_control_layout),
             ).performClick()
             confirmation.assertDoesNotExist()
-            composeRule.onNodeWithContentDescription(
+            composeRule.onNodeWithText(
                 context.getString(R.string.apply),
             ).assertIsEnabled()
 
@@ -308,7 +297,7 @@ class PlayerEditorPlaybackTest {
             composeRule.onNodeWithContentDescription(
                 composeRule.activity.getString(R.string.add_shortcut_slot),
             ).performClick()
-            composeRule.onNodeWithContentDescription(
+            composeRule.onNodeWithText(
                 composeRule.activity.getString(R.string.apply),
             ).performClick()
 
@@ -361,7 +350,7 @@ class PlayerEditorPlaybackTest {
             val context = composeRule.activity
             composeRule.onNodeWithContentDescription(context.getString(R.string.add_shortcut_slot))
                 .performClick()
-            val apply = composeRule.onNodeWithContentDescription(context.getString(R.string.apply))
+            val apply = composeRule.onNodeWithText(context.getString(R.string.apply))
             val suggestedName = context.getString(
                 R.string.player_layout_copy_name,
                 1,
@@ -369,7 +358,8 @@ class PlayerEditorPlaybackTest {
             )
             apply.performClick()
             composeRule.onNodeWithText(suggestedName).assertIsDisplayed()
-            composeRule.onNodeWithText(context.getString(R.string.cancel)).performClick()
+            val cancelLabel = context.getString(R.string.cancel)
+            composeRule.onNode(hasText(cancelLabel) and hasAnyAncestor(isDialog())).performClick()
             apply.assertIsEnabled()
             composeRule.runOnIdle {
                 assertEquals(
