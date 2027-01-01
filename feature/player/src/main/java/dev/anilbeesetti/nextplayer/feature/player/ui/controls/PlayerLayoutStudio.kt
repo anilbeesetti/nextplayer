@@ -482,6 +482,8 @@ internal fun PlayerLayoutStudio(
                 availableHeight.coerceAtLeast(0.dp) * previewAspectRatio,
                 maxPreviewHeight * previewAspectRatio + frameThickness,
             ).coerceAtLeast(1.dp)
+            val cardHeight = (cardWidth - frameThickness).coerceAtLeast(0.dp) /
+                previewAspectRatio + frameThickness
             val pageKey: (Int) -> String = { pages.getOrNull(it)?.id ?: "new-layout" }
             val previewPage: @Composable PagerScope.(Int) -> Unit = { index ->
                 val layout = pages.getOrNull(index)
@@ -490,6 +492,7 @@ internal fun PlayerLayoutStudio(
                     pager.currentPage - index + pager.currentPageOffsetFraction,
                 ).coerceAtMost(1f)
                 val previewAlpha = 1f - 0.35f * pageOffset
+                val previewScale = 1f - 0.14f * pageOffset
                 val radius = 20.dp - 4.dp * pageOffset
                 val cardShape = RoundedCornerShape(radius)
                 val previewShape = RoundedCornerShape(radius - PreviewBorderWidth)
@@ -549,8 +552,8 @@ internal fun PlayerLayoutStudio(
                         modifier = Modifier
                             .width(cardWidth)
                             .graphicsLayer {
-                                scaleX = 1f - 0.14f * pageOffset
-                                scaleY = scaleX
+                                scaleX = previewScale
+                                scaleY = previewScale
                                 if (!landscape) alpha = previewAlpha
                             }
                             .clip(cardShape)
@@ -633,16 +636,16 @@ internal fun PlayerLayoutStudio(
                     if (compactPicker) {
                         LayoutPreviewCaption(
                             label = label,
-                            width = cardWidth,
-                            height = captionHeight,
+                            modifier = Modifier.width(cardWidth).height(captionHeight)
+                                .graphicsLayer {
+                                    translationY = cardHeight.toPx() * (previewScale - 1f) / 2f
+                                },
                             pageOffset = pageOffset,
                         )
                     }
                 }
             }
             if (verticalCarousel) {
-                val cardHeight = (cardWidth - frameThickness).coerceAtLeast(0.dp) /
-                    previewAspectRatio + frameThickness
                 VerticalPager(
                     state = pager,
                     modifier = Modifier.fillMaxSize(),
@@ -763,10 +766,10 @@ internal fun PlayerLayoutStudio(
 }
 
 @Composable
-private fun LayoutPreviewCaption(label: String, width: Dp, height: Dp, pageOffset: Float) {
+private fun LayoutPreviewCaption(label: String, modifier: Modifier, pageOffset: Float) {
     val colors = MaterialTheme.colorScheme
     Box(
-        modifier = Modifier.width(width).height(height).padding(horizontal = 4.dp)
+        modifier = modifier.padding(horizontal = 4.dp)
             .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
