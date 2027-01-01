@@ -7,11 +7,14 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -92,6 +95,7 @@ internal fun FloatingControlsEditorToolbar(
     canRedo: Boolean,
     canApply: Boolean,
     onSettings: () -> Unit,
+    settingsContent: @Composable (toolbarPosition: Offset, onDismiss: () -> Unit) -> Unit,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
     onApply: () -> Unit,
@@ -101,6 +105,7 @@ internal fun FloatingControlsEditorToolbar(
     val density = LocalDensity.current
     val updatePosition by rememberUpdatedState(onPositionChange)
     var handleMenuOpen by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
     var viewport by remember { mutableStateOf(Rect.Zero) }
     val opacity by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
@@ -137,7 +142,12 @@ internal fun FloatingControlsEditorToolbar(
         disabledContainerColor = disabledContainer,
         disabledContentColor = disabledInk,
     )
-    val insets = playerControlsInsets.asPaddingValues()
+    // Use the editor canvas for toolbar placement while the preview's system bar insets change.
+    val insets = if (LocalAvoidControlsDisplayCutout.current) {
+        WindowInsets.displayCutout.asPaddingValues()
+    } else {
+        PaddingValues(0.dp)
+    }
 
     BoxWithConstraints(
         modifier = modifier.padding(insets).padding(
@@ -192,6 +202,9 @@ internal fun FloatingControlsEditorToolbar(
             if (yTravel > 0f) defaultOffset.y / yTravel else 0f,
         )
         val currentPosition by rememberUpdatedState(position ?: defaultPosition)
+        if (showSettings) {
+            settingsContent(currentPosition) { showSettings = false }
+        }
         Surface(
             modifier = Modifier.absoluteOffset {
                 val x = currentPosition.x * xTravel
@@ -313,7 +326,10 @@ internal fun FloatingControlsEditorToolbar(
                         topEnd = 10.dp,
                         bottomEnd = 10.dp,
                     ),
-                    onClick = onSettings,
+                    onClick = {
+                        onSettings()
+                        showSettings = true
+                    },
                 )
                 EditorToolbarButton(
                     icon = Icons.AutoMirrored.Rounded.Undo,

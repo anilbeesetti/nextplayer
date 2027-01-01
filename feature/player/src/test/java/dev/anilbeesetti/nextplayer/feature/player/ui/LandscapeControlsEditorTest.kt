@@ -244,26 +244,85 @@ class LandscapeControlsEditorTest {
         fun action(id: Int) =
             composeRule.onNodeWithContentDescription(composeRule.activity.getString(id))
         fun row(id: Int) = composeRule.onNodeWithText(composeRule.activity.getString(id))
+        val statusBars = WindowInsetsCompat.Type.statusBars()
+        val statusBarInsets = Insets.of(
+            0,
+            48,
+            0,
+            0,
+        )
+        val insets = WindowInsetsCompat.Builder()
+            .setDisplayCutout(
+                DisplayCutoutCompat(
+                    Rect(
+                        32,
+                        0,
+                        0,
+                        0,
+                    ),
+                    emptyList(),
+                ),
+            )
+            .setInsetsIgnoringVisibility(
+                statusBars,
+                statusBarInsets,
+            )
+            .setInsets(
+                statusBars,
+                statusBarInsets,
+            )
+            .setVisible(
+                statusBars,
+                true,
+            )
+            .build()
+        composeRule.runOnIdle {
+            ViewCompat.dispatchApplyWindowInsets(
+                composeRule.activity.findViewById(android.R.id.content),
+                insets,
+            )
+        }
         val seekbar = composeRule.onNode(
             SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
             useUnmergedTree = true,
         )
+        val toolbar = action(R.string.move_editor_toolbar)
         seekbar.assertHeightIsEqualTo(16.dp)
         action(R.string.layout_settings).performClick()
         row(R.string.material_you_controls).performClick()
         row(R.string.avoid_controls_display_cutout).performClick()
+        val initialToolbarBounds = toolbar.getUnclippedBoundsInRoot()
         row(R.string.show_system_bars_with_controls).performClick()
         composeRule.runOnIdle { assertTrue(!showSystemBars) }
         row(R.string.done).assertDoesNotExist()
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
             .performSemanticsAction(SemanticsActions.Dismiss)
+        assertEquals(
+            initialToolbarBounds,
+            toolbar.getUnclippedBoundsInRoot(),
+        )
         seekbar.assertHeightIsEqualTo(20.dp)
         repeat(3) { action(R.string.undo).performClick() }
         composeRule.runOnIdle { assertTrue(showSystemBars) }
         seekbar.assertHeightIsEqualTo(16.dp)
         action(R.string.apply).assertIsNotEnabled()
+        toolbar.performTouchInput {
+            swipe(
+                start = center,
+                end = center + Offset(
+                    -80f,
+                    100f,
+                ),
+            )
+        }
+        val movedToolbarBounds = toolbar.getUnclippedBoundsInRoot()
+        assertTrue(movedToolbarBounds.top > initialToolbarBounds.top)
         repeat(3) { action(R.string.redo).performClick() }
         composeRule.runOnIdle { assertTrue(!showSystemBars) }
+        assertEquals(
+            movedToolbarBounds,
+            toolbar.getUnclippedBoundsInRoot(),
+        )
         assertEquals(
             original,
             saved,
