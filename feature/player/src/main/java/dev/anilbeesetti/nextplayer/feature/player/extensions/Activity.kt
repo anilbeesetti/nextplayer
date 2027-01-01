@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.feature.player.extensions
 
 import android.app.Activity
 import android.provider.Settings
+import android.view.Window
 import android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
 import android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_OFF
 import androidx.core.view.WindowCompat
@@ -24,10 +25,13 @@ fun Activity.swipeToShowStatusBars() {
  * @param showBars true to show system bars, false to hide
  * @param types [Type.InsetsType] system bars to toggle default is all system bars
  */
-fun Activity.toggleSystemBars(showBars: Boolean, @Type.InsetsType types: Int = Type.systemBars()) {
+internal fun Window.toggleSystemBars(
+    showBars: Boolean,
+    @Type.InsetsType types: Int = Type.systemBars(),
+) {
     WindowCompat.getInsetsController(
-        window,
-        window.decorView,
+        this,
+        decorView,
     ).apply {
         systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (showBars) show(types) else hide(types)

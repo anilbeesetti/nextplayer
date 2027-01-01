@@ -67,7 +67,6 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsBottomView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.CustomizeControlsScreen
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalAvoidControlsDisplayCutout
-import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalIncludeSystemBarInsets
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalPlayerControlsInsetsOverride
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerControlsEditor
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.playerControlsInsets
@@ -142,6 +141,7 @@ class LandscapeControlsEditorTest {
     fun layoutSettingsAreUndoableAndSaveOnlyOnApply() {
         val original = PlayerLayoutControls()
         var saved = original
+        var showSystemBars = true
         composeRule.setContent {
             NextPlayerTheme {
                 val player = rememberPreviewPlayer()
@@ -160,6 +160,7 @@ class LandscapeControlsEditorTest {
                     showRemainingTimeAtEnd = false,
                     onEdit = { saved = it.applyTo(original) },
                     onDismiss = {},
+                    systemBarsEffect = { showBars -> SideEffect { showSystemBars = showBars } },
                 )
             }
         }
@@ -175,14 +176,17 @@ class LandscapeControlsEditorTest {
         row(R.string.material_you_controls).performClick()
         row(R.string.avoid_controls_display_cutout).performClick()
         row(R.string.show_system_bars_with_controls).performClick()
+        composeRule.runOnIdle { assertTrue(!showSystemBars) }
         row(R.string.done).assertDoesNotExist()
         composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
             .performSemanticsAction(SemanticsActions.Dismiss)
         seekbar.assertHeightIsEqualTo(20.dp)
         repeat(3) { action(R.string.undo).performClick() }
+        composeRule.runOnIdle { assertTrue(showSystemBars) }
         seekbar.assertHeightIsEqualTo(16.dp)
         action(R.string.apply).assertIsNotEnabled()
         repeat(3) { action(R.string.redo).performClick() }
+        composeRule.runOnIdle { assertTrue(!showSystemBars) }
         assertEquals(
             original,
             saved,
@@ -1267,30 +1271,27 @@ class LandscapeControlsEditorTest {
         var avoidControlsCutout by mutableStateOf(false)
         composeRule.setContent {
             NextPlayerTheme {
-                CompositionLocalProvider(
-                    LocalIncludeSystemBarInsets provides includeSystemBarInsets,
-                ) {
-                    val player = rememberPreviewPlayer()
-                    val progress = rememberVisiblePlaybackProgress(
+                val player = rememberPreviewPlayer()
+                val progress = rememberVisiblePlaybackProgress(
+                    player,
+                    visible = false,
+                )
+                PlayerControlsEditor(
+                    layout = PlayerLayoutControls().landscapeBottomControls,
+                    options = PlayerLayoutOptions(
+                        avoidControlsDisplayCutout = avoidControlsCutout,
+                        showSystemBarsWithControls = includeSystemBarInsets,
+                    ),
+                    progressState = progress,
+                    chaptersState = rememberChaptersState(
                         player,
-                        visible = false,
-                    )
-                    PlayerControlsEditor(
-                        layout = PlayerLayoutControls().landscapeBottomControls,
-                        options = PlayerLayoutOptions(
-                            avoidControlsDisplayCutout = avoidControlsCutout,
-                        ),
-                        progressState = progress,
-                        chaptersState = rememberChaptersState(
-                            player,
-                            progress,
-                        ),
-                        showRemainingTime = false,
-                        showRemainingTimeAtEnd = false,
-                        onEdit = {},
-                        onDismiss = {},
-                    )
-                }
+                        progress,
+                    ),
+                    showRemainingTime = false,
+                    showRemainingTimeAtEnd = false,
+                    onEdit = {},
+                    onDismiss = {},
+                )
             }
         }
 

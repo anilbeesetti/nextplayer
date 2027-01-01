@@ -151,7 +151,7 @@ internal fun MediaPlayerContent(
         hideAfter = playerPreferences.controllerAutoHideTimeout.seconds,
         initiallyVisible = overlayView == null,
         showSystemBarsWithControls = layoutOptions.showSystemBarsWithControls,
-        keepSystemBarsVisible = overlayView == OverlayView.LAYOUT_STUDIO,
+        manageSystemBars = overlayView != OverlayView.LAYOUT_STUDIO,
     )
     val tapGestureState = rememberTapGestureState(
         player = player,

@@ -106,6 +106,7 @@ import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.LayoutStudioOrientationEffect
 import dev.anilbeesetti.nextplayer.feature.player.state.PlayerLayoutSession
+import dev.anilbeesetti.nextplayer.feature.player.state.PlayerSystemBarsEffect
 import dev.anilbeesetti.nextplayer.feature.player.state.SeekGestureState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVideoZoomAndContentScaleState
@@ -268,6 +269,14 @@ internal fun PlayerLayoutStudio(
             seekbarLayout = editing.controls.seekbarLayout,
             seekbarStyle = editing.controls.seekbarStyle,
             options = preferences.layoutOptions(editing.controls),
+            systemBarsEffect = { showBars ->
+                if (activeScreen) {
+                    PlayerSystemBarsEffect(
+                        showBars = showBars,
+                        restoreOnDispose = !editActiveLayout,
+                    )
+                }
+            },
             allowUnchangedApply = session.canSaveUneditedLayout(),
             isPipSupported = isPipSupported,
             isTv = isTv,

@@ -118,6 +118,7 @@ import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSkipButtonSize
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSkipIconSize
 import dev.anilbeesetti.nextplayer.feature.player.state.BottomControlsEditHistory
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
+import dev.anilbeesetti.nextplayer.feature.player.state.PlayerSystemBarsEffect
 
 @Composable
 internal fun PlayerControlsEditor(
@@ -137,6 +138,7 @@ internal fun PlayerControlsEditor(
     onDismiss: () -> Unit,
     onDelete: (() -> Unit)? = null,
     seekbarStyle: SeekbarStyle? = null,
+    systemBarsEffect: @Composable (Boolean) -> Unit = {},
 ) {
     val isPortrait = orientation == BottomControlsOrientation.PORTRAIT
     var playbackMenuOpen by remember { mutableStateOf(false) }
@@ -175,6 +177,7 @@ internal fun PlayerControlsEditor(
         saver = BottomControlsEditHistory.saver(createHistory),
         init = createHistory,
     )
+    systemBarsEffect(history.options.showSystemBarsWithControls)
     val draftLayout = history.layout
     var toolbarPosition by remember { mutableStateOf<Offset?>(null) }
     var toolbarAnchors by remember { mutableStateOf(EditorToolbarAnchors()) }
@@ -230,6 +233,7 @@ internal fun PlayerControlsEditor(
             onOptionsChange = history::setOptions,
             onDismiss = { showLayoutSettings = false },
             onDelete = onDelete,
+            followSystemBarSetting = true,
         )
     }
 
@@ -777,6 +781,7 @@ internal fun PlayerControlsEditor(
     CompositionLocalProvider(
         LocalUseMaterialYouControls provides history.options.useMaterialYouControls,
         LocalAvoidControlsDisplayCutout provides history.options.avoidControlsDisplayCutout,
+        LocalIncludeSystemBarInsets provides history.options.showSystemBarsWithControls,
     ) {
         BoxWithConstraints(
             modifier = Modifier.fillMaxSize()
@@ -799,6 +804,7 @@ internal fun LayoutSettingsSheet(
     onOptionsChange: (PlayerLayoutOptions) -> Unit,
     onDismiss: () -> Unit,
     onDelete: (() -> Unit)? = null,
+    followSystemBarSetting: Boolean = false,
 ) {
     var deleteRequested by remember { mutableStateOf(false) }
     QuickSettingsSheet(
@@ -808,6 +814,9 @@ internal fun LayoutSettingsSheet(
         },
         horizontalPadding = 16.dp,
     ) { closeSheet ->
+        if (followSystemBarSetting) {
+            PlayerSystemBarsEffect(showBars = options.showSystemBarsWithControls)
+        }
         QuickSettingsSectionTitle(
             text = stringResource(R.string.layout_settings),
             topPadding = 0.dp,

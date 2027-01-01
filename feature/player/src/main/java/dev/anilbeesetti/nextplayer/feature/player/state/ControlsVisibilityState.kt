@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.feature.player.state
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -9,6 +10,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.media3.common.Player
 import androidx.media3.common.listen
 import dev.anilbeesetti.nextplayer.feature.player.extensions.toggleSystemBars
@@ -24,9 +27,8 @@ fun rememberControlsVisibilityState(
     hideAfter: Duration,
     initiallyVisible: Boolean,
     showSystemBarsWithControls: Boolean = true,
-    keepSystemBarsVisible: Boolean = false,
+    manageSystemBars: Boolean = true,
 ): ControlsVisibilityState {
-    val activity = LocalActivity.current
     val coroutineScope = rememberCoroutineScope()
     val controlsVisibilityState = remember {
         ControlsVisibilityState(
@@ -37,17 +39,31 @@ fun rememberControlsVisibilityState(
         )
     }
     LaunchedEffect(key1 = player) { controlsVisibilityState.observe() }
-    val playbackControlsVisible =
-        controlsVisibilityState.controlsVisible && !controlsVisibilityState.controlsLocked
-    val showSystemBars =
-        showSystemBarsWithControls && (keepSystemBarsVisible || playbackControlsVisible)
-    LaunchedEffect(
-        activity,
-        showSystemBars,
-    ) {
-        activity?.toggleSystemBars(showBars = showSystemBars)
+    if (manageSystemBars) {
+        PlayerSystemBarsEffect(
+            showBars = showSystemBarsWithControls && controlsVisibilityState.controlsVisible &&
+                !controlsVisibilityState.controlsLocked,
+        )
     }
     return controlsVisibilityState
+}
+
+@Composable
+internal fun PlayerSystemBarsEffect(showBars: Boolean, restoreOnDispose: Boolean = false) {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        ?: LocalActivity.current?.window
+        ?: return
+    if (restoreOnDispose) {
+        DisposableEffect(window) {
+            onDispose { window.toggleSystemBars(showBars = true) }
+        }
+    }
+    LaunchedEffect(
+        window,
+        showBars,
+    ) {
+        window.toggleSystemBars(showBars = showBars)
+    }
 }
 
 @Stable
