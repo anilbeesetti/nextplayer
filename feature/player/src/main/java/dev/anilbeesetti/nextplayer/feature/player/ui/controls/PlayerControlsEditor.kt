@@ -147,6 +147,7 @@ internal fun PlayerControlsEditor(
         mutableStateOf<Pair<BottomControlSlot, BottomControlAction>?>(null)
     }
     var showDiscardDialog by remember { mutableStateOf(false) }
+    var showLayoutSettings by remember { mutableStateOf(false) }
     val startingLayout = remember(
         layout,
         isPipSupported,
@@ -222,6 +223,15 @@ internal fun PlayerControlsEditor(
         }
     }
     BackHandler(onBack = requestExit)
+
+    if (showLayoutSettings) {
+        LayoutSettingsSheet(
+            options = history.options,
+            onOptionsChange = history::setOptions,
+            onDismiss = { showLayoutSettings = false },
+            followSystemBarSetting = true,
+        )
+    }
 
     if (showDiscardDialog) {
         NextDialog(
@@ -734,21 +744,9 @@ internal fun PlayerControlsEditor(
             canUndo = history.canUndo,
             canRedo = history.canRedo,
             canApply = hasUnsavedChanges || allowUnchangedApply,
-            onSettings = ::clearSelection,
-            settingsContent = { currentToolbarPosition, onDismissSettings ->
-                LayoutSettingsSheet(
-                    options = history.options,
-                    onOptionsChange = { options ->
-                        val systemBarsChanged = options.showSystemBarsWithControls !=
-                            history.options.showSystemBarsWithControls
-                        if (toolbarPosition == null && systemBarsChanged) {
-                            toolbarPosition = currentToolbarPosition
-                        }
-                        history.setOptions(options)
-                    },
-                    onDismiss = onDismissSettings,
-                    followSystemBarSetting = true,
-                )
+            onSettings = {
+                clearSelection()
+                showLayoutSettings = true
             },
             onUndo = {
                 clearSelection()
