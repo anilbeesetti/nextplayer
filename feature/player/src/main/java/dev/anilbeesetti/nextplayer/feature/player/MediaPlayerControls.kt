@@ -460,7 +460,6 @@ internal fun MediaPlayerControls(
                             isPipSupported = isPipSupported,
                             isTv = isTv,
                             onSave = { onAction(PlayerAction.SavePlayerLayout(it)) },
-                            onDelete = { onAction(PlayerAction.DeletePlayerLayout(it)) },
                             onApply = { layout ->
                                 onAction(PlayerAction.ApplyPlayerLayout(layout))
                                 dismissControlsEditor()

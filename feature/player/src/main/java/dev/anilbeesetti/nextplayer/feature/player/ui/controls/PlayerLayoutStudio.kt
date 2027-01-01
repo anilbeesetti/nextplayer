@@ -142,8 +142,8 @@ internal fun PlayerLayoutStudio(
     isTv: Boolean,
     onSave: (SavedPlayerLayout) -> Unit,
     onApply: (SavedPlayerLayout) -> Unit,
-    onDelete: (String) -> Unit,
     onDismiss: () -> Unit,
+    onDelete: ((String) -> Unit)? = null,
     editActiveLayout: Boolean = false,
 ) {
     val session = rememberSaveable(saver = PlayerLayoutSession.saver(preferences)) {
@@ -192,7 +192,7 @@ internal fun PlayerLayoutStudio(
         )
     }
     val deleteTarget = pages.firstOrNull { it.id == deleteLayoutId && session.canDelete(it.id) }
-    if (deleteTarget != null) {
+    if (deleteTarget != null && onDelete != null) {
         NextDialog(
             title = stringResource(R.string.delete_player_layout),
             onDismissRequest = { deleteLayoutId = null },
@@ -223,7 +223,6 @@ internal fun PlayerLayoutStudio(
                     onClick = {
                         if (session.delete(deleteTarget.id)) {
                             onDelete(deleteTarget.id)
-                            if (editActiveLayout) onDismiss()
                         }
                         deleteLayoutId = null
                     },
@@ -295,11 +294,6 @@ internal fun PlayerLayoutStudio(
                 }
             },
             onDismiss = if (editActiveLayout) onDismiss else session::closeEditor,
-            onDelete = if (session.canDelete(editing.id)) {
-                { deleteLayoutId = editing.id }
-            } else {
-                null
-            },
         )
         return
     }
@@ -341,6 +335,14 @@ internal fun PlayerLayoutStudio(
             } else {
                 null
             },
+            onDelete = if (onDelete != null && session.canDelete(layout.id)) {
+                {
+                    actionsLayoutId = null
+                    deleteLayoutId = layout.id
+                }
+            } else {
+                null
+            },
         )
     }
 
@@ -358,11 +360,6 @@ internal fun PlayerLayoutStudio(
                 )?.let(onSave)
             },
             onDismiss = { settingsLayoutId = null },
-            onDelete = if (session.canDelete(layout.id)) {
-                { deleteLayoutId = layout.id }
-            } else {
-                null
-            },
         )
     }
 
@@ -625,6 +622,7 @@ private fun LayoutActionsDialog(
     onSettings: () -> Unit,
     onCopy: () -> Unit,
     onCustomize: (() -> Unit)?,
+    onDelete: (() -> Unit)?,
 ) {
     NextDialog(
         onDismissRequest = onDismissRequest,
@@ -641,13 +639,22 @@ private fun LayoutActionsDialog(
                     icon = NextIcons.Copy,
                     label = stringResource(R.string.copy_player_layout_action),
                     onClick = onCopy,
-                    isLastItem = onCustomize == null,
+                    isLastItem = onCustomize == null && onDelete == null,
                 )
                 if (onCustomize != null) {
                     SelectionSheetAction(
                         icon = NextIcons.CustomizeLayout,
                         label = stringResource(R.string.customize_layout),
                         onClick = onCustomize,
+                        isLastItem = onDelete == null,
+                    )
+                }
+                if (onDelete != null) {
+                    SelectionSheetAction(
+                        icon = NextIcons.Delete,
+                        label = stringResource(R.string.delete_player_layout),
+                        onClick = onDelete,
+                        destructive = true,
                         isLastItem = true,
                     )
                 }

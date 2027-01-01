@@ -262,12 +262,15 @@ class MainActivityNavigationTest {
             composeRule.onNodeWithText(text = activity.getString(R.string.customize_layout))
                 .assertIsDisplayed()
             composeRule.onNodeWithText(text = settings).performClick()
+            composeRule.onNodeWithText(text = deleteLayout).assertDoesNotExist()
+            pressBack()
+
+            composeRule.onNodeWithContentDescription(label = layout.name).performClick()
             composeRule.onNodeWithText(text = deleteLayout).performClick()
             composeRule.onNodeWithText(text = cancel).performClick()
             composeRule.onNodeWithText(text = layout.name).assertIsDisplayed()
 
             composeRule.onNodeWithContentDescription(label = layout.name).performClick()
-            composeRule.onNodeWithText(text = settings).performClick()
             composeRule.onNodeWithText(text = deleteLayout).performClick()
             composeRule.onNodeWithText(text = delete).performClick()
             composeRule.waitUntil(timeoutMillis = 5_000) {
@@ -277,7 +280,6 @@ class MainActivityNavigationTest {
             composeRule.onNodeWithText(text = layout.name).assertDoesNotExist()
             composeRule.onNodeWithText(text = youTubeStyle).assertIsDisplayed()
             composeRule.onNodeWithContentDescription(label = youTubeStyle).performClick()
-            composeRule.onNodeWithText(text = settings).performClick()
             composeRule.onNodeWithText(text = deleteLayout).assertDoesNotExist()
         } finally {
             runBlocking { repository.updatePlayerPreferences { original } }

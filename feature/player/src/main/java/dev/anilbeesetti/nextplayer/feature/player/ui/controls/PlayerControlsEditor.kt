@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -28,7 +27,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -136,7 +134,6 @@ internal fun PlayerControlsEditor(
     allowUnchangedApply: Boolean = false,
     onEdit: (BottomControlsEdit) -> Unit,
     onDismiss: () -> Unit,
-    onDelete: (() -> Unit)? = null,
     seekbarStyle: SeekbarStyle? = null,
     systemBarsEffect: @Composable (Boolean) -> Unit = {},
 ) {
@@ -232,7 +229,6 @@ internal fun PlayerControlsEditor(
             options = history.options,
             onOptionsChange = history::setOptions,
             onDismiss = { showLayoutSettings = false },
-            onDelete = onDelete,
             followSystemBarSetting = true,
         )
     }
@@ -803,17 +799,12 @@ internal fun LayoutSettingsSheet(
     options: PlayerLayoutOptions,
     onOptionsChange: (PlayerLayoutOptions) -> Unit,
     onDismiss: () -> Unit,
-    onDelete: (() -> Unit)? = null,
     followSystemBarSetting: Boolean = false,
 ) {
-    var deleteRequested by remember { mutableStateOf(false) }
     QuickSettingsSheet(
-        onDismiss = {
-            onDismiss()
-            if (deleteRequested) onDelete?.invoke()
-        },
+        onDismiss = onDismiss,
         horizontalPadding = 16.dp,
-    ) { closeSheet ->
+    ) {
         if (followSystemBarSetting) {
             PlayerSystemBarsEffect(showBars = options.showSystemBarsWithControls)
         }
@@ -859,25 +850,6 @@ internal fun LayoutSettingsSheet(
                 },
                 isLastItem = true,
             )
-        }
-        if (onDelete != null) {
-            Button(
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                colors = destructiveButtonColors(),
-                enabled = !deleteRequested,
-                onClick = {
-                    deleteRequested = true
-                    closeSheet()
-                },
-            ) {
-                Icon(
-                    imageVector = NextIcons.Delete,
-                    contentDescription = null,
-                    modifier = Modifier.size(ButtonDefaults.IconSize),
-                )
-                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                Text(stringResource(R.string.delete_player_layout))
-            }
         }
     }
 }
