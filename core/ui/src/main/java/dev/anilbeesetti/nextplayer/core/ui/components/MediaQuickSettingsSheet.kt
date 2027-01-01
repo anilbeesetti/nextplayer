@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -114,12 +116,17 @@ fun QuickSettingsSheet(
     onDismiss: () -> Unit,
     containerColor: Color = BottomSheetDefaults.ContainerColor,
     horizontalPadding: Dp = 24.dp,
+    reserveStatusBarSpace: Boolean = false,
     content: @Composable (closeSheet: () -> Unit) -> Unit,
 ) {
     val dismissal = rememberSettingsSheetDismissal()
     NextModalBottomSheet(
         onDismissRequest = onDismiss,
-        modifier = Modifier.statusBarsPadding(),
+        modifier = if (reserveStatusBarSpace) {
+            Modifier.windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility)
+        } else {
+            Modifier.statusBarsPadding()
+        },
         sheetState = dismissal.sheetState,
         sheetGesturesEnabled = !dismissal.isClosing,
         containerColor = containerColor,
