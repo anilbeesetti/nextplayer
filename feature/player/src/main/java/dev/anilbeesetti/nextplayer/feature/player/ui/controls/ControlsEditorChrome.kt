@@ -25,6 +25,7 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -76,17 +77,6 @@ internal fun ControlsEditorChrome(
     val playbackHeight = if (isPortrait) longSide else shortSide
     val aspectRatio = playbackWidth / playbackHeight
     val previewTag = if (isPortrait) "portrait-controls-preview" else "landscape-controls-preview"
-
-    @Composable
-    fun CancelButton(modifier: Modifier = Modifier) {
-        FilledTonalButton(
-            modifier = modifier.then(cancelModifier).tvFocusRing(),
-            onClick = onCancel,
-            enabled = actionsEnabled,
-        ) {
-            Text(stringResource(R.string.cancel))
-        }
-    }
 
     @Composable
     fun ApplyButton(modifier: Modifier = Modifier) {
@@ -173,12 +163,18 @@ internal fun ControlsEditorChrome(
                 modifier = revealControls.width(148.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                CancelButton(Modifier.fillMaxWidth())
-                ApplyButton(Modifier.fillMaxWidth())
                 HistoryActions(
                     Modifier.fillMaxWidth(),
                     inlineLabels = true,
                 )
+                ApplyButton(Modifier.fillMaxWidth())
+                TextButton(
+                    onClick = onCancel,
+                    modifier = Modifier.fillMaxWidth().then(cancelModifier).tvFocusRing(),
+                    enabled = actionsEnabled,
+                ) {
+                    Text(stringResource(R.string.cancel))
+                }
             }
         }
     } else {
@@ -193,7 +189,13 @@ internal fun ControlsEditorChrome(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                CancelButton()
+                FilledTonalButton(
+                    onClick = onCancel,
+                    modifier = cancelModifier.tvFocusRing(),
+                    enabled = actionsEnabled,
+                ) {
+                    Text(stringResource(R.string.cancel))
+                }
                 ApplyButton()
             }
             Preview(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 8.dp))

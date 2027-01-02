@@ -267,6 +267,15 @@ class PlayerEditorPlaybackTest {
             mxCard,
             previewTag = "landscape-controls-preview",
         )
+        val actionPositions = listOf(
+            composeRule.onNodeWithContentDescription(activity.getString(R.string.settings)),
+            composeRule.onNodeWithContentDescription(activity.getString(R.string.undo)),
+            composeRule.onNodeWithContentDescription(activity.getString(R.string.redo)),
+            composeRule.onNodeWithText(activity.getString(R.string.apply)),
+            composeRule.onNodeWithText(activity.getString(R.string.cancel)),
+        ).map { it.getUnclippedBoundsInRoot().top }
+        assertTrue(actionPositions.zipWithNext().all { (above, below) -> above < below })
+
         val dispatcher = activity.onBackPressedDispatcher
         val preview = composeRule.onNodeWithTag(
             "landscape-controls-preview",
