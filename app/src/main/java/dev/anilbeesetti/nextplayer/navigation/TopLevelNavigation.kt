@@ -448,7 +448,7 @@ fun NextNavigationBar(state: TopLevelNavState, style: BottomBarStyle, hazeState:
                             selected = selected,
                         )
                     },
-                    label = { Text(text = stringResource(destination.labelRes)) },
+                    label = { BottomNavigationLabel(destination) },
                     modifier = Modifier.tvFocusRing(shape = MaterialTheme.shapes.large),
                 )
             }
@@ -629,17 +629,22 @@ fun NavigationView(
                         destination = destination,
                         selected = isActive,
                     )
-                    Text(
-                        text = stringResource(destination.labelRes),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    BottomNavigationLabel(destination)
                 }
             }
         }
     }
+}
+
+@Composable
+private fun BottomNavigationLabel(destination: TopLevelDestination) {
+    Text(
+        text = stringResource(destination.labelRes),
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 @Composable
