@@ -145,8 +145,10 @@ internal fun QualitySelectorContent(player: Player, onDismiss: () -> Unit) {
 
                 RadioButtonRow(
                     selected = isSelected,
-                    text = resolutionText,
-                    secondaryText = format.bitrateText(),
+                    text = listOfNotNull(
+                        resolutionText,
+                        format.bitrateText(),
+                    ).joinToString(" • "),
                     onClick = {
                         player.trackSelectionParameters = player.trackSelectionParameters
                             .buildUpon()
