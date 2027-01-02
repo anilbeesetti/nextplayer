@@ -52,6 +52,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
 import com.google.common.util.concurrent.Futures
@@ -119,6 +120,35 @@ class PlayerEditorPlaybackTest {
                     player.pause()
                 }
             }
+        } finally {
+            composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    @Test
+    fun playbackPageShowsTheTitleAndPlayPauseWhenTheFirstRequestIsReady() {
+        val player = composeRule.runOnIdle { TestPlayer() }
+        var requestPending by mutableStateOf(true)
+        val title = "First video.mp4"
+        val playPause = composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(R.string.play_pause),
+        )
+        try {
+            showPlayer(
+                player = player,
+                preferences = { PlayerPreferences() },
+                isPlaybackRequestPending = { requestPending },
+            )
+            playPause.assertDoesNotExist()
+            composeRule.onNodeWithText(title).assertDoesNotExist()
+
+            composeRule.runOnIdle {
+                player.publishTitle(title)
+                requestPending = false
+            }
+
+            composeRule.onNodeWithText(title).assertIsDisplayed()
+            playPause.assertIsDisplayed().assertIsEnabled()
         } finally {
             composeRule.runOnIdle { player.release() }
         }
@@ -922,6 +952,7 @@ class PlayerEditorPlaybackTest {
     private fun showPlayer(
         player: Player,
         preferences: () -> PlayerPreferences = { testPreferences },
+        isPlaybackRequestPending: () -> Boolean = { false },
         onAction: (PlayerAction) -> Unit = {},
     ) {
         composeRule.setContent {
@@ -931,6 +962,7 @@ class PlayerEditorPlaybackTest {
                         player = player,
                         state = PlayerUiState(playerPreferences = preferences()),
                         onAction = onAction,
+                        isPlaybackRequestPending = isPlaybackRequestPending(),
                     )
                 }
             }
@@ -965,6 +997,21 @@ class PlayerEditorPlaybackTest {
             .build()
 
         override fun getState(): State = state
+
+        fun publishTitle(title: String) {
+            val item = MediaItem.Builder().setMediaId("video")
+                .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
+                .build()
+            state = state.buildUpon().setPlaylist(
+                listOf(
+                    MediaItemData.Builder("video")
+                        .setMediaItem(item)
+                        .setDurationUs(60_000_000)
+                        .build(),
+                ),
+            ).build()
+            invalidateState()
+        }
 
         override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
             state = state.buildUpon()

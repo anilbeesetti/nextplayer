@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -477,6 +478,14 @@ internal fun MediaPlayerControls(
                 }
             }
 
+            // NavDisplay retains entries until the back stack changes. Read the latest page
+            // content so the entries reflect playback and layout updates while they stay open.
+            val playbackPage by rememberUpdatedState<@Composable () -> Unit> {
+                PlaybackControlsPage()
+            }
+            val editorPage by rememberUpdatedState<@Composable () -> Unit> {
+                LayoutEditorPage()
+            }
             val backStack = if (layoutStudioVisible) {
                 listOf(
                     PlayerControlsDestination.Playback,
@@ -527,8 +536,8 @@ internal fun MediaPlayerControls(
                         contentKey = destination.name,
                     ) {
                         when (destination) {
-                            PlayerControlsDestination.Playback -> PlaybackControlsPage()
-                            PlayerControlsDestination.Editor -> LayoutEditorPage()
+                            PlayerControlsDestination.Playback -> playbackPage()
+                            PlayerControlsDestination.Editor -> editorPage()
                         }
                     }
                 },
