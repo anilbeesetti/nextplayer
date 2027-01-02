@@ -300,7 +300,7 @@
     <string name="mark_last_played_media">Mark last played media</string>
     <string name="mark_last_played_media_desc">Mark last played media in home and in each folder</string>
     <string name="open_local_video">Open local video</string>
-    <string name="open_network_stream">Open network stream</string>
+    <string name="play_stream">Play stream</string>
     <string name="pick_file">Pick file</string>
     <string name="exit">Exit</string>
     <string name="play_next_video">Play next video</string>
