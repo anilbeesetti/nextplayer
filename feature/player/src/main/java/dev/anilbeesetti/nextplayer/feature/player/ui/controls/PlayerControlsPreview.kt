@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerColorTheme
 
 private val PreviewNavigationBarHeight = 24.dp
 
@@ -58,20 +59,22 @@ internal fun PlayerControlsPreview(
         LocalPlayerControlsInsetsOverride provides
             (additionalInsets?.let { barInsets.union(it) } ?: barInsets),
     ) {
-        Box(modifier) {
-            content()
-            if (showSystemBars) {
-                if (statusBarHeight > 0.dp) {
-                    PreviewStatusBar(
-                        height = statusBarHeight,
-                        modifier = Modifier.align(Alignment.TopCenter)
-                            .clearAndSetSemantics { testTag = "preview-status-bar" },
+        NextPlayerColorTheme(darkTheme = true) {
+            Box(modifier.background(Color.Black)) {
+                content()
+                if (showSystemBars) {
+                    if (statusBarHeight > 0.dp) {
+                        PreviewStatusBar(
+                            height = statusBarHeight,
+                            modifier = Modifier.align(Alignment.TopCenter)
+                                .clearAndSetSemantics { testTag = "preview-status-bar" },
+                        )
+                    }
+                    PreviewNavigationBar(
+                        Modifier.align(Alignment.BottomCenter)
+                            .clearAndSetSemantics { testTag = "preview-navigation-bar" },
                     )
                 }
-                PreviewNavigationBar(
-                    Modifier.align(Alignment.BottomCenter)
-                        .clearAndSetSemantics { testTag = "preview-navigation-bar" },
-                )
             }
         }
     }

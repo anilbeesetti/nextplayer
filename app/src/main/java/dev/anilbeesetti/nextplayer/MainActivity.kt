@@ -90,7 +90,6 @@ import dev.anilbeesetti.nextplayer.core.model.BottomBarStyle
 import dev.anilbeesetti.nextplayer.core.model.MiniPlayerProgressStyle
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
-import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
 import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import dev.anilbeesetti.nextplayer.core.model.VideoTitleEllipsis
 import dev.anilbeesetti.nextplayer.core.model.VideoTitleLineLimit
@@ -100,11 +99,11 @@ import dev.anilbeesetti.nextplayer.core.ui.components.LocalVideoTitleEllipsis
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalVideoTitleLineLimit
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.core.ui.theme.useDarkTheme
 import dev.anilbeesetti.nextplayer.feature.player.PlaybackOverlay
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 import dev.anilbeesetti.nextplayer.feature.player.service.ACTION_EXPAND_PLAYBACK
 import dev.anilbeesetti.nextplayer.navigation.ColorOsPredictiveBack
-import dev.anilbeesetti.nextplayer.navigation.CustomizeControlsRoute
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationBar
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationRail
 import dev.anilbeesetti.nextplayer.navigation.TopLevelDestination
@@ -215,17 +214,15 @@ class MainActivity : AppCompatActivity() {
                 ) {
                     val preferences = (state as? MainActivityUiState.Success)?.preferences
                     val navState = rememberTopLevelNavState()
-                    val useDarkSystemBars = shouldUseDarkTheme ||
-                        navState.currentStack.lastOrNull() is CustomizeControlsRoute
 
-                    LaunchedEffect(useDarkSystemBars) {
-                        darkSystemBars = useDarkSystemBars
+                    LaunchedEffect(shouldUseDarkTheme) {
+                        darkSystemBars = shouldUseDarkTheme
                         WindowCompat.getInsetsController(
                             window,
                             window.decorView,
                         ).apply {
-                            isAppearanceLightStatusBars = !useDarkSystemBars
-                            isAppearanceLightNavigationBars = !useDarkSystemBars
+                            isAppearanceLightStatusBars = !shouldUseDarkTheme
+                            isAppearanceLightNavigationBars = !shouldUseDarkTheme
                         }
                     }
                     var playbackExpanded by remember { mutableStateOf(false) }
@@ -270,8 +267,6 @@ class MainActivity : AppCompatActivity() {
                         )
                         settingsNavGraph(
                             backStack = navState.currentStack,
-                            dynamicColor = dynamicColor,
-                            typographyStyle = typography,
                         )
                     }
 
@@ -571,12 +566,7 @@ fun NavigationLayout(
 @Composable
 fun shouldUseDarkTheme(state: MainActivityUiState): Boolean = when (state) {
     MainActivityUiState.Loading -> isSystemInDarkTheme()
-
-    is MainActivityUiState.Success -> when (state.preferences.themeConfig) {
-        ThemeConfig.SYSTEM -> isSystemInDarkTheme()
-        ThemeConfig.OFF -> false
-        ThemeConfig.ON -> true
-    }
+    is MainActivityUiState.Success -> state.preferences.themeConfig.useDarkTheme()
 }
 
 @Composable

@@ -17,6 +17,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,6 +74,7 @@ import dev.anilbeesetti.nextplayer.feature.player.service.stopPlayerSession
 import dev.anilbeesetti.nextplayer.feature.player.service.tryDecoderFallback
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberMediaController
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberPlaybackDisplay
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalPlayerLayoutEditorPreferences
 import dev.anilbeesetti.nextplayer.feature.player.utils.PlayerApi
 import dev.anilbeesetti.nextplayer.feature.player.utils.PlaylistPlaybackContract
 import dev.anilbeesetti.nextplayer.feature.player.utils.VideoRename
@@ -300,13 +302,17 @@ class PlayerActivity : AppCompatActivity() {
                     dynamicColor = preferences.useDynamicColors,
                     typographyStyle = preferences.typographyStyle,
                 ) {
-                    MediaPlayerScreen(
-                        viewModel = viewModel,
-                        player = player,
-                        api = playerApi,
-                        isPlaybackRequestPending = isPlaybackRequestPending,
-                        sessionExtras = sessionExtras,
-                    )
+                    CompositionLocalProvider(
+                        LocalPlayerLayoutEditorPreferences provides preferences,
+                    ) {
+                        MediaPlayerScreen(
+                            viewModel = viewModel,
+                            player = player,
+                            api = playerApi,
+                            isPlaybackRequestPending = isPlaybackRequestPending,
+                            sessionExtras = sessionExtras,
+                        )
+                    }
                     videoToRename?.let { video ->
                         RenameDialog(
                             name = video.baseName,

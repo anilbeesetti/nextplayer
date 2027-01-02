@@ -78,6 +78,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalAvoidControls
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalIncludeSystemBarInsets
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBottomControlActions
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBufferingIndicator
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerLayoutEditorTheme
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerLayoutStudio
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerTopAction
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ResumePlaybackPrompt
@@ -450,39 +451,41 @@ internal fun MediaPlayerControls(
                     }
                 } else {
                     layoutStudioState.SaveableStateProvider(OverlayView.LAYOUT_STUDIO.name) {
-                        PlayerLayoutStudio(
-                            orientation = orientation,
-                            previewAspectRatio = previewAspectRatio,
-                            previewWindowWidth = maxWidth,
-                            previewTitle = state.renamedVideoTitles[videoUri] ?: mediaTitle,
-                            previewDecoderMode = videoDecoderMode,
-                            activeScreen = layoutStudioVisible,
-                            preferences = playerPreferences,
-                            progressState = progressState,
-                            chaptersState = chaptersState,
-                            isPipSupported = isPipSupported,
-                            isTv = isTv,
-                            onSave = {
-                                onAction(
-                                    PlayerAction.SavePlayerLayout(
-                                        it,
-                                        editorLayoutOrientation,
-                                    ),
-                                )
-                            },
-                            onApply = { layout ->
-                                onAction(
-                                    PlayerAction.ApplyPlayerLayout(
-                                        layout,
-                                        editorLayoutOrientation,
-                                    ),
-                                )
-                                dismissControlsEditor()
-                            },
-                            onDismiss = ::dismissControlsEditor,
-                            editActiveLayout = true,
-                            layoutOrientation = editorLayoutOrientation,
-                        )
+                        PlayerLayoutEditorTheme {
+                            PlayerLayoutStudio(
+                                orientation = orientation,
+                                previewAspectRatio = previewAspectRatio,
+                                previewWindowWidth = maxWidth,
+                                previewTitle = state.renamedVideoTitles[videoUri] ?: mediaTitle,
+                                previewDecoderMode = videoDecoderMode,
+                                activeScreen = layoutStudioVisible,
+                                preferences = playerPreferences,
+                                progressState = progressState,
+                                chaptersState = chaptersState,
+                                isPipSupported = isPipSupported,
+                                isTv = isTv,
+                                onSave = {
+                                    onAction(
+                                        PlayerAction.SavePlayerLayout(
+                                            it,
+                                            editorLayoutOrientation,
+                                        ),
+                                    )
+                                },
+                                onApply = { layout ->
+                                    onAction(
+                                        PlayerAction.ApplyPlayerLayout(
+                                            layout,
+                                            editorLayoutOrientation,
+                                        ),
+                                    )
+                                    dismissControlsEditor()
+                                },
+                                onDismiss = ::dismissControlsEditor,
+                                editActiveLayout = true,
+                                layoutOrientation = editorLayoutOrientation,
+                            )
+                        }
                     }
                 }
             }

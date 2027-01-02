@@ -32,7 +32,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -132,7 +131,7 @@ internal fun ControlsEditorChrome(
                     Box(
                         revealControls.matchParentSize().border(
                             1.dp,
-                            Color.White.copy(alpha = 0.2f),
+                            MaterialTheme.colorScheme.outlineVariant,
                             frameShape,
                         ),
                     )
@@ -275,7 +274,7 @@ private fun ControlsEditorAction(
             text = label,
             modifier = Modifier.clearAndSetSemantics {},
             style = MaterialTheme.typography.labelMedium,
-            color = Color.White.copy(alpha = if (enabled) 1f else 0.38f),
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f),
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

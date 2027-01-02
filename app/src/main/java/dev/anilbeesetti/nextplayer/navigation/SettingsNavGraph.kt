@@ -6,9 +6,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
-import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 import dev.anilbeesetti.nextplayer.core.ui.components.BindPlaybackOverlayHidden
-import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.CustomizeControlsScreen
 import dev.anilbeesetti.nextplayer.settings.Setting
 import dev.anilbeesetti.nextplayer.settings.navigation.aboutPreferencesEntry
@@ -46,11 +44,7 @@ import kotlinx.serialization.Serializable
 internal data class CustomizeControlsRoute(val orientation: BottomControlsOrientation? = null) :
     NavKey
 
-fun EntryProviderScope<NavKey>.settingsNavGraph(
-    backStack: NavBackStack<NavKey>,
-    dynamicColor: Boolean,
-    typographyStyle: TypographyStyle,
-) {
+fun EntryProviderScope<NavKey>.settingsNavGraph(backStack: NavBackStack<NavKey>) {
     settingsEntry(
         onNavigateUp = { backStack.removeLastIfNotRoot() },
         onItemClick = { setting ->
@@ -95,38 +89,32 @@ fun EntryProviderScope<NavKey>.settingsNavGraph(
             }
         }
         val viewModel = rememberPlayerPreferencesViewModel(onNavigateUp = navigateUp)
-        NextPlayerTheme(
-            darkTheme = true,
-            dynamicColor = dynamicColor,
-            typographyStyle = typographyStyle,
-        ) {
-            val orientation = route.orientation
-            if (orientation != null) {
-                PlayerLayoutPreferencesScreen(
-                    viewModel,
-                    orientation,
-                )
-            } else {
-                val state by viewModel.state.collectAsStateWithLifecycle()
-                CustomizeControlsScreen(
-                    preferences = state.preferences,
-                    onSave = { layout ->
-                        viewModel.saveControlLayout(
-                            layout,
-                            route.orientation,
-                        )
-                    },
-                    onApply = { layout ->
-                        viewModel.applyControlLayout(
-                            layout,
-                            route.orientation,
-                        )
-                    },
-                    onDelete = viewModel::deleteControlLayout,
-                    onNavigateUp = viewModel::exitControlLayouts,
-                    layoutOrientation = route.orientation,
-                )
-            }
+        val orientation = route.orientation
+        if (orientation != null) {
+            PlayerLayoutPreferencesScreen(
+                viewModel,
+                orientation,
+            )
+        } else {
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            CustomizeControlsScreen(
+                preferences = state.preferences,
+                onSave = { layout ->
+                    viewModel.saveControlLayout(
+                        layout,
+                        route.orientation,
+                    )
+                },
+                onApply = { layout ->
+                    viewModel.applyControlLayout(
+                        layout,
+                        route.orientation,
+                    )
+                },
+                onDelete = viewModel::deleteControlLayout,
+                onNavigateUp = viewModel::exitControlLayouts,
+                layoutOrientation = route.orientation,
+            )
         }
     }
 

@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +30,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -42,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -662,16 +663,12 @@ internal fun PlayerControlsEditor(
     } else {
         null
     }
-    val frameBackground = if (previewFrameModifier == Modifier) {
-        Modifier
-    } else {
-        Modifier.background(Color.Black)
-    }
+    val editorColors = MaterialTheme.colorScheme
     val canvas: @Composable (Modifier) -> Unit = { modifier ->
         PlayerControlsPreview(
             showSystemBars = history.options.showSystemBarsWithControls,
             statusBarHeight = statusBarHeight,
-            modifier = modifier.then(frameBackground),
+            modifier = modifier,
             additionalInsets = previewCutout,
         ) {
             BoxWithConstraints(
@@ -683,13 +680,14 @@ internal fun PlayerControlsEditor(
     }
     CompositionLocalProvider(
         LocalPlayerControlBackground provides history.options.controlBackground,
+        LocalEditorMenuColors provides editorColors,
     ) {
         BoxWithConstraints(
             modifier = Modifier.fillMaxSize()
                 .semantics { paneTitle = editorTitle }
                 .drawBehind {
                     drawRect(
-                        Color.Black,
+                        editorColors.surfaceContainer,
                         alpha = (reveal.value * 2f).coerceAtMost(1f),
                     )
                 },
@@ -976,6 +974,8 @@ private fun EditablePlaybackControls(
     }
 }
 
+private val LocalEditorMenuColors = compositionLocalOf<ColorScheme?> { null }
+
 @Composable
 internal fun ControlsEditorMenu(
     expanded: Boolean,
@@ -983,18 +983,20 @@ internal fun ControlsEditorMenu(
     shape: Shape = MaterialTheme.shapes.extraLarge,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    NextOverflowMenu(
-        expanded = expanded,
-        onDismissRequest = onDismissRequest,
-        visibleAnchorGap = 4.dp,
-        shape = shape,
-        // Menu items add another 4 dp on each horizontal side.
-        contentPadding = PaddingValues(
-            horizontal = 4.dp,
-            vertical = 8.dp,
-        ),
-        content = content,
-    )
+    MaterialTheme(colorScheme = LocalEditorMenuColors.current ?: MaterialTheme.colorScheme) {
+        NextOverflowMenu(
+            expanded = expanded,
+            onDismissRequest = onDismissRequest,
+            visibleAnchorGap = 4.dp,
+            shape = shape,
+            // Menu items add another 4 dp on each horizontal side.
+            contentPadding = PaddingValues(
+                horizontal = 4.dp,
+                vertical = 8.dp,
+            ),
+            content = content,
+        )
+    }
 }
 
 @Composable

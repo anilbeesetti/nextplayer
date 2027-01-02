@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.core.ui.theme
 import android.os.Build
 import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
@@ -13,9 +14,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
 import dev.anilbeesetti.nextplayer.core.model.TypographyStyle
 
 internal val LocalDarkTheme = compositionLocalOf { false }
+private val LocalDynamicColor = compositionLocalOf { true }
 
 private val lightScheme = lightColorScheme(
     primary = primaryLight,
@@ -253,8 +256,44 @@ fun NextPlayerTheme(
     typographyStyle: TypographyStyle = TypographyStyle.EXPRESSIVE,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = when {
-        dynamicColor && supportsDynamicTheming() -> {
+    CompositionLocalProvider(
+        LocalDynamicColor provides dynamicColor,
+        LocalDarkTheme provides darkTheme,
+    ) {
+        MaterialTheme(
+            colorScheme = nextPlayerColorScheme(
+                darkTheme,
+                highContrastDarkTheme,
+            ),
+            typography = typographyFor(typographyStyle),
+            motionScheme = MotionScheme.expressive(),
+            content = content,
+        )
+    }
+}
+
+/** Changes the palette while inheriting the app's dynamic color and typography settings. */
+@Composable
+fun NextPlayerColorTheme(
+    darkTheme: Boolean,
+    highContrastDarkTheme: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(LocalDarkTheme provides darkTheme) {
+        MaterialTheme(
+            colorScheme = nextPlayerColorScheme(
+                darkTheme,
+                highContrastDarkTheme,
+            ),
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun nextPlayerColorScheme(darkTheme: Boolean, highContrastDarkTheme: Boolean): ColorScheme =
+    when {
+        LocalDynamicColor.current && supportsDynamicTheming() -> {
             val context = LocalContext.current
             when {
                 darkTheme && highContrastDarkTheme -> dynamicDarkColorScheme(
@@ -294,14 +333,11 @@ fun NextPlayerTheme(
         else -> lightScheme
     }
 
-    CompositionLocalProvider(LocalDarkTheme provides darkTheme) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            typography = typographyFor(typographyStyle),
-            motionScheme = MotionScheme.expressive(),
-            content = content,
-        )
-    }
+@Composable
+fun ThemeConfig.useDarkTheme(): Boolean = when (this) {
+    ThemeConfig.SYSTEM -> isSystemInDarkTheme()
+    ThemeConfig.OFF -> false
+    ThemeConfig.ON -> true
 }
 
 @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)

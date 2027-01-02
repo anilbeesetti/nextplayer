@@ -70,6 +70,7 @@ import dev.anilbeesetti.nextplayer.core.model.SeekbarLayout
 import dev.anilbeesetti.nextplayer.core.model.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.QuickSettingsSheet
+import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerColorTheme
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.LocalPlayerControlBackground
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonBlackAlpha
@@ -238,10 +239,19 @@ class LandscapeControlsEditorTest {
         )
         var saved = original
         lateinit var colorScheme: ColorScheme
+        var editorBackground = Color.Unspecified
+        var darkTheme by mutableStateOf(false)
         composeRule.setContent {
-            NextPlayerTheme {
-                val colors = MaterialTheme.colorScheme
-                SideEffect { colorScheme = colors }
+            NextPlayerTheme(
+                darkTheme = darkTheme,
+                dynamicColor = false,
+            ) {
+                val background = MaterialTheme.colorScheme.surfaceContainer
+                SideEffect { editorBackground = background }
+                NextPlayerColorTheme(darkTheme = true) {
+                    val colors = MaterialTheme.colorScheme
+                    SideEffect { colorScheme = colors }
+                }
                 val player = rememberPreviewPlayer()
                 val progress = rememberVisiblePlaybackProgress(
                     player,
@@ -295,6 +305,28 @@ class LandscapeControlsEditorTest {
             PlayerButtonBlackAlpha.compositeOver(colorScheme.surfaceContainerHigh),
             speed.previewFill(),
         )
+        fun editorBackgroundPixel(): Color {
+            val pixels = composeRule.onRoot().captureToImage().toPixelMap()
+            return pixels[4, pixels.height / 2]
+        }
+        val lightEditor = editorBackground
+        val previewFill = speed.previewFill()
+        assertEquals(
+            lightEditor,
+            editorBackgroundPixel(),
+        )
+        composeRule.runOnIdle { darkTheme = true }
+        val darkEditor = editorBackgroundPixel()
+        assertTrue(darkEditor != lightEditor)
+        assertEquals(
+            editorBackground,
+            darkEditor,
+        )
+        assertEquals(
+            previewFill,
+            speed.previewFill(),
+        )
+        composeRule.runOnIdle { darkTheme = false }
         action(R.string.settings).performClick()
         row(R.string.player_control_backgrounds).performClick()
         row(R.string.player_control_background_transparent).performClick()
