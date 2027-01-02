@@ -1,19 +1,24 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryFull
 import androidx.compose.material.icons.filled.SignalCellularAlt
@@ -25,19 +30,80 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerColorTheme
 
 private val PreviewNavigationBarHeight = 24.dp
+
+internal val ControlsPreviewShape = RoundedCornerShape(20.dp)
+
+internal data class ControlsPreviewTransition(val frame: Modifier, val controls: Modifier)
+
+@Composable
+internal fun ControlsPreviewFrame(
+    modifier: Modifier,
+    transition: ControlsPreviewTransition? = null,
+    controlsModifier: Modifier = Modifier,
+    background: Color = Color.Black,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier,
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.matchParentSize()
+                .then(transition?.frame ?: Modifier)
+                .background(
+                    background,
+                    ControlsPreviewShape,
+                )
+                .border(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant,
+                    ControlsPreviewShape,
+                ),
+        )
+        Box(
+            Modifier.matchParentSize()
+                .then(transition?.controls ?: Modifier)
+                .then(controlsModifier)
+                .clip(ControlsPreviewShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            content()
+        }
+    }
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun previewStatusBarHeight(): Dp =
     WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
+
+@Composable
+internal fun previewCutoutInsets(
+    orientation: BottomControlsOrientation,
+    avoidDisplayCutout: Boolean,
+): WindowInsets? {
+    if (orientation != BottomControlsOrientation.LANDSCAPE || !avoidDisplayCutout) return null
+    // Resolve the physical insets in dp before the preview scales its density.
+    val direction = LocalLayoutDirection.current
+    val cutout = WindowInsets.displayCutout.exclude(WindowInsets.systemBars).asPaddingValues()
+    return WindowInsets(
+        left = cutout.calculateLeftPadding(direction),
+        top = cutout.calculateTopPadding(),
+        right = cutout.calculateRightPadding(direction),
+        bottom = cutout.calculateBottomPadding(),
+    )
+}
 
 @Composable
 internal fun PlayerControlsPreview(
@@ -60,7 +126,7 @@ internal fun PlayerControlsPreview(
             (additionalInsets?.let { barInsets.union(it) } ?: barInsets),
     ) {
         NextPlayerColorTheme(darkTheme = true) {
-            Box(modifier.background(Color.Black)) {
+            Box(modifier) {
                 content()
                 if (showSystemBars) {
                     if (statusBarHeight > 0.dp) {

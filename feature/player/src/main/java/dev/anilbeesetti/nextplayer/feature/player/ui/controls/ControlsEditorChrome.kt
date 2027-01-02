@@ -1,6 +1,5 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Redo
@@ -31,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -63,7 +60,7 @@ internal fun ControlsEditorChrome(
     onSettings: () -> Unit,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
-    previewFrameModifier: Modifier = Modifier,
+    previewTransition: ControlsPreviewTransition? = null,
     preview: @Composable (Modifier) -> Unit,
 ) {
     val isPortrait = orientation == BottomControlsOrientation.PORTRAIT
@@ -114,11 +111,10 @@ internal fun ControlsEditorChrome(
             )
             if (previewWidth > 0.dp) {
                 val density = LocalDensity.current
-                val frameShape = RoundedCornerShape(24.dp)
-                Box(
-                    previewFrameModifier.width(previewWidth).aspectRatio(aspectRatio)
-                        .clip(frameShape)
-                        .testTag(previewTag),
+                ControlsPreviewFrame(
+                    modifier = Modifier.width(previewWidth).aspectRatio(aspectRatio),
+                    transition = previewTransition,
+                    controlsModifier = Modifier.testTag(previewTag),
                 ) {
                     // Keep the playback layout's dp width and measure touch targets in preview pixels.
                     CompositionLocalProvider(
@@ -129,13 +125,6 @@ internal fun ControlsEditorChrome(
                     ) {
                         preview(Modifier.fillMaxSize())
                     }
-                    Box(
-                        revealControls.matchParentSize().border(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant,
-                            frameShape,
-                        ),
-                    )
                 }
             }
         }

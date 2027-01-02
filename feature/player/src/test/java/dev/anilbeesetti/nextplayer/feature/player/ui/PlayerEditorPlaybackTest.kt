@@ -13,6 +13,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.SemanticsActions
@@ -21,6 +24,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
@@ -74,6 +78,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h915dp-port")
@@ -141,6 +146,7 @@ class PlayerEditorPlaybackTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun portraitGridRestoresThePresetEditorWithoutApplyingIt() {
         val restorationTester = StateRestorationTester(composeRule)
         val preferences = PlayerPreferences()
@@ -196,6 +202,7 @@ class PlayerEditorPlaybackTest {
 
     @Test
     @Config(qualifiers = "w915dp-h411dp-land")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun landscapeGridExpandsThePresetPreviewAndSupportsPredictiveBack() {
         composeRule.setContent {
             NextPlayerTheme {
@@ -230,7 +237,9 @@ class PlayerEditorPlaybackTest {
         )
         val expandedWidth = preview.fetchSemanticsNode().boundsInRoot.width
         startBackGesture()
-        assertTrue(preview.fetchSemanticsNode().boundsInRoot.width < expandedWidth)
+        val returningBounds = preview.fetchSemanticsNode().boundsInRoot
+        assertTrue(returningBounds.width < expandedWidth)
+        assertOpaquePreview(returningBounds)
         composeRule.runOnIdle { dispatcher.dispatchOnBackCancelled() }
         assertEquals(
             expandedWidth,
@@ -386,7 +395,9 @@ class PlayerEditorPlaybackTest {
                 composeRule.mainClock.advanceTimeByFrame()
                 composeRule.waitForIdle()
             }
-            val expandingWidth = preview.fetchSemanticsNode().boundsInRoot.width
+            val expandingBounds = preview.fetchSemanticsNode().boundsInRoot
+            assertOpaquePreview(expandingBounds)
+            val expandingWidth = expandingBounds.width
             composeRule.mainClock.advanceTimeBy(400)
             val expandedWidth = preview.fetchSemanticsNode().boundsInRoot.width
             assertTrue(
@@ -396,6 +407,14 @@ class PlayerEditorPlaybackTest {
         } finally {
             composeRule.mainClock.autoAdvance = true
         }
+    }
+
+    private fun assertOpaquePreview(bounds: Rect) {
+        val pixels = composeRule.onRoot().captureToImage().toPixelMap()
+        assertEquals(
+            Color.Black,
+            pixels[bounds.center.x.toInt(), bounds.center.y.toInt()],
+        )
     }
 
     @Test

@@ -13,18 +13,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -148,7 +144,7 @@ internal fun PlayerControlsEditor(
     onDismiss: () -> Unit,
     seekbarStyle: SeekbarStyle? = null,
     onApplyUnchanged: (() -> Unit)? = null,
-    previewFrameModifier: Modifier = Modifier,
+    previewTransition: ControlsPreviewTransition? = null,
     animateReveal: Boolean = true,
     interactive: Boolean = true,
     navigationHandlesBack: Boolean = false,
@@ -663,18 +659,10 @@ internal fun PlayerControlsEditor(
         }
     }
     val statusBarHeight = previewStatusBarHeight()
-    val previewCutout = if (!isPortrait && history.options.avoidControlsDisplayCutout) {
-        // Convert to dp before the preview scales its density.
-        val cutout = WindowInsets.displayCutout.exclude(WindowInsets.systemBars).asPaddingValues()
-        WindowInsets(
-            left = cutout.calculateLeftPadding(direction),
-            top = cutout.calculateTopPadding(),
-            right = cutout.calculateRightPadding(direction),
-            bottom = cutout.calculateBottomPadding(),
-        )
-    } else {
-        null
-    }
+    val previewCutout = previewCutoutInsets(
+        orientation,
+        history.options.avoidControlsDisplayCutout,
+    )
     val editorColors = MaterialTheme.colorScheme
     val canvas: @Composable (Modifier) -> Unit = { modifier ->
         PlayerControlsPreview(
@@ -727,7 +715,7 @@ internal fun PlayerControlsEditor(
                 onSettings = ::openLayoutSettings,
                 onUndo = ::undoEdit,
                 onRedo = ::redoEdit,
-                previewFrameModifier = previewFrameModifier,
+                previewTransition = previewTransition,
                 preview = canvas,
             )
         }

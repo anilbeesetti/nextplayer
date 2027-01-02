@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
@@ -142,6 +143,12 @@ private val PreviewBorderWidth = 4.dp
 private val OffCenterPreviewBorderWidth = 2.dp
 private val PreviewPageSpacing = 12.dp
 private val GridPreviewMaxHeight = 320.dp
+private val LayoutPreviewBoundsTransform = BoundsTransform { _, _ ->
+    tween(
+        durationMillis = 300,
+        easing = FastOutSlowInEasing,
+    )
+}
 private val CopyEditSaver = Saver<BottomControlsEdit?, String>(
     save = { it?.let { Json.encodeToString(it) } },
     restore = { Json.decodeFromString<BottomControlsEdit>(it) },
@@ -266,7 +273,7 @@ internal fun PlayerLayoutStudio(
     fun Editor(
         layout: SavedPlayerLayout,
         orientation: BottomControlsOrientation,
-        frameModifier: Modifier = Modifier,
+        previewTransition: ControlsPreviewTransition? = null,
         interactive: Boolean = true,
     ) {
         if (interactive || !editActiveLayout) {
@@ -355,7 +362,7 @@ internal fun PlayerLayoutStudio(
             } else {
                 null
             },
-            previewFrameModifier = frameModifier,
+            previewTransition = previewTransition,
             animateReveal = false,
             interactive = interactive,
             navigationHandlesBack = true,
@@ -702,8 +709,20 @@ internal fun PlayerLayoutStudio(
         LayoutStudioDestination.Library,
         destination,
     )
-    SharedTransitionLayout(Modifier.fillMaxSize()) {
-        val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    SharedTransitionLayout(
+        Modifier.fillMaxSize().then(
+            if (gridState != null) {
+                Modifier.background(MaterialTheme.colorScheme.surfaceContainer)
+            } else {
+                Modifier
+            },
+        ),
+    ) {
+        val effects = if (gridState != null) {
+            tween<Float>(durationMillis = 250)
+        } else {
+            MaterialTheme.motionScheme.fastEffectsSpec()
+        }
         NavDisplay(
             backStack = backStack,
             modifier = Modifier.fillMaxSize(),
@@ -728,13 +747,13 @@ internal fun PlayerLayoutStudio(
                             is LayoutStudioDestination.Editor -> Editor(
                                 layout = route.layout,
                                 orientation = route.orientation,
-                                frameModifier = if (gridState != null) {
-                                    layoutPreviewBounds(
+                                previewTransition = if (gridState != null) {
+                                    layoutPreviewTransition(
                                         route.layout.id,
                                         visibility,
                                     )
                                 } else {
-                                    Modifier
+                                    null
                                 },
                                 interactive = interactive,
                             )
@@ -771,8 +790,8 @@ internal fun PlayerLayoutStudio(
                                             onOptions = { actionsLayoutId = it.id },
                                             onCreate = { openNewLayout() },
                                             preview = preview,
-                                            previewFrameModifier = { layout ->
-                                                layoutPreviewBounds(
+                                            previewTransition = { layout ->
+                                                layoutPreviewTransition(
                                                     layout.id,
                                                     visibility,
                                                 )
@@ -818,23 +837,28 @@ private fun Modifier.inactiveLayoutScreen(): Modifier =
         }
 
 @Composable
-private fun SharedTransitionScope.layoutPreviewBounds(
+private fun SharedTransitionScope.layoutPreviewTransition(
     layoutId: String,
     visibility: AnimatedVisibilityScope,
-): Modifier {
-    val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    return Modifier.sharedBounds(
-        sharedContentState = rememberSharedContentState(layoutId),
-        animatedVisibilityScope = visibility,
-        enter = fadeIn(effects),
-        exit = fadeOut(effects),
-        boundsTransform = { _, _ ->
-            tween(
-                durationMillis = 320,
-                easing = FastOutSlowInEasing,
-            )
-        },
-        resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(),
+): ControlsPreviewTransition {
+    val controlsFade = tween<Float>(durationMillis = 220)
+    return ControlsPreviewTransition(
+        // Render one opaque frame underneath the two sets of controls during the crossfade.
+        frame = Modifier.sharedElement(
+            sharedContentState = rememberSharedContentState(layoutId to "frame"),
+            animatedVisibilityScope = visibility,
+            boundsTransform = LayoutPreviewBoundsTransform,
+        ),
+        controls = Modifier.sharedBounds(
+            sharedContentState = rememberSharedContentState(layoutId),
+            animatedVisibilityScope = visibility,
+            enter = fadeIn(controlsFade),
+            exit = fadeOut(controlsFade),
+            boundsTransform = LayoutPreviewBoundsTransform,
+            resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(),
+            zIndexInOverlay = 1f,
+            clipInOverlayDuringTransition = OverlayClip(ControlsPreviewShape),
+        ),
     )
 }
 
@@ -850,10 +874,10 @@ private fun PlayerLayoutGrid(
     onOptions: (SavedPlayerLayout) -> Unit,
     onCreate: () -> Unit,
     preview: @Composable (SavedPlayerLayout) -> Unit,
-    previewFrameModifier: @Composable (SavedPlayerLayout) -> Modifier,
+    previewTransition: @Composable (SavedPlayerLayout) -> ControlsPreviewTransition,
 ) {
     val colors = MaterialTheme.colorScheme
-    val maxCardWidth = GridPreviewMaxHeight * previewAspectRatio + PreviewBorderWidth * 2
+    val maxCardWidth = GridPreviewMaxHeight * previewAspectRatio
     LazyVerticalGrid(
         columns = GridCells.Adaptive(if (previewAspectRatio > 1f) 248.dp else 136.dp),
         state = state,
@@ -891,16 +915,9 @@ private fun PlayerLayoutGrid(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    LayoutPreviewFrame(
-                        modifier = if (layout == null) {
-                            Modifier.fillMaxWidth()
-                        } else {
-                            previewFrameModifier(layout).fillMaxWidth()
-                        },
-                        aspectRatio = previewAspectRatio,
-                        radius = 18.dp,
-                        borderWidth = OffCenterPreviewBorderWidth,
-                        borderColor = colors.outlineVariant,
+                    ControlsPreviewFrame(
+                        modifier = Modifier.fillMaxWidth().aspectRatio(previewAspectRatio),
+                        transition = layout?.let { previewTransition(it) },
                         background = if (layout ==
                             null
                         ) {
@@ -1284,6 +1301,10 @@ private fun PlayerLayoutCardPreview(
     val hasChapters = chapters.chapters.isNotEmpty()
     val layoutOptions = preferences.layoutOptions(layout.controls)
     val statusBarHeight = previewStatusBarHeight()
+    val previewCutout = previewCutoutInsets(
+        orientation,
+        layoutOptions.avoidControlsDisplayCutout,
+    )
     val controls = remember(
         layout,
         orientation,
@@ -1310,6 +1331,7 @@ private fun PlayerLayoutCardPreview(
                         showSystemBars = layoutOptions.showSystemBarsWithControls,
                         statusBarHeight = statusBarHeight,
                         modifier = Modifier.fillMaxSize(),
+                        additionalInsets = previewCutout,
                     ) {
                         PlayerControls(
                             player = player,
