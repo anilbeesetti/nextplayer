@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,14 +23,16 @@ fun RadioButtonRow(
     modifier: Modifier = Modifier,
     selected: Boolean,
     text: String,
+    secondaryText: String? = null,
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(4.dp)
+
     Row(
         modifier = modifier
             .fillMaxWidth()
             .tvFocusRing(shape)
-            .clip(shape = shape)
+            .clip(shape)
             .selectable(
                 selected = selected,
                 onClick = onClick,
@@ -45,11 +48,26 @@ fun RadioButtonRow(
             selected = selected,
             onClick = null,
         )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+
+        Column(
+            modifier = Modifier.weight(1f),
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+
+            secondaryText?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }

@@ -38,7 +38,6 @@ fun PlayerControls(
     player: Player?,
     title: String,
     playerPreferences: PlayerPreferences,
-    videoDecoderMode: DecoderMode?,
     inlineActionCount: Int,
     controlsVisibilityState: ControlsVisibilityState,
     seekGestureState: SeekGestureState,
@@ -51,11 +50,9 @@ fun PlayerControls(
     onPlayInBackgroundClick: () -> Unit,
     onToggleTimeDisplay: () -> Unit,
     onPictureInPictureClick: () -> Unit,
-    outputIcon: ImageVector,
     modifier: Modifier = Modifier,
     middleControlsModifier: Modifier = Modifier,
     dynamicRangeLabelRes: Int? = null,
-    showOutputAction: Boolean,
 ) {
     Box(
         modifier = modifier.fillMaxSize(),
@@ -70,20 +67,19 @@ fun PlayerControls(
                 ControlsTopView(
                     title = title,
                     dynamicRangeLabelRes = dynamicRangeLabelRes,
-                    videoDecoderMode = videoDecoderMode,
                     inlineActionCount = inlineActionCount,
-                    onDecoderClick = { onShowOverlay(OverlayView.DECODER_SELECTOR) },
-                    onAudioClick = { onShowOverlay(OverlayView.AUDIO_SELECTOR) },
-                    onSubtitleClick = { onShowOverlay(OverlayView.SUBTITLE_SELECTOR) },
-                    onPlaylistClick = { onShowOverlay(OverlayView.PLAYLIST) },
-                    onMoreClick = { onShowOverlay(OverlayView.MORE_OPTIONS) },
                     onBackClick = onBackClick,
-                    onOutputClick = if (showOutputAction) {
-                        { onShowOverlay(OverlayView.OUTPUT) }
-                    } else {
-                        null
+                    onLockControlsClick = {
+                        controlsVisibilityState.showControls()
+                        controlsVisibilityState.lockControls()
                     },
-                    outputIcon = outputIcon,
+                    onPlayInBackgroundClick = onPlayInBackgroundClick,
+                    onPlaylistClick = {
+                        onShowOverlay(OverlayView.PLAYLIST)
+                    },
+                    onMoreClick = {
+                        onShowOverlay(OverlayView.MORE_OPTIONS)
+                    },
                 )
             }
             Spacer(modifier = Modifier.weight(weight = 1f))
@@ -110,10 +106,8 @@ fun PlayerControls(
                     onSeek = seekGestureState::onSeek,
                     onSeekEnd = seekGestureState::onSeekEnd,
                     onPlaybackSpeedClick = { onShowOverlay(OverlayView.PLAYBACK_SPEED) },
-                    onPlayInBackgroundClick = onPlayInBackgroundClick,
-                    onLockControlsClick = {
-                        controlsVisibilityState.showControls()
-                        controlsVisibilityState.lockControls()
+                    onMediaSettingsClick = {
+                        onShowOverlay(OverlayView.MEDIA_SETTINGS)
                     },
                     onVideoContentScaleClick = {
                         controlsVisibilityState.showControls()

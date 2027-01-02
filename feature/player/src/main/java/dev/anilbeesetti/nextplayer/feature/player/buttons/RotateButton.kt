@@ -21,9 +21,9 @@ fun RotateButton(modifier: Modifier = Modifier, useBottomRowStyle: Boolean = fal
         containerColor = if (useBottomRowStyle) Color.Transparent else PlayerButtonBlackAlpha,
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_screen_rotation),
+            painter = painterResource(R.drawable.ic_screen_rotate_white),
             contentDescription = stringResource(R.string.screen_rotation),
-            modifier = Modifier.size(if (useBottomRowStyle) 24.dp else 20.dp),
+            modifier = Modifier.size(if (useBottomRowStyle) 24.dp else 22.dp),
         )
     }
 }

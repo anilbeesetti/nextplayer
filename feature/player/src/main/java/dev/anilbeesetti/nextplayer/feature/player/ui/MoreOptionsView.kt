@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui
 
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -37,8 +38,10 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.painterResource
@@ -71,6 +74,8 @@ fun BoxScope.MoreOptionsView(
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
     dolbyVisionConversion: Boolean? = null,
     onDolbyVisionConversionChange: (Boolean) -> Unit = {},
+    showOutputAction: Boolean = false,
+    outputIcon: ImageVector? = null,
 ) {
     val buttonsFocusRequester = remember { FocusRequester() }
     val infoFocusRequester = remember { FocusRequester() }
@@ -138,6 +143,8 @@ fun BoxScope.MoreOptionsView(
                         onHdrEnabledChange = onHdrEnabledChange,
                         dolbyVisionConversion = dolbyVisionConversion,
                         onDolbyVisionConversionChange = onDolbyVisionConversionChange,
+                        showOutputAction = showOutputAction,
+                        outputIcon = outputIcon,
                     )
                 }
             }
@@ -158,16 +165,34 @@ private fun MoreOptionsButtons(
     onHdrEnabledChange: ((Boolean) -> Unit)?,
     dolbyVisionConversion: Boolean?,
     onDolbyVisionConversionChange: (Boolean) -> Unit,
+    showOutputAction: Boolean,
+    outputIcon: ImageVector?,
 ) {
     val trackOptions = PlayerTopAction.entries.drop(inlineActionCount)
     val minColumnWidth = 72.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
     val columnGap = 8.dp
+    val configuration = LocalConfiguration.current
     BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-        val columns = ((maxWidth + columnGap) / (minColumnWidth + columnGap))
-            .toInt()
-            .coerceAtLeast(1)
-            .coerceAtMost(4)
-            .coerceAtMost(trackOptions.size + 3)
+        val gridWidth = if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            configuration.screenWidthDp.dp * 0.45f - 48.dp
+        } else {
+            maxWidth
+        }
+
+        val columns = remember(
+            gridWidth,
+            minColumnWidth,
+            trackOptions.size,
+            showOutputAction,
+        ) {
+            ((gridWidth + columnGap) / (minColumnWidth + columnGap))
+                .toInt()
+                .coerceAtLeast(1)
+                .coerceAtMost(4)
+                .coerceAtMost(
+                    trackOptions.size + 4 + (if (showOutputAction) 1 else 0),
+                )
+        }
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
             modifier = modifier.fillMaxWidth(),
@@ -198,6 +223,27 @@ private fun MoreOptionsButtons(
                     painter = rememberVectorPainter(NextIcons.Edit),
                     onClick = onRename,
                 )
+            }
+            item(key = R.string.decoders) {
+                MoreOptionButton(
+                    label = stringResource(R.string.decoders),
+                    painter = rememberVectorPainter(NextIcons.Decoder),
+                    onClick = {
+                        onOptionClick(OverlayView.DECODER_SELECTOR)
+                    },
+                )
+            }
+
+            if (showOutputAction && outputIcon != null) {
+                item(key = R.string.output) {
+                    MoreOptionButton(
+                        label = stringResource(R.string.output),
+                        painter = rememberVectorPainter(outputIcon),
+                        onClick = {
+                            onOptionClick(OverlayView.OUTPUT)
+                        },
+                    )
+                }
             }
             item(key = R.string.info) {
                 MoreOptionButton(

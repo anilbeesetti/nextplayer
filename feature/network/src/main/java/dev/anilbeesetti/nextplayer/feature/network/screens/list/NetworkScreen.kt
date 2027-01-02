@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -42,6 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.anilbeesetti.nextplayer.core.model.NetworkConnection
@@ -75,6 +78,12 @@ fun NetworkScreen(viewModel: NetworkViewModel) {
 internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkAction) -> Unit) {
     var connectionToDelete by remember { mutableStateOf<NetworkConnection?>(value = null) }
     var streamUrl by rememberSaveable { mutableStateOf(value = "") }
+    var streamName by rememberSaveable { mutableStateOf(value = "") }
+    var userAgent by rememberSaveable { mutableStateOf(value = "") }
+    var cookies by rememberSaveable { mutableStateOf(value = "") }
+    var referer by rememberSaveable { mutableStateOf(value = "") }
+    var customHeaders by remember { mutableStateOf(listOf<Pair<String, String>>()) }
+    var showAddHeaderDialog by rememberSaveable { mutableStateOf(value = false) }
     val trimmedStreamUrl = streamUrl.trim()
     val fabUpFocusRequester = remember { FocusRequester() }
 
@@ -134,13 +143,47 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
                     NetworkStreamCard(
                         url = streamUrl,
                         onUrlChange = { streamUrl = it },
+                        name = streamName,
+                        onNameChange = { streamName = it },
+                        userAgent = userAgent,
+                        onUserAgentChange = { userAgent = it },
+                        cookies = cookies,
+                        onCookiesChange = { cookies = it },
+                        referer = referer,
+                        onRefererChange = { referer = it },
+                        customHeaders = customHeaders,
+                        onAddHeaderClick = { showAddHeaderDialog = true },
+                        onHeaderChange = { index, key, value ->
+                            customHeaders = customHeaders.toMutableList().also {
+                                it[index] = key to value
+                            }
+                        },
+                        onRemoveHeader = { index ->
+                            customHeaders = customHeaders.filterIndexed { i, _ -> i != index }
+                        },
                         onOpenStream = {
-                            onAction(NetworkAction.OpenStream(trimmedStreamUrl.toUri()))
+                            val headers = buildStreamHeaders(
+                                userAgent = userAgent,
+                                cookies = cookies,
+                                referer = referer,
+                                customHeaders = customHeaders,
+                            )
+
+                            onAction(
+                                NetworkAction.OpenStream(
+                                    request = NetworkStreamRequest(
+                                        uri = trimmedStreamUrl.toUri(),
+                                        title = streamName.trim().takeIf { it.isNotEmpty() },
+                                        headers = headers,
+                                    ),
+                                ),
+                            )
                         },
                         enabled = trimmedStreamUrl.isNotEmpty(),
                         fabUpFocusRequester = fabUpFocusRequester,
                     )
                 }
+
                 if (showEmptyState) {
                     item { NetworkEmptyState() }
                 } else {
@@ -189,6 +232,53 @@ internal fun NetworkScreenContent(state: NetworkUiState, onAction: (NetworkActio
             },
         )
     }
+
+    if (showAddHeaderDialog) {
+        var headerKey by remember { mutableStateOf(value = "") }
+        var headerValue by remember { mutableStateOf(value = "") }
+
+        NextDialog(
+            onDismissRequest = { showAddHeaderDialog = false },
+            title = { Text(text = stringResource(R.string.add_custom_header)) },
+            content = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    NextOutlinedTextField(
+                        value = headerKey,
+                        onValueChange = { headerKey = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(text = stringResource(R.string.header_key)) },
+                        singleLine = true,
+                    )
+                    NextOutlinedTextField(
+                        value = headerValue,
+                        onValueChange = { headerValue = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(text = stringResource(R.string.header_value)) },
+                        singleLine = true,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val key = headerKey.trim()
+                        val value = headerValue.trim()
+                        if (key.isNotEmpty()) {
+                            customHeaders = customHeaders + (key to value)
+                            showAddHeaderDialog = false
+                        }
+                    },
+                ) {
+                    Text(text = stringResource(R.string.add))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddHeaderDialog = false }) {
+                    Text(text = stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
 }
 
 @Composable
@@ -196,6 +286,18 @@ private fun NetworkStreamCard(
     modifier: Modifier = Modifier,
     url: String,
     onUrlChange: (String) -> Unit,
+    name: String,
+    onNameChange: (String) -> Unit,
+    userAgent: String,
+    onUserAgentChange: (String) -> Unit,
+    cookies: String,
+    onCookiesChange: (String) -> Unit,
+    referer: String,
+    onRefererChange: (String) -> Unit,
+    customHeaders: List<Pair<String, String>>,
+    onAddHeaderClick: () -> Unit,
+    onHeaderChange: (index: Int, key: String, value: String) -> Unit,
+    onRemoveHeader: (index: Int) -> Unit,
     onOpenStream: () -> Unit,
     enabled: Boolean,
     fabUpFocusRequester: FocusRequester,
@@ -212,12 +314,9 @@ private fun NetworkStreamCard(
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
         )
-        Text(
-            text = stringResource(R.string.enter_a_network_url),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        NextOutlinedTextField(
+
+        // URL
+        NetworkTextField(
             value = url,
             onValueChange = onUrlChange,
             modifier = Modifier
@@ -225,9 +324,114 @@ private fun NetworkStreamCard(
                 .thenIf(condition = !enabled) {
                     focusRequester(focusRequester = fabUpFocusRequester)
                 },
-            placeholder = { Text(text = stringResource(R.string.example_url)) },
+            label = { Text(text = stringResource(R.string.enter_media_url)) },
             singleLine = true,
         )
+
+        Text(
+            text = stringResource(R.string.example_url),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        // Name (optional)
+        NetworkTextField(
+            value = name,
+            onValueChange = onNameChange,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(text = stringResource(R.string.stream_name_optional)) },
+            singleLine = true,
+        )
+
+        // User-Agent (optional)
+        NetworkTextField(
+            value = userAgent,
+            onValueChange = onUserAgentChange,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(text = stringResource(R.string.user_agent_optional)) },
+            singleLine = true,
+        )
+
+        // Cookies (optional)
+        NetworkTextField(
+            value = cookies,
+            onValueChange = onCookiesChange,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(text = stringResource(R.string.cookies_optional)) },
+            singleLine = true,
+        )
+
+        // Referer (optional)
+        NetworkTextField(
+            value = referer,
+            onValueChange = onRefererChange,
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(text = stringResource(R.string.referer_optional)) },
+            singleLine = true,
+        )
+
+        // Custom headers (optional)
+        if (customHeaders.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.custom_headers),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            customHeaders.forEachIndexed { index, (key, value) ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    NetworkTextField(
+                        value = key,
+                        onValueChange = {
+                            onHeaderChange(
+                                index,
+                                it,
+                                value,
+                            )
+                        },
+                        modifier = Modifier.weight(1f),
+                        label = { Text(text = stringResource(R.string.header_key)) },
+                        singleLine = true,
+                    )
+                    NetworkTextField(
+                        value = value,
+                        onValueChange = {
+                            onHeaderChange(
+                                index,
+                                key,
+                                it,
+                            )
+                        },
+                        modifier = Modifier.weight(1f),
+                        label = { Text(text = stringResource(R.string.header_value)) },
+                        singleLine = true,
+                    )
+                    IconButton(onClick = { onRemoveHeader(index) }) {
+                        Icon(
+                            imageVector = NextIcons.Delete,
+                            contentDescription = stringResource(R.string.delete),
+                        )
+                    }
+                }
+            }
+        }
+
+        TextButton(
+            onClick = onAddHeaderClick,
+            modifier = Modifier.align(Alignment.Start),
+        ) {
+            Icon(
+                imageVector = NextIcons.Add,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.size(8.dp))
+            Text(text = stringResource(R.string.add_custom_header))
+        }
+
         Button(
             onClick = onOpenStream,
             enabled = enabled,
@@ -236,8 +440,93 @@ private fun NetworkStreamCard(
                 .thenIf(condition = enabled) {
                     focusRequester(focusRequester = fabUpFocusRequester)
                 },
-        ) { Text(text = stringResource(R.string.open_network_stream)) }
+        ) {
+            Text(text = stringResource(R.string.play_stream))
+        }
     }
+}
+
+@Composable
+private fun NetworkTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    label: @Composable (() -> Unit)? = null,
+    singleLine: Boolean = true,
+) {
+    NextOutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        label = label,
+        singleLine = singleLine,
+        trailingIcon = {
+            if (value.isNotEmpty()) {
+                IconButton(
+                    onClick = { onValueChange("") },
+                ) {
+                    Icon(
+                        imageVector = NextIcons.Close,
+                        contentDescription = "Clear text",
+                    )
+                }
+            }
+        },
+    )
+}
+
+private fun buildStreamHeaders(
+    userAgent: String,
+    cookies: String,
+    referer: String,
+    customHeaders: List<Pair<String, String>>,
+): Map<String, String> {
+    val headers = linkedMapOf<String, String>()
+
+    fun addHeader(name: String, value: String, allowEmptyValue: Boolean = false) {
+        val cleanName = name.trim()
+        val cleanValue = value.trim()
+
+        if (cleanName.isEmpty() || (!allowEmptyValue && cleanValue.isEmpty())) {
+            return
+        }
+
+        val existingName = headers.keys.firstOrNull {
+            it.equals(
+                cleanName,
+                ignoreCase = true,
+            )
+        }
+
+        if (existingName != null) {
+            headers.remove(existingName)
+        }
+
+        headers[cleanName] = cleanValue
+    }
+
+    addHeader(
+        "User-Agent",
+        userAgent,
+    )
+    addHeader(
+        "Cookie",
+        cookies,
+    )
+    addHeader(
+        "Referer",
+        referer,
+    )
+
+    customHeaders.forEach { (name, value) ->
+        addHeader(
+            name = name,
+            value = value,
+            allowEmptyValue = true,
+        )
+    }
+
+    return headers
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

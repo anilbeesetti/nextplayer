@@ -43,64 +43,87 @@ fun BoxScope.AudioTrackSelectorView(
     onSelectAudioClick: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val audioTracksState = rememberTracksState(
-        player = player,
-        C.TRACK_TYPE_AUDIO,
-    )
-    val context = LocalContext.current
-    var audioNames by remember { mutableStateOf(value = emptyList<String>()) }
-    LaunchedEffect(
-        key1 = player,
-        audioTracksState.tracks,
-    ) {
-        val uris = player.currentMediaItem?.mediaMetadata?.externalAudio.orEmpty()
-        audioNames =
-            withContext(Dispatchers.IO) { uris.map { context.getFilenameFromUri(uri = it) } }
-    }
-
     OverlayView(
         modifier = modifier,
         show = show,
         title = stringResource(R.string.select_audio_track),
     ) {
-        Column(
-            modifier = Modifier
-                .verticalScroll(state = rememberScrollState())
-                .padding(bottom = 24.dp)
-                .padding(horizontal = 24.dp)
-                .selectableGroup(),
-        ) {
-            audioTracksState.tracks.forEachIndexed { index, track ->
-                RadioButtonRow(
-                    selected = track.isSelected,
-                    text = track.mediaTrackGroup.externalAudioIndex
-                        ?.let { audioNames.getOrNull(index = it) }
-                        ?: track.mediaTrackGroup.getName(
-                            C.TRACK_TYPE_AUDIO,
-                            index = index,
-                        ),
-                    onClick = {
-                        audioTracksState.switchTrack(index = index)
-                        onDismiss()
-                    },
-                )
-            }
+        AudioTrackSelectorContent(
+            player = player,
+            onSelectAudioClick = onSelectAudioClick,
+            onDismiss = onDismiss,
+        )
+    }
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+internal fun AudioTrackSelectorContent(
+    player: Player,
+    onSelectAudioClick: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val audioTracksState = rememberTracksState(
+        player = player,
+        C.TRACK_TYPE_AUDIO,
+    )
+
+    val context = LocalContext.current
+
+    var audioNames by remember { mutableStateOf(value = emptyList<String>()) }
+
+    LaunchedEffect(
+        key1 = player,
+        audioTracksState.tracks,
+    ) {
+        val uris = player.currentMediaItem?.mediaMetadata?.externalAudio.orEmpty()
+        audioNames = withContext(Dispatchers.IO) {
+            uris.map { context.getFilenameFromUri(uri = it) }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .verticalScroll(state = rememberScrollState())
+            .padding(bottom = 24.dp)
+            .padding(horizontal = 24.dp)
+            .selectableGroup(),
+    ) {
+        audioTracksState.tracks.forEachIndexed { index, track ->
             RadioButtonRow(
-                selected = audioTracksState.tracks.none { it.isSelected },
-                text = stringResource(R.string.disable),
+                selected = track.isSelected,
+                text = track.mediaTrackGroup.externalAudioIndex
+                    ?.let { audioNames.getOrNull(index = it) }
+                    ?: track.mediaTrackGroup.getName(
+                        C.TRACK_TYPE_AUDIO,
+                        index = index,
+                    ),
                 onClick = {
-                    audioTracksState.switchTrack(index = -1)
+                    audioTracksState.switchTrack(index = index)
                     onDismiss()
                 },
             )
-            Spacer(modifier = Modifier.size(16.dp))
-            FilledTonalButton(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = {
-                    onSelectAudioClick()
-                    onDismiss()
-                },
-            ) { Text(text = stringResource(R.string.open_audio)) }
+        }
+
+        RadioButtonRow(
+            selected = audioTracksState.tracks.none { it.isSelected },
+            text = stringResource(R.string.disable),
+            onClick = {
+                audioTracksState.switchTrack(index = -1)
+                onDismiss()
+            },
+        )
+
+        Spacer(modifier = Modifier.size(16.dp))
+
+        FilledTonalButton(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {
+                onSelectAudioClick()
+                onDismiss()
+            },
+        ) {
+            Text(text = stringResource(R.string.open_audio))
         }
     }
 }

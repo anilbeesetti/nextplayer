@@ -302,7 +302,7 @@ class SubtitleInteractionTest {
             return null
         }
         val root = findRoot(view) ?: return null
-        val description = context.getString(coreUiR.string.select_decoders)
+        val description = context.getString(coreUiR.string.controls_lock)
         return root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).any {
             it.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(description) ==
                 true

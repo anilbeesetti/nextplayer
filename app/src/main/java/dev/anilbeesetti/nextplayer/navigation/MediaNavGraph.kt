@@ -42,6 +42,33 @@ internal fun Context.startPlayback(uri: Uri, grantReadPermission: Boolean = fals
     )
 }
 
+internal fun Context.startPlayback(uri: Uri, title: String?, headers: Map<String, String>) {
+    val headerArray = headers.flatMap { (name, value) ->
+        listOf(
+            name,
+            value,
+        )
+    }.toTypedArray()
+
+    val intent = playbackIntent(uri).apply {
+        title?.let {
+            putExtra(
+                PlayerApi.API_TITLE,
+                it,
+            )
+        }
+
+        if (headerArray.isNotEmpty()) {
+            putExtra(
+                "headers",
+                headerArray,
+            )
+        }
+    }
+
+    launchLibraryPlayback(intent)
+}
+
 internal fun Context.startPlayback(
     uris: List<Uri>,
     startUri: Uri? = null,

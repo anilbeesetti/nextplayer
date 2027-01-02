@@ -124,28 +124,42 @@ class ControlsBottomViewTest {
 
     @Test
     @Config(qualifiers = "w600dp-h800dp-port")
-    fun upFromSeekbarEntersTimeThenRightVisitsChaptersAndSpeed() {
+    fun upFromSeekbarEntersTimeThenRightVisitsChaptersAndSettings() {
         val player = composeRule.runOnIdle { TestPlayer() }
         try {
             showControls(player = player)
             val seekbar = composeRule.onNode(
                 SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo),
             )
-            seekbar.requestFocus().performKeyInput { pressKey(Key.DirectionUp) }
+
+            seekbar.requestFocus().performKeyInput {
+                pressKey(Key.DirectionUp)
+            }
+
             composeRule.onNodeWithText(text = "00:00 / 01:00")
                 .assertIsFocused()
                 .performKeyInput { pressKey(Key.DirectionCenter) }
+
             composeRule.onNodeWithText(text = "-01:00 / 01:00")
                 .assertIsFocused()
                 .performKeyInput { pressKey(Key.DirectionRight) }
+
             composeRule.onNodeWithText(text = "Opening")
                 .assertIsFocused()
                 .performKeyInput { pressKey(Key.DirectionRight) }
-            composeRule.onNodeWithText(text = "1.0")
+
+            composeRule.onNodeWithContentDescription(
+                composeRule.activity.getString(R.string.settings),
+            )
                 .assertIsFocused()
                 .performKeyInput { pressKey(Key.DirectionDown) }
-            seekbar.assertIsFocused().performKeyInput { pressKey(Key.DirectionUp) }
-            composeRule.onNodeWithText(text = "-01:00 / 01:00").assertIsFocused()
+
+            seekbar.assertIsFocused().performKeyInput {
+                pressKey(Key.DirectionUp)
+            }
+
+            composeRule.onNodeWithText(text = "-01:00 / 01:00")
+                .assertIsFocused()
         } finally {
             composeRule.runOnIdle { player.release() }
         }
@@ -213,20 +227,24 @@ class ControlsBottomViewTest {
                 assertTrue(rotation.left >= speed.right)
             }
             listOf(
-                R.string.select_playback_speed,
-                R.string.screen_rotation,
-            ).forEach { resource ->
+                R.string.select_playback_speed to false,
+                R.string.screen_rotation to !compact,
+                R.string.settings to !compact,
+            ).forEach { (resource, mustBeAboveSeekbar) ->
                 val description = composeRule.activity.getString(resource)
                 composeRule.onAllNodesWithContentDescription(description).assertCountEquals(1)
+
                 val bounds = composeRule.onNodeWithContentDescription(description)
-                    .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+                    .assertIsDisplayed()
+                    .fetchSemanticsNode()
+                    .boundsInRoot
+
                 assertTrue(
-                    "Control must be ${if (compact) "below" else "above"} the seekbar",
-                    if (compact) {
-                        bounds.top >= seekbarBounds.bottom
+                    "Control must be ${if (mustBeAboveSeekbar) "above" else "below"} the seekbar",
+                    if (mustBeAboveSeekbar) {
+                        bounds.bottom <= seekbarBounds.top
                     } else {
-                        bounds.bottom <=
-                            seekbarBounds.top
+                        bounds.top >= seekbarBounds.bottom
                     },
                 )
             }
@@ -260,10 +278,9 @@ class ControlsBottomViewTest {
                     onChaptersClick = {},
                     onVideoContentScaleClick = {},
                     onVideoContentScaleLongClick = {},
-                    onLockControlsClick = {},
                     onPictureInPictureClick = {},
                     onPlaybackSpeedClick = {},
-                    onPlayInBackgroundClick = {},
+                    onMediaSettingsClick = {},
                     onSeek = player::seekTo,
                     onSeekEnd = {},
                 )

@@ -17,7 +17,13 @@ fun EntryProviderScope<NavKey>.networkNavGraph(context: Context, backStack: NavB
         onEditConnection = { id -> backStack.navigateToAddConnection(connectionId = id) },
         onOpenConnection = { id -> backStack.navigateToNetworkBrowse(connectionId = id) },
         onSettingsClick = backStack::navigateToSettings,
-        onOpenStream = { uri -> context.startPlayback(uri = uri) },
+        onOpenStream = { request ->
+            context.startPlayback(
+                uri = request.uri,
+                title = request.title,
+                headers = request.headers,
+            )
+        },
     )
 
     addConnectionEntry(

@@ -105,6 +105,9 @@
     <string name="subtitle">Subtitle</string>
     <string name="preferred_subtitle_lang">Preferred subtitle language</string>
     <string name="preferred_subtitle_lang_description">Language of the subtitle track you want to use by default</string>
+    <string name="media_settings">Media settings</string>
+    <string name="quality">Quality</string>
+    <string name="media_settings_subtitles">Subtitles</string>
     <string name="system_default">System Default</string>
     <string name="off">Off</string>
     <string name="on">On</string>
@@ -138,9 +141,18 @@
     <string name="oldest">Oldest</string>
     <string name="date">Date</string>
     <string name="default_playback_speed">Default playback speed</string>
-    <string name="enter_a_network_url">Enter a network URL:</string>
-    <string name="example_url" translatable="false">http://example.com/example.mp4</string>
+    <string name="enter_media_url">Enter a media stream URL</string>
+    <string name="example_url" translatable="false">Example: http://example.com/example.mp4</string>
     <string name="network_stream">Network Stream</string>
+    <string name="stream_name_optional">Name (optional)</string>
+    <string name="user_agent_optional">User-Agent (optional)</string>
+    <string name="cookies_optional">Cookies (optional)</string>
+    <string name="referer_optional">Referer (optional)</string>
+    <string name="custom_headers">Custom headers (optional)</string>
+    <string name="add_custom_header">Add custom header</string>
+    <string name="header_key">Key</string>
+    <string name="header_value">Value</string>
+    <string name="add">Add</string>
     <string name="play_file">Open video file to play</string>
     <string name="play_url">Enter video url to play</string>
     <string name="default_name">Default</string>
@@ -165,6 +177,7 @@
     <string name="decoder_desc">Hardware and software decoder options</string>
     <string name="video_software_decoders">Software video decoders</string>
     <string name="video_software_decoders_desc">Use application software video decoders (experimental)</string>
+    <string name="decoders">Decoders</string>
     <string name="decoder_priority">Decoder priority</string>
     <string name="prefer_device_decoders">Prefer device decoders</string>
     <string name="prefer_app_decoders">Prefer app decoders</string>
@@ -280,13 +293,14 @@
     <string name="error_opening_subtitle">Can’t open this subtitle file</string>
     <string name="no_subtitle_tracks_found">Subtitle tracks for this video are either unavailable or not supported.</string>
     <string name="no_audio_tracks_found">Audio tracks for this video are either unavailable or not supported.</string>
+    <string name="no_video_tracks_found">Video quality options are unavailable for this video.</string>
     <string name="rename">Rename</string>
     <string name="rename_to">Rename to</string>
     <string name="error_renaming_video">Could not rename this video</string>
     <string name="mark_last_played_media">Mark last played media</string>
     <string name="mark_last_played_media_desc">Mark last played media in home and in each folder</string>
     <string name="open_local_video">Open local video</string>
-    <string name="open_network_stream">Open network stream</string>
+    <string name="play_stream">Play stream</string>
     <string name="pick_file">Pick file</string>
     <string name="exit">Exit</string>
     <string name="play_next_video">Play next video</string>
@@ -626,6 +640,7 @@
     <string name="hlg" translatable="false">HLG</string>
     <string name="sdr">SDR</string>
     <string name="hdr_playback">HDR playback</string>
+    <string name="output">Output</string>
     <string name="play_on">Play on</string>
     <string name="play_on_phone">Play on phone</string>
     <string name="cast_to_device">Cast to device</string>

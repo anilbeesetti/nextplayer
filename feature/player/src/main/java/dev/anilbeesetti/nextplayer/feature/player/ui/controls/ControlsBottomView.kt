@@ -50,6 +50,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.buttons.LoopButton
+import dev.anilbeesetti.nextplayer.feature.player.buttons.MediaSettingButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonBlackAlpha
@@ -78,10 +79,9 @@ fun ControlsBottomView(
     onChaptersClick: () -> Unit,
     onVideoContentScaleClick: () -> Unit,
     onVideoContentScaleLongClick: () -> Unit,
-    onLockControlsClick: () -> Unit,
     onPictureInPictureClick: () -> Unit,
     onPlaybackSpeedClick: () -> Unit,
-    onPlayInBackgroundClick: () -> Unit,
+    onMediaSettingsClick: () -> Unit,
     onSeek: (Long) -> Unit,
     onSeekEnd: () -> Unit,
 ) {
@@ -93,6 +93,7 @@ fun ControlsBottomView(
     val timeButtonFocusRequester = remember { FocusRequester() }
     BoxWithConstraints(modifier = modifier) {
         val useCompactControls = maxWidth < 600.dp && !isTv
+        val moveMediaSettingsToBottom = useCompactControls && chaptersState.chapters.isNotEmpty()
         Column(
             modifier = Modifier
                 .padding(systemBarsPadding.copy(top = 0.dp))
@@ -198,20 +199,17 @@ fun ControlsBottomView(
                     }
                 }
 
-                if (!useCompactControls) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        PlaybackSpeedButton(
-                            player = player,
-                            onClick = onPlaybackSpeedClick,
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (!moveMediaSettingsToBottom) {
+                        MediaSettingButton(
+                            onClick = onMediaSettingsClick,
                         )
-
-                        if (!isTv) {
-                            RotateButton()
-                        }
                     }
+
+                    if (!useCompactControls && !isTv) RotateButton()
                 }
             }
             PlayerSeekbar(
@@ -231,10 +229,10 @@ fun ControlsBottomView(
                     alignment = controlsAlignment,
                 ),
             ) {
-                PlayerButton(onClick = onLockControlsClick) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_lock_open),
-                        contentDescription = null,
+                if (moveMediaSettingsToBottom) {
+                    MediaSettingButton(
+                        onClick = onMediaSettingsClick,
+                        useBottomRowStyle = true,
                     )
                 }
                 PlayerButton(
@@ -254,20 +252,15 @@ fun ControlsBottomView(
                         )
                     }
                 }
-                PlayerButton(onClick = onPlayInBackgroundClick) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_headset),
-                        contentDescription = stringResource(R.string.background_play),
-                    )
-                }
                 LoopButton(player = player)
                 ShuffleButton(player = player)
+                PlaybackSpeedButton(
+                    player = player,
+                    onClick = onPlaybackSpeedClick,
+                    useBottomRowStyle = true,
+                )
+
                 if (useCompactControls) {
-                    PlaybackSpeedButton(
-                        player = player,
-                        onClick = onPlaybackSpeedClick,
-                        useBottomRowStyle = true,
-                    )
                     RotateButton(useBottomRowStyle = true)
                 }
             }
@@ -298,10 +291,9 @@ private fun ControlsBottomViewPreview() {
                 onChaptersClick = {},
                 onVideoContentScaleClick = {},
                 onVideoContentScaleLongClick = {},
-                onLockControlsClick = {},
                 onPictureInPictureClick = {},
                 onPlaybackSpeedClick = {},
-                onPlayInBackgroundClick = {},
+                onMediaSettingsClick = {},
                 onSeek = {},
                 onSeekEnd = {},
             )

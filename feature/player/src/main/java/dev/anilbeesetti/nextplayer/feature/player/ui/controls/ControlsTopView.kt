@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -29,26 +27,19 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.MediaTitle
-import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
-import dev.anilbeesetti.nextplayer.feature.player.model.DecoderMode
-import dev.anilbeesetti.nextplayer.feature.player.model.labelRes
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 
 @OptIn(UnstableApi::class)
@@ -56,21 +47,16 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 fun ControlsTopView(
     modifier: Modifier = Modifier,
     title: String,
-    videoDecoderMode: DecoderMode?,
     inlineActionCount: Int,
     onBackClick: () -> Unit = {},
-    onDecoderClick: () -> Unit = {},
-    onAudioClick: () -> Unit = {},
-    onSubtitleClick: () -> Unit = {},
+    onLockControlsClick: () -> Unit = {},
+    onPlayInBackgroundClick: () -> Unit = {},
     onPlaylistClick: () -> Unit = {},
     onMoreClick: () -> Unit = {},
     dynamicRangeLabelRes: Int? = null,
-    onOutputClick: (() -> Unit)? = null,
-    outputIcon: ImageVector = Icons.Rounded.Cast,
 ) {
     val firstControlFocusRequester = remember { FocusRequester() }
     val systemBarsPadding = topControlsInsets.asPaddingValues()
-    val decoderDescription = stringResource(R.string.select_decoders)
     // Add top spacing only when the system bars don't already provide it (e.g. on TV / landscape).
     val extraTopPadding = if (systemBarsPadding.calculateTopPadding() == 0.dp) 16.dp else 0.dp
     Row(
@@ -110,45 +96,32 @@ fun ControlsTopView(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (onOutputClick != null) {
-                PlayerButton(
-                    modifier = Modifier
-                        .testTag("player_output_action")
-                        .focusRequester(firstControlFocusRequester),
-                    onClick = onOutputClick,
-                ) {
-                    Icon(
-                        outputIcon,
-                        contentDescription = stringResource(R.string.playback_output),
-                    )
-                }
-            }
             PlayerButton(
-                modifier = Modifier
-                    .semantics { contentDescription = decoderDescription }
-                    .thenIf(onOutputClick == null) { focusRequester(firstControlFocusRequester) },
-                onClick = onDecoderClick,
+                modifier = Modifier.focusRequester(firstControlFocusRequester),
+                onClick = onLockControlsClick,
             ) {
-                Text(
-                    text = stringResource((videoDecoderMode ?: DecoderMode.HARDWARE).labelRes),
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
+                Icon(
+                    painter = painterResource(R.drawable.ic_lock_open),
+                    contentDescription = stringResource(R.string.controls_lock),
                 )
             }
+
+            PlayerButton(onClick = onPlayInBackgroundClick) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_headset),
+                    contentDescription = stringResource(R.string.background_play),
+                )
+            }
+
             for (action in PlayerTopAction.entries.take(inlineActionCount.coerceAtLeast(0))) {
-                PlayerButton(
-                    onClick = when (action) {
-                        PlayerTopAction.PLAYLIST -> onPlaylistClick
-                        PlayerTopAction.AUDIO -> onAudioClick
-                        PlayerTopAction.SUBTITLE -> onSubtitleClick
-                    },
-                ) {
+                PlayerButton(onClick = onPlaylistClick) {
                     Icon(
                         painter = painterResource(action.iconRes),
                         contentDescription = stringResource(action.labelRes),
                     )
                 }
             }
+
             PlayerButton(onClick = onMoreClick) {
                 Icon(
                     imageVector = NextIcons.MoreVert,
@@ -168,16 +141,6 @@ internal enum class PlayerTopAction(
         R.string.now_playing,
         R.drawable.ic_playlist,
         OverlayView.PLAYLIST,
-    ),
-    AUDIO(
-        R.string.audio_track,
-        R.drawable.ic_audio_track,
-        OverlayView.AUDIO_SELECTOR,
-    ),
-    SUBTITLE(
-        R.string.subtitle_track,
-        R.drawable.ic_subtitle_track,
-        OverlayView.SUBTITLE_SELECTOR,
     ),
 }
 
@@ -201,8 +164,8 @@ private val MinTitleWidth = 160.dp
 // 40dp button + 8dp spacing.
 private val ActionSlotWidth = 48.dp
 
-// Back button, its gap, the title-to-actions gap and the decoder button.
-private val FixedContentWidth = 40.dp + 16.dp + 16.dp + 48.dp
+// Back button, its gap, lock button and background-play button.
+private val FixedContentWidth = 40.dp + 16.dp + 16.dp + ActionSlotWidth + ActionSlotWidth
 
 @Preview
 @Composable
@@ -212,7 +175,6 @@ private fun ControlsTopViewPreview() {
             BoxWithConstraints {
                 ControlsTopView(
                     title = "Title",
-                    videoDecoderMode = DecoderMode.HARDWARE,
                     inlineActionCount = inlineTopActionCount(maxWidth),
                 )
             }
