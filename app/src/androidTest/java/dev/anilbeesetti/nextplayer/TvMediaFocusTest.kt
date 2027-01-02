@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer
 
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +36,7 @@ import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.requestFocus
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.domain.MediaHolder
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
@@ -58,7 +60,10 @@ class TvMediaFocusTest {
     private var showContent by mutableStateOf(value = true)
 
     @Before
-    fun requireTv() = assumeTrue(composeRule.activity.isTelevision)
+    fun enterDpadMode() {
+        assumeTrue(composeRule.activity.isTelevision)
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN)
+    }
 
     @Test
     fun toolbarReturnsToPreviouslyFocusedGridItem() {

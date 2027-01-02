@@ -146,6 +146,7 @@ fun BottomControlSlotButton(
                 targetSlot = sourceSlot,
                 onHoverChanged = { isDropHovered = it },
             )
+            .tvFocusRing(shape = if (highlighted) RoundedCornerShape(8.dp) else CircleShape)
             .combinedClickable(
                 role = Role.Button,
                 onClick = onClick,

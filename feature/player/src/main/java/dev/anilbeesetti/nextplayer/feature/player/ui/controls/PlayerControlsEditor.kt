@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.FilledTonalButton
@@ -112,7 +113,9 @@ import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlDropTarget
 import dev.anilbeesetti.nextplayer.core.ui.components.bottomControlPainter
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.labelRes
+import dev.anilbeesetti.nextplayer.core.ui.components.requestFocusUntilLanded
 import dev.anilbeesetti.nextplayer.core.ui.components.seekbarStyleLabel
+import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.LocalPlayerControlBackground
 import dev.anilbeesetti.nextplayer.feature.player.buttons.LocalPlayerButtonGroup
@@ -391,8 +394,15 @@ internal fun PlayerControlsEditor(
     val editorTitle = stringResource(
         if (isPortrait) R.string.edit_portrait_controls else R.string.edit_landscape_controls,
     )
+    LaunchedEffect(
+        interactive,
+        isTv,
+    ) {
+        if (interactive && (isTv || inputModeManager.inputMode == InputMode.Keyboard)) {
+            focusRequester.requestFocusUntilLanded()
+        }
+    }
     LaunchedEffect(reveal) {
-        if (inputModeManager.inputMode == InputMode.Keyboard) focusRequester.requestFocus()
         if (animateReveal) {
             reveal.animateTo(
                 targetValue = 1f,
@@ -822,7 +832,9 @@ private fun AddControlSlotButton(
         }
     }
     FilledTonalIconButton(
-        modifier = Modifier.size(BottomUtilityButtonWidth).bringIntoViewRequester(requester),
+        modifier = Modifier.size(BottomUtilityButtonWidth)
+            .bringIntoViewRequester(requester)
+            .tvFocusRing(),
         colors = IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = MaterialTheme.colorScheme.tertiaryContainer,
             contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -851,6 +863,7 @@ private fun EditableSeekbar(
         BottomControlSlotSurface(
             isSelected = menuOpen,
             modifier = Modifier.fillMaxWidth()
+                .tvFocusRing(shape = RoundedCornerShape(8.dp))
                 .clickable(
                     role = Role.Button,
                     onClick = onOpenMenu,
@@ -892,7 +905,7 @@ private fun EditableTimeButton(
         BottomControlSlotSurface(
             isSelected = menuOpen,
             previewColors = controlPreviewColors(group = PlayerButtonGroup.TIMELINE),
-            modifier = Modifier.clickable(
+            modifier = Modifier.tvFocusRing(shape = RoundedCornerShape(8.dp)).clickable(
                 role = Role.Button,
                 onClick = onOpenMenu,
             )
@@ -936,6 +949,7 @@ private fun EditablePlaybackControls(
             modifier = Modifier.fillMaxWidth()
                 .height(BottomPlayPauseSize)
                 .then(modifier)
+                .tvFocusRing(shape = RoundedCornerShape(8.dp))
                 .clickable(
                     role = Role.Button,
                     onClick = onOpenMenu,

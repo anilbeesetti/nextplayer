@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.ui.R
+import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 
 @Composable
@@ -82,7 +83,7 @@ internal fun ControlsEditorChrome(
     @Composable
     fun CancelButton(modifier: Modifier = Modifier) {
         FilledTonalButton(
-            modifier = modifier.then(cancelModifier),
+            modifier = modifier.then(cancelModifier).tvFocusRing(),
             onClick = onCancel,
             enabled = actionsEnabled,
         ) {
@@ -93,7 +94,7 @@ internal fun ControlsEditorChrome(
     @Composable
     fun ApplyButton(modifier: Modifier = Modifier) {
         Button(
-            modifier = modifier,
+            modifier = modifier.tvFocusRing(),
             onClick = onApply,
             enabled = actionsEnabled && canApply,
         ) {
@@ -233,7 +234,7 @@ private fun ControlsEditorAction(
 ) {
     if (inlineLabel) {
         FilledTonalButton(
-            modifier = modifier,
+            modifier = modifier.tvFocusRing(),
             onClick = onClick,
             enabled = enabled,
             contentPadding = PaddingValues(
@@ -263,7 +264,7 @@ private fun ControlsEditorAction(
         FilledTonalIconButton(
             onClick = onClick,
             enabled = enabled,
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(48.dp).tvFocusRing(),
         ) {
             Icon(
                 imageVector = icon,

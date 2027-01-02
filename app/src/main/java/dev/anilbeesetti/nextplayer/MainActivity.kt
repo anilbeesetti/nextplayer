@@ -527,6 +527,7 @@ fun NavigationLayout(
                         unbounded = true,
                     )
                         .onSizeChanged { railWidth = with(density) { it.width.toDp() } }
+                        .thenIf(isTv) { focusProperties { end = contentFocusRequester } }
                         .thenIf(!showNavigation || playerExpanded) {
                             semantics { hideFromAccessibility() }
                                 .focusProperties { onEnter = { cancelFocusChange() } }

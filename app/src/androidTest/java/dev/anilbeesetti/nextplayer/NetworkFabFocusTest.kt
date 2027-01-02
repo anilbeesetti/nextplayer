@@ -1,7 +1,7 @@
 package dev.anilbeesetti.nextplayer
 
 import android.content.pm.PackageManager
-import androidx.compose.ui.input.key.Key
+import android.view.KeyEvent
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -18,11 +18,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.pressKey
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -218,11 +215,14 @@ class NetworkFabFocusTest {
         val openStream = composeRule.onNodeWithText(text = text(R.string.open_network_stream))
         openStream.assertIsNotEnabled()
 
-        val url = composeRule.onNode(matcher = hasSetTextAction())
-        url.assertIsFocused()
+        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText))
+            .assertIsFocused()
         if (composeRule.activity.isTelevision) {
-            composeRule.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(
+                KeyEvent.KEYCODE_DPAD_CENTER,
+            )
         }
+        val url = composeRule.onNode(matcher = hasSetTextAction())
         url.performTextReplacement(text = "https://example.invalid/video.mp4")
         openStream.assertIsEnabled()
         url.performTextReplacement(text = " ")

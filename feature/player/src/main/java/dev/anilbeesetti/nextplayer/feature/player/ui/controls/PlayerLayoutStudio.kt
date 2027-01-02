@@ -40,6 +40,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenu
@@ -49,6 +50,7 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -96,6 +98,7 @@ import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
+import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
@@ -112,6 +115,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.NextOutlinedTextField
 import dev.anilbeesetti.nextplayer.core.ui.components.SelectionSheetAction
 import dev.anilbeesetti.nextplayer.core.ui.components.destructiveButtonColors
 import dev.anilbeesetti.nextplayer.core.ui.components.nextTopAppBarTitleStyle
+import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.extensions.plus
 import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
@@ -508,7 +512,7 @@ internal fun PlayerLayoutStudio(
         }
         val applyButton: @Composable (Modifier) -> Unit = { buttonModifier ->
             Button(
-                modifier = buttonModifier,
+                modifier = buttonModifier.tvFocusRing(),
                 shapes = actionShapes,
                 enabled = actionsEnabled && current != null && !isCurrentLayoutInUse,
                 onClick = { current?.let(onApply) },
@@ -582,8 +586,10 @@ internal fun PlayerLayoutStudio(
                             scaleY = previewScale
                             if (!landscape) alpha = previewAlpha
                         },
-                        interaction = Modifier.clickable(
-                            enabled = activeScreen,
+                        interaction = Modifier.tvFocusRing(
+                            shape = RoundedCornerShape(radius),
+                        ).clickable(
+                            enabled = interactive,
                             onClick = onCardClick,
                         ).semantics { contentDescription = label },
                         aspectRatio = previewAspectRatio,
@@ -661,8 +667,9 @@ internal fun PlayerLayoutStudio(
                     },
                 ) {
                     FilledTonalButton(
+                        modifier = Modifier.tvFocusRing(),
                         onClick = onDismiss,
-                        enabled = activeScreen,
+                        enabled = interactive,
                         shapes = actionShapes,
                     ) {
                         LayoutActionLabel(
@@ -1106,44 +1113,68 @@ private fun NewLayoutDialog(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.large,
                 )
-                ExposedDropdownMenuBox(
-                    expanded = expanded,
-                    onExpandedChange = { expanded = it },
-                ) {
-                    OutlinedTextField(
-                        value = source?.displayName() ?: blankLabel,
-                        onValueChange = {},
-                        readOnly = true,
-                        singleLine = true,
-                        label = { Text(stringResource(R.string.player_layout_copy_from)) },
-                        trailingIcon = {
-                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                val choices: @Composable () -> Unit = {
+                    DropdownMenuItem(
+                        text = { Text(blankLabel) },
+                        onClick = {
+                            sourceId = null
+                            expanded = false
                         },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-                        shape = MaterialTheme.shapes.large,
+                        modifier = Modifier.tvFocusRing(),
                     )
-                    ExposedDropdownMenu(
-                        expanded = expanded,
-                        onDismissRequest = { expanded = false },
-                    ) {
+                    layouts.forEach { layout ->
                         DropdownMenuItem(
-                            text = { Text(blankLabel) },
+                            text = { Text(layout.displayName()) },
                             onClick = {
-                                sourceId = null
+                                sourceId = layout.id
                                 expanded = false
                             },
+                            modifier = Modifier.tvFocusRing(),
                         )
-                        layouts.forEach { layout ->
-                            DropdownMenuItem(
-                                text = { Text(layout.displayName()) },
-                                onClick = {
-                                    sourceId = layout.id
-                                    expanded = false
-                                },
+                    }
+                }
+                if (LocalContext.current.isTelevision) {
+                    Box(Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            onClick = { expanded = true },
+                            modifier = Modifier.fillMaxWidth().tvFocusRing(),
+                        ) {
+                            Text(stringResource(R.string.player_layout_copy_from))
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                text = source?.displayName() ?: blankLabel,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
+                        DropdownMenu(
+                            expanded = expanded,
+                            onDismissRequest = { expanded = false },
+                        ) { choices() }
+                    }
+                } else {
+                    ExposedDropdownMenuBox(
+                        expanded = expanded,
+                        onExpandedChange = { expanded = it },
+                    ) {
+                        OutlinedTextField(
+                            value = source?.displayName() ?: blankLabel,
+                            onValueChange = {},
+                            readOnly = true,
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.player_layout_copy_from)) },
+                            trailingIcon = {
+                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+                            shape = MaterialTheme.shapes.large,
+                        )
+                        ExposedDropdownMenu(
+                            expanded = expanded,
+                            onDismissRequest = { expanded = false },
+                        ) { choices() }
                     }
                 }
             }

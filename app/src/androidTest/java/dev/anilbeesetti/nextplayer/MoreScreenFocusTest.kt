@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer
 
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsFocused
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.media.services.MediaOperationsService
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
@@ -25,8 +27,9 @@ class MoreScreenFocusTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Before
-    fun requireTv() {
+    fun enterDpadMode() {
         assumeTrue(composeRule.activity.isTelevision)
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN)
     }
 
     @Test

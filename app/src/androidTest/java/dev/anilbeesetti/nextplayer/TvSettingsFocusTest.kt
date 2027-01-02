@@ -1,6 +1,9 @@
 package dev.anilbeesetti.nextplayer
 
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.nativeKeyCode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -15,6 +18,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.printToString
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.common.storagePermission
@@ -36,6 +40,7 @@ class TvSettingsFocusTest {
     @Before
     fun openSettings() {
         assumeTrue(composeRule.activity.isTelevision)
+        pressRemote(Key.DirectionUp)
         composeRule.onNodeWithContentDescription(label = text(R.string.settings)).performClick()
         focused(R.string.appearance_name)
     }
@@ -58,15 +63,15 @@ class TvSettingsFocusTest {
         press(Key.DirectionCenter)
         focused(R.string.mark_last_played_media)
         press(Key.DirectionDown)
-        focused(R.string.manage_folders)
+        focused(R.string.mark_new_media)
         press(Key.DirectionDown)
-        focused(R.string.thumbnail_generation)
+        focused(R.string.manage_folders)
         press(Key.DirectionCenter)
         composeRule.onNodeWithContentDescription(
             label = text(R.string.navigate_up),
         ).assertIsDisplayed()
         press(Key.Back)
-        focused(R.string.thumbnail_generation)
+        focused(R.string.manage_folders)
         press(Key.Back)
         focused(R.string.media_library)
     }
@@ -105,6 +110,39 @@ class TvSettingsFocusTest {
         focused(R.string.media_library)
         composeRule.activityRule.scenario.recreate()
         focused(R.string.media_library)
+    }
+
+    @Test
+    fun layoutCopySourceDoesNotTrapDpadFocus() {
+        press(Key.DirectionDown)
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+        focused(R.string.customize_controls)
+        press(Key.DirectionCenter)
+        focused(R.string.exit)
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+        focused(R.string.settings)
+        pressRemote(Key.DirectionDown)
+        focused(R.string.copy_player_layout_action)
+        pressRemote(Key.DirectionCenter)
+
+        val nameField =
+            isFocused() and SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText)
+        composeRule.onNode(nameField).assertIsDisplayed()
+        pressRemote(Key.DirectionDown)
+        focused(R.string.player_layout_copy_from)
+        pressRemote(Key.DirectionDown)
+        focused(R.string.cancel)
+        pressRemote(Key.DirectionUp)
+        focused(R.string.player_layout_copy_from)
+        pressRemote(Key.DirectionUp)
+        composeRule.onNode(nameField).assertIsDisplayed()
+    }
+
+    private fun pressRemote(key: Key) {
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(key.nativeKeyCode)
+        composeRule.waitForIdle()
     }
 
     private fun text(id: Int) = composeRule.activity.getString(id)
