@@ -125,6 +125,7 @@ fun PlayerGestures(
                     if (pictureInPictureState.isInPictureInPictureMode) return@pointerInput
 
                     detectPlaybackSpeedGesture(
+                        enableSpeedAdjustment = tapGestureState.enableLongPressSpeedAdjustment,
                         canStart = tapGestureState::canStartLongPress,
                         shouldStartAt = {
                             !isOnSubtitle(it) && gestureInsets.isPlayerGestureStart(

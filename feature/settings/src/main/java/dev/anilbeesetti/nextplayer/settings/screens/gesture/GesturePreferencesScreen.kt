@@ -290,6 +290,16 @@ private fun GesturePreferencesScreenContent(
                         }
                     },
                 )
+                PreferenceSwitch(
+                    title = stringResource(R.string.long_press_speed_adjustment),
+                    description = stringResource(R.string.long_press_speed_adjustment_description),
+                    icon = NextIcons.FastForward,
+                    enabled = state.preferences.useLongPressControls,
+                    isChecked = state.preferences.enableLongPressSpeedAdjustment,
+                    onClick = {
+                        onAction(GesturePreferencesUiEvent.ToggleLongPressSpeedAdjustment)
+                    },
+                )
                 PreferenceSlider(
                     title = stringResource(R.string.seek_increment),
                     description = stringResource(

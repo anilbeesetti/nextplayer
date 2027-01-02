@@ -481,6 +481,59 @@ class PlayerDragGesturesTest {
     }
 
     @Test
+    fun holdWithSpeedAdjustmentDisabledConsumesMovementUntilRelease() {
+        setGestureContent(
+            playbackSpeed = true,
+            enableSpeedAdjustment = false,
+        )
+        val player = composeRule.onNodeWithTag("gestures")
+        player.performTouchInput { down(center) }
+        composeRule.mainClock.advanceTimeBy(700)
+        player.performTouchInput {
+            moveBy(
+                Offset(
+                    100f,
+                    0f,
+                ),
+            )
+        }
+        composeRule.runOnIdle {
+            assertEquals(
+                1,
+                speedStarts,
+            )
+            assertEquals(
+                0,
+                speedEnds,
+            )
+            assertEquals(
+                0,
+                speedSwipes,
+            )
+            assertEquals(
+                0f,
+                speedDisplacement,
+            )
+            assertEquals(
+                0,
+                horizontalStarts,
+            )
+        }
+
+        player.performTouchInput { up() }
+        composeRule.runOnIdle {
+            assertEquals(
+                1,
+                speedEnds,
+            )
+            assertEquals(
+                0,
+                taps,
+            )
+        }
+    }
+
+    @Test
     fun swipingBeforeLongPressStillSeeks() {
         setGestureContent(playbackSpeed = true)
         composeRule.onNodeWithTag("gestures").performTouchInput {
@@ -555,7 +608,11 @@ class PlayerDragGesturesTest {
         }
     }
 
-    private fun setGestureContent(subtitles: Boolean = false, playbackSpeed: Boolean = false) {
+    private fun setGestureContent(
+        subtitles: Boolean = false,
+        playbackSpeed: Boolean = false,
+        enableSpeedAdjustment: Boolean = true,
+    ) {
         composeRule.setContent {
             val insets = remember {
                 WindowInsets(
@@ -589,6 +646,7 @@ class PlayerDragGesturesTest {
                     .pointerInput(playbackSpeed) {
                         if (!playbackSpeed) return@pointerInput
                         detectPlaybackSpeedGesture(
+                            enableSpeedAdjustment = enableSpeedAdjustment,
                             canStart = { true },
                             shouldStartAt = { !subtitles },
                             onStart = { speedStarts++ },

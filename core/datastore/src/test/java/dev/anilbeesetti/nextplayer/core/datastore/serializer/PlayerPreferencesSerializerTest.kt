@@ -58,6 +58,30 @@ class PlayerPreferencesSerializerTest {
     }
 
     @Test
+    fun existingLongPressPreferencesDefaultToAdjustableSpeed() = runBlocking {
+        val preferences = serializer.readFrom(
+            """{"useLongPressControls":true}""".byteInputStream(),
+        )
+
+        assertTrue(preferences.enableLongPressSpeedAdjustment)
+    }
+
+    @Test
+    fun disabledSpeedAdjustmentSurvivesSerialization() = runBlocking {
+        val preferences = serializer.defaultValue.copy(enableLongPressSpeedAdjustment = false)
+        val output = ByteArrayOutputStream()
+        serializer.writeTo(
+            preferences,
+            output,
+        )
+
+        assertEquals(
+            preferences,
+            serializer.readFrom(output.toByteArray().inputStream()),
+        )
+    }
+
+    @Test
     fun legacyNullDecoderUsesHardwareAndPreservesOtherPreferences() = runBlocking {
         val preferences = PlayerPreferencesSerializer.readFrom(
             """

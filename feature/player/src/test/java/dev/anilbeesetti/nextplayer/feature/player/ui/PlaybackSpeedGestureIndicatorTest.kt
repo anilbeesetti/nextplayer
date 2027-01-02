@@ -36,6 +36,7 @@ class PlaybackSpeedGestureIndicatorTest {
                     visible = visible.value,
                     speed = speed.value,
                     hasSwiped = hasSwiped.value,
+                    enableSpeedAdjustment = true,
                 )
             }
         }
@@ -84,6 +85,30 @@ class PlaybackSpeedGestureIndicatorTest {
             composeRule.activity.getString(
                 R.string.fast_playback_speed,
                 2.5f,
+            ),
+        ).assertExists()
+    }
+
+    @Test
+    fun fixedSpeedHoldShowsSpeedWithoutSwipeHint() {
+        composeRule.setContent {
+            Box(Modifier.fillMaxSize()) {
+                PlaybackSpeedGestureIndicator(
+                    visible = true,
+                    speed = 2f,
+                    hasSwiped = false,
+                    enableSpeedAdjustment = false,
+                )
+            }
+        }
+
+        composeRule.onNodeWithText(
+            composeRule.activity.getString(R.string.swipe_to_adjust_playback_speed),
+        ).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(
+            composeRule.activity.getString(
+                R.string.fast_playback_speed,
+                2f,
             ),
         ).assertExists()
     }

@@ -37,6 +37,7 @@ data class PlayerPreferences(
     @EncodeDefault
     val useLongPressControls: Boolean = true,
     val longPressControlsSpeed: Float = DEFAULT_LONG_PRESS_SPEED,
+    val enableLongPressSpeedAdjustment: Boolean = true,
     val seekIncrement: Int = DEFAULT_SEEK_INCREMENT,
     val seekSensitivity: Float = DEFAULT_SEEK_SENSITIVITY,
     val volumeGestureSensitivity: Float = DEFAULT_VOLUME_GESTURE_SENSITIVITY,

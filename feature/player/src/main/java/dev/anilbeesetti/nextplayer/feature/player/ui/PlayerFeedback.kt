@@ -146,6 +146,7 @@ internal fun BoxScope.PlayerGestureIndicators(tapGestureState: TapGestureState) 
         visible = tapGestureState.isLongPressGestureInAction,
         speed = tapGestureState.activeLongPressSpeed,
         hasSwiped = tapGestureState.hasSwipedDuringLongPress,
+        enableSpeedAdjustment = tapGestureState.enableLongPressSpeedAdjustment,
     )
 }
 
@@ -154,18 +155,22 @@ internal fun PlaybackSpeedGestureIndicator(
     visible: Boolean,
     speed: Float,
     hasSwiped: Boolean,
+    enableSpeedAdjustment: Boolean,
     modifier: Modifier = Modifier,
 ) {
     var hintWithinTimeout by remember { mutableStateOf(false) }
-    LaunchedEffect(visible) {
-        if (visible) {
-            hintWithinTimeout = true
+    LaunchedEffect(
+        visible,
+        enableSpeedAdjustment,
+    ) {
+        hintWithinTimeout = visible && enableSpeedAdjustment
+        if (hintWithinTimeout) {
             delay(3.seconds)
             hintWithinTimeout = false
         }
     }
 
-    val showHint = hintWithinTimeout && !hasSwiped
+    val showHint = enableSpeedAdjustment && hintWithinTimeout && !hasSwiped
     val cornerPercent by animateIntAsState(targetValue = if (showHint) 30 else 50)
     AnimatedVisibility(
         modifier = modifier,

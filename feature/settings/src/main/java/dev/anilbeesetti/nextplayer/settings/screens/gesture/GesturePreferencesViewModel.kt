@@ -67,6 +67,9 @@ class GesturePreferencesViewModel(
                     action.value,
                 )
 
+            is GesturePreferencesUiEvent.ToggleLongPressSpeedAdjustment ->
+                toggleLongPressSpeedAdjustment()
+
             is GesturePreferencesUiEvent.UpdateSeekIncrement -> updateSeekIncrement(action.value)
 
             is GesturePreferencesUiEvent.UpdateSeekSensitivity -> updateSeekSensitivity(
@@ -165,6 +168,14 @@ class GesturePreferencesViewModel(
         }
     }
 
+    private fun toggleLongPressSpeedAdjustment() {
+        viewModelScope.launch {
+            preferencesRepository.updatePlayerPreferences {
+                it.copy(enableLongPressSpeedAdjustment = !it.enableLongPressSpeedAdjustment)
+            }
+        }
+    }
+
     private fun updateSeekIncrement(value: Int) {
         viewModelScope.launch {
             preferencesRepository.updatePlayerPreferences { it.copy(seekIncrement = value) }
@@ -218,6 +229,7 @@ sealed interface GesturePreferencesUiEvent {
     data object ToggleUseZoomControls : GesturePreferencesUiEvent
     data object ToggleEnablePanGesture : GesturePreferencesUiEvent
     data class UpdateLongPressControlsSpeed(val value: Float) : GesturePreferencesUiEvent
+    data object ToggleLongPressSpeedAdjustment : GesturePreferencesUiEvent
     data class UpdateSeekIncrement(val value: Int) : GesturePreferencesUiEvent
     data class UpdateSeekSensitivity(val value: Float) : GesturePreferencesUiEvent
     data class UpdateVolumeGestureSensitivity(val value: Float) : GesturePreferencesUiEvent
