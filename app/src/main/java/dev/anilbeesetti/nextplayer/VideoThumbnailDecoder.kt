@@ -19,6 +19,7 @@ import coil3.decode.Decoder
 import coil3.decode.ImageSource
 import coil3.disk.DiskCache
 import coil3.fetch.SourceFetchResult
+import coil3.getExtra
 import coil3.request.Options
 import coil3.request.maxBitmapSize
 import coil3.size.Precision
@@ -27,6 +28,8 @@ import coil3.size.pxOrElse
 import coil3.toAndroidUri
 import coil3.util.component1
 import coil3.util.component2
+import dev.anilbeesetti.nextplayer.core.media.extensions.VideoVersionKey
+import dev.anilbeesetti.nextplayer.core.media.extensions.openThumbnail
 import io.github.anilbeesetti.nextlib.mediainfo.MediaThumbnailRetriever
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -48,6 +51,9 @@ class VideoThumbnailDecoder(
                 else -> error(message = "Not supported")
             }
         }
+
+    private val videoVersion: String?
+        get() = options.getExtra(VideoVersionKey)
 
     @OptIn(ExperimentalCoilApi::class)
     override suspend fun decode(): DecodeResult {
@@ -225,7 +231,10 @@ class VideoThumbnailDecoder(
 
     private fun readFromDiskCache(): DiskCache.Snapshot? =
         if (options.diskCachePolicy.readEnabled) {
-            diskCache.value?.openSnapshot(key = diskCacheKey)
+            diskCache.value?.openThumbnail(
+                key = diskCacheKey,
+                videoVersion = videoVersion,
+            )
         } else {
             null
         }
@@ -234,6 +243,7 @@ class VideoThumbnailDecoder(
         if (!options.diskCachePolicy.writeEnabled) return
         val editor = diskCache.value?.openEditor(key = diskCacheKey) ?: return
         try {
+            videoVersion?.let { editor.metadata.toFile().writeText(it) }
             editor.data.toFile().outputStream().use { output ->
                 inBitmap.compress(
                     Bitmap.CompressFormat.JPEG,

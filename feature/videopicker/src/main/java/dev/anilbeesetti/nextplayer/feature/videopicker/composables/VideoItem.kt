@@ -45,6 +45,7 @@ import androidx.core.net.toUri
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import dev.anilbeesetti.nextplayer.core.media.extensions.VideoVersionKey
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Video
@@ -308,9 +309,13 @@ private fun ThumbnailView(
                 .fillMaxSize(fraction = 0.5f),
         )
         if (preferences.showThumbnailField && isLocalVideo) {
+            // A new version makes the thumbnail anew.
+            val videoVersion = video.contentVersion
             AsyncImage(
                 model = ImageRequest.Builder(context = context)
                     .data(video.uriString)
+                    .memoryCacheKey("${video.uriString}|$videoVersion")
+                    .apply { extras[VideoVersionKey] = videoVersion }
                     .crossfade(enable = true)
                     .build(),
                 contentDescription = null,
