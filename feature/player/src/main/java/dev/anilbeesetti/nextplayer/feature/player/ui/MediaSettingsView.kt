@@ -3,9 +3,9 @@ package dev.anilbeesetti.nextplayer.feature.player.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -69,7 +69,7 @@ internal fun BoxScope.MediaSettingsView(
             }
 
             Spacer(modifier = Modifier.height(6.dp))
-            
+
             when (selectedTab) {
                 0 -> QualitySelectorContent(
                     player = player,
