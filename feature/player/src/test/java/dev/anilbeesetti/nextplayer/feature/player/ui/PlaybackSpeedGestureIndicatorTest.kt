@@ -23,10 +23,10 @@ class PlaybackSpeedGestureIndicatorTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun hintDisappearsAfterTheTimeoutOrAsSoonAsTheUserSwipes() {
+    fun firstAdjustableHoldShowsHintForFiveSecondsAndLaterHoldsOnlyShowSpeed() {
         val visible = mutableStateOf(false)
         val speed = mutableStateOf(2f)
-        val hasSwiped = mutableStateOf(false)
+        val hasShownHint = mutableStateOf(false)
         val hint = composeRule.activity.getString(R.string.swipe_to_adjust_playback_speed)
 
         composeRule.mainClock.autoAdvance = false
@@ -35,7 +35,8 @@ class PlaybackSpeedGestureIndicatorTest {
                 PlaybackSpeedGestureIndicator(
                     visible = visible.value,
                     speed = speed.value,
-                    hasSwiped = hasSwiped.value,
+                    hasShownHint = hasShownHint.value,
+                    onHintShown = { hasShownHint.value = true },
                     enableSpeedAdjustment = true,
                 )
             }
@@ -45,22 +46,19 @@ class PlaybackSpeedGestureIndicatorTest {
             visible.value = true
             Snapshot.sendApplyNotifications()
         }
-        composeRule.mainClock.advanceTimeBy(2_800)
+        composeRule.mainClock.advanceTimeBy(600)
         composeRule.onNodeWithText(hint).assertExists()
 
         composeRule.runOnIdle {
             speed.value = 2.5f
             Snapshot.sendApplyNotifications()
         }
-        composeRule.mainClock.advanceTimeBy(600)
+        composeRule.mainClock.advanceTimeBy(4_200)
+        composeRule.onNodeWithText(hint).assertExists()
 
+        composeRule.mainClock.advanceTimeBy(700)
         composeRule.onNodeWithText(hint).assertDoesNotExist()
-        composeRule.onNodeWithContentDescription(
-            composeRule.activity.getString(
-                R.string.fast_playback_speed,
-                2.5f,
-            ),
-        ).assertExists()
+        assertSpeedPill(2.5f)
 
         composeRule.runOnIdle {
             visible.value = false
@@ -73,42 +71,56 @@ class PlaybackSpeedGestureIndicatorTest {
         }
         composeRule.mainClock.advanceTimeBy(500)
 
-        composeRule.onNodeWithText(hint).assertExists()
-        composeRule.runOnIdle {
-            hasSwiped.value = true
-            Snapshot.sendApplyNotifications()
-        }
-        composeRule.mainClock.advanceTimeBy(500)
-
         composeRule.onNodeWithText(hint).assertDoesNotExist()
-        composeRule.onNodeWithContentDescription(
-            composeRule.activity.getString(
-                R.string.fast_playback_speed,
-                2.5f,
-            ),
-        ).assertExists()
+        assertSpeedPill(2.5f)
     }
 
     @Test
-    fun fixedSpeedHoldShowsSpeedWithoutSwipeHint() {
+    fun previouslyShownHintStaysHiddenInNewPlayer() {
         composeRule.setContent {
             Box(Modifier.fillMaxSize()) {
                 PlaybackSpeedGestureIndicator(
                     visible = true,
                     speed = 2f,
-                    hasSwiped = false,
+                    hasShownHint = true,
+                    onHintShown = { error("Hint already shown") },
+                    enableSpeedAdjustment = true,
+                )
+            }
+        }
+
+        assertOnlySpeedPill()
+    }
+
+    @Test
+    fun fixedSpeedHoldShowsSpeedWithoutConsumingHint() {
+        composeRule.setContent {
+            Box(Modifier.fillMaxSize()) {
+                PlaybackSpeedGestureIndicator(
+                    visible = true,
+                    speed = 2f,
+                    hasShownHint = false,
+                    onHintShown = { error("Fixed-speed holds do not show the hint") },
                     enableSpeedAdjustment = false,
                 )
             }
         }
 
+        assertOnlySpeedPill()
+    }
+
+    private fun assertOnlySpeedPill() {
         composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.swipe_to_adjust_playback_speed),
         ).assertDoesNotExist()
+        assertSpeedPill(2f)
+    }
+
+    private fun assertSpeedPill(speed: Float) {
         composeRule.onNodeWithContentDescription(
             composeRule.activity.getString(
                 R.string.fast_playback_speed,
-                2f,
+                speed,
             ),
         ).assertExists()
     }

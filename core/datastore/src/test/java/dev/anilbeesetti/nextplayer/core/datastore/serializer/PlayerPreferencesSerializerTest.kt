@@ -82,6 +82,21 @@ class PlayerPreferencesSerializerTest {
     }
 
     @Test
+    fun longPressSpeedHintStartsUnseenAndPersistsWhenShown() = runBlocking {
+        val defaults = serializer.defaultValue
+        assertFalse(defaults.hasShownLongPressSpeedHint)
+        val preferences = defaults.copy(hasShownLongPressSpeedHint = true)
+        val output = ByteArrayOutputStream()
+        serializer.writeTo(
+            preferences,
+            output,
+        )
+
+        val restored = serializer.readFrom(output.toByteArray().inputStream())
+        assertTrue(restored.hasShownLongPressSpeedHint)
+    }
+
+    @Test
     fun legacyNullDecoderUsesHardwareAndPreservesOtherPreferences() = runBlocking {
         val preferences = PlayerPreferencesSerializer.readFrom(
             """

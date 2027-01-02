@@ -73,8 +73,6 @@ class TapGestureState(
     var seekMillis by mutableLongStateOf(value = 0L)
     var isLongPressGestureInAction by mutableStateOf(value = false)
         private set
-    var hasSwipedDuringLongPress by mutableStateOf(false)
-        private set
     var activeLongPressSpeed by mutableStateOf(longPressSpeed)
         private set
 
@@ -141,13 +139,8 @@ class TapGestureState(
     fun handleLongPress() {
         previousPlaybackSpeed = player.playbackParameters.speed
         activeLongPressSpeed = longPressSpeed
-        hasSwipedDuringLongPress = false
         isLongPressGestureInAction = true
         player.setPlaybackSpeed(longPressSpeed)
-    }
-
-    fun handleLongPressSwipe() {
-        if (isLongPressGestureInAction) hasSwipedDuringLongPress = true
     }
 
     fun updateLongPressSpeed(horizontalFraction: Float): Boolean {

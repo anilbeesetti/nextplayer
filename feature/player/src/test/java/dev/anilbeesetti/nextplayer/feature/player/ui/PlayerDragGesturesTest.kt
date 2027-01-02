@@ -52,7 +52,6 @@ class PlayerDragGesturesTest {
     private var consumedMoves = 0
     private var taps = 0
     private var speedStarts = 0
-    private var speedSwipes = 0
     private var speedEnds = 0
     private var speedDisplacement = 0f
 
@@ -462,10 +461,6 @@ class PlayerDragGesturesTest {
                 speedEnds,
             )
             assertEquals(
-                1,
-                speedSwipes,
-            )
-            assertEquals(
                 0,
                 horizontalStarts,
             )
@@ -505,10 +500,6 @@ class PlayerDragGesturesTest {
             assertEquals(
                 0,
                 speedEnds,
-            )
-            assertEquals(
-                0,
-                speedSwipes,
             )
             assertEquals(
                 0f,
@@ -650,7 +641,6 @@ class PlayerDragGesturesTest {
                             canStart = { true },
                             shouldStartAt = { !subtitles },
                             onStart = { speedStarts++ },
-                            onSwipe = { speedSwipes++ },
                             onHorizontalMove = { speedDisplacement = it },
                             onEnd = { speedEnds++ },
                         )
