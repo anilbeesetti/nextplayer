@@ -66,16 +66,10 @@ internal fun BoxScope.MediaSettingsView(
             }
 
             when (selectedTab) {
-                0 -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = "Quality selection coming soon",
-                        )
-                    }
-                }
+                0 -> QualitySelectorContent(
+                    player = player,
+                    onDismiss = onDismiss,
+                )
 
                 1 -> AudioTrackSelectorContent(
                     player = player,
