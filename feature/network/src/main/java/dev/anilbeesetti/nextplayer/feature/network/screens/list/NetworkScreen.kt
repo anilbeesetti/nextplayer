@@ -441,7 +441,7 @@ private fun NetworkStreamCard(
                     focusRequester(focusRequester = fabUpFocusRequester)
                 },
         ) {
-            Text(text = stringResource(R.string.open_network_stream))
+            Text(text = stringResource(R.string.play_stream))
         }
     }
 }
