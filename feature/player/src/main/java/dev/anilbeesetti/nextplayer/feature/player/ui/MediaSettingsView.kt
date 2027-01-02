@@ -33,7 +33,7 @@ internal fun BoxScope.MediaSettingsView(
     onSubtitleOptionEvent: (SubtitleOptionsEvent) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var selectedTab by remember(show) {
+    var selectedTab by remember {
         mutableStateOf(0)
     }
 
@@ -68,7 +68,7 @@ internal fun BoxScope.MediaSettingsView(
                 )
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             when (selectedTab) {
                 0 -> QualitySelectorContent(
