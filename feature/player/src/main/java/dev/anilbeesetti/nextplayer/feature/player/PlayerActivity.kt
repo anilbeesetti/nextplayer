@@ -5,6 +5,7 @@ import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -41,6 +42,7 @@ import dev.anilbeesetti.nextplayer.core.common.extensions.getFilenameFromContent
 import dev.anilbeesetti.nextplayer.core.common.extensions.getInitialDirectoryUri
 import dev.anilbeesetti.nextplayer.core.common.extensions.getMediaContentUri
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
+import dev.anilbeesetti.nextplayer.core.common.navigation.ColorOsPredictiveBack
 import dev.anilbeesetti.nextplayer.core.common.service.registerForSuspendActivityResult
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.domain.GetSavedPlaylistPlaybackUseCase
@@ -209,7 +211,14 @@ class PlayerActivity : AppCompatActivity() {
     private val subtitleFileSuspendLauncher =
         registerForSuspendActivityResult(contract = OpenDocumentAtInitialUri())
 
+    private val colorOsPredictiveBack = ColorOsPredictiveBack(this)
+
     internal var isLayoutStudioOpen = false
+        set(value) {
+            if (field == value) return
+            field = value
+            colorOsPredictiveBack.setInAppBackDestination(value)
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val request = PlayerApi(intent)
@@ -353,6 +362,14 @@ class PlayerActivity : AppCompatActivity() {
                 finish()
             }
         }
+    }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(
+            isInMultiWindowMode,
+            newConfig,
+        )
+        colorOsPredictiveBack.update()
     }
 
     override fun onDestroy() {

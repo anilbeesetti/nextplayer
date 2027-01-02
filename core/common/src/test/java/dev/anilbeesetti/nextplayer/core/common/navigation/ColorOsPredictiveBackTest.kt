@@ -1,4 +1,4 @@
-package dev.anilbeesetti.nextplayer.navigation
+package dev.anilbeesetti.nextplayer.core.common.navigation
 
 import android.os.Build.VERSION_CODES.BAKLAVA
 import android.os.Build.VERSION_CODES.CINNAMON_BUN

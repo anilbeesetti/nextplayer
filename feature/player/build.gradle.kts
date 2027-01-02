@@ -40,6 +40,8 @@ kotlin {
 }
 
 dependencies {
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
     implementation(project(":cast"))
     implementation(libs.nanohttpd)
 

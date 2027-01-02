@@ -148,6 +148,7 @@ internal fun PlayerControlsEditor(
     previewFrameModifier: Modifier = Modifier,
     animateReveal: Boolean = true,
     interactive: Boolean = true,
+    navigationHandlesBack: Boolean = false,
 ) {
     val isPortrait = orientation == BottomControlsOrientation.PORTRAIT
     var playbackMenuOpen by remember { mutableStateOf(false) }
@@ -246,7 +247,8 @@ internal fun PlayerControlsEditor(
         }
     }
     BackHandler(
-        enabled = interactive,
+        enabled = interactive &&
+            (!navigationHandlesBack || hasUnsavedChanges || dragState.isDragging),
         onBack = requestExit,
     )
 

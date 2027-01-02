@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.feature.player.ui
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Looper
+import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -195,7 +196,7 @@ class PlayerEditorPlaybackTest {
 
     @Test
     @Config(qualifiers = "w915dp-h411dp-land")
-    fun landscapeGridExpandsThePresetPreviewAndReturnsOnBack() {
+    fun landscapeGridExpandsThePresetPreviewAndSupportsPredictiveBack() {
         composeRule.setContent {
             NextPlayerTheme {
                 CustomizeControlsScreen(
@@ -222,7 +223,22 @@ class PlayerEditorPlaybackTest {
             mxCard,
             previewTag = "landscape-controls-preview",
         )
-        composeRule.runOnIdle { activity.onBackPressedDispatcher.onBackPressed() }
+        val dispatcher = activity.onBackPressedDispatcher
+        val preview = composeRule.onNodeWithTag(
+            "landscape-controls-preview",
+            useUnmergedTree = true,
+        )
+        val expandedWidth = preview.fetchSemanticsNode().boundsInRoot.width
+        startBackGesture()
+        assertTrue(preview.fetchSemanticsNode().boundsInRoot.width < expandedWidth)
+        composeRule.runOnIdle { dispatcher.dispatchOnBackCancelled() }
+        assertEquals(
+            expandedWidth,
+            preview.fetchSemanticsNode().boundsInRoot.width,
+            1f,
+        )
+        startBackGesture()
+        composeRule.runOnIdle { dispatcher.onBackPressed() }
         mxCard.assertIsDisplayed()
     }
 
@@ -481,7 +497,15 @@ class PlayerEditorPlaybackTest {
 
             openMore()
             openLayoutEditor()
-            composeRule.runOnIdle { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+            val editorButtonWidth = cancel.fetchSemanticsNode().boundsInRoot.width
+            val dispatcher = composeRule.activity.onBackPressedDispatcher
+            startBackGesture()
+            assertTrue(cancel.fetchSemanticsNode().boundsInRoot.width < editorButtonWidth)
+            composeRule.runOnIdle { dispatcher.dispatchOnBackCancelled() }
+            cancel.assertIsDisplayed()
+            startBackGesture()
+            composeRule.runOnIdle { dispatcher.onBackPressed() }
+            cancel.assertDoesNotExist()
             composeRule.runOnIdle { assertFalse(player.playWhenReady) }
         } finally {
             composeRule.runOnIdle { player.release() }
@@ -657,6 +681,28 @@ class PlayerEditorPlaybackTest {
             }
         } finally {
             composeRule.runOnIdle { player.release() }
+        }
+    }
+
+    private fun startBackGesture() {
+        val dispatcher = composeRule.activity.onBackPressedDispatcher
+        composeRule.runOnIdle {
+            dispatcher.dispatchOnBackStarted(
+                BackEventCompat(
+                    0f,
+                    200f,
+                    0f,
+                    BackEventCompat.EDGE_LEFT,
+                ),
+            )
+            dispatcher.dispatchOnBackProgressed(
+                BackEventCompat(
+                    300f,
+                    200f,
+                    0.65f,
+                    BackEventCompat.EDGE_LEFT,
+                ),
+            )
         }
     }
 

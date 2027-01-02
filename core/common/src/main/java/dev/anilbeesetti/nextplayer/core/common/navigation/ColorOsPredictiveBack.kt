@@ -1,11 +1,11 @@
-package dev.anilbeesetti.nextplayer.navigation
+package dev.anilbeesetti.nextplayer.core.common.navigation
 
 import android.app.Activity
 import android.os.Build
 import android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
 import android.view.WindowManager.LayoutParams.MATCH_PARENT
 
-internal class ColorOsPredictiveBack(private val activity: Activity) {
+class ColorOsPredictiveBack(private val activity: Activity) {
     private var hasInAppBackDestination = false
     private var addedNoLimits = false
     private var originalVerticalMargin: Float? = null

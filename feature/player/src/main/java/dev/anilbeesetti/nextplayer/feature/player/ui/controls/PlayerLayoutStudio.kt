@@ -1,14 +1,12 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -95,6 +93,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
+import androidx.navigation3.ui.NavDisplay
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsEdit
 import dev.anilbeesetti.nextplayer.core.model.BottomControlsOrientation
 import dev.anilbeesetti.nextplayer.core.model.ControlButtonsPosition
@@ -205,111 +206,52 @@ internal fun PlayerLayoutStudio(
     }
     val actionShapes = ButtonDefaults.shapes()
     val editing = session.editing
-    val gridTransition = if (gridState != null) {
-        updateTransition(
-            targetState = editing,
-            label = "Player layout navigation",
-        )
-    } else {
-        null
+    val editorOrientation = editing?.let {
+        rememberSaveable(it.id) { layoutOrientation ?: orientation }
     }
-    val editorOrientation = if (editing != null) {
-        rememberSaveable(editing.id) { layoutOrientation ?: orientation }
-    } else {
-        null
-    }
-    // Keep the portrait lock through the grid transition.
-    val lockedOrientation = when {
-        gridTransition == null -> editorOrientation
-        gridTransition.currentState != null -> layoutOrientation ?: orientation
-        editorOrientation != orientation -> editorOrientation
-        else -> null
-    }
-    if (activeScreen) {
-        LayoutStudioOrientationEffect(
-            lockedOrientation,
-            overridePlaybackOrientation = editActiveLayout,
-        )
-    }
-    val deleteTarget = pages.firstOrNull { it.id == deleteLayoutId && session.canDelete(it.id) }
-    if (deleteTarget != null && onDelete != null) {
-        NextDialog(
-            title = stringResource(R.string.delete_player_layout),
-            onDismissRequest = { deleteLayoutId = null },
-            content = {
-                Text(
-                    if (deleteTarget.id == session.activeId ||
-                        deleteTarget.id == preferences.activePlayerLayoutId ||
-                        deleteTarget.id in preferences.activePlayerLayoutIds.values
-                    ) {
-                        stringResource(
-                            R.string.delete_active_player_layout_confirmation,
-                            deleteTarget.name,
-                            stringResource(R.string.player_layout_youtube),
-                        )
-                    } else {
-                        stringResource(
-                            R.string.delete_player_layout_confirmation,
-                            deleteTarget.name,
-                        )
-                    },
-                )
-            },
-            dismissButton = {
-                FilledTonalButton(onClick = { deleteLayoutId = null }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
-            confirmButton = {
-                Button(
-                    colors = destructiveButtonColors(),
-                    onClick = {
-                        if (session.delete(deleteTarget.id)) {
-                            onDelete(deleteTarget.id)
-                        }
-                        deleteLayoutId = null
-                    },
-                ) {
-                    Text(stringResource(R.string.delete))
-                }
-            },
-        )
-    }
-    if (editing != null && editorOrientation != null) {
-        if (activeScreen && (gridTransition == null || gridTransition.currentState != null)) {
-            PlayerSystemBarsEffect(
-                showBars = true,
-                restoreOnDispose = !editActiveLayout,
-            )
-        }
-        copyEdit?.let { edit ->
-            val resources = LocalContext.current.resources
-            val originalName = editing.displayName()
-            val suggestedName = remember(originalName) {
-                session.nextCopyName { index ->
-                    resources.getString(
-                        R.string.player_layout_copy_name,
-                        index,
-                        originalName,
+
+    @Composable
+    fun LibraryDialogs() {
+        val deleteTarget = pages.firstOrNull { it.id == deleteLayoutId && session.canDelete(it.id) }
+        if (deleteTarget != null && onDelete != null) {
+            NextDialog(
+                title = stringResource(R.string.delete_player_layout),
+                onDismissRequest = { deleteLayoutId = null },
+                content = {
+                    Text(
+                        if (deleteTarget.id == session.activeId ||
+                            deleteTarget.id == preferences.activePlayerLayoutId ||
+                            deleteTarget.id in preferences.activePlayerLayoutIds.values
+                        ) {
+                            stringResource(
+                                R.string.delete_active_player_layout_confirmation,
+                                deleteTarget.name,
+                                stringResource(R.string.player_layout_youtube),
+                            )
+                        } else {
+                            stringResource(
+                                R.string.delete_player_layout_confirmation,
+                                deleteTarget.name,
+                            )
+                        },
                     )
-                }
-            }
-            SaveLayoutCopyDialog(
-                suggestedName = suggestedName,
-                onDismissRequest = { copyEdit = null },
-                onSave = { name ->
-                    copyEdit = null
-                    if (editActiveLayout) {
-                        session.editedLayout(
-                            edit,
-                            copyName = name,
-                        )?.let(onApply)
-                    } else {
-                        session.save(
-                            edit,
-                            copyName = name,
-                            activate = true,
-                        )?.let(onApply)
+                },
+                dismissButton = {
+                    FilledTonalButton(onClick = { deleteLayoutId = null }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        colors = destructiveButtonColors(),
+                        onClick = {
+                            if (session.delete(deleteTarget.id)) {
+                                onDelete(deleteTarget.id)
+                            }
+                            deleteLayoutId = null
+                        },
+                    ) {
+                        Text(stringResource(R.string.delete))
                     }
                 },
             )
@@ -323,6 +265,50 @@ internal fun PlayerLayoutStudio(
         frameModifier: Modifier = Modifier,
         interactive: Boolean = true,
     ) {
+        if (interactive || !editActiveLayout) {
+            LayoutStudioOrientationEffect(
+                orientation,
+                overridePlaybackOrientation = editActiveLayout,
+            )
+            PlayerSystemBarsEffect(
+                showBars = true,
+                restoreOnDispose = !editActiveLayout,
+            )
+        }
+        if (interactive) {
+            copyEdit?.let { edit ->
+                val resources = LocalContext.current.resources
+                val originalName = layout.displayName()
+                val suggestedName = remember(originalName) {
+                    session.nextCopyName { index ->
+                        resources.getString(
+                            R.string.player_layout_copy_name,
+                            index,
+                            originalName,
+                        )
+                    }
+                }
+                SaveLayoutCopyDialog(
+                    suggestedName = suggestedName,
+                    onDismissRequest = { copyEdit = null },
+                    onSave = { name ->
+                        copyEdit = null
+                        if (editActiveLayout) {
+                            session.editedLayout(
+                                edit,
+                                copyName = name,
+                            )?.let(onApply)
+                        } else {
+                            session.save(
+                                edit,
+                                copyName = name,
+                                activate = true,
+                            )?.let(onApply)
+                        }
+                    },
+                )
+            }
+        }
         val copyOnApply = PlayerLayoutPresets.find(layout.id) != null
         val isNewLayout = session.canSaveUneditedLayout(layout.id)
         PlayerControlsEditor(
@@ -366,99 +352,108 @@ internal fun PlayerLayoutStudio(
                 null
             },
             previewFrameModifier = frameModifier,
-            animateReveal = gridState == null,
+            animateReveal = false,
             interactive = interactive,
+            navigationHandlesBack = true,
         )
     }
-    if (gridTransition == null && editing != null && editorOrientation != null) {
-        Editor(
-            layout = editing,
-            orientation = editorOrientation,
-        )
+    if (editActiveLayout) {
+        if (editing != null && editorOrientation != null) {
+            Editor(
+                layout = editing,
+                orientation = editorOrientation,
+                interactive = activeScreen,
+            )
+        }
         return
     }
-    if (editActiveLayout) return
 
     BackHandler(
         enabled = activeScreen && editing == null,
         onBack = onDismiss,
     )
 
-    pages.firstOrNull { it.id == actionsLayoutId }?.let { layout ->
-        LayoutActionsDialog(
-            title = layout.displayName(),
-            onDismissRequest = { actionsLayoutId = null },
-            onSettings = if (gridState != null) {
-                null
-            } else {
-                {
+    @Composable
+    fun LibraryActions() {
+        LibraryDialogs()
+        pages.firstOrNull { it.id == actionsLayoutId }?.let { layout ->
+            LayoutActionsDialog(
+                title = layout.displayName(),
+                onDismissRequest = { actionsLayoutId = null },
+                onSettings = if (gridState != null) {
+                    null
+                } else {
+                    {
+                        actionsLayoutId = null
+                        settingsLayoutId = layout.id
+                    }
+                },
+                onCopy = {
                     actionsLayoutId = null
-                    settingsLayoutId = layout.id
-                }
-            },
-            onCopy = {
-                actionsLayoutId = null
-                openNewLayout(layout)
-            },
-            onCustomize = if (gridState == null && PlayerLayoutPresets.find(layout.id) == null) {
-                {
-                    actionsLayoutId = null
-                    session.edit(
-                        session.effectiveLayout(
-                            layout,
-                            preferences,
-                        ),
-                    )
-                }
-            } else {
-                null
-            },
-            onDelete = if (onDelete != null && session.canDelete(layout.id)) {
-                {
-                    actionsLayoutId = null
-                    deleteLayoutId = layout.id
-                }
-            } else {
-                null
-            },
-        )
-    }
-
-    pages.firstOrNull { it.id == settingsLayoutId }?.let { layout ->
-        val settingsLayout = session.effectiveLayout(
-            layout,
-            preferences,
-        )
-        LayoutSettingsSheet(
-            options = preferences.layoutOptions(settingsLayout.controls),
-            onOptionsChange = { options ->
-                session.saveOptions(
-                    settingsLayout,
-                    options,
-                )?.let(onSave)
-            },
-            onDismiss = { settingsLayoutId = null },
-        )
-    }
-
-    if (nameRequest) {
-        NewLayoutDialog(
-            layouts = pages,
-            initialSourceId = initialCopySourceId,
-            onDismissRequest = { nameRequest = false },
-            onCustomize = { name, source ->
-                session.create(
-                    name,
-                    source?.let {
-                        session.effectiveLayout(
-                            it,
-                            preferences,
+                    openNewLayout(layout)
+                },
+                onCustomize = if (gridState == null &&
+                    PlayerLayoutPresets.find(layout.id) == null
+                ) {
+                    {
+                        actionsLayoutId = null
+                        session.edit(
+                            session.effectiveLayout(
+                                layout,
+                                preferences,
+                            ),
                         )
-                    },
-                )
-                nameRequest = false
-            },
-        )
+                    }
+                } else {
+                    null
+                },
+                onDelete = if (onDelete != null && session.canDelete(layout.id)) {
+                    {
+                        actionsLayoutId = null
+                        deleteLayoutId = layout.id
+                    }
+                } else {
+                    null
+                },
+            )
+        }
+
+        pages.firstOrNull { it.id == settingsLayoutId }?.let { layout ->
+            val settingsLayout = session.effectiveLayout(
+                layout,
+                preferences,
+            )
+            LayoutSettingsSheet(
+                options = preferences.layoutOptions(settingsLayout.controls),
+                onOptionsChange = { options ->
+                    session.saveOptions(
+                        settingsLayout,
+                        options,
+                    )?.let(onSave)
+                },
+                onDismiss = { settingsLayoutId = null },
+            )
+        }
+
+        if (nameRequest) {
+            NewLayoutDialog(
+                layouts = pages,
+                initialSourceId = initialCopySourceId,
+                onDismissRequest = { nameRequest = false },
+                onCustomize = { name, source ->
+                    session.create(
+                        name,
+                        source?.let {
+                            session.effectiveLayout(
+                                it,
+                                preferences,
+                            )
+                        },
+                    )
+                    nameRequest = false
+                },
+            )
+        }
     }
 
     val preview: @Composable (SavedPlayerLayout) -> Unit = { layout ->
@@ -479,280 +474,326 @@ internal fun PlayerLayoutStudio(
             isTv = isTv,
         )
     }
-    if (gridScaffold != null && gridState != null && gridTransition != null) {
-        SharedTransitionLayout(Modifier.fillMaxSize()) {
-            val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-            gridTransition.AnimatedContent(
-                modifier = Modifier.fillMaxSize(),
-                contentKey = { it?.id },
-                transitionSpec = {
-                    (fadeIn(effects) togetherWith fadeOut(effects)).using(null)
-                },
-            ) { displayedLayout ->
-                val interactive = activeScreen && displayedLayout == editing
-                val visibility = this
-                Box(
-                    Modifier.fillMaxSize().then(
-                        if (interactive) Modifier else Modifier.inactiveLayoutScreen(),
+
+    @Composable
+    fun Carousel(interactive: Boolean) {
+        val pager = checkNotNull(carouselPager)
+        LaunchedEffect(pages.size) {
+            session.takeRequestedPage()?.let { pager.scrollToPage(it) }
+        }
+        val current = pages.getOrNull(pager.currentPage)
+        val isCurrentLayoutInUse = current?.id == session.activeId
+        val actionsEnabled = interactive && !pager.isScrollInProgress
+        val landscape = orientation == BottomControlsOrientation.LANDSCAPE
+        val verticalCarousel =
+            !landscape && layoutOrientation == BottomControlsOrientation.LANDSCAPE
+        val colors = MaterialTheme.colorScheme
+        val layoutTitle: @Composable (Modifier) -> Unit = { titleModifier ->
+            Crossfade(
+                targetState = current?.displayName() ?: stringResource(R.string.new_player_layout),
+                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                modifier = titleModifier,
+                label = "Layout name",
+            ) { title ->
+                Text(
+                    text = title,
+                    color = colors.primary,
+                    style = nextTopAppBarTitleStyle,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        val applyButton: @Composable (Modifier) -> Unit = { buttonModifier ->
+            Button(
+                modifier = buttonModifier,
+                shapes = actionShapes,
+                enabled = actionsEnabled && current != null && !isCurrentLayoutInUse,
+                onClick = { current?.let(onApply) },
+            ) {
+                LayoutActionLabel(
+                    NextIcons.Check,
+                    stringResource(
+                        if (isCurrentLayoutInUse) R.string.player_layout_in_use else R.string.apply,
                     ),
-                ) {
-                    if (displayedLayout != null) {
-                        Editor(
-                            layout = displayedLayout,
-                            orientation = layoutOrientation ?: orientation,
-                            frameModifier = layoutPreviewBounds(
-                                displayedLayout.id,
-                                visibility,
-                            ),
-                            interactive = interactive,
-                        )
+                )
+            }
+        }
+        val carousel: @Composable (Modifier) -> Unit = { modifier ->
+            BoxWithConstraints(
+                modifier = modifier,
+                contentAlignment = Alignment.Center,
+            ) {
+                val frameThickness = PreviewBorderWidth * 2
+                val maxPreviewHeight = (maxHeight - frameThickness).coerceAtLeast(0.dp)
+                val previewWidthFraction = when {
+                    verticalCarousel -> 0.92f
+                    landscape -> 0.82f
+                    else -> 0.74f
+                }
+                val cardWidth = minOf(
+                    maxWidth * previewWidthFraction,
+                    maxHeight * previewAspectRatio,
+                    maxPreviewHeight * previewAspectRatio + frameThickness,
+                ).coerceAtLeast(1.dp)
+                val cardHeight = (cardWidth - frameThickness).coerceAtLeast(0.dp) /
+                    previewAspectRatio + frameThickness
+                val pageKey: (Int) -> String = { pages.getOrNull(it)?.id ?: "new-layout" }
+                val previewPage: @Composable PagerScope.(Int) -> Unit = { index ->
+                    val layout = pages.getOrNull(index)
+                    val label = layout?.displayName() ?: stringResource(R.string.new_player_layout)
+                    val pageOffset = abs(
+                        pager.currentPage - index + pager.currentPageOffsetFraction,
+                    ).coerceAtMost(1f)
+                    val previewAlpha = 1f - 0.35f * pageOffset
+                    val previewScale = 1f - 0.14f * pageOffset
+                    val radius = 20.dp - 4.dp * pageOffset
+                    val previewBackground = if (layout == null) {
+                        colors.surfaceContainerHigh
                     } else {
-                        val gridSettled = editing == null && gridTransition.currentState == null &&
-                            !gridTransition.isRunning && !isTransitionActive
-                        LaunchedEffect(
-                            gridSettled,
-                            pages.size,
-                        ) {
-                            if (gridSettled) {
-                                session.takeRequestedPage()?.let {
-                                    gridState.animateScrollToItem(it)
+                        Color.Black
+                    }
+                    val borderColor = lerp(
+                        colors.primary,
+                        colors.outlineVariant,
+                        pageOffset,
+                    )
+                    val borderWidth = PreviewBorderWidth -
+                        (PreviewBorderWidth - OffCenterPreviewBorderWidth) * pageOffset
+                    val onCardClick: () -> Unit = {
+                        scope.launch {
+                            if (index != pager.currentPage ||
+                                pager.currentPageOffsetFraction != 0f
+                            ) {
+                                pager.animateScrollToPage(index)
+                            }
+                            if (layout == null) {
+                                openNewLayout()
+                            } else {
+                                actionsLayoutId = layout.id
+                            }
+                        }
+                    }
+                    LayoutPreviewFrame(
+                        modifier = Modifier.width(cardWidth).graphicsLayer {
+                            scaleX = previewScale
+                            scaleY = previewScale
+                            if (!landscape) alpha = previewAlpha
+                        },
+                        interaction = Modifier.clickable(
+                            enabled = activeScreen,
+                            onClick = onCardClick,
+                        ).semantics { contentDescription = label },
+                        aspectRatio = previewAspectRatio,
+                        radius = radius,
+                        borderWidth = borderWidth,
+                        borderColor = if (landscape) {
+                            borderColor.copy(alpha = previewAlpha)
+                        } else {
+                            borderColor
+                        },
+                        background = previewBackground,
+                        contentAlpha = if (landscape) previewAlpha else 1f,
+                    ) {
+                        if (layout != null) preview(layout) else AddLayoutGlyph()
+                    }
+                }
+                if (verticalCarousel) {
+                    VerticalPager(
+                        state = pager,
+                        modifier = Modifier.fillMaxSize(),
+                        userScrollEnabled = activeScreen,
+                        contentPadding = PaddingValues(
+                            vertical = ((maxHeight - cardHeight) / 2).coerceAtLeast(0.dp),
+                        ),
+                        pageSpacing = PreviewPageSpacing,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        key = pageKey,
+                        pageContent = previewPage,
+                    )
+                } else {
+                    HorizontalPager(
+                        state = pager,
+                        modifier = Modifier.fillMaxWidth(),
+                        userScrollEnabled = activeScreen,
+                        contentPadding = PaddingValues(horizontal = (maxWidth - cardWidth) / 2),
+                        pageSpacing = PreviewPageSpacing,
+                        verticalAlignment = Alignment.CenterVertically,
+                        key = pageKey,
+                        pageContent = previewPage,
+                    )
+                }
+            }
+        }
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(
+                        colors.surfaceContainer,
+                        colors.surface,
+                    ),
+                ),
+            ),
+        ) {
+            Box(
+                Modifier.matchParentSize().pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) awaitPointerEvent().changes.forEach { it.consume() }
+                    }
+                },
+            )
+            Column(
+                modifier = Modifier.fillMaxSize()
+                    .safeDrawingPadding()
+                    .padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = if (landscape) {
+                        Arrangement.spacedBy(12.dp)
+                    } else {
+                        Arrangement.SpaceBetween
+                    },
+                ) {
+                    FilledTonalButton(
+                        onClick = onDismiss,
+                        enabled = activeScreen,
+                        shapes = actionShapes,
+                    ) {
+                        LayoutActionLabel(
+                            NextIcons.Close,
+                            stringResource(R.string.exit),
+                        )
+                    }
+                    if (landscape) {
+                        layoutTitle(Modifier.weight(1f))
+                    }
+                    applyButton(Modifier)
+                }
+                if (!landscape) {
+                    layoutTitle(Modifier.padding(horizontal = 16.dp))
+                }
+                carousel(Modifier.weight(1f).fillMaxWidth())
+            }
+        }
+    }
+
+    val destination = if (editing != null && editorOrientation != null) {
+        LayoutStudioDestination.Editor(
+            editing,
+            editorOrientation,
+        )
+    } else {
+        null
+    }
+    val backStack = listOfNotNull(
+        LayoutStudioDestination.Library,
+        destination,
+    )
+    SharedTransitionLayout(Modifier.fillMaxSize()) {
+        val effects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+        NavDisplay(
+            backStack = backStack,
+            modifier = Modifier.fillMaxSize(),
+            sharedTransitionScope = this,
+            onBack = session::closeEditor,
+            transitionSpec = { fadeIn(effects) togetherWith fadeOut(effects) },
+            popTransitionSpec = { fadeIn(effects) togetherWith fadeOut(effects) },
+            predictivePopTransitionSpec = { fadeIn(effects) togetherWith fadeOut(effects) },
+            entryProvider = { route ->
+                NavEntry(
+                    route,
+                    contentKey = route.contentKey,
+                ) {
+                    val interactive = activeScreen && route == backStack.last()
+                    val visibility = LocalNavAnimatedContentScope.current
+                    Box(
+                        Modifier.fillMaxSize().then(
+                            if (interactive) Modifier else Modifier.inactiveLayoutScreen(),
+                        ),
+                    ) {
+                        when (route) {
+                            is LayoutStudioDestination.Editor -> Editor(
+                                layout = route.layout,
+                                orientation = route.orientation,
+                                frameModifier = if (gridState != null) {
+                                    layoutPreviewBounds(
+                                        route.layout.id,
+                                        visibility,
+                                    )
+                                } else {
+                                    Modifier
+                                },
+                                interactive = interactive,
+                            )
+
+                            LayoutStudioDestination.Library -> {
+                                if (interactive) LibraryActions()
+                                if (gridScaffold != null && gridState != null) {
+                                    LaunchedEffect(
+                                        interactive && !isTransitionActive,
+                                        pages.size,
+                                    ) {
+                                        if (interactive && !isTransitionActive) {
+                                            session.takeRequestedPage()?.let {
+                                                gridState.animateScrollToItem(it)
+                                            }
+                                        }
+                                    }
+                                    gridScaffold { modifier, contentPadding ->
+                                        PlayerLayoutGrid(
+                                            state = gridState,
+                                            modifier = modifier,
+                                            contentPadding = contentPadding,
+                                            layouts = pages,
+                                            previewAspectRatio = previewAspectRatio,
+                                            enabled = interactive,
+                                            onEdit = { layout ->
+                                                session.edit(
+                                                    session.effectiveLayout(
+                                                        layout,
+                                                        preferences,
+                                                    ),
+                                                )
+                                            },
+                                            onOptions = { actionsLayoutId = it.id },
+                                            onCreate = { openNewLayout() },
+                                            preview = preview,
+                                            previewFrameModifier = { layout ->
+                                                layoutPreviewBounds(
+                                                    layout.id,
+                                                    visibility,
+                                                )
+                                            },
+                                        )
+                                    }
+                                } else {
+                                    Carousel(interactive)
                                 }
                             }
                         }
-                        gridScaffold { modifier, contentPadding ->
-                            PlayerLayoutGrid(
-                                state = gridState,
-                                modifier = modifier,
-                                contentPadding = contentPadding,
-                                layouts = pages,
-                                previewAspectRatio = previewAspectRatio,
-                                enabled = interactive,
-                                onEdit = { layout ->
-                                    session.edit(
-                                        session.effectiveLayout(
-                                            layout,
-                                            preferences,
-                                        ),
-                                    )
-                                },
-                                onOptions = { actionsLayoutId = it.id },
-                                onCreate = { openNewLayout() },
-                                preview = preview,
-                                previewFrameModifier = { layout ->
-                                    layoutPreviewBounds(
-                                        layout.id,
-                                        visibility,
-                                    )
-                                },
-                            )
-                        }
                     }
-                }
-            }
-        }
-        return
-    }
-
-    val pager = checkNotNull(carouselPager)
-    LaunchedEffect(pages.size) {
-        session.takeRequestedPage()?.let { pager.scrollToPage(it) }
-    }
-    val current = pages.getOrNull(pager.currentPage)
-    val isCurrentLayoutInUse = current?.id == session.activeId
-    val actionsEnabled = activeScreen && !pager.isScrollInProgress
-    val landscape = orientation == BottomControlsOrientation.LANDSCAPE
-    val verticalCarousel = !landscape && layoutOrientation == BottomControlsOrientation.LANDSCAPE
-    val colors = MaterialTheme.colorScheme
-    val layoutTitle: @Composable (Modifier) -> Unit = { titleModifier ->
-        Crossfade(
-            targetState = current?.displayName() ?: stringResource(R.string.new_player_layout),
-            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-            modifier = titleModifier,
-            label = "Layout name",
-        ) { title ->
-            Text(
-                text = title,
-                color = colors.primary,
-                style = nextTopAppBarTitleStyle,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-    val applyButton: @Composable (Modifier) -> Unit = { buttonModifier ->
-        Button(
-            modifier = buttonModifier,
-            shapes = actionShapes,
-            enabled = actionsEnabled && current != null && !isCurrentLayoutInUse,
-            onClick = { current?.let(onApply) },
-        ) {
-            LayoutActionLabel(
-                NextIcons.Check,
-                stringResource(
-                    if (isCurrentLayoutInUse) R.string.player_layout_in_use else R.string.apply,
-                ),
-            )
-        }
-    }
-    val carousel: @Composable (Modifier) -> Unit = { modifier ->
-        BoxWithConstraints(
-            modifier = modifier,
-            contentAlignment = Alignment.Center,
-        ) {
-            val frameThickness = PreviewBorderWidth * 2
-            val maxPreviewHeight = (maxHeight - frameThickness).coerceAtLeast(0.dp)
-            val previewWidthFraction = when {
-                verticalCarousel -> 0.92f
-                landscape -> 0.82f
-                else -> 0.74f
-            }
-            val cardWidth = minOf(
-                maxWidth * previewWidthFraction,
-                maxHeight * previewAspectRatio,
-                maxPreviewHeight * previewAspectRatio + frameThickness,
-            ).coerceAtLeast(1.dp)
-            val cardHeight = (cardWidth - frameThickness).coerceAtLeast(0.dp) /
-                previewAspectRatio + frameThickness
-            val pageKey: (Int) -> String = { pages.getOrNull(it)?.id ?: "new-layout" }
-            val previewPage: @Composable PagerScope.(Int) -> Unit = { index ->
-                val layout = pages.getOrNull(index)
-                val label = layout?.displayName() ?: stringResource(R.string.new_player_layout)
-                val pageOffset = abs(
-                    pager.currentPage - index + pager.currentPageOffsetFraction,
-                ).coerceAtMost(1f)
-                val previewAlpha = 1f - 0.35f * pageOffset
-                val previewScale = 1f - 0.14f * pageOffset
-                val radius = 20.dp - 4.dp * pageOffset
-                val previewBackground = if (layout == null) {
-                    colors.surfaceContainerHigh
-                } else {
-                    Color.Black
-                }
-                val borderColor = lerp(
-                    colors.primary,
-                    colors.outlineVariant,
-                    pageOffset,
-                )
-                val borderWidth = PreviewBorderWidth -
-                    (PreviewBorderWidth - OffCenterPreviewBorderWidth) * pageOffset
-                val onCardClick: () -> Unit = {
-                    scope.launch {
-                        if (index != pager.currentPage || pager.currentPageOffsetFraction != 0f) {
-                            pager.animateScrollToPage(index)
-                        }
-                        if (layout == null) {
-                            openNewLayout()
-                        } else {
-                            actionsLayoutId = layout.id
-                        }
-                    }
-                }
-                LayoutPreviewFrame(
-                    modifier = Modifier.width(cardWidth).graphicsLayer {
-                        scaleX = previewScale
-                        scaleY = previewScale
-                        if (!landscape) alpha = previewAlpha
-                    },
-                    interaction = Modifier.clickable(
-                        enabled = activeScreen,
-                        onClick = onCardClick,
-                    ).semantics { contentDescription = label },
-                    aspectRatio = previewAspectRatio,
-                    radius = radius,
-                    borderWidth = borderWidth,
-                    borderColor = if (landscape) {
-                        borderColor.copy(alpha = previewAlpha)
-                    } else {
-                        borderColor
-                    },
-                    background = previewBackground,
-                    contentAlpha = if (landscape) previewAlpha else 1f,
-                ) {
-                    if (layout != null) preview(layout) else AddLayoutGlyph()
-                }
-            }
-            if (verticalCarousel) {
-                VerticalPager(
-                    state = pager,
-                    modifier = Modifier.fillMaxSize(),
-                    userScrollEnabled = activeScreen,
-                    contentPadding = PaddingValues(
-                        vertical = ((maxHeight - cardHeight) / 2).coerceAtLeast(0.dp),
-                    ),
-                    pageSpacing = PreviewPageSpacing,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    key = pageKey,
-                    pageContent = previewPage,
-                )
-            } else {
-                HorizontalPager(
-                    state = pager,
-                    modifier = Modifier.fillMaxWidth(),
-                    userScrollEnabled = activeScreen,
-                    contentPadding = PaddingValues(horizontal = (maxWidth - cardWidth) / 2),
-                    pageSpacing = PreviewPageSpacing,
-                    verticalAlignment = Alignment.CenterVertically,
-                    key = pageKey,
-                    pageContent = previewPage,
-                )
-            }
-        }
-    }
-    Box(
-        Modifier.fillMaxSize().background(
-            Brush.verticalGradient(
-                listOf(
-                    colors.surfaceContainer,
-                    colors.surface,
-                ),
-            ),
-        ),
-    ) {
-        Box(
-            Modifier.matchParentSize().pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) awaitPointerEvent().changes.forEach { it.consume() }
                 }
             },
         )
-        Column(
-            modifier = Modifier.fillMaxSize()
-                .safeDrawingPadding()
-                .padding(vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = if (landscape) {
-                    Arrangement.spacedBy(12.dp)
-                } else {
-                    Arrangement.SpaceBetween
-                },
-            ) {
-                FilledTonalButton(
-                    onClick = onDismiss,
-                    enabled = activeScreen,
-                    shapes = actionShapes,
-                ) {
-                    LayoutActionLabel(
-                        NextIcons.Close,
-                        stringResource(R.string.exit),
-                    )
-                }
-                if (landscape) {
-                    layoutTitle(Modifier.weight(1f))
-                }
-                applyButton(Modifier)
-            }
-            if (!landscape) {
-                layoutTitle(Modifier.padding(horizontal = 16.dp))
-            }
-            carousel(Modifier.weight(1f).fillMaxWidth())
-        }
+    }
+}
+
+private sealed interface LayoutStudioDestination {
+    val contentKey: String
+
+    data object Library : LayoutStudioDestination {
+        override val contentKey = "layout-library"
+    }
+
+    data class Editor(val layout: SavedPlayerLayout, val orientation: BottomControlsOrientation) :
+        LayoutStudioDestination {
+        override val contentKey = "layout-editor/${layout.id}"
     }
 }
 
