@@ -623,4 +623,25 @@
     </plurals>
     <string name="queue_move_up">Tõsta esitusjärjekorras varasemaks</string>
     <string name="queue_move_down">Tõsta esitusjärjekorras hilisemaks</string>
+    <string name="swipe_to_adjust_playback_speed">Kiiruse kohendamiseks viipa vasakule või paremale</string>
+    <string name="error_opening_subtitle">Selle subtiitrifaili avamine ei õnnestu</string>
+    <string name="reset_long_press_speed">Lähtesta pika vajutuse aeg</string>
+    <string name="cast_transfer_failed">Selle video välisesse seadmesse edastamine ei õnnestunud. Kontrolli kohaliku võrguühenduse toimimist ja seadmes toetatud vorminguid.</string>
+    <string name="searching_for_cast_devices">Otsin Chromecasti seadmeid…</string>
+    <string name="no_cast_devices_found">Ühtegi Chromecasti seadet ei leidunud</string>
+    <string name="cast_discovery_failed">Chromecasti seadmete otsimine ei õnnestunud</string>
+    <string name="casting_on_device">Edastan seadmesse: %1$s</string>
+    <string name="cast_connection_lost">Ühendus %1$s seadmega on katkenud</string>
+    <string name="casting_video">Edastan videot välisesse seadmesse</string>
+    <string name="pause_playback">Peata esitus</string>
+    <string name="collapse_player">Kuva pleier väikeses vaates</string>
+    <string name="watch_video">Vaata videot</string>
+    <string name="playback_output">Esituse väljund ja helivaljus</string>
+    <string name="playback_dismissed">Loobumine esitusest</string>
+    <string name="undo">Pööra tegevus tagasi</string>
+    <string name="connecting_to_device">Ühendan seadmega %1$s</string>
+    <string name="player_controls_shuffle">Sega</string>
+    <string name="player_controls_repeat">Korda</string>
+    <string name="queue_next_up">Järgmiseks esitamisel</string>
+    <string name="more_devices_summary">Ühenda või lülita ümber süsteemi väljundivaliku abil muule väljundile</string>
 </resources>
