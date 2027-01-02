@@ -293,6 +293,7 @@
     <string name="error_opening_subtitle">Can’t open this subtitle file</string>
     <string name="no_subtitle_tracks_found">Subtitle tracks for this video are either unavailable or not supported.</string>
     <string name="no_audio_tracks_found">Audio tracks for this video are either unavailable or not supported.</string>
+    <string name="no_video_tracks_found">Video quality options are unavailable for this video.</string>
     <string name="rename">Rename</string>
     <string name="rename_to">Rename to</string>
     <string name="error_renaming_video">Could not rename this video</string>
