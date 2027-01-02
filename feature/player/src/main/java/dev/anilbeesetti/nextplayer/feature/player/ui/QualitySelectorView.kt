@@ -31,10 +31,7 @@ import kotlin.math.roundToInt
 
 @OptIn(UnstableApi::class)
 @Composable
-internal fun QualitySelectorContent(
-    player: Player,
-    onDismiss: () -> Unit,
-) {
+internal fun QualitySelectorContent(player: Player, onDismiss: () -> Unit) {
     val videoTracksState = rememberTracksState(
         player = player,
         trackType = C.TRACK_TYPE_VIDEO,
@@ -46,9 +43,7 @@ internal fun QualitySelectorContent(
 
     DisposableEffect(player) {
         val listener = object : Player.Listener {
-            override fun onTrackSelectionParametersChanged(
-                parameters: TrackSelectionParameters,
-            ) {
+            override fun onTrackSelectionParametersChanged(parameters: TrackSelectionParameters) {
                 trackSelectionParameters = parameters
             }
         }
@@ -113,7 +108,10 @@ internal fun QualitySelectorContent(
                         player.trackSelectionParameters = player.trackSelectionParameters
                             .buildUpon()
                             .clearOverridesOfType(C.TRACK_TYPE_VIDEO)
-                            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false)
+                            .setTrackTypeDisabled(
+                                C.TRACK_TYPE_VIDEO,
+                                false,
+                            )
                             .build()
 
                         onDismiss()
@@ -153,7 +151,10 @@ internal fun QualitySelectorContent(
                         player.trackSelectionParameters = player.trackSelectionParameters
                             .buildUpon()
                             .clearOverridesOfType(C.TRACK_TYPE_VIDEO)
-                            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false)
+                            .setTrackTypeDisabled(
+                                C.TRACK_TYPE_VIDEO,
+                                false,
+                            )
                             .addOverride(
                                 TrackSelectionOverride(
                                     quality.group.mediaTrackGroup,
