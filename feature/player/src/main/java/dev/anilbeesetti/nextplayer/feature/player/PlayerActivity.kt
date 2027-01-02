@@ -98,7 +98,7 @@ internal fun shouldResumeExistingPlayback(
     (isRequestedUriCurrent && !hasExplicitPlaylist && hasNextMediaItem)
 
 @SuppressLint("UnsafeOptInUsageError")
-class PlayerActivity : ComponentActivity() {
+open class PlayerActivity : ComponentActivity() {
 
     private val playlistRepository: PlaylistRepository by inject()
     private val preferencesRepository: PreferencesRepository by inject()
@@ -983,6 +983,24 @@ class PlayerActivity : ComponentActivity() {
             java.util.WeakHashMap<PlayerActivity, Boolean>(),
         )
 
+        /**
+         * The player to open from inside the app. It normally has a task of its own, so that playback
+         * can go on while the library is used. Without background play that only puts the library in
+         * the way when switching to another app, so the player then stays in the library's task.
+         */
+        fun libraryActivityClass(autoBackgroundPlay: Boolean): Class<out PlayerActivity> =
+            if (autoBackgroundPlay) {
+                PlayerActivity::class.java
+            } else {
+                LibraryPlayerActivity::class.java
+            }
+
+        /** Closes a player left over in the other task, which the next launch would not reuse. */
+        fun finishPlayersOtherThan(activityClass: Class<out PlayerActivity>) {
+            activePlayers.filter { it.javaClass != activityClass && !it.isFinishing }
+                .forEach { it.finishForReplacementPlayback() }
+        }
+
         fun finishPinnedPlayback() {
             activePlayers.firstOrNull { it.isInPictureInPictureMode && !it.isFinishing }
                 ?.finishForReplacementPlayback()
@@ -1000,7 +1018,7 @@ class PlayerActivity : ComponentActivity() {
             player.startActivity(
                 Intent(
                     player,
-                    PlayerActivity::class.java,
+                    player.javaClass,
                 )
                     .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             )

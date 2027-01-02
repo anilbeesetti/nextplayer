@@ -93,6 +93,7 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.PlaybackOverlay
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 import dev.anilbeesetti.nextplayer.feature.player.service.ACTION_EXPAND_PLAYBACK
+import dev.anilbeesetti.nextplayer.navigation.LibraryPlaybackHost
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationBar
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationRail
 import dev.anilbeesetti.nextplayer.navigation.TopLevelDestination
@@ -109,13 +110,18 @@ import dev.anilbeesetti.nextplayer.navigation.settingsNavGraph
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
-class MainActivity : FragmentActivity() {
+class MainActivity :
+    FragmentActivity(),
+    LibraryPlaybackHost {
 
     private val mediaOperationsService: MediaOperationsService by inject()
 
     private val systemService: SystemService by inject()
 
     private val viewModel: MainViewModel by viewModel()
+
+    override val autoBackgroundPlay: Boolean
+        get() = viewModel.playerPreferences.value.autoBackgroundPlay
 
     private var pendingPlaylistId by mutableStateOf<Long?>(value = null)
     private var darkSystemBars = false

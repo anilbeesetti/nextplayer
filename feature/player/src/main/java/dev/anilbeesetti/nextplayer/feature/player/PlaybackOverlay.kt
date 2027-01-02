@@ -269,7 +269,9 @@ fun PlaybackOverlay(
                         context.startActivity(
                             Intent(
                                 context,
-                                PlayerActivity::class.java,
+                                PlayerActivity.libraryActivityClass(
+                                    playerPreferences.autoBackgroundPlay,
+                                ),
                             )
                                 .putExtra(
                                     EXTRA_WATCH_VIDEO,

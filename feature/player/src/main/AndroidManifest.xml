@@ -12,6 +12,17 @@
 
     <application android:usesCleartextTraffic="true">
         <activity
+            android:name=".LibraryPlayerActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboard|keyboardHidden|navigation"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:supportsPictureInPicture="true"
+            android:resizeableActivity="true"
+            android:theme="@style/NextPlayer"
+            android:windowSoftInputMode="adjustResize"
+            tools:targetApi="o" />
+
+        <activity
             android:name=".PlayerActivity"
             android:autoRemoveFromRecents="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboard|keyboardHidden|navigation"
