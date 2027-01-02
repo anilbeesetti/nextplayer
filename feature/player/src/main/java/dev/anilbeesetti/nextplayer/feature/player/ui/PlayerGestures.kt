@@ -125,6 +125,7 @@ fun PlayerGestures(
                     if (pictureInPictureState.isInPictureInPictureMode) return@pointerInput
 
                     detectPlaybackSpeedGesture(
+                        enableSpeedAdjustment = tapGestureState.enableLongPressSpeedAdjustment,
                         canStart = tapGestureState::canStartLongPress,
                         shouldStartAt = {
                             !isOnSubtitle(it) && gestureInsets.isPlayerGestureStart(
@@ -138,7 +139,6 @@ fun PlayerGestures(
                             tapGestureState.handleLongPress()
                             hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                         },
-                        onSwipe = tapGestureState::handleLongPressSwipe,
                         onHorizontalMove = { horizontalFraction ->
                             if (tapGestureState.updateLongPressSpeed(horizontalFraction)) {
                                 hapticFeedback.performHapticFeedback(

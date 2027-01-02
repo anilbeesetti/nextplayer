@@ -93,6 +93,12 @@ class PlayerViewModel(
 
             is PlayerAction.UpdatePlayerBrightness -> updatePlayerBrightness(action.value)
 
+            is PlayerAction.MarkLongPressSpeedHintShown -> viewModelScope.launch {
+                preferencesRepository.updatePlayerPreferences {
+                    it.copy(hasShownLongPressSpeedHint = true)
+                }
+            }
+
             is PlayerAction.UpdateSubtitleOffset -> updateSubtitleOffset(action.y)
 
             is PlayerAction.SetLoopMode -> setLoopMode(action.loopMode)
@@ -231,6 +237,7 @@ sealed interface PlayerAction {
     data class UpdateDecoderServiceState(val state: DecoderServiceState) : PlayerAction
     data class UpdatePlayWhenReady(val playWhenReady: Boolean) : PlayerAction
     data class UpdatePlayerBrightness(val value: Float) : PlayerAction
+    data object MarkLongPressSpeedHintShown : PlayerAction
     data class UpdateSubtitleOffset(val y: Float) : PlayerAction
     data class SetLoopMode(val loopMode: LoopMode) : PlayerAction
     data object ToggleTimeDisplay : PlayerAction

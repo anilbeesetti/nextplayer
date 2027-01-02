@@ -193,10 +193,10 @@ suspend fun PointerInputScope.detectCustomHorizontalDragGestures(
 
 /** Reserves movement and release for a single-finger hold once the long-press timeout passes. */
 internal suspend fun PointerInputScope.detectPlaybackSpeedGesture(
+    enableSpeedAdjustment: Boolean,
     canStart: () -> Boolean,
     shouldStartAt: (Offset) -> Boolean,
     onStart: () -> Unit,
-    onSwipe: () -> Unit,
     onHorizontalMove: (Float) -> Unit,
     onEnd: () -> Unit,
 ) {
@@ -225,22 +225,17 @@ internal suspend fun PointerInputScope.detectPlaybackSpeedGesture(
 
         try {
             onStart()
-            var hasSwiped = false
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
                 if (change.isConsumed) break
                 change.consume()
                 if (!change.pressed || event.changes.count { it.pressed } > 1) break
+                if (!enableSpeedAdjustment) continue
 
                 val delta = change.position - change.previousPosition
                 if (abs(delta.x) > abs(delta.y)) {
-                    val displacement = change.position.x - holdPosition.x
-                    if (!hasSwiped && abs(displacement) > viewConfiguration.touchSlop) {
-                        hasSwiped = true
-                        onSwipe()
-                    }
-                    onHorizontalMove(displacement / size.width)
+                    onHorizontalMove((change.position.x - holdPosition.x) / size.width)
                 }
             }
         } finally {

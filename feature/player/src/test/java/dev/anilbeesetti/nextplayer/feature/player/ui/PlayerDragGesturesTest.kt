@@ -52,7 +52,6 @@ class PlayerDragGesturesTest {
     private var consumedMoves = 0
     private var taps = 0
     private var speedStarts = 0
-    private var speedSwipes = 0
     private var speedEnds = 0
     private var speedDisplacement = 0f
 
@@ -462,16 +461,61 @@ class PlayerDragGesturesTest {
                 speedEnds,
             )
             assertEquals(
-                1,
-                speedSwipes,
-            )
-            assertEquals(
                 0,
                 horizontalStarts,
             )
             assertEquals(
                 0,
                 verticalStarts,
+            )
+            assertEquals(
+                0,
+                taps,
+            )
+        }
+    }
+
+    @Test
+    fun holdWithSpeedAdjustmentDisabledConsumesMovementUntilRelease() {
+        setGestureContent(
+            playbackSpeed = true,
+            enableSpeedAdjustment = false,
+        )
+        val player = composeRule.onNodeWithTag("gestures")
+        player.performTouchInput { down(center) }
+        composeRule.mainClock.advanceTimeBy(700)
+        player.performTouchInput {
+            moveBy(
+                Offset(
+                    100f,
+                    0f,
+                ),
+            )
+        }
+        composeRule.runOnIdle {
+            assertEquals(
+                1,
+                speedStarts,
+            )
+            assertEquals(
+                0,
+                speedEnds,
+            )
+            assertEquals(
+                0f,
+                speedDisplacement,
+            )
+            assertEquals(
+                0,
+                horizontalStarts,
+            )
+        }
+
+        player.performTouchInput { up() }
+        composeRule.runOnIdle {
+            assertEquals(
+                1,
+                speedEnds,
             )
             assertEquals(
                 0,
@@ -555,7 +599,11 @@ class PlayerDragGesturesTest {
         }
     }
 
-    private fun setGestureContent(subtitles: Boolean = false, playbackSpeed: Boolean = false) {
+    private fun setGestureContent(
+        subtitles: Boolean = false,
+        playbackSpeed: Boolean = false,
+        enableSpeedAdjustment: Boolean = true,
+    ) {
         composeRule.setContent {
             val insets = remember {
                 WindowInsets(
@@ -589,10 +637,10 @@ class PlayerDragGesturesTest {
                     .pointerInput(playbackSpeed) {
                         if (!playbackSpeed) return@pointerInput
                         detectPlaybackSpeedGesture(
+                            enableSpeedAdjustment = enableSpeedAdjustment,
                             canStart = { true },
                             shouldStartAt = { !subtitles },
                             onStart = { speedStarts++ },
-                            onSwipe = { speedSwipes++ },
                             onHorizontalMove = { speedDisplacement = it },
                             onEnd = { speedEnds++ },
                         )

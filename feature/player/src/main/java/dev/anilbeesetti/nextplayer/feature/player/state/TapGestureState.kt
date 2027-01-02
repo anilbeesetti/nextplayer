@@ -31,6 +31,7 @@ fun rememberTapGestureState(
     seekIncrementMillis: Long,
     useLongPressGesture: Boolean,
     longPressSpeed: Float,
+    enableLongPressSpeedAdjustment: Boolean,
 ): TapGestureState {
     val coroutineScope = rememberCoroutineScope()
     val state = remember(
@@ -39,6 +40,7 @@ fun rememberTapGestureState(
         seekIncrementMillis,
         useLongPressGesture,
         longPressSpeed,
+        enableLongPressSpeedAdjustment,
     ) {
         TapGestureState(
             player = player,
@@ -46,6 +48,7 @@ fun rememberTapGestureState(
             seekIncrementMillis = seekIncrementMillis,
             useLongPressGesture = useLongPressGesture,
             longPressSpeed = longPressSpeed,
+            enableLongPressSpeedAdjustment = enableLongPressSpeedAdjustment,
             coroutineScope = coroutineScope,
         )
     }
@@ -65,11 +68,10 @@ class TapGestureState(
     private val longPressSpeed: Float = 2.0f,
     val doubleTapGesture: DoubleTapGesture,
     val interactionSource: MutableInteractionSource = MutableInteractionSource(),
+    val enableLongPressSpeedAdjustment: Boolean = true,
 ) {
     var seekMillis by mutableLongStateOf(value = 0L)
     var isLongPressGestureInAction by mutableStateOf(value = false)
-        private set
-    var hasSwipedDuringLongPress by mutableStateOf(false)
         private set
     var activeLongPressSpeed by mutableStateOf(longPressSpeed)
         private set
@@ -137,13 +139,8 @@ class TapGestureState(
     fun handleLongPress() {
         previousPlaybackSpeed = player.playbackParameters.speed
         activeLongPressSpeed = longPressSpeed
-        hasSwipedDuringLongPress = false
         isLongPressGestureInAction = true
         player.setPlaybackSpeed(longPressSpeed)
-    }
-
-    fun handleLongPressSwipe() {
-        if (isLongPressGestureInAction) hasSwipedDuringLongPress = true
     }
 
     fun updateLongPressSpeed(horizontalFraction: Float): Boolean {

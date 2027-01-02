@@ -136,7 +136,11 @@ internal fun BoxScope.DpadSeekIndicator(visible: Boolean, offsetMs: Long, positi
 }
 
 @Composable
-internal fun BoxScope.PlayerGestureIndicators(tapGestureState: TapGestureState) {
+internal fun BoxScope.PlayerGestureIndicators(
+    tapGestureState: TapGestureState,
+    hasShownSpeedHint: Boolean,
+    onSpeedHintShown: () -> Unit,
+) {
     DoubleTapIndicator(tapGestureState = tapGestureState)
 
     PlaybackSpeedGestureIndicator(
@@ -145,7 +149,9 @@ internal fun BoxScope.PlayerGestureIndicators(tapGestureState: TapGestureState) 
             .align(Alignment.TopCenter),
         visible = tapGestureState.isLongPressGestureInAction,
         speed = tapGestureState.activeLongPressSpeed,
-        hasSwiped = tapGestureState.hasSwipedDuringLongPress,
+        hasShownHint = hasShownSpeedHint,
+        onHintShown = onSpeedHintShown,
+        enableSpeedAdjustment = tapGestureState.enableLongPressSpeedAdjustment,
     )
 }
 
@@ -153,19 +159,29 @@ internal fun BoxScope.PlayerGestureIndicators(tapGestureState: TapGestureState) 
 internal fun PlaybackSpeedGestureIndicator(
     visible: Boolean,
     speed: Float,
-    hasSwiped: Boolean,
+    hasShownHint: Boolean,
+    onHintShown: () -> Unit,
+    enableSpeedAdjustment: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    var hintShownLocally by remember { mutableStateOf(false) }
     var hintWithinTimeout by remember { mutableStateOf(false) }
-    LaunchedEffect(visible) {
-        if (visible) {
-            hintWithinTimeout = true
-            delay(3.seconds)
+    // Saving the hint as shown must leave the first hold's timer running.
+    LaunchedEffect(
+        visible,
+        enableSpeedAdjustment,
+    ) {
+        hintWithinTimeout =
+            visible && enableSpeedAdjustment && !hasShownHint && !hintShownLocally
+        if (hintWithinTimeout) {
+            hintShownLocally = true
+            onHintShown()
+            delay(5.seconds)
             hintWithinTimeout = false
         }
     }
 
-    val showHint = hintWithinTimeout && !hasSwiped
+    val showHint = enableSpeedAdjustment && hintWithinTimeout
     val cornerPercent by animateIntAsState(targetValue = if (showHint) 30 else 50)
     AnimatedVisibility(
         modifier = modifier,

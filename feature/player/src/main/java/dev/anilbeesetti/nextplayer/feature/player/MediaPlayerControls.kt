@@ -226,7 +226,11 @@ internal fun MediaPlayerControls(
                         .size(72.dp),
                 )
             }
-            PlayerGestureIndicators(tapGestureState = tapGestureState)
+            PlayerGestureIndicators(
+                tapGestureState = tapGestureState,
+                hasShownSpeedHint = playerPreferences.hasShownLongPressSpeedHint,
+                onSpeedHintShown = { onAction(PlayerAction.MarkLongPressSpeedHintShown) },
+            )
             DpadSeekIndicator(
                 visible = keyInputState.isSeeking && keyInputState.seekOffsetMs != 0L,
                 offsetMs = keyInputState.seekOffsetMs,

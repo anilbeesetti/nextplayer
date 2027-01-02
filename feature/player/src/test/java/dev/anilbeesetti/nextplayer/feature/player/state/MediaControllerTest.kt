@@ -317,6 +317,7 @@ class MediaControllerTest {
                                 seekIncrementMillis = 10_000L,
                                 useLongPressGesture = true,
                                 longPressSpeed = 2f,
+                                enableLongPressSpeedAdjustment = true,
                             )
                         }
                         SideEffect { gestures = state }

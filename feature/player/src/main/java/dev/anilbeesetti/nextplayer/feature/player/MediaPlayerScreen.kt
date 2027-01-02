@@ -118,6 +118,7 @@ internal fun MediaPlayerContent(
         seekIncrementMillis = playerPreferences.seekIncrement.seconds.inWholeMilliseconds,
         useLongPressGesture = playerPreferences.useLongPressControls,
         longPressSpeed = playerPreferences.longPressControlsSpeed,
+        enableLongPressSpeedAdjustment = playerPreferences.enableLongPressSpeedAdjustment,
     )
     val seekGestureState = rememberSeekGestureState(
         player = player,

@@ -206,6 +206,8 @@
     <string name="swipe_to_adjust_playback_speed">Slide left or right to adjust speed</string>
     <string name="long_press_gesture">Long press gesture</string>
     <string name="long_press_gesture_desc">Long press to play at %.1fx speed</string>
+    <string name="long_press_speed_adjustment">Adjust speed while holding</string>
+    <string name="long_press_speed_adjustment_description">Slide left or right during a long press to change playback speed</string>
     <string name="best_fit">Best fit</string>
     <string name="stretch">Stretch</string>
     <string name="crop">Crop</string>
