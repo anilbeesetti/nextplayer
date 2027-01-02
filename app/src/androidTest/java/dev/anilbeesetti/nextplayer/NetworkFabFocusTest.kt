@@ -52,7 +52,7 @@ class NetworkFabFocusTest {
 
     @Test
     fun upFromFabTargetsUrlWhenStreamButtonIsDisabled() {
-        composeRule.onNodeWithText(text = text(R.string.open_network_stream)).assertIsNotEnabled()
+        composeRule.onNodeWithText(text = text(R.string.play_stream)).assertIsNotEnabled()
         upFromFab()
         composeRule.onNodeWithText(text = text(R.string.example_url)).assertIsFocused()
     }
@@ -60,19 +60,19 @@ class NetworkFabFocusTest {
     @Test
     fun upFromFabTargetsEnabledStreamButtonEvenWhenUrlWasLastFocused() {
         editUrl(value = "https://example.invalid/video.mp4")
-        composeRule.onNodeWithText(text = text(R.string.open_network_stream)).assertIsEnabled()
+        composeRule.onNodeWithText(text = text(R.string.play_stream)).assertIsEnabled()
         upFromFab()
-        composeRule.onNodeWithText(text = text(R.string.open_network_stream)).assertIsFocused()
+        composeRule.onNodeWithText(text = text(R.string.play_stream)).assertIsFocused()
     }
 
     @Test
     fun clearingUrlRetargetsFabUpToTheTextField() {
         editUrl(value = "https://example.invalid/video.mp4")
         upFromFab()
-        composeRule.onNodeWithText(text = text(R.string.open_network_stream)).assertIsFocused()
+        composeRule.onNodeWithText(text = text(R.string.play_stream)).assertIsFocused()
         composeRule.onNodeWithText(text = "https://example.invalid/video.mp4").requestFocus()
         editUrl(value = " ")
-        composeRule.onNodeWithText(text = text(R.string.open_network_stream)).assertIsNotEnabled()
+        composeRule.onNodeWithText(text = text(R.string.play_stream)).assertIsNotEnabled()
         upFromFab()
         composeRule.onNodeWithText(text = " ").assertIsFocused()
     }
@@ -84,7 +84,7 @@ class NetworkFabFocusTest {
         composeRule.onNodeWithText(text = text(R.string.add_connection)).assertExists()
         pressBack()
         upFromFab()
-        composeRule.onNodeWithText(text = text(R.string.open_network_stream)).assertIsFocused()
+        composeRule.onNodeWithText(text = text(R.string.play_stream)).assertIsFocused()
     }
 
     private fun editUrl(value: String) {
