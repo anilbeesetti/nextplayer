@@ -1,10 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
 import androidx.annotation.OptIn
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -50,6 +46,8 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsBottomView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsTopView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerBottomControlActions
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerControlVisibility
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerControlsBoxWithWidth
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerShortcutRow
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.bottomControlsAvailableWidth
 
@@ -112,10 +110,10 @@ internal fun PlayerControls(
             onDispose { controlsVisibilityState.setAutoHidePaused(paused = false) }
         }
     }
-    BoxWithConstraints(
+    PlayerControlsBoxWithWidth(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
-    ) {
+    ) { maxWidth ->
         val timeline = bottomControlActions.timelineActions(
             width = bottomControlsAvailableWidth(maxWidth),
             isPortrait = orientation == BottomControlsOrientation.PORTRAIT,
@@ -123,11 +121,7 @@ internal fun PlayerControls(
         )
         val utilities = timeline.below
         Column {
-            AnimatedVisibility(
-                visible = controlsVisibilityState.controlsVisible,
-                enter = fadeIn(),
-                exit = fadeOut(),
-            ) {
+            PlayerControlVisibility(visible = controlsVisibilityState.controlsVisible) {
                 Column {
                     ControlsTopView(
                         title = title,

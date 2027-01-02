@@ -151,7 +151,7 @@ class PlayerEditorPlaybackTest {
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun portraitGridDefersLivePreviewsAndRestoresTheEditorWithoutApplyingIt() {
+    fun portraitGridShowsControlsBeforeResumingAndRestoresTheEditorWithoutApplyingIt() {
         val restorationTester = StateRestorationTester(composeRule)
         val preferences = PlayerPreferences()
         val page = object : LifecycleOwner {
@@ -187,6 +187,9 @@ class PlayerEditorPlaybackTest {
         val mxCard = composeRule.onNodeWithContentDescription(
             activity.getString(R.string.player_layout_mx),
         )
+        val youtubeCard = composeRule.onNodeWithContentDescription(
+            activity.getString(R.string.player_layout_youtube),
+        )
         val cancel = composeRule.onNodeWithText(activity.getString(R.string.cancel))
         val grid = composeRule.onNode(
             SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex),
@@ -200,17 +203,23 @@ class PlayerEditorPlaybackTest {
             64.dp,
             cardBounds.top,
         )
-        val initialPreview = mxCard.captureToImage().toPixelMap().buffer
+        val initialPreview = youtubeCard.captureToImage().toPixelMap()
+        // The YouTube preview has a centered transport row. A blank frame would be all black here.
+        assertTrue(
+            (initialPreview.height / 3 until initialPreview.height * 2 / 3).any { y ->
+                (initialPreview.width / 3 until initialPreview.width * 2 / 3).any { x ->
+                    initialPreview[x, y].red > 0.5f
+                }
+            },
+        )
         composeRule.runOnIdle { page.lifecycle.currentState = Lifecycle.State.RESUMED }
-        val loadedPreview = mxCard.captureToImage().toPixelMap().buffer
         assertEquals(
             cardBounds,
             mxCard.getUnclippedBoundsInRoot(),
         )
-        assertFalse(initialPreview.contentEquals(loadedPreview))
-        composeRule.runOnIdle { page.lifecycle.currentState = Lifecycle.State.STARTED }
-        assertTrue(loadedPreview.contentEquals(mxCard.captureToImage().toPixelMap().buffer))
-        composeRule.runOnIdle { page.lifecycle.currentState = Lifecycle.State.RESUMED }
+        assertTrue(
+            initialPreview.buffer.contentEquals(youtubeCard.captureToImage().toPixelMap().buffer),
+        )
         assertSharedPreviewOpens(
             mxCard,
             previewTag = "portrait-controls-preview",

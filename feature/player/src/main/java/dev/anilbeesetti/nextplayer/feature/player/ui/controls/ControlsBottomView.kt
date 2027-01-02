@@ -15,7 +15,6 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
@@ -110,7 +109,7 @@ internal fun ControlsBottomView(
     val direction = LocalLayoutDirection.current
     val timeButtonFocusRequester = remember { FocusRequester() }
     val promptGap = if (resumePrompt != null) 6.dp else 0.dp
-    BoxWithConstraints(modifier = modifier) {
+    PlayerControlsBoxWithWidth(modifier) { maxWidth ->
         val timelineWidth = maxWidth -
             controlsPadding.calculateLeftPadding(direction) -
             controlsPadding.calculateRightPadding(direction) -
@@ -140,17 +139,19 @@ internal fun ControlsBottomView(
                 Column(
                     modifier = Modifier.weight(weight = 1f),
                 ) {
-                    AnimatedContent(
-                        targetState = resumePrompt,
-                        contentKey = { it != null },
-                        transitionSpec = {
-                            fadeIn().togetherWith(fadeOut()).using(null)
-                        },
-                        label = "Resume prompt",
-                    ) { prompt ->
-                        prompt?.invoke()
+                    if (LocalPlayerPreviewWidth.current == null) {
+                        AnimatedContent(
+                            targetState = resumePrompt,
+                            contentKey = { it != null },
+                            transitionSpec = {
+                                fadeIn().togetherWith(fadeOut()).using(null)
+                            },
+                            label = "Resume prompt",
+                        ) { prompt ->
+                            prompt?.invoke()
+                        }
                     }
-                    BottomControlVisibility(
+                    PlayerControlVisibility(
                         visible = controlsVisible && !timeOnSides,
                         movePrompt = resumePrompt != null,
                     ) {
@@ -221,7 +222,7 @@ internal fun ControlsBottomView(
                 }
 
                 if (!timeOnSides && aboveSeekbarActions != null) {
-                    BottomControlVisibility(
+                    PlayerControlVisibility(
                         visible = controlsVisible,
                         movePrompt = resumePrompt != null,
                     ) {
@@ -241,7 +242,7 @@ internal fun ControlsBottomView(
                     }
                 }
             }
-            BottomControlVisibility(
+            PlayerControlVisibility(
                 visible = controlsVisible,
                 movePrompt = resumePrompt != null,
             ) {
@@ -588,11 +589,15 @@ internal fun PlayerActionButton(
 }
 
 @Composable
-private fun BottomControlVisibility(
+internal fun PlayerControlVisibility(
     visible: Boolean,
-    movePrompt: Boolean,
+    movePrompt: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    if (LocalPlayerPreviewWidth.current != null) {
+        if (visible) content()
+        return
+    }
     val expand = if (movePrompt) {
         expandVertically(expandFrom = Alignment.Top)
     } else {

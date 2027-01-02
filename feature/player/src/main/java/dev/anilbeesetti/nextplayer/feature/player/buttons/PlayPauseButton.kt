@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.feature.player.buttons
 
 import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilledIconToggleButton
@@ -26,6 +27,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.feature.player.LocalPlayerControlBackground
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.CenterControlVisibility
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalPlayerPreviewWidth
 
 internal val PlayPauseSize = 64.dp
 internal val PlayPauseIconInset = 8.dp
@@ -84,7 +86,7 @@ private fun PlayPauseControl(
             modifier = Modifier.size(size - PlayPauseIconInset * 2),
         )
     }
-    if (useMaterialYou) {
+    if (useMaterialYou && LocalPlayerPreviewWidth.current == null) {
         val colors = playbackTransportColors(playPause = true)
         FilledIconToggleButton(
             modifier = focusModifier
@@ -111,6 +113,15 @@ private fun PlayPauseControl(
             modifier = focusModifier.size(size),
             enabled = state.isEnabled,
             onClick = { if (canActivate) state.onClick() },
+            contentPadding = PaddingValues(if (useMaterialYou) 0.dp else 8.dp),
+            keepPillShape = true,
+            materialYouColors = if (useMaterialYou) {
+                playbackTransportColors(
+                    playPause = true,
+                )
+            } else {
+                null
+            },
         ) { content() }
     }
 }

@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.feature.player.LocalPlayerControlBackground
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.LocalPlayerPreviewWidth
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -50,9 +51,6 @@ fun PlayerButton(
 ) {
     val background = LocalPlayerControlBackground.current
     val useMaterialYou = background.isMaterial
-    val interactionSource = remember { MutableInteractionSource() }
-    val context = LocalContext.current
-    val isTv = remember { context.isTelevision }
     val group = LocalPlayerButtonGroup.current
 
     val colors = if (useMaterialYou) {
@@ -70,6 +68,30 @@ fun PlayerButton(
         )
     }
 
+    val containerColor = if (enabled) colors.containerColor else colors.disabledContainerColor
+    val contentColor = if (enabled) colors.contentColor else colors.disabledContentColor
+    if (LocalPlayerPreviewWidth.current != null) {
+        val shape = if (useMaterialYou && active && !keepPillShape) {
+            RoundedCornerShape(32)
+        } else {
+            CircleShape
+        }
+        CompositionLocalProvider(LocalContentColor provides contentColor) {
+            Box(
+                modifier = modifier.background(
+                    containerColor,
+                    shape,
+                ).padding(contentPadding),
+                contentAlignment = Alignment.Center,
+                content = content,
+            )
+        }
+        return
+    }
+
+    val interactionSource = remember { MutableInteractionSource() }
+    val context = LocalContext.current
+    val isTv = remember { context.isTelevision }
     val shape = if (useMaterialYou && !keepPillShape) {
         val pressed by interactionSource.collectIsPressedAsState()
         val corners by animateIntAsState(
@@ -111,19 +133,13 @@ fun PlayerButton(
     }
 
     CompositionLocalProvider(
-        LocalContentColor provides if (enabled) {
-            colors.contentColor
-        } else {
-            colors.disabledContentColor
-        },
+        LocalContentColor provides contentColor,
         LocalRippleConfiguration provides rippleConfiguration,
     ) {
         Box(
             modifier = styledModifier
                 .clip(shape = shape)
-                .background(
-                    color = if (enabled) colors.containerColor else colors.disabledContainerColor,
-                )
+                .background(containerColor)
                 .combinedClickable(
                     interactionSource = interactionSource,
                     enabled = enabled,

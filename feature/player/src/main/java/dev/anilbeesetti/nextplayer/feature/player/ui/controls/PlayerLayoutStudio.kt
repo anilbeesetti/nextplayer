@@ -1,11 +1,9 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -16,6 +14,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -96,9 +95,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
 import androidx.navigation3.runtime.NavEntry
@@ -134,6 +131,7 @@ import dev.anilbeesetti.nextplayer.feature.player.state.LayoutStudioOrientationE
 import dev.anilbeesetti.nextplayer.feature.player.state.PlayerLayoutSession
 import dev.anilbeesetti.nextplayer.feature.player.state.PlayerSystemBarsEffect
 import dev.anilbeesetti.nextplayer.feature.player.state.SeekGestureState
+import dev.anilbeesetti.nextplayer.feature.player.state.VideoZoomAndContentScaleState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVideoZoomAndContentScaleState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVisiblePlaybackProgress
@@ -198,18 +196,6 @@ internal fun PlayerLayoutStudio(
         }
     }
     val gridState = if (gridScaffold != null) rememberLazyGridState() else null
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var showPreviewControls by remember(lifecycleOwner) {
-        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
-    }
-    if (gridState != null) {
-        // NavDisplay keeps the layout page STARTED while it slides in. Defer the live previews
-        // until the page settles, then retain them through editor transitions and predictive back.
-        LifecycleResumeEffect(key1 = lifecycleOwner) {
-            showPreviewControls = true
-            onPauseOrDispose {}
-        }
-    }
     var copyEdit by rememberSaveable(stateSaver = CopyEditSaver) {
         mutableStateOf<BottomControlsEdit?>(null)
     }
@@ -484,6 +470,7 @@ internal fun PlayerLayoutStudio(
         }
     }
 
+    val previewPlayback = rememberLayoutPreviewPlayback()
     val preview: @Composable (SavedPlayerLayout) -> Unit = { layout ->
         val isActive = layout.id == session.activeId
         PlayerLayoutCardPreview(
@@ -496,8 +483,9 @@ internal fun PlayerLayoutStudio(
             previewWidth = previewWindowWidth,
             title = if (isActive) previewTitle else stringResource(R.string.media_name),
             videoDecoderMode = previewDecoderMode.takeIf { isActive },
-            activeProgress = progressState.takeIf { isActive },
-            activeChapters = chaptersState.takeIf { isActive },
+            playback = previewPlayback,
+            progress = if (isActive) progressState else previewPlayback.progress,
+            chapters = if (isActive) chaptersState else previewPlayback.chapters,
             isPipSupported = isPipSupported,
             isTv = isTv,
         )
@@ -795,7 +783,6 @@ internal fun PlayerLayoutStudio(
                                             contentPadding = contentPadding,
                                             layouts = pages,
                                             previewAspectRatio = previewAspectRatio,
-                                            showPreviewControls = showPreviewControls,
                                             enabled = interactive,
                                             onEdit = { layout ->
                                                 session.edit(
@@ -887,7 +874,6 @@ private fun PlayerLayoutGrid(
     contentPadding: PaddingValues,
     layouts: List<SavedPlayerLayout>,
     previewAspectRatio: Float,
-    showPreviewControls: Boolean,
     enabled: Boolean,
     onEdit: (SavedPlayerLayout) -> Unit,
     onOptions: (SavedPlayerLayout) -> Unit,
@@ -946,14 +932,7 @@ private fun PlayerLayoutGrid(
                         },
                     ) {
                         if (layout != null) {
-                            AnimatedVisibility(
-                                visible = showPreviewControls,
-                                modifier = Modifier.fillMaxSize(),
-                                enter = fadeIn(tween(150)),
-                                exit = ExitTransition.None,
-                            ) {
-                                preview(layout)
-                            }
+                            preview(layout)
                         } else {
                             AddLayoutGlyph(size = 56.dp)
                         }
@@ -1283,19 +1262,18 @@ private fun SavedPlayerLayout.displayName(): String = when (id) {
 }
 
 @androidx.annotation.OptIn(UnstableApi::class)
+private class LayoutPreviewPlayback(
+    val player: Player,
+    val visibility: ControlsVisibilityState,
+    val progress: ProgressStateWithTickInterval,
+    val chapters: ChaptersState,
+    val seek: SeekGestureState,
+    val zoom: VideoZoomAndContentScaleState,
+)
+
+@androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-private fun PlayerLayoutCardPreview(
-    layout: SavedPlayerLayout,
-    preferences: PlayerPreferences,
-    orientation: BottomControlsOrientation,
-    previewWidth: Dp,
-    title: String,
-    videoDecoderMode: DecoderMode?,
-    activeProgress: ProgressStateWithTickInterval?,
-    activeChapters: ChaptersState?,
-    isPipSupported: Boolean,
-    isTv: Boolean,
-) {
+private fun rememberLayoutPreviewPlayback(): LayoutPreviewPlayback {
     val player = rememberPreviewPlayer()
     val scope = rememberCoroutineScope()
     val visibility = remember(
@@ -1309,11 +1287,11 @@ private fun PlayerLayoutCardPreview(
             initiallyVisible = true,
         )
     }
-    val progress = activeProgress ?: rememberVisiblePlaybackProgress(
+    val progress = rememberVisiblePlaybackProgress(
         player,
         visible = false,
     )
-    val chapters = activeChapters ?: rememberChaptersState(
+    val chapters = rememberChaptersState(
         player,
         progress,
     )
@@ -1324,6 +1302,40 @@ private fun PlayerLayoutCardPreview(
         enableZoomGesture = false,
         enablePanGesture = false,
     )
+    return remember(
+        player,
+        visibility,
+        progress,
+        chapters,
+        seek,
+        zoom,
+    ) {
+        LayoutPreviewPlayback(
+            player,
+            visibility,
+            progress,
+            chapters,
+            seek,
+            zoom,
+        )
+    }
+}
+
+@androidx.annotation.OptIn(UnstableApi::class)
+@Composable
+private fun PlayerLayoutCardPreview(
+    layout: SavedPlayerLayout,
+    preferences: PlayerPreferences,
+    orientation: BottomControlsOrientation,
+    previewWidth: Dp,
+    title: String,
+    videoDecoderMode: DecoderMode?,
+    playback: LayoutPreviewPlayback,
+    progress: ProgressStateWithTickInterval,
+    chapters: ChaptersState,
+    isPipSupported: Boolean,
+    isTv: Boolean,
+) {
     val hasChapters = chapters.chapters.isNotEmpty()
     val layoutOptions = preferences.layoutOptions(layout.controls)
     val statusBarHeight = previewStatusBarHeight()
@@ -1346,12 +1358,17 @@ private fun PlayerLayoutCardPreview(
             seekbarLayout = layout.controls.seekbarLayout,
         )
     }
-    Box(Modifier.fillMaxSize().clearAndSetSemantics {}) {
+    Box(
+        Modifier.fillMaxSize().clearAndSetSemantics {}
+            .focusProperties { onEnter = { cancelFocusChange() } }
+            .focusGroup(),
+    ) {
         Layout(
             content = {
                 CompositionLocalProvider(
-                    LocalControlsVisibilityState provides visibility,
+                    LocalControlsVisibilityState provides playback.visibility,
                     LocalPlayerControlBackground provides layoutOptions.controlBackground,
+                    LocalPlayerPreviewWidth provides previewWidth,
                 ) {
                     PlayerControlsPreview(
                         showSystemBars = layoutOptions.showSystemBarsWithControls,
@@ -1360,16 +1377,16 @@ private fun PlayerLayoutCardPreview(
                         additionalInsets = previewCutout,
                     ) {
                         PlayerControls(
-                            player = player,
+                            player = playback.player,
                             title = title,
                             playerPreferences = preferences,
                             orientation = orientation,
                             seekbarStyle = layout.controls.seekbarStyle,
                             videoDecoderMode = videoDecoderMode,
                             inlineActionCount = inlineTopActionCount(previewWidth),
-                            controlsVisibilityState = visibility,
-                            seekGestureState = seek,
-                            videoZoomAndContentScaleState = zoom,
+                            controlsVisibilityState = playback.visibility,
+                            seekGestureState = playback.seek,
+                            videoZoomAndContentScaleState = playback.zoom,
                             progressState = progress,
                             chaptersState = chapters,
                             showPlayPause = true,
@@ -1378,10 +1395,10 @@ private fun PlayerLayoutCardPreview(
                             onToggleTimeDisplay = {},
                             bottomControlActions = controls,
                             controlButton = playerControlButtons(
-                                player = player,
+                                player = playback.player,
                                 videoDecoderMode = videoDecoderMode,
-                                controlsVisibilityState = visibility,
-                                videoZoomAndContentScaleState = zoom,
+                                controlsVisibilityState = playback.visibility,
+                                videoZoomAndContentScaleState = playback.zoom,
                                 onPictureInPictureClick = {},
                                 onPlayInBackgroundClick = {},
                                 onShowOverlay = {},

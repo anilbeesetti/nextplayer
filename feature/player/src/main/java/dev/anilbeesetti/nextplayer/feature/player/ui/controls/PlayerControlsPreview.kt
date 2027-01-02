@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -28,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +45,29 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerColorTheme
 private val PreviewNavigationBarHeight = 24.dp
 
 internal val ControlsPreviewShape = RoundedCornerShape(20.dp)
+
+// Preview cards already know the virtual playback width and do not handle input.
+internal val LocalPlayerPreviewWidth = compositionLocalOf<Dp?> { null }
+
+@Composable
+internal fun PlayerControlsBoxWithWidth(
+    modifier: Modifier,
+    contentAlignment: Alignment = Alignment.TopStart,
+    content: @Composable (Dp) -> Unit,
+) {
+    val previewWidth = LocalPlayerPreviewWidth.current
+    if (previewWidth != null) {
+        Box(
+            modifier,
+            contentAlignment,
+        ) { content(previewWidth) }
+    } else {
+        BoxWithConstraints(
+            modifier,
+            contentAlignment,
+        ) { content(maxWidth) }
+    }
+}
 
 internal data class ControlsPreviewTransition(val frame: Modifier, val controls: Modifier)
 
