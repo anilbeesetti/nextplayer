@@ -79,9 +79,14 @@ fun EntryProviderScope<NavKey>.settingsNavGraph(backStack: NavBackStack<NavKey>)
     )
     playerPreferencesEntry(
         onNavigateUp = { backStack.removeLastIfNotRoot() },
-        onCustomizeControls = { backStack.add(CustomizeControlsRoute(it)) },
+        onCustomizeControls = { orientation ->
+            // The row stays tappable while the layout page is prepared.
+            if (backStack.lastOrNull() !is CustomizeControlsRoute) {
+                backStack.add(CustomizeControlsRoute(orientation))
+            }
+        },
     )
-    entry<CustomizeControlsRoute> { route ->
+    entry<CustomizeControlsRoute>(metadata = PreparedPageMetadata) { route ->
         BindPlaybackOverlayHidden(hidden = true)
         val navigateUp: () -> Unit = {
             if (backStack.lastOrNull() == route) {

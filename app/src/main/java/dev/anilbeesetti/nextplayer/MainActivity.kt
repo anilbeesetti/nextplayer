@@ -116,6 +116,7 @@ import dev.anilbeesetti.nextplayer.navigation.networkNavGraph
 import dev.anilbeesetti.nextplayer.navigation.openPlaylist
 import dev.anilbeesetti.nextplayer.navigation.playlistNavGraph
 import dev.anilbeesetti.nextplayer.navigation.rememberBottomBarHazeState
+import dev.anilbeesetti.nextplayer.navigation.rememberPreparedPageSceneStrategy
 import dev.anilbeesetti.nextplayer.navigation.rememberTopLevelNavState
 import dev.anilbeesetti.nextplayer.navigation.settingsNavGraph
 import dev.chrisbanes.haze.hazeSource
@@ -317,10 +318,14 @@ class MainActivity : AppCompatActivity() {
                             LocalVideoTitleEllipsis provides
                                 (preferences?.videoTitleEllipsis ?: VideoTitleEllipsis.END),
                         ) {
+                            val entries = navState.rememberEntries(
+                                entryProvider = provider,
+                                entryDecorator = navigationInsetsDecorator,
+                            )
                             NavDisplay(
-                                entries = navState.rememberEntries(
-                                    entryProvider = provider,
-                                    entryDecorator = navigationInsetsDecorator,
+                                entries = entries,
+                                sceneStrategies = listOf(
+                                    rememberPreparedPageSceneStrategy(entries),
                                 ),
                                 onBack = { navState.goBack() },
                                 transitionSpec = {

@@ -10,6 +10,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -284,9 +285,20 @@ private const val MAX_SCRIM_ALPHA = 0.5f
 
 // Quick Back can select the pop spec while the animated scenes still describe the push.
 // Keep the direction tied to those scenes so the slide can reverse smoothly.
-private fun Scene<NavKey>.isPoppingTo(targetState: Scene<NavKey>): Boolean = previousEntries.any {
+internal fun Scene<NavKey>.isPoppingTo(targetState: Scene<NavKey>): Boolean = previousEntries.any {
     it.contentKey == targetState.entries.lastOrNull()?.contentKey
 }
+
+// Predictive back seeks the transition with the gesture progress, so keep it linear to track the
+// finger.
+internal fun <T> slideSpec(isPop: Boolean, isPredictive: Boolean = false): TweenSpec<T> = tween(
+    durationMillis = if (isPop || isPredictive) POP_DURATION_MILLIS else PUSH_DURATION_MILLIS,
+    easing = when {
+        isPredictive -> LinearEasing
+        isPop -> PopEasing
+        else -> PushEasing
+    },
+)
 
 internal fun TopLevelNavState.navigationTransition(
     initialState: Scene<NavKey>,
@@ -313,24 +325,10 @@ internal fun TopLevelNavState.navigationTransition(
     }
 
     val isPop = initialState.isPoppingTo(targetState)
-    // Predictive back seeks this transition with the gesture progress, so keep it linear to track
-    // the finger.
-    val animationSpec = when {
-        isPredictive -> tween<IntOffset>(
-            durationMillis = POP_DURATION_MILLIS,
-            easing = LinearEasing,
-        )
-
-        isPop -> tween(
-            durationMillis = POP_DURATION_MILLIS,
-            easing = PopEasing,
-        )
-
-        else -> tween(
-            durationMillis = PUSH_DURATION_MILLIS,
-            easing = PushEasing,
-        )
-    }
+    val animationSpec = slideSpec<IntOffset>(
+        isPop = isPop,
+        isPredictive = isPredictive,
+    )
     val parallax = if (isPredictive) PREDICTIVE_PARALLAX_FRACTION else PARALLAX_FRACTION
     return slideInHorizontally(
         initialOffsetX = { if (isPop) -(it * parallax).toInt() else it },
