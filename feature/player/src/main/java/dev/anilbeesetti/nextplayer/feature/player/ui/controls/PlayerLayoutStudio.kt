@@ -1,9 +1,11 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -94,6 +96,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.state.ProgressStateWithTickInterval
 import androidx.navigation3.runtime.NavEntry
@@ -193,6 +198,18 @@ internal fun PlayerLayoutStudio(
         }
     }
     val gridState = if (gridScaffold != null) rememberLazyGridState() else null
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var showPreviewControls by remember(lifecycleOwner) {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+    if (gridState != null) {
+        // NavDisplay keeps the layout page STARTED while it slides in. Defer the live previews
+        // until the page settles, then retain them through editor transitions and predictive back.
+        LifecycleResumeEffect(key1 = lifecycleOwner) {
+            showPreviewControls = true
+            onPauseOrDispose {}
+        }
+    }
     var copyEdit by rememberSaveable(stateSaver = CopyEditSaver) {
         mutableStateOf<BottomControlsEdit?>(null)
     }
@@ -778,6 +795,7 @@ internal fun PlayerLayoutStudio(
                                             contentPadding = contentPadding,
                                             layouts = pages,
                                             previewAspectRatio = previewAspectRatio,
+                                            showPreviewControls = showPreviewControls,
                                             enabled = interactive,
                                             onEdit = { layout ->
                                                 session.edit(
@@ -869,6 +887,7 @@ private fun PlayerLayoutGrid(
     contentPadding: PaddingValues,
     layouts: List<SavedPlayerLayout>,
     previewAspectRatio: Float,
+    showPreviewControls: Boolean,
     enabled: Boolean,
     onEdit: (SavedPlayerLayout) -> Unit,
     onOptions: (SavedPlayerLayout) -> Unit,
@@ -927,7 +946,14 @@ private fun PlayerLayoutGrid(
                         },
                     ) {
                         if (layout != null) {
-                            preview(layout)
+                            AnimatedVisibility(
+                                visible = showPreviewControls,
+                                modifier = Modifier.fillMaxSize(),
+                                enter = fadeIn(tween(150)),
+                                exit = ExitTransition.None,
+                            ) {
+                                preview(layout)
+                            }
                         } else {
                             AddLayoutGlyph(size = 56.dp)
                         }

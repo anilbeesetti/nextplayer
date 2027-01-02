@@ -42,6 +42,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.SimpleBasePlayer
@@ -147,29 +151,36 @@ class PlayerEditorPlaybackTest {
 
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun portraitGridRestoresThePresetEditorWithoutApplyingIt() {
+    fun portraitGridDefersLivePreviewsAndRestoresTheEditorWithoutApplyingIt() {
         val restorationTester = StateRestorationTester(composeRule)
         val preferences = PlayerPreferences()
+        val page = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry.createUnsafe(this).apply {
+                currentState = Lifecycle.State.STARTED
+            }
+        }
         var applied = false
         restorationTester.setContent {
             NextPlayerTheme {
-                CustomizeControlsScreen(
-                    preferences = preferences,
-                    onSave = {},
-                    onApply = { applied = true },
-                    onDelete = {},
-                    onNavigateUp = {},
-                    layoutOrientation = BottomControlsOrientation.PORTRAIT,
-                    gridScaffold = { content ->
-                        content(
-                            Modifier.fillMaxSize(),
-                            PaddingValues(
-                                top = 64.dp,
-                                bottom = 48.dp,
-                            ),
-                        )
-                    },
-                )
+                CompositionLocalProvider(LocalLifecycleOwner provides page) {
+                    CustomizeControlsScreen(
+                        preferences = preferences,
+                        onSave = {},
+                        onApply = { applied = true },
+                        onDelete = {},
+                        onNavigateUp = {},
+                        layoutOrientation = BottomControlsOrientation.PORTRAIT,
+                        gridScaffold = { content ->
+                            content(
+                                Modifier.fillMaxSize(),
+                                PaddingValues(
+                                    top = 64.dp,
+                                    bottom = 48.dp,
+                                ),
+                            )
+                        },
+                    )
+                }
             }
         }
         val activity = composeRule.activity
@@ -184,10 +195,22 @@ class PlayerEditorPlaybackTest {
             composeRule.onRoot().getUnclippedBoundsInRoot(),
             grid.getUnclippedBoundsInRoot(),
         )
+        val cardBounds = mxCard.getUnclippedBoundsInRoot()
         assertEquals(
             64.dp,
-            mxCard.getUnclippedBoundsInRoot().top,
+            cardBounds.top,
         )
+        val initialPreview = mxCard.captureToImage().toPixelMap().buffer
+        composeRule.runOnIdle { page.lifecycle.currentState = Lifecycle.State.RESUMED }
+        val loadedPreview = mxCard.captureToImage().toPixelMap().buffer
+        assertEquals(
+            cardBounds,
+            mxCard.getUnclippedBoundsInRoot(),
+        )
+        assertFalse(initialPreview.contentEquals(loadedPreview))
+        composeRule.runOnIdle { page.lifecycle.currentState = Lifecycle.State.STARTED }
+        assertTrue(loadedPreview.contentEquals(mxCard.captureToImage().toPixelMap().buffer))
+        composeRule.runOnIdle { page.lifecycle.currentState = Lifecycle.State.RESUMED }
         assertSharedPreviewOpens(
             mxCard,
             previewTag = "portrait-controls-preview",
