@@ -2,6 +2,7 @@ package dev.anilbeesetti.nextplayer.core.media.services
 
 import android.net.Uri
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /**
@@ -40,6 +41,11 @@ interface MediaService {
     fun observeVideoUris(): Flow<Set<String>> = observeVideos().map { videos ->
         videos.mapTo(mutableSetOf()) { it.uri.toString() }
     }
+
+    /** Observes the folders that directly contain videos. */
+    fun observeVideoFolderPaths(): Flow<Set<String>> = observeVideos()
+        .map { videos -> videos.map { it.parentPath }.toSet() }
+        .distinctUntilChanged()
 
     fun observeTrashVideos(): Flow<List<MediaVideo>>
 

@@ -45,6 +45,7 @@ import androidx.core.net.toUri
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import dev.anilbeesetti.nextplayer.core.media.extensions.VideoVersionKey
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.Video
@@ -116,7 +117,10 @@ fun VideoListItem(
     val showPath = preferences.showPathField && path.isNotBlank()
     val showSize =
         preferences.showSizeField && video.size > 0 && video.formattedFileSize.isNotBlank()
-    val showResolution = preferences.showResolutionField && video.height > 0
+    val resolution = resolutionText(
+        video,
+        preferences,
+    )
 
     NextSegmentedListItem(
         modifier = modifier,
@@ -163,7 +167,7 @@ fun VideoListItem(
                 style = MaterialTheme.typography.titleMedium,
             )
         },
-        supportingContent = if (showPath || showSize || showResolution) {
+        supportingContent = if (showPath || showSize || resolution != null) {
             {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -176,7 +180,7 @@ fun VideoListItem(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    if (showSize || showResolution) {
+                    if (showSize || resolution != null) {
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -185,8 +189,8 @@ fun VideoListItem(
                             if (showSize) {
                                 InfoChip(text = video.formattedFileSize)
                             }
-                            if (showResolution) {
-                                InfoChip(text = "${video.height}p")
+                            if (resolution != null) {
+                                InfoChip(text = resolution)
                             }
                         }
                     }
@@ -256,6 +260,12 @@ fun VideoGridItem(
                         ListItemDefaults.colors().contentColor
                     },
                 )
+                if (preferences.showDetailedResolutionField || preferences.showFrameRateField) {
+                    resolutionText(
+                        video,
+                        preferences,
+                    )?.let { InfoChip(text = it) }
+                }
             }
         },
     )
@@ -308,9 +318,13 @@ private fun ThumbnailView(
                 .fillMaxSize(fraction = 0.5f),
         )
         if (preferences.showThumbnailField && isLocalVideo) {
+            // A new version makes the thumbnail anew.
+            val videoVersion = video.contentVersion
             AsyncImage(
                 model = ImageRequest.Builder(context = context)
                     .data(video.uriString)
+                    .memoryCacheKey("${video.uriString}|$videoVersion")
+                    .apply { extras[VideoVersionKey] = videoVersion }
                     .crossfade(enable = true)
                     .build(),
                 contentDescription = null,

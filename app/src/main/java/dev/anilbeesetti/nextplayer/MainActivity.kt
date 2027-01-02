@@ -80,7 +80,9 @@ import androidx.window.core.layout.WindowSizeClass
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.common.service.system.SystemService
+import dev.anilbeesetti.nextplayer.core.data.repository.FrameRateLoader
 import dev.anilbeesetti.nextplayer.core.media.services.MediaOperationsService
+import dev.anilbeesetti.nextplayer.core.media.sync.MediaSynchronizer
 import dev.anilbeesetti.nextplayer.core.model.PlayerPreferences
 import dev.anilbeesetti.nextplayer.core.model.ThemeConfig
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
@@ -93,6 +95,7 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.PlaybackOverlay
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 import dev.anilbeesetti.nextplayer.feature.player.service.ACTION_EXPAND_PLAYBACK
+import dev.anilbeesetti.nextplayer.feature.videopicker.composables.LocalFrameRateLoader
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationBar
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationRail
 import dev.anilbeesetti.nextplayer.navigation.TopLevelDestination
@@ -115,6 +118,10 @@ class MainActivity : FragmentActivity() {
 
     private val systemService: SystemService by inject()
 
+    private val frameRateLoader: FrameRateLoader by inject()
+
+    private val mediaSynchronizer: MediaSynchronizer by inject()
+
     private val viewModel: MainViewModel by viewModel()
 
     private var pendingPlaylistId by mutableStateOf<Long?>(value = null)
@@ -132,6 +139,12 @@ class MainActivity : FragmentActivity() {
             playbackExpansionRequest =
                 android.os.SystemClock.elapsedRealtimeNanos()
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Uploads that finished while the app was not running left no event behind.
+        mediaSynchronizer.scanOutdatedFiles()
     }
 
     @OptIn(ExperimentalPermissionsApi::class)
@@ -271,6 +284,7 @@ class MainActivity : FragmentActivity() {
                             }
                         }
                         CompositionLocalProvider(
+                            LocalFrameRateLoader provides frameRateLoader::load,
                             LocalNavigationBottomPadding provides
                                 layoutPaddingValues.calculateBottomPadding(),
                             LocalTopLevelBottomBarVisibleSetter provides

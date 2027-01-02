@@ -27,6 +27,8 @@ data class ApplicationPreferences(
     val showExtensionField: Boolean = false,
     val showPathField: Boolean = true,
     val showResolutionField: Boolean = false,
+    val showDetailedResolutionField: Boolean = false,
+    val showFrameRateField: Boolean = false,
     val showSizeField: Boolean = false,
     val showThumbnailField: Boolean = true,
     val showPlayedProgress: Boolean = true,

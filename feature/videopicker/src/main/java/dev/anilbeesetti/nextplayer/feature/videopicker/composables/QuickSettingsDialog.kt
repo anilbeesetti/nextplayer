@@ -157,6 +157,25 @@ fun QuickSettingsDialog(
                         },
                     )
                     FieldChip(
+                        label = stringResource(id = R.string.detailed_resolution),
+                        selected = preferences.showDetailedResolutionField,
+                        onClick = {
+                            preferences = preferences.copy(
+                                showDetailedResolutionField =
+                                    !preferences.showDetailedResolutionField,
+                            )
+                        },
+                    )
+                    FieldChip(
+                        label = stringResource(id = R.string.frame_rate),
+                        selected = preferences.showFrameRateField,
+                        onClick = {
+                            preferences = preferences.copy(
+                                showFrameRateField = !preferences.showFrameRateField,
+                            )
+                        },
+                    )
+                    FieldChip(
                         label = stringResource(id = R.string.size),
                         selected = preferences.showSizeField,
                         onClick = {
