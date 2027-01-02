@@ -5,9 +5,13 @@ import android.content.res.Configuration
 import android.os.Looper
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -170,7 +175,7 @@ class PlayerEditorPlaybackTest {
                         onDelete = {},
                         onNavigateUp = {},
                         layoutOrientation = BottomControlsOrientation.PORTRAIT,
-                        gridScaffold = { content ->
+                        gridScaffold = { _, content ->
                             content(
                                 Modifier.fillMaxSize(),
                                 PaddingValues(
@@ -245,7 +250,7 @@ class PlayerEditorPlaybackTest {
                     onDelete = {},
                     onNavigateUp = {},
                     layoutOrientation = BottomControlsOrientation.LANDSCAPE,
-                    gridScaffold = { content ->
+                    gridScaffold = { _, content ->
                         content(
                             Modifier.fillMaxSize(),
                             PaddingValues(),
@@ -284,6 +289,131 @@ class PlayerEditorPlaybackTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun portraitPreviewReturnsBeneathTheTopBarOfAScrolledGrid() {
+        assertPreviewReturnsBeneathTopBar(
+            BottomControlsOrientation.PORTRAIT,
+            previewTag = "portrait-controls-preview",
+        )
+    }
+
+    @Test
+    @Config(qualifiers = "w915dp-h411dp-land")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun landscapePreviewReturnsBeneathTheTopBarOfAScrolledGrid() {
+        assertPreviewReturnsBeneathTopBar(
+            BottomControlsOrientation.LANDSCAPE,
+            previewTag = "landscape-controls-preview",
+        )
+    }
+
+    private fun assertPreviewReturnsBeneathTopBar(
+        orientation: BottomControlsOrientation,
+        previewTag: String,
+    ) {
+        composeRule.setContent {
+            NextPlayerTheme {
+                CustomizeControlsScreen(
+                    preferences = PlayerPreferences(),
+                    onSave = {},
+                    onDelete = {},
+                    onNavigateUp = {},
+                    layoutOrientation = orientation,
+                    gridScaffold = { topBarModifier, content ->
+                        Box {
+                            content(
+                                Modifier.fillMaxSize(),
+                                PaddingValues(
+                                    top = 80.dp,
+                                    bottom = 800.dp,
+                                ),
+                            )
+                            Box(
+                                topBarModifier.testTag("top-bar")
+                                    .fillMaxWidth()
+                                    .height(64.dp)
+                                    .background(Color.Magenta),
+                            )
+                        }
+                    },
+                )
+            }
+        }
+        val activity = composeRule.activity
+        val dispatcher = activity.onBackPressedDispatcher
+        val mxCard = composeRule.onNodeWithContentDescription(
+            activity.getString(R.string.player_layout_mx),
+        )
+        val preview = composeRule.onNodeWithTag(
+            previewTag,
+            useUnmergedTree = true,
+        )
+        val topBar = composeRule.onNodeWithTag("top-bar").fetchSemanticsNode().boundsInRoot
+        fun assertTopBarCovers(previewBounds: Rect) {
+            val y = topBar.bottom - 4f
+            assertTrue(
+                "Expected $previewBounds to pass beneath $topBar",
+                previewBounds.top < y && previewBounds.bottom > topBar.bottom,
+            )
+            val pixels = composeRule.onRoot().captureToImage().toPixelMap()
+            assertEquals(
+                Color.Magenta,
+                pixels[previewBounds.center.x.toInt(), y.toInt()],
+            )
+        }
+        composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy))
+            .performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy ->
+                scrollBy(
+                    0f,
+                    60f,
+                )
+            }
+
+        mxCard.performClick()
+        val expandedBounds = preview.fetchSemanticsNode().boundsInRoot
+        startBackGesture(progress = 0.97f)
+        val returningBounds = preview.fetchSemanticsNode().boundsInRoot
+        assertTopBarCovers(returningBounds)
+        assertOpaquePreview(returningBounds)
+
+        composeRule.runOnIdle { dispatcher.dispatchOnBackCancelled() }
+        assertEquals(
+            expandedBounds,
+            preview.fetchSemanticsNode().boundsInRoot,
+        )
+        composeRule.onNodeWithTag("top-bar").assertDoesNotExist()
+
+        startBackGesture(progress = 0.97f)
+        composeRule.waitForIdle()
+        composeRule.mainClock.autoAdvance = false
+        composeRule.runOnUiThread { dispatcher.onBackPressed() }
+        // Cover the whole handoff from the overlay back to the grid.
+        repeat(20) {
+            composeRule.mainClock.advanceTimeByFrame()
+            composeRule.waitForIdle()
+            assertTopBarCovers(returningBounds)
+        }
+        composeRule.mainClock.autoAdvance = true
+
+        listOf(
+            R.string.cancel,
+            R.string.apply,
+        ).forEach { action ->
+            mxCard.performClick()
+            composeRule.waitForIdle()
+            composeRule.mainClock.autoAdvance = false
+            composeRule.onNodeWithText(activity.getString(action))
+                .performSemanticsAction(SemanticsActions.OnClick)
+            composeRule.mainClock.advanceTimeUntil {
+                preview.fetchSemanticsNode().boundsInRoot.width < returningBounds.width + 2f
+            }
+            assertTopBarCovers(preview.fetchSemanticsNode().boundsInRoot)
+            composeRule.mainClock.autoAdvance = true
+            mxCard.assertIsDisplayed()
+        }
+    }
+
+    @Test
     fun landscapeGridEditsInPortraitWithActionsAboveAndBelowThePreview() {
         composeRule.setContent {
             NextPlayerTheme {
@@ -293,7 +423,7 @@ class PlayerEditorPlaybackTest {
                     onDelete = {},
                     onNavigateUp = {},
                     layoutOrientation = BottomControlsOrientation.LANDSCAPE,
-                    gridScaffold = { content ->
+                    gridScaffold = { _, content ->
                         content(
                             Modifier.fillMaxSize(),
                             PaddingValues(),
@@ -735,7 +865,7 @@ class PlayerEditorPlaybackTest {
         }
     }
 
-    private fun startBackGesture() {
+    private fun startBackGesture(progress: Float = 0.65f) {
         val dispatcher = composeRule.activity.onBackPressedDispatcher
         composeRule.runOnIdle {
             dispatcher.dispatchOnBackStarted(
@@ -750,7 +880,7 @@ class PlayerEditorPlaybackTest {
                 BackEventCompat(
                     300f,
                     200f,
-                    0.65f,
+                    progress,
                     BackEventCompat.EDGE_LEFT,
                 ),
             )

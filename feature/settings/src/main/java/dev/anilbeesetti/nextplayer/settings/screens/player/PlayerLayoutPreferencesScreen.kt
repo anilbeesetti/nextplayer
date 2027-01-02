@@ -49,12 +49,13 @@ fun PlayerLayoutPreferencesScreen(
         onDelete = viewModel::deleteControlLayout,
         onNavigateUp = viewModel::exitControlLayouts,
         layoutOrientation = orientation,
-        gridScaffold = { content ->
+        gridScaffold = { topBarModifier, content ->
             Scaffold(
                 contentWindowInsets = playbackScreenInsets(),
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 topBar = {
                     NextTopAppBar(
+                        modifier = topBarModifier,
                         title = stringResource(title),
                         navigationIcon = {
                             FilledTonalIconButton(onClick = viewModel::exitControlLayouts) {

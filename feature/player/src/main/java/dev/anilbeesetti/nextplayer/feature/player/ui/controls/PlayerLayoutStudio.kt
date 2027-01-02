@@ -7,6 +7,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -177,8 +178,12 @@ internal fun PlayerLayoutStudio(
     onDelete: ((String) -> Unit)? = null,
     editActiveLayout: Boolean = false,
     layoutOrientation: BottomControlsOrientation? = null,
-    gridScaffold: (@Composable (content: @Composable (Modifier, PaddingValues) -> Unit) -> Unit)? =
-        null,
+    gridScaffold: (
+        @Composable (
+            topBarModifier: Modifier,
+            content: @Composable (Modifier, PaddingValues) -> Unit,
+        ) -> Unit
+    )? = null,
 ) {
     val session = rememberSaveable(
         saver = PlayerLayoutSession.saver(
@@ -776,7 +781,12 @@ internal fun PlayerLayoutStudio(
                                             }
                                         }
                                     }
-                                    gridScaffold { modifier, contentPadding ->
+                                    gridScaffold(
+                                        layoutTopBarTransition(
+                                            visibility,
+                                            effects,
+                                        ),
+                                    ) { modifier, contentPadding ->
                                         PlayerLayoutGrid(
                                             state = gridState,
                                             modifier = modifier,
@@ -864,6 +874,23 @@ private fun SharedTransitionScope.layoutPreviewTransition(
             zIndexInOverlay = 1f,
             clipInOverlayDuringTransition = OverlayClip(ControlsPreviewShape),
         ),
+    )
+}
+
+// Shared previews draw in the overlay, above the grid's scaffold. Draw its top bar above them there.
+// The overlay skips the destination's fade, so the bar has to fade itself.
+private fun SharedTransitionScope.layoutTopBarTransition(
+    visibility: AnimatedVisibilityScope,
+    effects: FiniteAnimationSpec<Float>,
+): Modifier = with(visibility) {
+    Modifier.renderInSharedTransitionScopeOverlay(
+        zIndexInOverlay = 2f,
+        renderInOverlay = {
+            isTransitionActive || transition.currentState != transition.targetState
+        },
+    ).animateEnterExit(
+        enter = fadeIn(effects),
+        exit = fadeOut(effects),
     )
 }
 

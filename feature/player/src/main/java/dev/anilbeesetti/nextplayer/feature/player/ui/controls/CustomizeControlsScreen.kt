@@ -31,8 +31,12 @@ fun CustomizeControlsScreen(
     onDelete: (String) -> Unit,
     onNavigateUp: () -> Unit,
     layoutOrientation: BottomControlsOrientation? = null,
-    gridScaffold: (@Composable (content: @Composable (Modifier, PaddingValues) -> Unit) -> Unit)? =
-        null,
+    gridScaffold: (
+        @Composable (
+            topBarModifier: Modifier,
+            content: @Composable (Modifier, PaddingValues) -> Unit,
+        ) -> Unit
+    )? = null,
 ) {
     val context = LocalContext.current
     val player = rememberPreviewPlayer()
